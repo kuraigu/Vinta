@@ -171,6 +171,7 @@
 
   let isMorphing = $state(false)
   let morphTimer: ReturnType<typeof setTimeout> | null = null
+  let isHiddenNudging = $state(false)
   let prevExpandedState = $state(false)
   let prevHiddenState = $state(false)
   let prevActivePage = $state<unknown>(undefined)
@@ -215,6 +216,29 @@
         },
         Math.round(650 * scale)
       )
+    }
+  })
+
+  $effect(function runHiddenArrowNudgeEffect() {
+    if (!isHidden || $animScaleStore <= 0) {
+      isHiddenNudging = false
+      return
+    }
+    let resetTimer: ReturnType<typeof setTimeout> | null = null
+    const triggerNudge = () => {
+      isHiddenNudging = true
+      if (resetTimer) clearTimeout(resetTimer)
+      resetTimer = setTimeout(() => {
+        isHiddenNudging = false
+      }, 550)
+    }
+    const initialTimer = setTimeout(triggerNudge, 900)
+    const interval = setInterval(triggerNudge, 3600)
+    return () => {
+      clearTimeout(initialTimer)
+      clearInterval(interval)
+      if (resetTimer) clearTimeout(resetTimer)
+      isHiddenNudging = false
     }
   })
 
@@ -692,7 +716,7 @@
     --island-hidden-glow: {islandConfig.glowColor &&
   islandConfig.glowColor !== 'transparent'
     ? islandConfig.glowColor
-    : 'rgba(255, 255, 255, 0.6)'};
+    : 'var(--vinta-island-glow-idle)'};
     --island-glow-opacity: {glowOpacity};
     --island-anim: {islandAnim};
   "
@@ -713,16 +737,56 @@
         }}
       >
         <Clock expanded={false} />
-        <div class="hidden-dash-mini"></div>
+        <!-- vinta-ignore icon-size -->
+        <svg
+          class="hidden-arrow-mini"
+          class:is-nudging={isHiddenNudging}
+          class:anim-disabled={$animScaleStore <= 0}
+          width="10"
+          height="6"
+          viewBox="0 0 10 6"
+          fill="none"
+          shape-rendering="geometricPrecision"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 1.75L5 4.5L8 1.75"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </div>
     {:else}
       <div
-        class="hidden-dash"
+        class="hidden-arrow-wrap"
+        aria-hidden="true"
         transition:fade={{
           duration: Math.round(140 * $animScaleStore),
           delay: wasExpandedBeforeHide ? Math.round(180 * $animScaleStore) : 0
         }}
-      ></div>
+      >
+        <!-- vinta-ignore icon-size -->
+        <svg
+          class="hidden-arrow"
+          class:is-nudging={isHiddenNudging}
+          class:anim-disabled={$animScaleStore <= 0}
+          width="14"
+          height="8"
+          viewBox="0 0 14 8"
+          fill="none"
+          shape-rendering="geometricPrecision"
+        >
+          <path
+            d="M2.5 2L7 6L11.5 2"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
     {/if}
   {/if}
 

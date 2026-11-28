@@ -270,6 +270,16 @@
 
   let wasExpandedBeforeHide = $state(false)
   let wasHiddenBeforeNotif = $state(false)
+  let hideReason = $state<'manual' | 'auto' | null>(null)
+  let lastWorkspaceBeforeHide = $state<{
+    page: Component
+    config: IslandConfig
+    expanded: boolean
+  } | null>(null)
+  let lastPageBeforeMinimize = $state<{
+    page: Component
+    config: IslandConfig
+  } | null>(null)
   let previousExpanded: boolean | undefined = undefined
 
   // Timers
@@ -394,7 +404,7 @@
   let hiddenBounds = $derived(
     $autoHideDisplayStore === 'clock'
       ? { w: 128, h: 28, r: 14 }
-      : { w: 112, h: 12, r: 6 }
+      : { w: 112, h: 13, r: 6.5 }
   )
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
@@ -782,7 +792,7 @@
       if (activePage === Notification) {
         if (wasHiddenBeforeNotif) {
           wasHiddenBeforeNotif = false
-          hideWidget()
+          hideWidget('auto')
         } else {
           const fallback = getFallbackPage()
           navigateTo(fallback.page as Component, fallback.config, false)
@@ -793,7 +803,7 @@
       } else if (activePage === MediaPage && !isMediaActive) {
         navigateTo(HomePage, homeConfig, false)
       } else {
-        hideWidget()
+        hideWidget('auto')
       }
     }, delaySeconds * 1000)
   }
@@ -828,6 +838,18 @@
       activeOverlayStore.set(null)
     }
     collapseOnOverlayClose = false
+    if (
+      expanded &&
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== Notification &&
+      activePage !== OnboardingPage
+    ) {
+      lastPageBeforeMinimize = {
+        page: activePage,
+        config: islandConfig
+      }
+    }
     AppControls.doMinimize(navigateTo, undefined, activePage)
   }
 
@@ -1107,6 +1129,9 @@
       triggerBlink()
     }
     const expandedChanged = expanded !== expand
+    if (expand) {
+      lastPageBeforeMinimize = null
+    }
     islandAnim = formatIslandAnim(expand ? 0.65 : 0.48)
     activePage = page
     islandConfig = pageConfig
@@ -1248,19 +1273,37 @@
       RequestMediaUpdate().catch(() => {})
     }
     finishDragGesture()
-    const restoreExpanded =
-      wasExpandedBeforeHide &&
-      (!$hasCompletedOnboardingStore || activePage === OnboardingPage)
-    wasExpandedBeforeHide = false
-    expanded = restoreExpanded
-
     const fallback = getFallbackPage()
-    if (activePage !== fallback.page) {
+    const hasPriorityFallback =
+      !$hasCompletedOnboardingStore || fallback.page !== HomePage
+
+    const shouldRestoreManualWorkspace =
+      !wasHiddenBeforeNotif &&
+      hideReason === 'manual' &&
+      lastWorkspaceBeforeHide !== null &&
+      !hasPriorityFallback
+
+    const restoreExpanded = shouldRestoreManualWorkspace
+      ? lastWorkspaceBeforeHide!.expanded
+      : wasExpandedBeforeHide &&
+        (!$hasCompletedOnboardingStore || activePage === OnboardingPage)
+
+    if (shouldRestoreManualWorkspace && lastWorkspaceBeforeHide) {
+      activePage = lastWorkspaceBeforeHide.page
+      islandConfig = lastWorkspaceBeforeHide.config
+      $activePageIdStore =
+        PAGE_ID_BY_COMPONENT.get(lastWorkspaceBeforeHide.page) ?? 'home'
+    } else if (activePage !== fallback.page) {
       activePage = fallback.page as Component
       islandConfig = fallback.config
       $activePageIdStore =
         PAGE_ID_BY_COMPONENT.get(fallback.page as Component) ?? 'home'
     }
+
+    wasExpandedBeforeHide = false
+    hideReason = null
+    lastWorkspaceBeforeHide = null
+    expanded = restoreExpanded
 
     islandAnim = formatIslandAnim(0.65)
     isHidden = false
@@ -1278,7 +1321,7 @@
     resetHideTimer()
   }
 
-  function hideWidget() {
+  function hideWidget(reason: 'manual' | 'auto' = 'manual') {
     if (isHidden) {
       return
     }
@@ -1288,6 +1331,17 @@
     isTimeoutActive = false
     isHovering = false
     finishDragGesture()
+
+    hideReason = reason
+    if (reason === 'manual' && activePage !== Notification) {
+      lastWorkspaceBeforeHide = {
+        page: activePage,
+        config: islandConfig,
+        expanded
+      }
+    } else {
+      lastWorkspaceBeforeHide = null
+    }
 
     wasExpandedBeforeHide = expanded
     const duration = wasExpandedBeforeHide ? 560 : 440
@@ -1408,6 +1462,12 @@
       })
       return
     }
+    if (lastPageBeforeMinimize) {
+      const target = lastPageBeforeMinimize
+      lastPageBeforeMinimize = null
+      navigateTo(target.page, target.config, true)
+      return
+    }
     if (isHidden) {
       isHidden = false
       bounds.notifyHidden(false)
@@ -1448,7 +1508,7 @@
     if (activePage === Notification && !expanded) {
       if (wasHiddenBeforeNotif) {
         wasHiddenBeforeNotif = false
-        hideWidget()
+        hideWidget('auto')
       } else {
         const fallback = getFallbackPage()
         navigateTo(fallback.page as Component, fallback.config, false)

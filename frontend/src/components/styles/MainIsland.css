@@ -170,9 +170,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   width: 100%;
   height: 100%;
-  padding: 0 4px;
+  padding: 0 10px;
   box-sizing: border-box;
   z-index: 10;
   color: var(--vinta-text-primary);
@@ -180,8 +181,8 @@
 }
 
 .hidden-widget-pill :global(.clock-container) {
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -216,29 +217,66 @@
   height: 100%;
 }
 
-.hidden-dash-mini {
-  position: absolute;
-  bottom: 1px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 14px;
-  height: 1.5px;
-  border-radius: 1px;
-  background-color: var(--island-hidden-glow);
-  opacity: 0.7;
+.hidden-arrow-mini {
+  flex-shrink: 0;
+  display: block;
+  color: var(--island-hidden-glow);
+  opacity: 0.65;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s ease;
 }
 
-.hidden-dash {
+.hidden-arrow-wrap {
   position: absolute;
-  bottom: 3px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 36px;
-  height: 2.5px;
-  border-radius: 2px;
-  background-color: var(--island-hidden-glow);
-  box-shadow: 0 0 4px var(--island-hidden-glow);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
   z-index: 10;
+}
+
+.hidden-arrow {
+  display: block;
+  color: var(--island-hidden-glow);
+  opacity: 0.65;
+  transform: translateY(-0.5px) scale(1);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s ease;
+}
+
+.hidden-arrow-mini.is-nudging,
+.hidden-arrow.is-nudging {
+  transform: translateY(2px) scale(1.1);
+  opacity: 1;
+}
+
+.island.is-hidden:hover .hidden-arrow-mini,
+.island.is-hidden:hover .hidden-arrow {
+  transform: translateY(2px) scale(1.12);
+  opacity: 1;
+}
+
+.hidden-arrow-mini.anim-disabled,
+.hidden-arrow.anim-disabled {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hidden-arrow-mini,
+  .hidden-arrow {
+    transition: none;
+  }
+
+  .hidden-arrow-mini.is-nudging,
+  .hidden-arrow.is-nudging,
+  .island.is-hidden:hover .hidden-arrow-mini,
+  .island.is-hidden:hover .hidden-arrow {
+    transform: none;
+  }
 }
 
 @keyframes orbit-rotate {
