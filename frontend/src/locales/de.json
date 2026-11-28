@@ -1,5 +1,6 @@
 {
   "@metadata": {
+    "version": 1,
     "authors": [],
     "last-updated": ""
   },
@@ -313,6 +314,14 @@
     "reloaded": "Übersetzungen neu geladen",
     "locales_help": "Fügen Sie eine beliebige {locale}.json-Datei in diesen Ordner ein, um Übersetzungen direkt zu testen.",
     "translated_by": "Übersetzt von {authors}",
+    "language_details": "Language Details",
+    "language_authors": "Contributors",
+    "language_no_authors": "No authors listed in @metadata",
+    "language_version": "v{version}",
+    "language_updated": "Updated {date}",
+    "language_coverage": "{pct}% translated ({translated}/{total})",
+    "language_behind_warning": "This translation is behind English (v{version} vs v{base}). Missing strings fall back to English.",
+    "language_incomplete_note": "{count} string(s) currently use English fallback.",
     "startup_label": "Mit Windows starten",
     "hardware_accel_label": "Hardwarebeschleunigung",
     "hardware_accel_active_desc": "Active: GPU hardware rasterization ({renderer})",

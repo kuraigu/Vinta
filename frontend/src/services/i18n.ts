@@ -11,10 +11,6 @@ import enCatalog from '../locales/en.json'
 import enGbCatalog from '../locales/en-GB.json'
 import deCatalog from '../locales/de.json'
 import filCatalog from '../locales/fil.json'
-import es419Catalog from '../locales/es-419.json'
-import esEsCatalog from '../locales/es-ES.json'
-import esArCatalog from '../locales/es-AR.json'
-import hiCatalog from '../locales/hi.json'
 import {
   GetCustomLocales,
   OpenLocalesFolder
@@ -30,6 +26,13 @@ export interface LocaleOption {
 export interface LocaleMetadata {
   authors: string[]
   lastUpdated: string
+  version: number
+  baseVersion: number
+  isVersionBehind: boolean
+  translatedCount: number
+  totalCount: number
+  untranslatedCount: number
+  coveragePct: number
 }
 
 /** Standard embedded locale metadata */
@@ -37,11 +40,7 @@ export const BUILTIN_LOCALES: LocaleOption[] = [
   { id: 'en', name: 'English (US)', flag: 'en' },
   { id: 'en-GB', name: 'English (UK)', flag: 'en-gb' },
   { id: 'fil', name: 'Filipino', flag: 'fil' },
-  { id: 'de', name: 'Deutsch', flag: 'de' },
-  { id: 'es-419', name: 'Español (Latinoamérica)', flag: 'es-419' },
-  { id: 'es-ES', name: 'Español (España)', flag: 'es-es' },
-  { id: 'es-AR', name: 'Español (Argentina)', flag: 'es-ar' },
-  { id: 'hi', name: 'हिन्दी', flag: 'hi' }
+  { id: 'de', name: 'Deutsch', flag: 'de' }
 ]
 
 type TranslationCatalog = Record<string, any>
@@ -52,14 +51,7 @@ const embeddedCatalogs: Record<string, TranslationCatalog> = {
   'en-GB': enGbCatalog,
   fil: filCatalog,
   tl: filCatalog,
-  de: deCatalog,
-  'es-419': es419Catalog,
-  'es-es': esEsCatalog,
-  'es-ES': esEsCatalog,
-  es: esEsCatalog,
-  'es-ar': esArCatalog,
-  'es-AR': esArCatalog,
-  hi: hiCatalog
+  de: deCatalog
 }
 
 /** Reactive store for custom drop-in translations loaded from disk */
@@ -244,8 +236,48 @@ export async function openTranslationsFolder(): Promise<void> {
   }
 }
 
+function computeCatalogCoverage(
+  localeId: string,
+  catalog: TranslationCatalog | undefined
+): { translatedCount: number; totalCount: number } {
+  let totalCount = 0
+  let translatedCount = 0
+  const isEnglish = localeId.toLowerCase().startsWith('en')
+
+  function walk(baseNode: unknown, targetNode: unknown) {
+    if (!baseNode || typeof baseNode !== 'object' || Array.isArray(baseNode)) {
+      return
+    }
+    for (const [k, baseVal] of Object.entries(baseNode)) {
+      if (k === '@metadata') continue
+      const targetVal =
+        targetNode &&
+        typeof targetNode === 'object' &&
+        !Array.isArray(targetNode)
+          ? (targetNode as Record<string, unknown>)[k]
+          : undefined
+
+      if (baseVal && typeof baseVal === 'object' && !Array.isArray(baseVal)) {
+        walk(baseVal, targetVal)
+      } else if (typeof baseVal === 'string') {
+        totalCount++
+        if (typeof targetVal === 'string' && targetVal.trim() !== '') {
+          const looksUntranslated =
+            !isEnglish && targetVal === baseVal && /[a-zA-Z]{2,}/.test(baseVal)
+          if (!looksUntranslated) {
+            translatedCount++
+          }
+        }
+      }
+    }
+  }
+
+  walk(enCatalog, catalog)
+  return { translatedCount, totalCount }
+}
+
 /**
- * Returns @metadata (authors and last-updated) for a given locale ID, if present.
+ * Returns @metadata (authors, last-updated, version) and translation coverage for a given locale ID.
  */
 export function getLocaleMetadata(
   localeId: string,
@@ -257,8 +289,22 @@ export function getLocaleMetadata(
     customCatalogs[normalized] ||
     embeddedCatalogs[localeId] ||
     embeddedCatalogs[normalized]
-  const meta = catalog?.['@metadata']
-  if (!meta || typeof meta !== 'object') return null
+  if (!catalog) return null
+
+  const meta =
+    catalog['@metadata'] && typeof catalog['@metadata'] === 'object'
+      ? catalog['@metadata']
+      : {}
+  const baseMeta = (enCatalog as TranslationCatalog)['@metadata']
+  const baseVersion =
+    typeof baseMeta?.version === 'number' && Number.isFinite(baseMeta.version)
+      ? baseMeta.version
+      : 1
+  const version =
+    typeof meta.version === 'number' && Number.isFinite(meta.version)
+      ? meta.version
+      : 0
+
   const authors = Array.isArray(meta.authors)
     ? meta.authors.filter(
         (a: unknown): a is string =>
@@ -267,8 +313,27 @@ export function getLocaleMetadata(
     : []
   const lastUpdated =
     typeof meta['last-updated'] === 'string' ? meta['last-updated'] : ''
-  if (authors.length === 0 && !lastUpdated) return null
-  return { authors, lastUpdated }
+
+  const { translatedCount, totalCount } = computeCatalogCoverage(
+    localeId,
+    catalog
+  )
+  const untranslatedCount = Math.max(0, totalCount - translatedCount)
+  const coveragePct =
+    totalCount > 0 ? Math.round((translatedCount / totalCount) * 100) : 100
+  const isVersionBehind = normalized !== 'en' && version < baseVersion
+
+  return {
+    authors,
+    lastUpdated,
+    version,
+    baseVersion,
+    isVersionBehind,
+    translatedCount,
+    totalCount,
+    untranslatedCount,
+    coveragePct
+  }
 }
 
 /**
@@ -285,12 +350,8 @@ export function detectSystemLocale(): string {
   const exact = available.find((l) => l.id.toLowerCase() === raw)
   if (exact) return exact.id
 
-  if (raw.startsWith('es-ar')) return 'es-AR'
-  if (raw.startsWith('es-es')) return 'es-ES'
-  if (raw.startsWith('es-')) return 'es-419'
-  if (raw === 'es') return 'es-ES'
-
   const base = raw.split('-')[0]
+  if (base === 'tl') return 'fil'
   const baseMatch = available.find((l) => l.id.toLowerCase() === base)
   return baseMatch ? baseMatch.id : 'en'
 }

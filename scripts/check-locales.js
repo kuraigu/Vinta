@@ -52,6 +52,12 @@ function validateMetadata(file, data) {
   if (meta['last-updated'] !== undefined && typeof meta['last-updated'] !== 'string') {
     issues.push(`${METADATA_KEY}.last-updated must be a string`)
   }
+  if (
+    meta.version !== undefined &&
+    (typeof meta.version !== 'number' || !Number.isInteger(meta.version) || meta.version < 0)
+  ) {
+    issues.push(`${METADATA_KEY}.version must be a non-negative integer`)
+  }
   return issues
 }
 
@@ -196,6 +202,13 @@ function run() {
       missingKeys.length + emptyKeys.length + extraKeys.length + tokenMismatches.length + metaIssues.length
 
     if (fileErrors === 0) {
+      const baseVersion =
+        typeof baseData[METADATA_KEY]?.version === 'number' ? baseData[METADATA_KEY].version : 1
+      const targetVersion =
+        typeof localeData[METADATA_KEY]?.version === 'number' ? localeData[METADATA_KEY].version : 0
+      if (targetVersion < baseVersion) {
+        console.log(`⚠ ${file} - catalog version v${targetVersion} is behind ${BASE_LOCALE} v${baseVersion}`)
+      }
       if (unchangedKeys.length > 0) {
         const translatedPct = Math.round(
           ((localeMap.size - unchangedKeys.length) / Math.max(1, localeMap.size)) * 100
