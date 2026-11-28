@@ -1,0 +1,23 @@
+/* Paper Dark — Home Page Override */
+[data-vinta='home-page'] {
+  background-image: radial-gradient(
+    rgba(244, 244, 245, 0.07) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+}
+
+[data-vinta='home-page'] .vinta-bento-card {
+  background: rgba(28, 28, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+[data-vinta='home-page'] .media-glance-card {
+  background: linear-gradient(
+    135deg,
+    rgba(96, 165, 250, 0.14) 0%,
+    rgba(28, 28, 34, 0.96) 100%
+  );
+  border-color: rgba(96, 165, 250, 0.28);
+}

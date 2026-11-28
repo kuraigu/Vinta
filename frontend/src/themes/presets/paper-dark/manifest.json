@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../../schemas/vintatheme.schema.json",
+  "schemaVersion": 1,
+  "tokenRevision": 1,
+  "id": "paper-dark",
+  "name": "Paper Dark",
+  "author": "Vinta Team",
+  "version": "1.0.0",
+  "description": "Tactile charcoal-ink dark palette with soft sky-cobalt accents and full page-scoped overrides.",
+  "entry": "style.css",
+  "extraStyles": [
+    "pages/home.css",
+    "pages/media.css",
+    "pages/calendar.css",
+    "pages/notes.css",
+    "pages/habits.css",
+    "pages/flashcards.css",
+    "pages/timer.css",
+    "pages/calculator.css",
+    "pages/utilities.css",
+    "pages/apps.css"
+  ],
+  "accentColor": "#60a5fa",
+  "mode": "dark"
+}

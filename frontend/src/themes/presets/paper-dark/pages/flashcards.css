@@ -1,0 +1,13 @@
+/* Paper Dark — Flashcards Page Override (Ruled Index Cards) */
+[data-vinta='flashcards-page'] .vinta-bento-card {
+  background-color: #202128;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 23px,
+    rgba(96, 165, 250, 0.09) 24px
+  );
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  border-top: 3px solid var(--vinta-accent-primary);
+  border-radius: 8px;
+}

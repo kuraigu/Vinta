@@ -962,6 +962,8 @@
     "open_folder": "Ordner öffnen",
     "refresh_themes": "Aktualisieren",
     "theme_details": "Designdetails",
+    "theme_behind_warning": "This theme is missing {count} token(s) and falls back to Dark Gold for those values.",
+    "theme_revision_behind": "Theme token revision (v{rev}) is behind v{expected}.",
     "created_by": "Erstellt von {author}",
     "glow_label": "Leuchteffekt-Intensität",
     "glow_desc": "Luminiszenz der Rahmenakzente",

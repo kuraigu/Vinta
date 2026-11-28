@@ -15,10 +15,20 @@ export interface VintaThemeManifest {
   version: string
   description?: string
   entry: string
+  extraStyles?: string[]
   preview?: string
   accentColor?: string
   mode?: 'dark' | 'light' | 'oled' | 'custom'
+  tokenRevision?: number
+  minAppVersion?: string
   meta?: Record<string, unknown>
+}
+
+export interface ThemeCompatibilityReport {
+  missingTokens: string[]
+  isRevisionBehind: boolean
+  tokenRevision?: number
+  expectedTokenRevision: number
 }
 
 /**
