@@ -1,0 +1,113 @@
+.calendar-agenda-tray {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 94px;
+  box-sizing: border-box;
+}
+
+:global(.calendar-card.variant-page) .calendar-agenda-tray {
+  min-height: 128px;
+  flex: 1;
+}
+
+.agenda-tray-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.agenda-tray-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--vinta-text-primary, #ffffff);
+}
+
+.agenda-tray-subtitle {
+  color: var(--vinta-text-muted, #9ca3af);
+  font-weight: 500;
+  font-size: 0.7rem;
+  margin-left: 2px;
+}
+
+.agenda-tray-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tray-agenda-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.08));
+  border: none;
+  color: var(--vinta-text-secondary, #cbd5e1);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.tray-agenda-jump-btn:hover {
+  background: var(--vinta-hover, rgba(255, 255, 255, 0.14));
+  color: #ffffff;
+}
+
+.tray-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
+  border: none;
+  color: var(--vinta-accent-primary, #38bdf8);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tray-add-btn:hover {
+  background: var(--vinta-accent-primary, #38bdf8);
+  color: var(--vinta-text-on-accent, #000000);
+  box-shadow: 0 2px 8px var(--vinta-accent-muted, rgba(14, 165, 233, 0.35));
+}
+
+.calendar-tray-scroll-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:global(.calendar-tray-scroll-view) {
+  max-height: 112px;
+}
+
+.agenda-tray-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}

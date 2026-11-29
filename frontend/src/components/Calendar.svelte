@@ -12,7 +12,6 @@
     ChevronRight,
     ChevronDown,
     CalendarDays,
-    Clock,
     Plus,
     Trash2,
     ListFilter,
@@ -51,13 +50,12 @@
   import HeaderActionButton from './HeaderActionButton.svelte'
   import ScrollView from './ScrollView.svelte'
   import ActionCapsule from './ActionCapsule.svelte'
-  import EditorModal from './EditorModal.svelte'
   import DrawerPanel from './DrawerPanel.svelte'
   import CustomSelect from './CustomSelect.svelte'
-  import CustomDatePicker from './CustomDatePicker.svelte'
-  import CustomTimePicker from './CustomTimePicker.svelte'
   import ToggleSwitch from './ToggleSwitch.svelte'
   import SearchInput from './SearchInput.svelte'
+  import CalendarGrid from './calendar/CalendarGrid.svelte'
+  import CalendarEventModal from './calendar/CalendarEventModal.svelte'
   import HorizontalTabSelection, {
     type TabItem
   } from './HorizontalTabSelection.svelte'
@@ -370,32 +368,7 @@
   }
   let allAgendaEvents = $derived.by(computeAllAgendaEvents)
 
-  interface MonthGroup {
-    key: string
-    label: string
-    items: CalendarEvent[]
-  }
-
-  function groupEventsByMonth(items: CalendarEvent[]): MonthGroup[] {
-    const groups: MonthGroup[] = []
-    const byKey: Record<string, MonthGroup> = {}
-    for (const item of items) {
-      const monthKey = item.date.slice(0, 7)
-      let group = byKey[monthKey]
-      if (!group) {
-        const [y, m] = monthKey.split('-').map(Number)
-        const d = new Date(y || new Date().getFullYear(), (m || 1) - 1, 1)
-        const label = isNaN(d.getTime())
-          ? monthKey
-          : d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
-        group = { key: monthKey, label, items: [] }
-        byKey[monthKey] = group
-        groups.push(group)
-      }
-      group.items.push(item)
-    }
-    return groups
-  }
+  import { groupEventsByMonth } from './calendar/calendarHelpers'
 
   function computeHolidayEvents(): CalendarEvent[] {
     return $calendarStore.events
@@ -1015,336 +988,56 @@
     {/if}
 
     {#snippet monthGridView()}
-      <!-- MONTH GRID VIEW (Shared by Widget and Page Calendar Tab) -->
-      <div class="grid-section">
-        {#if variant !== 'page'}
-          <!-- Navigation Header -->
-          <div class="month-nav">
-            <div class="month-nav-left">
-              <button
-                type="button"
-                class="header-title-btn"
-                onclick={cycleViewMode}
-              >
-                {#if viewMode === 'month'}
-                  <span class="header-month-name"
-                    >{viewDate.toLocaleDateString(undefined, {
-                      month: 'long'
-                    })}</span
-                  >
-                  <span class="header-year-num">{viewYear}</span>
-                {:else}
-                  <span class="header-month-name">{headerTitle}</span>
-                {/if}
-                <ChevronDown size={14} class="header-chevron" />
-              </button>
-            </div>
-
-            <div class="month-nav-right">
-              <button type="button" class="today-btn" onclick={jumpToToday}>
-                {$tStore('calendar.today')}
-              </button>
-
-              <div class="month-stepper-pills">
-                <button
-                  type="button"
-                  class="icon-nav-btn"
-                  onclick={handlePrev}
-                  aria-label="Previous interval"
-                  use:islandTooltip={'Previous'}
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  class="icon-nav-btn"
-                  onclick={handleNext}
-                  aria-label="Next interval"
-                  use:islandTooltip={'Next'}
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-
-              {#if showGoToCalendar && $pageVisibilityStore.calendar !== false}
-                <ActionCapsule
-                  label="Calendar"
-                  onclick={handleOpenCalendarPage}
-                  tooltip="Open full Calendar page"
-                />
-              {/if}
-            </div>
-          </div>
-        {/if}
-
-        {#if viewMode === 'month'}
-          <!-- Weekdays Header -->
-          <div class="weekdays-row">
-            {#each weekDays as wd (wd)}
-              <div class="weekday-cell">{wd}</div>
-            {/each}
-          </div>
-
-          <!-- Days Grid -->
-          <div class="days-grid">
-            {#each blanks as blank, i (i)}
-              <div class="day-cell empty">{blank}</div>
-            {/each}
-            {#each daysArray as day (day)}
-              {@const isToday = isCurrentMonth && day === realToday.getDate()}
-              {@const dayKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`}
-              {@const isSelected = dayKey === $calendarStore.selectedDate}
-              {@const dayEvts = $calendarStore.events.filter(
-                (e) => e.date === dayKey
-              )}
-              <button
-                type="button"
-                class="day-cell"
-                class:today={isToday}
-                class:selected={isSelected}
-                onclick={() => selectDate(day)}
-              >
-                <span class="day-num">{day}</span>
-                {#if dayEvts.length > 0}
-                  <div class="day-dot-indicator-tray">
-                    {#each dayEvts.slice(0, 3) as evt (evt.id)}
-                      <span class="mini-day-dot {evt.color}"></span>
-                    {/each}
-                  </div>
-                {/if}
-              </button>
-            {/each}
-          </div>
-
-          <!-- Selected Day Agenda Tray -->
-          <div class="calendar-agenda-tray">
-            <div class="agenda-tray-header">
-              <div class="agenda-tray-title">
-                <Clock size={12} />
-                <span>{selectedDateLabel}</span>
-                {#if selectedDateEvents.length > 0}
-                  <span class="agenda-tray-subtitle">
-                    • {selectedDateEvents.length}
-                    {selectedDateEvents.length === 1 ? 'event' : 'events'}
-                  </span>
-                {/if}
-              </div>
-              <div class="agenda-tray-actions">
-                {#if variant === 'page' && selectedDateEvents.length > 0}
-                  <button
-                    type="button"
-                    class="tray-agenda-jump-btn"
-                    onclick={() => (activeTab = 'agenda')}
-                  >
-                    <span>View in Agenda</span>
-                  </button>
-                {/if}
-                <button
-                  type="button"
-                  class="tray-add-btn"
-                  onclick={() =>
-                    handleOpenAddModal($calendarStore.selectedDate)}
-                >
-                  <Plus size={12} />
-                  <span>Add Event</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="calendar-tray-scroll-container">
-              {#if selectedDateEvents.length === 0}
-                <AgendaEventCard isEmpty={true} />
-              {:else}
-                <ScrollView class="calendar-tray-scroll-view">
-                  <div class="agenda-tray-list">
-                    {#each selectedDateEvents as event (event.id)}
-                      <AgendaEventCard
-                        {event}
-                        variant="compact"
-                        onEdit={handleOpenEditModal}
-                        onDelete={deleteCalendarEvent}
-                      />
-                    {/each}
-                  </div>
-                </ScrollView>
-              {/if}
-            </div>
-          </div>
-        {:else if viewMode === 'year'}
-          <!-- 12 Months Grid -->
-          <div class="months-grid">
-            {#each monthNames as mName, idx (mName)}
-              {@const isCurrentM =
-                viewYear === realToday.getFullYear() &&
-                idx === realToday.getMonth()}
-              {@const isSelectedM = idx === viewMonth}
-              <button
-                type="button"
-                class="grid-picker-cell"
-                class:today={isCurrentM}
-                class:selected={isSelectedM}
-                onclick={() => selectMonth(idx)}
-              >
-                {mName}
-              </button>
-            {/each}
-          </div>
-        {:else}
-          <!-- 12 Years Decade Grid -->
-          <div class="years-grid">
-            {#each decadeYears as yr (yr)}
-              {@const isCurrentY = yr === realToday.getFullYear()}
-              {@const isSelectedY = yr === viewYear}
-              <button
-                type="button"
-                class="grid-picker-cell"
-                class:today={isCurrentY}
-                class:selected={isSelectedY}
-                onclick={() => selectYear(yr)}
-              >
-                {yr}
-              </button>
-            {/each}
-          </div>
-        {/if}
-      </div>
+      <CalendarGrid
+        {variant}
+        {viewMode}
+        {viewDate}
+        {viewYear}
+        {viewMonth}
+        {realToday}
+        {headerTitle}
+        {weekDays}
+        {blanks}
+        {daysArray}
+        {isCurrentMonth}
+        {monthNames}
+        {decadeYears}
+        selectedDate={$calendarStore.selectedDate}
+        {selectedDateLabel}
+        {selectedDateEvents}
+        allEvents={$calendarStore.events}
+        {showGoToCalendar}
+        isCalendarPageVisible={$pageVisibilityStore.calendar !== false}
+        onCycleViewMode={cycleViewMode}
+        onJumpToToday={jumpToToday}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onOpenCalendarPage={handleOpenCalendarPage}
+        onSelectDate={selectDate}
+        onSelectMonth={selectMonth}
+        onSelectYear={selectYear}
+        onViewAgenda={() => (activeTab = 'agenda')}
+        onAddEvent={handleOpenAddModal}
+        onEditEvent={handleOpenEditModal}
+        onDeleteEvent={deleteCalendarEvent}
+      />
     {/snippet}
 
-    <!-- EVENT CREATION / EDITING MODAL (Unified via EditorModal) -->
-    <EditorModal
-      isOpen={isModalOpen}
-      title={modalMode === 'edit' ? 'Edit Event' : 'Add New Event'}
-      onClose={() => (isModalOpen = false)}
-    >
-      <ScrollView class="modal-form-scroll">
-        <div class="modal-form">
-          <div class="form-group">
-            <div class="form-label-row">
-              <label class="form-label" for="cal-event-title">Title</label>
-              <span class="char-count">{formTitle.length}/60</span>
-            </div>
-            <input
-              id="cal-event-title"
-              class="form-input"
-              type="text"
-              placeholder="Meeting or event title"
-              maxlength="60"
-              bind:value={formTitle}
-            />
-          </div>
-
-          <div class="form-group">
-            <span class="form-label">Date</span>
-            <CustomDatePicker bind:value={formDate} ariaLabel="Event date" />
-          </div>
-
-          {#if !formIsAllDay}
-            <div class="form-row time-pickers-row">
-              <div class="form-group time-field">
-                <span class="form-label">Start Time</span>
-                <CustomTimePicker
-                  bind:value={formStartTime}
-                  ariaLabel="Start time"
-                  align="left"
-                />
-              </div>
-              <div class="form-group time-field">
-                <span class="form-label">End Time</span>
-                <CustomTimePicker
-                  bind:value={formEndTime}
-                  ariaLabel="End time"
-                  align="right"
-                />
-              </div>
-            </div>
-          {/if}
-
-          <div class="form-group">
-            <span class="form-label">Category Color</span>
-            <div class="color-pills-row">
-              {#each ['indigo', 'emerald', 'amber', 'purple', 'rose', 'sky'] as color (color)}
-                <button
-                  class="color-pill-btn {color}"
-                  class:active={formColor === color}
-                  onclick={() => (formColor = color as CalendarEvent['color'])}
-                  type="button"
-                  aria-label="{color} category"
-                ></button>
-              {/each}
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="form-label-row">
-              <label class="form-label" for="cal-event-loc"
-                >Location (Optional)</label
-              >
-              <span class="char-count">{formLocation.length}/80</span>
-            </div>
-            <input
-              id="cal-event-loc"
-              class="form-input"
-              type="text"
-              placeholder="Room, office, or meeting link"
-              maxlength="80"
-              bind:value={formLocation}
-            />
-          </div>
-
-          <div class="form-group">
-            <div class="form-label-row">
-              <label class="form-label" for="cal-event-desc"
-                >Description (Optional)</label
-              >
-              <span class="char-count">{formDescription.length}/200</span>
-            </div>
-            <textarea
-              id="cal-event-desc"
-              class="form-input form-textarea"
-              placeholder="Additional notes"
-              maxlength="200"
-              rows="2"
-              bind:value={formDescription}></textarea>
-          </div>
-        </div>
-      </ScrollView>
-
-      {#snippet footer()}
-        {#if modalMode === 'edit'}
-          <button
-            type="button"
-            class="modal-btn-delete"
-            onclick={handleDeleteEditingEvent}
-            aria-label={$tStore('calendar.delete_event')}
-          >
-            <Trash2 size={14} />
-            <span>{$tStore('calendar.delete')}</span>
-          </button>
-        {:else}
-          <div></div>
-        {/if}
-
-        <div class="modal-footer-right">
-          <button
-            type="button"
-            class="modal-btn-cancel"
-            onclick={() => (isModalOpen = false)}
-          >
-            {$tStore('calendar.cancel')}
-          </button>
-          <button
-            type="button"
-            class="modal-btn-submit"
-            onclick={handleSaveEvent}
-            disabled={!formTitle.trim()}
-          >
-            {modalMode === 'edit'
-              ? $tStore('calendar.save_changes')
-              : $tStore('calendar.create_event')}
-          </button>
-        </div>
-      {/snippet}
-    </EditorModal>
+    <!-- EVENT CREATION / EDITING MODAL (Unified via CalendarEventModal) -->
+    <CalendarEventModal
+      bind:isOpen={isModalOpen}
+      {modalMode}
+      bind:formTitle
+      bind:formDate
+      {formIsAllDay}
+      bind:formStartTime
+      bind:formEndTime
+      bind:formColor
+      bind:formLocation
+      bind:formDescription
+      onSave={handleSaveEvent}
+      onDelete={handleDeleteEditingEvent}
+    />
   {/if}
 
   {#if showSourcesDrawer}

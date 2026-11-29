@@ -9,10 +9,7 @@
   import { get } from 'svelte/store'
   import {
     FocusWindow,
-    Quit,
-    GetDisplayLayout,
     SendMediaControl,
-    SaveNotifications,
     RequestMediaUpdate,
     SetUIScale
   } from '../bindings/Vinta/backend/app.js'
@@ -28,32 +25,19 @@
   } from './components/Notification.svelte'
   import HomePage, { config as homeConfig } from './pages/HomePage.svelte'
   import MediaPage, { config as mediaConfig } from './pages/MediaPage.svelte'
-  import NotesPage, { config as notesConfig } from './pages/NotesPage.svelte'
-  import SettingsPage, {
-    config as settingsConfig
-  } from './pages/SettingsPage.svelte'
-  import CalculatorPage, {
-    config as calcConfig
-  } from './pages/CalculatorPage.svelte'
   import TimerPage, { config as timerConfig } from './pages/TimerPage.svelte'
-  import CalendarPage, {
-    config as calendarConfig
-  } from './pages/CalendarPage.svelte'
-  import WeatherPage, {
-    config as weatherConfig
-  } from './pages/WeatherPage.svelte'
-  import FileShelfPage, {
-    config as fileShelfConfig
-  } from './pages/FileShelfPage.svelte'
-  import ActionCenterPage from './pages/ActionCenterPage.svelte'
-  import PerformancePage from './pages/PerformancePage.svelte'
+  import FileShelfPage from './pages/FileShelfPage.svelte'
   import OnboardingPage, {
     config as onboardingConfig
   } from './pages/OnboardingPage.svelte'
-  import FlashcardsPage, {
-    config as flashcardsConfig
-  } from './pages/FlashcardsPage.svelte'
-  import HabitsPage, { config as habitsConfig } from './pages/HabitsPage.svelte'
+  import {
+    PAGE_MAPPINGS,
+    PAGE_ID_BY_COMPONENT,
+    PAGE_VISIBILITY_KEY_BY_COMPONENT
+  } from './controllers/pageRegistry'
+  import { mountIslandLifecycle } from './controllers/islandLifecycle'
+  import { createNotificationPopupController } from './controllers/notificationPopup'
+  import { registerDevTestBridge } from './controllers/devTestBridge'
 
   // Components & Overlays
   import MainIsland from './components/MainIsland.svelte'
@@ -64,7 +48,6 @@
 
   // Services & Utils
   import { AppControls, getFallbackPage } from './utils/navigation'
-  import { initIslandEvents } from './services/islandEvents'
   import { WindowBoundsManager } from './services/windowBounds'
   import {
     IslandGestureController,
@@ -72,21 +55,10 @@
     computeMonitorSnapOffsets,
     getMonitorForOffset
   } from './services/islandGestures'
-  import {
-    playNotifChime,
-    startAlarmRingingChime,
-    stopAlarmRingingChime
-  } from './services/audioService'
-  import { applyThemeToDOM, refreshStylesheetsAndTheme } from './themes/engine'
+  import { applyThemeToDOM } from './themes/engine'
 
   // Stores
-  import { fileShelfStore, clearFileShelf } from './stores/fileShelf'
-  import {
-    addAlarm,
-    cleanShowcaseAlarms,
-    dismissRingingAlarm
-  } from './stores/timerApp'
-  import { calendarStore } from './stores/calendarStore'
+  import { fileShelfStore } from './stores/fileShelf'
   import {
     satellitesStore,
     getActiveSatelliteFootprint,
@@ -95,7 +67,6 @@
   import { hideTooltip, setCachedUiScale } from './stores/tooltip'
   import {
     debugBoundsOverlay,
-    debugLogs,
     debugClassInspector,
     debugHitRects
   } from './devtest/debugConfig'
@@ -121,7 +92,6 @@
     type HiddenPillPosition,
     isIslandHiddenStore,
     notifSoundStore,
-    notifVolumeStore,
     glowIntensityStore,
     globalMediaStore,
     ISLAND_WIDTH_TIERS,
@@ -129,7 +99,6 @@
     homeWidgetsVisibilityStore,
     pageVisibilityStore,
     minimalPillNavStore,
-    type PageVisibility,
     hasCompletedOnboardingStore,
     syncSettingsToDisk,
     homeMeasuredHeightStore,
@@ -138,19 +107,10 @@
     notifData,
     updateInfoStore,
     batteryDataStore,
-    wirelessDataStore,
-    weatherLocationStore,
-    weatherUnitStore,
-    timezoneStore,
-    simulateOfflineStore,
-    simulateWeatherStore,
-    isSimulatingBatteryStore,
-    isSimulatingWirelessStore,
     devPinnedStore,
     activePageIdStore,
     activeOverlayStore,
     appsOverlayTabStore,
-    appsLauncherHotkeyStore,
     clickOutsideMinimizeStore,
     overlayPinnedStore,
     overlayPinOverrideStore,
@@ -165,74 +125,13 @@
     isMediaDrawerOpenStore,
     timerAppStore,
     isAnyTimerRunning,
-    type BatteryData,
-    type WirelessData,
-    type WeatherLocation,
-    type TemperatureUnit,
-    displayLayoutStore,
-    alarmVolumeStore,
-    alarmSoundPresetStore,
-    simulatedClockStore
+    displayLayoutStore
   } from './store'
 
   // Subsystem Managers & Static Maps
   const bounds = new WindowBoundsManager()
   const gestures = new IslandGestureController()
   const HOVER_GRACE_MS = 250
-
-  const PAGE_MAPPINGS: Record<
-    string,
-    { page: Component; config: IslandConfig }
-  > = {
-    home: { page: HomePage, config: homeConfig },
-    media: { page: MediaPage, config: mediaConfig },
-    notifications: { page: Notification, config: notifConfig },
-    notes: { page: NotesPage, config: notesConfig },
-    settings: { page: SettingsPage, config: settingsConfig },
-    calculator: { page: CalculatorPage, config: calcConfig },
-    timer: { page: TimerPage, config: timerConfig },
-    calendar: { page: CalendarPage, config: calendarConfig },
-    weather: { page: WeatherPage, config: weatherConfig },
-    fileshelf: { page: FileShelfPage, config: fileShelfConfig },
-    flashcards: { page: FlashcardsPage, config: flashcardsConfig },
-    habits: { page: HabitsPage, config: habitsConfig }
-  }
-
-  const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
-    [HomePage, 'home'],
-    [MediaPage, 'media'],
-    [Notification, 'notifications'],
-    [NotesPage, 'notes'],
-    [SettingsPage, 'settings'],
-    [CalculatorPage, 'calculator'],
-    [TimerPage, 'timer'],
-    [CalendarPage, 'calendar'],
-    [WeatherPage, 'weather'],
-    [FileShelfPage, 'fileshelf'],
-    [FlashcardsPage, 'flashcards'],
-    [HabitsPage, 'habits'],
-    [ActionCenterPage, 'actioncenter'],
-    [PerformancePage, 'performance'],
-    [OnboardingPage, 'onboarding']
-  ])
-
-  const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
-    Component,
-    keyof PageVisibility
-  >([
-    [MediaPage, 'media'],
-    [Notification, 'notifications'],
-    [NotesPage, 'notes'],
-    [CalculatorPage, 'calculator'],
-    [TimerPage, 'timer'],
-    [CalendarPage, 'calendar'],
-    [WeatherPage, 'weather'],
-    [FileShelfPage, 'fileshelf'],
-    [FlashcardsPage, 'flashcards'],
-    [HabitsPage, 'habits'],
-    [ActionCenterPage, 'actioncenter'],
-    [PerformancePage, 'performance']
-  ])
 
   // DOM References
   let islandContainerNode = $state<HTMLDivElement | null>(null)
@@ -1535,22 +1434,20 @@
     }
   }
 
-  /**
-   * Hides the minimized notification banner back to the fallback page (or hidden pill).
-   */
-  function foldMinimizedNotification() {
-    clearTimeout(hideTimeout)
-    isTimeoutActive = false
-    if (activePage === Notification && !expanded) {
-      if (wasHiddenBeforeNotif) {
-        wasHiddenBeforeNotif = false
-        hideWidget('auto')
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, false)
-      }
-    }
-  }
+  const { foldMinimizedNotification } = createNotificationPopupController({
+    getActivePage: () => activePage,
+    getExpanded: () => expanded,
+    getWasHiddenBeforeNotif: () => wasHiddenBeforeNotif,
+    setWasHiddenBeforeNotif: (val) => {
+      wasHiddenBeforeNotif = val
+    },
+    clearHideTimeout: () => {
+      clearTimeout(hideTimeout)
+      isTimeoutActive = false
+    },
+    hideWidget,
+    navigateTo
+  })
 
   setContext('navigate', navigateTo)
   setContext('goBack', goBack)
@@ -1767,673 +1664,74 @@
     }
   })
 
-  // Wails Event Subscriptions (Top-Level for Auto-Unsubscribe)
-  function unwrapEventData<T = any>(ev: { data?: unknown } | any): T {
-    const raw =
-      ev?.data !== undefined
-        ? Array.isArray(ev.data)
-          ? ev.data[0]
-          : ev.data
-        : ev
-    return (Array.isArray(raw) ? raw[0] : (raw?.data ?? raw)) as T
-  }
-
-  // DevTest: Navigation, Theme & Debug Overlays
-  Events.On('devtest-navigate', (ev) => {
-    const data = unwrapEventData<{ mode?: string; expand?: boolean }>(ev)
-    if (!data?.mode) return
-
-    const expand = Boolean(data.expand)
-    if (
-      !expand &&
-      (data.mode === 'fileshelf' ||
-        data.mode === 'notes' ||
-        data.mode === 'apps' ||
-        data.mode === 'settings')
-    ) {
-      const fallback = getFallbackPage()
-      $devPinnedStore = false
-      navigateTo(fallback.page as Component, fallback.config, false)
-      return
-    }
-
-    if (data.mode === 'apps' && expand) {
-      $hasCompletedOnboardingStore = true
-      hasCompletedOnboardingStore.set(true)
-      $devPinnedStore = true
-      openOverlay('apps')
-      return
-    }
-
-    const match = PAGE_MAPPINGS[data.mode]
-    if (match) {
-      $hasCompletedOnboardingStore = true
-      hasCompletedOnboardingStore.set(true)
-      $devPinnedStore = true
-      navigateTo(match.page, match.config, expand)
-    }
-  })
-
-  Events.On('devtest-pin', (ev) => {
-    const data = unwrapEventData<{ pinned?: boolean }>(ev)
-    if (typeof data?.pinned === 'boolean') {
-      $devPinnedStore = data.pinned
-    }
-  })
-
-  Events.On('devtest-theme', (ev) => {
-    const data = ev?.data as { theme?: string }
-    if (data?.theme) {
-      $themeStore = data.theme
-    }
-  })
-
-  Events.On('devtest-reload-css', async (ev) => {
-    const data = ev?.data as {
-      theme?: string
-      mode?: string
-      expand?: boolean
-      pinned?: boolean
-    }
-    const targetTheme = data?.theme || $themeStore || 'dark-gold'
-    await refreshStylesheetsAndTheme(targetTheme)
-    try {
-      sessionStorage.setItem(
-        'vinta_devtest_reload_state',
-        JSON.stringify({
-          mode: data?.mode || $activePageIdStore || 'home',
-          expand: typeof data?.expand === 'boolean' ? data.expand : expanded,
-          pinned:
-            typeof data?.pinned === 'boolean' ? data.pinned : $devPinnedStore
-        })
-      )
-    } catch {}
-    window.location.reload()
-  })
-
-  Events.On('devtest-bounds-overlay', (ev) => {
-    const data = ev?.data as { show?: boolean }
-    if (typeof data?.show === 'boolean') {
-      $debugBoundsOverlay = data.show
-      document.body.classList.toggle('debug-bounds-overlay', data.show)
-    }
-  })
-
-  Events.On('devtest-logs', (ev) => {
-    const data = ev?.data as { enabled?: boolean }
-    if (typeof data?.enabled === 'boolean') {
-      $debugLogs = data.enabled
-    }
-  })
-
-  Events.On('devtest-class-inspector', (ev) => {
-    const data = ev?.data as { enabled?: boolean }
-    if (typeof data?.enabled === 'boolean') {
-      $debugClassInspector = data.enabled
-    }
-  })
-
-  // DevTest: Hardware, Weather & Clock Simulation
-  Events.On('devtest-battery', (ev) => {
-    const data = ev?.data as { isSimulating?: boolean; data?: BatteryData }
-    if (typeof data?.isSimulating === 'boolean') {
-      isSimulatingBatteryStore.set(data.isSimulating)
-      if (data.data) batteryDataStore.set(data.data)
-    }
-  })
-
-  Events.On('devtest-wireless', (ev) => {
-    const data = ev?.data as { isSimulating?: boolean; data?: WirelessData }
-    if (typeof data?.isSimulating === 'boolean') {
-      isSimulatingWirelessStore.set(data.isSimulating)
-      if (data.data) wirelessDataStore.set(data.data)
-    }
-  })
-
-  Events.On('devtest-weather', (ev) => {
-    const data = ev?.data as {
-      location?: WeatherLocation
-      unit?: TemperatureUnit
-      timezone?: string
-      simulateOffline?: boolean
-    }
-    if (data?.location) weatherLocationStore.set(data.location)
-    if (data?.unit) weatherUnitStore.set(data.unit)
-    if (data?.timezone) timezoneStore.set(data.timezone)
-    if (typeof data?.simulateOffline === 'boolean') {
-      simulateOfflineStore.set(data.simulateOffline)
-    }
-  })
-
-  Events.On('devtest-weather-mock', (ev) => {
-    const data = ev?.data as { mock?: any }
-    simulateWeatherStore.set(data?.mock ?? null)
-  })
-
-  Events.On('devtest-clock', (ev) => {
-    const data = unwrapEventData<{ time?: number | string }>(ev)
-    if (data?.time) {
-      const d = new Date(data.time)
-      if (!isNaN(d.getTime())) {
-        simulatedClockStore.set(d)
-        return
-      }
-    }
-    simulatedClockStore.set(null)
-  })
-
-  // DevTest: Media, Timer, FileShelf & Notifications
-  Events.On('devtest-trigger-ringing-alarm', (ev) => {
-    const data = unwrapEventData<{ label?: string; time?: string }>(ev)
-    try {
-      SendMediaControl('pause')
-    } catch {}
-    globalMediaStore.update((m) => ({ ...m, isPlaying: false }))
-    timerAppStore.update((s) => ({
-      ...s,
-      ringingAlarm: {
-        id: 'showcase-alarm',
-        alarmId: 'mock_alarm_1',
-        label: data?.label || '16:00 Launch Review',
-        time: data?.time || '16:00',
-        days: [],
-        repeat: 'once',
-        triggeredAt: Date.now()
-      }
-    }))
-    startAlarmRingingChime(get(alarmVolumeStore), get(alarmSoundPresetStore))
-  })
-
-  Events.On('devtest-dismiss-alarm', () => {
-    stopAlarmRingingChime()
-    dismissRingingAlarm()
-  })
-
-  Events.On('devtest-timer-state', (ev) => {
-    const data = unwrapEventData<any>(ev) || {}
-    if (data.activeTab) {
-      timerAppStore.update((s) => ({ ...s, activeTab: data.activeTab }))
-    }
-    if (data.newAlarm) {
-      addAlarm(
-        data.newAlarm.time,
-        data.newAlarm.label,
-        data.newAlarm.repeat || 'once',
-        data.newAlarm.days || []
-      )
-    }
-  })
-
-  Events.On('devtest-media-state', (ev) => {
-    const data = unwrapEventData<any>(ev) || {}
-    globalMediaStore.update((m) => ({ ...m, ...data }))
-  })
-
-  Events.On('devtest-mock-fileshelf', (ev) => {
-    const data = unwrapEventData<{ singleFile?: boolean }>(ev) || {}
-    const now = Date.now()
-    const pdfItem = {
-      path: 'C:\\Projects\\proposal_final.pdf',
-      name: 'proposal_final.pdf',
-      size: 2450000,
-      extension: 'pdf',
-      isDir: false,
-      category: 'document' as const,
-      addedAt: now
-    }
-    const items = data.singleFile
-      ? [pdfItem]
-      : [
-          pdfItem,
-          {
-            path: 'C:\\Projects\\hero_render_4k.png',
-            name: 'hero_render_4k.png',
-            size: 8900000,
-            extension: 'png',
-            isDir: false,
-            category: 'image' as const,
-            addedAt: now
-          }
-        ]
-    fileShelfStore.update((s) => ({ ...s, items }))
-  })
-
-  Events.On('devtest-clear-fileshelf', () => {
-    clearFileShelf()
-  })
-
-  Events.On('devtest-file-drop-hold', (ev) => {
-    const data = ev?.data as { active?: boolean; progress?: number }
-    Events.Emit('devtest:file-hold', data)
-  })
-
-  Events.On('devtest-clear-notifications', () => {
-    notifData.set([])
-    try {
-      localStorage.removeItem('vinta_notifications')
-    } catch {}
-    if (typeof SaveNotifications === 'function') {
-      SaveNotifications('[]').catch(() => {})
-    }
-  })
-
-  Events.On('devtest-cleanup', () => {
-    simulatedClockStore.set(null)
-    cleanShowcaseAlarms()
-    calendarStore.update((s) => ({
-      ...s,
-      events: s.events.filter(
-        (e) =>
-          !e.title.toLowerCase().includes('showcase') &&
-          !e.title.toLowerCase().includes('launch') &&
-          !e.title.toLowerCase().includes('vinta') &&
-          !e.title.toLowerCase().includes('demo')
-      )
-    }))
-    timerAppStore.update((s) => ({
-      ...s,
-      ringingAlarm: null,
-      focus: {
-        ...s.focus,
-        isRunning: false,
-        timeRemaining: 0
-      }
-    }))
-    fileShelfStore.update((s) => ({ ...s, items: [] }))
-    try {
-      localStorage.removeItem('vinta_file_shelf_paths')
-    } catch {}
-    notifData.set([])
-    try {
-      localStorage.removeItem('vinta_notifications')
-    } catch {}
-    if (typeof SaveNotifications === 'function') {
-      SaveNotifications('[]').catch(() => {})
-    }
-    stopAlarmRingingChime()
+  // DevTest Bridge
+  registerDevTestBridge({
+    navigateTo,
+    openOverlay,
+    getExpanded: () => expanded
   })
 
   // Mount & Window Lifecycle
-  onMount(() => {
-    const disableGlobalContextMenu = (e: MouseEvent) => e.preventDefault()
-    const disableDefaultBrowserDrag = (e: DragEvent) => {
-      const target = e.target as HTMLElement | null
-      if (!target || target.closest('[draggable="true"]')) return
-      if (
-        target.tagName === 'IMG' ||
-        target.tagName === 'SVG' ||
-        target.tagName === 'A' ||
-        target.closest('img, svg, a')
-      ) {
-        e.preventDefault()
-      }
-    }
-    const disableMiddleClickScroll = (e: MouseEvent) => {
-      if (e.button !== 1) return
-      const target = e.target as HTMLElement | null
-      if (target?.closest('[data-allow-middle-scroll]')) return
-      e.preventDefault()
-    }
-    const disableBrowserShortcuts = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
-      const target = e.target as HTMLElement | null
-      if (target?.closest('[data-allow-browser-shortcut]')) return
-      const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
-      if (
-        e.key === 'F5' ||
-        e.key === 'F3' ||
-        (mod &&
-          (key === 'p' ||
-            key === 's' ||
-            key === 'u' ||
-            key === 'r' ||
-            key === 'g' ||
-            key === '=' ||
-            key === '+' ||
-            key === '-' ||
-            key === '0'))
-      ) {
-        e.preventDefault()
-      }
-    }
-    window.addEventListener('contextmenu', disableGlobalContextMenu)
-    window.addEventListener('dragstart', disableDefaultBrowserDrag, true)
-    window.addEventListener('mousedown', disableMiddleClickScroll, true)
-    window.addEventListener('keydown', disableBrowserShortcuts)
-
-    $hiddenPillOffsetXStore = 0
-    currentLiveOffsetX = 0
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const b = getBoundsForState()
-        bounds.syncBounds(b, 0, islandNode, false, isHidden)
-        bounds.syncPillBounds(islandNode, isHidden, true)
-      })
-    })
-
-    const initSyncTimer1 = window.setTimeout(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-      resyncAllSatellites()
-    }, 120)
-
-    const initSyncTimer2 = window.setTimeout(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-      resyncAllSatellites()
-    }, 320)
-
-    const handleOverlayChange = (ev: unknown) => {
-      const detail = unwrapEventData<
-        | { open: boolean; x?: number; y?: number; w?: number; h?: number }
-        | undefined
-      >(ev)
-      if (!detail?.open) {
-        extraDropdownH = 0
-        extraDropdownW = 0
-        return
-      }
-      const { x = 0, y = 0, w = 0, h = 0 } = detail
-      const margin = 8
-      extraDropdownW = Math.max(0, x + w - window.innerWidth + margin)
-      extraDropdownH = Math.max(0, y + h - window.innerHeight + margin)
-    }
-
-    const handleQuit = () => {
-      if (isQuitting) return
-      isQuitting = true
-      if ($notifSoundStore) {
-        playNotifChime($notifVolumeStore * 0.4)
-      }
-      window.setTimeout(() => {
-        Quit().catch(() => {})
-      }, 120)
-    }
-
-    const handleResyncBounds = () => {
-      bounds.syncPillBounds(islandNode, isHidden)
-      resyncAllSatellites()
-    }
-
-    const handleApplyAlignment = (ev: unknown) => {
-      const data = unwrapEventData<{
-        alignment?: HiddenPillPosition
-        monitorId?: number | string
-        animate?: boolean
-      }>(ev)
-      const alignment = data?.alignment || $hiddenPillPositionStore || 'center'
-      const targetMon =
-        data?.monitorId !== undefined
-          ? displayLayout.monitors?.find(
-              (m) => String(m.id) === String(data.monitorId)
-            ) || activeMonitor
-          : activeMonitor
-      applyAlignment(alignment, targetMon, data?.animate !== false)
-    }
-
-    const handleSwitchMonitor = (ev: unknown) => {
-      const data = unwrapEventData<{
-        monitorId?: number | string
-        alignment?: HiddenPillPosition
-      }>(ev)
-      if (data?.monitorId === undefined) return
-      const targetMon = displayLayout.monitors?.find(
-        (m) => String(m.id) === String(data.monitorId)
-      )
-      if (!targetMon) return
-      const alignment = data.alignment || $hiddenPillPositionStore || 'center'
-      applyAlignment(alignment, targetMon, true)
-    }
-
-    const refreshDisplay = async () => {
-      try {
-        const layout = await GetDisplayLayout()
-        if (layout && layout.virtualWidth > 0) {
-          displayLayout = layout
-          $displayLayoutStore = layout
-          isDisplayLayoutReady = true
-          const clamped = Math.max(
-            allowedOffsets.min,
-            Math.min(allowedOffsets.max, currentLiveOffsetX)
-          )
-          if (clamped !== currentLiveOffsetX) {
-            currentLiveOffsetX = clamped
-            $hiddenPillOffsetXStore = clamped
-          }
-          bounds.syncBounds(
-            getBoundsForState(),
-            currentLiveOffsetX,
-            islandNode,
-            false,
-            isHidden
-          )
-          resyncAllSatellites()
-          requestAnimationFrame(() => {
-            bounds.syncPillBounds(islandNode, isHidden, true)
-            resyncAllSatellites()
-          })
-        }
-      } catch {}
-    }
-    refreshDisplay()
-
-    const handleResize = () => {
-      if (typeof window !== 'undefined' && window.devicePixelRatio > 0) {
-        cachedWindowDpr = window.devicePixelRatio
-      }
-      refreshDisplay()
-      bounds.syncPillBounds(islandNode, isHidden, true)
-      resyncAllSatellites()
-      requestAnimationFrame(() => {
-        bounds.syncPillBounds(islandNode, isHidden, true)
-        resyncAllSatellites()
-      })
-    }
-
-    const handleGlobalDragFailsafe = (e?: Event) => {
-      if (e?.type === 'blur') {
-        if (
-          typeof document !== 'undefined' &&
-          !document.hidden &&
-          document.hasFocus()
-        ) {
-          return
-        }
-        if (gestures.isDragging) finishDragGesture()
-        return
-      }
-      if (e?.type === 'pointercancel') {
-        if (e instanceof PointerEvent && e.buttons === 1) return
-        if (gestures.isDragging) finishDragGesture()
-        return
-      }
-      if (gestures.isDragging) finishDragGesture()
-    }
-
-    const matchesAccelerator = (e: KeyboardEvent, accel: string): boolean => {
-      const trimmed = accel.trim()
-      if (!trimmed) return false
-      const parts = trimmed.split('+').map((p) => p.trim().toUpperCase())
-      const keyPart = parts.pop()
-      if (!keyPart) return false
-      const needCtrl = parts.includes('CTRL') || parts.includes('CONTROL')
-      const needAlt = parts.includes('ALT')
-      const needShift = parts.includes('SHIFT')
-      const needMeta = parts.includes('SUPER') || parts.includes('META')
-      if (
-        (e.ctrlKey || e.metaKey) !== (needCtrl || needMeta) ||
-        e.altKey !== needAlt ||
-        e.shiftKey !== needShift
-      ) {
-        return false
-      }
-      const pressed =
-        e.key === ' '
-          ? 'SPACE'
-          : e.key.length === 1
-            ? e.key.toUpperCase()
-            : e.key.toUpperCase()
-      return pressed === keyPart
-    }
-
-    const handleWindowKeydownFailsafe = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
-      if (matchesAccelerator(e, $appsLauncherHotkeyStore)) {
-        e.preventDefault()
-        if (isHidden) showWidget()
-        if ($activeOverlayStore === 'apps') {
-          $appsOverlayTabStore = 'island'
-          Events.Emit('vinta:focus-apps-search')
-        } else {
-          openOverlay('apps', { appsTab: 'island' })
-        }
-        return
-      }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowLeft') {
-        if (expanded && !isHidden && $activeOverlayStore === null) {
-          e.preventDefault()
-          goBack()
-        }
-        return
-      }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowRight') {
-        if (expanded && !isHidden && $activeOverlayStore === null) {
-          e.preventDefault()
-          goForward()
-        }
-        return
-      }
-      if (
-        e.altKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        e.key >= '1' &&
-        e.key <= '9'
-      ) {
-        e.preventDefault()
-        Events.Emit('vinta:dock-jump', { index: Number(e.key) - 1 })
-        return
-      }
-      if (e.key === 'Escape') {
-        if (document.querySelector('.ctx-menu, .context-menu')) {
-          return
-        }
-        if (gestures.isDragging || gestures.isInertia) {
-          finishDragGesture()
-          return
-        }
-        if ($activeOverlayStore !== null) {
-          closeOverlay()
-          return
-        }
-        if (expanded && !isHidden) {
-          const fallback = getFallbackPage()
-          if (activePage !== fallback.page) {
-            navigateTo(fallback.page as Component, fallback.config, true)
-          } else {
-            expanded = false
-            const nextBounds = getBoundsForState(islandConfig, false, false)
-            const targetOffset = calculateTargetOffsetForWidth(
-              nextBounds.w,
-              currentLiveOffsetX
-            )
-            if (targetOffset !== currentLiveOffsetX) {
-              currentLiveOffsetX = targetOffset
-              $hiddenPillOffsetXStore = targetOffset
-            }
-            bounds.syncBounds(
-              nextBounds,
-              targetOffset,
-              islandNode,
-              false,
-              false
-            )
-            resetHideTimer()
-          }
-        }
-      }
-    }
-
-    const handleWindowFocus = () => {
-      recoverBoundsIfIdle()
-    }
-
-    const handleHotkeyToggle = () => {
-      if (!$hasCompletedOnboardingStore || activePage === OnboardingPage) {
-        if (isHidden) {
-          showWidget()
-          FocusWindow().catch(() => {})
-        } else {
-          hideWidget()
-        }
-        return
-      }
-      if (expanded && !isHidden) {
-        const fallback = getFallbackPage()
-        if (activePage !== fallback.page) {
-          activePage = fallback.page as Component
-          islandConfig = fallback.config
-          $activePageIdStore = fallback.page === HomePage ? 'home' : 'media'
-        }
-        hideWidget()
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, true)
-        FocusWindow().catch(() => {})
-      }
-    }
-
-    const handleQuickNotesHotkey = () => {
-      if (
-        !$hasCompletedOnboardingStore ||
-        activePage === OnboardingPage ||
-        $pageVisibilityStore.notes === false
-      ) {
-        return
-      }
-      if (activePage === NotesPage && expanded && !isHidden) {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, false)
-      } else {
-        navigateTo(NotesPage, notesConfig, true)
-        FocusWindow().catch(() => {})
-      }
-    }
-
-    const handleDesktopAppsHotkey = () => {
-      if (!$hasCompletedOnboardingStore || activePage === OnboardingPage) {
-        return
-      }
-      if (
-        expanded &&
-        !isHidden &&
-        $activeOverlayStore === 'apps' &&
-        $appsOverlayTabStore === 'desktop'
-      ) {
-        closeOverlay()
-        return
-      }
-      if (isHidden) {
-        showWidget()
-      }
-      openOverlay('apps', { appsTab: 'desktop' })
-      FocusWindow().catch(() => {})
-    }
-
-    const handleModeSwitchHotkey = () => {
-      if (isHidden) {
-        showWidget()
-        FocusWindow().catch(() => {})
-        return
-      }
-      if (expanded) {
+  onMount(() =>
+    mountIslandLifecycle({
+      bounds,
+      gestures,
+      getIslandNode: () => islandNode,
+      getBoundsForState: () => getBoundsForState(),
+      getActivePage: () => activePage,
+      setActivePage: (page, cfg) => {
+        activePage = page
+        islandConfig = cfg
+      },
+      getExpanded: () => expanded,
+      setExpanded: (val) => {
+        expanded = val
+      },
+      getIsHidden: () => isHidden,
+      getIsPageDormant: () => isPageDormant,
+      getIsQuitting: () => isQuitting,
+      setIsQuitting: (val) => {
+        isQuitting = val
+      },
+      getDisplayLayout: () => displayLayout,
+      setDisplayLayout: (layout) => {
+        displayLayout = layout
+      },
+      setIsDisplayLayoutReady: (ready) => {
+        isDisplayLayoutReady = ready
+      },
+      getActiveMonitor: () => activeMonitor,
+      getAllowedOffsets: () => allowedOffsets,
+      getCurrentLiveOffsetX: () => currentLiveOffsetX,
+      setCurrentLiveOffsetX: (offset) => {
+        currentLiveOffsetX = offset
+      },
+      setExtraDropdownSize: (w, h) => {
+        extraDropdownW = w
+        extraDropdownH = h
+      },
+      setCachedWindowDpr: (dpr) => {
+        cachedWindowDpr = dpr
+      },
+      getWindowDpr,
+      incrementHideTrigger: () => {
+        hideTrigger++
+      },
+      setWasHiddenBeforeNotif: (val) => {
+        wasHiddenBeforeNotif = val
+      },
+      isGestureBusy,
+      finishDragGesture,
+      applyAlignment,
+      showWidget,
+      hideWidget,
+      navigateTo,
+      openOverlay,
+      closeOverlay,
+      goBack,
+      goForward,
+      collapseMinimal: () => {
         expanded = false
-        const fallback = getFallbackPage()
-        if (activePage !== fallback.page) {
-          activePage = fallback.page as Component
-          islandConfig = fallback.config
-          $activePageIdStore =
-            PAGE_ID_BY_COMPONENT.get(fallback.page as Component) ?? 'home'
-        }
         const nextBounds = getBoundsForState(islandConfig, false, false)
         const targetOffset = calculateTargetOffsetForWidth(
           nextBounds.w,
@@ -2445,180 +1743,32 @@
         }
         bounds.syncBounds(nextBounds, targetOffset, islandNode, false, false)
         resetHideTimer()
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, true)
-        FocusWindow().catch(() => {})
-      }
-    }
-
-    const unsubOverlay = Events.OnGlobal('vinta:overlay', handleOverlayChange)
-    const unsubQuit = Events.OnGlobal('vinta:quit', handleQuit)
-    const unsubResyncBounds = Events.OnGlobal(
-      'vinta:resync-bounds',
-      handleResyncBounds
-    )
-    const unsubApplyAlignment = Events.OnGlobal(
-      'vinta:apply-alignment',
-      handleApplyAlignment
-    )
-    const unsubSwitchMonitor = Events.OnGlobal(
-      'vinta:switch-monitor',
-      handleSwitchMonitor
-    )
-    const unsubClickOutside = Events.OnGlobal(
-      'vinta:click-outside',
-      handleOutsideClick
-    )
-    const handleWindowMouseUp = (e: MouseEvent) => {
-      if (!expanded || isHidden || $activeOverlayStore !== null) return
-      if (e.button === 3) {
-        e.preventDefault()
-        goBack()
-      } else if (e.button === 4) {
-        e.preventDefault()
-        goForward()
-      }
-    }
-
-    window.addEventListener('resize', handleResize)
-    window.addEventListener('blur', handleGlobalDragFailsafe)
-    window.addEventListener('pointercancel', handleGlobalDragFailsafe)
-    window.addEventListener('keydown', handleWindowKeydownFailsafe)
-    window.addEventListener('mouseup', handleWindowMouseUp)
-    window.addEventListener('focus', handleWindowFocus)
-
-    const stopIdleReconciler = bounds.startIdleReconciler(
-      () => islandNode,
-      () => getBoundsForState(),
-      () => isHidden
-    )
-
-    // Event-driven working-set trim via $lib/events with idle-only delays to avoid page-fault spikes.
-    const unsubStateTrim = Events.OnGlobal('vinta:state-change', () => {
-      if (expanded && !isHidden) {
-        bounds.cancelScheduledTrimMemory()
-      } else {
-        bounds.scheduleTrimMemory(isHidden ? 20000 : 180000)
-      }
-    })
-    const unsubCollapseIsland = Events.OnGlobal(
-      'vinta:collapse-island',
-      collapseForOutsideClick
-    )
-
-    const cleanupEvents = initIslandEvents({
-      showWidget,
-      hideWidget,
-      navigateTo,
+      },
+      syncMinimalBounds: () => {
+        const nextBounds = getBoundsForState(islandConfig, false, false)
+        const targetOffset = calculateTargetOffsetForWidth(
+          nextBounds.w,
+          currentLiveOffsetX
+        )
+        if (targetOffset !== currentLiveOffsetX) {
+          currentLiveOffsetX = targetOffset
+          $hiddenPillOffsetXStore = targetOffset
+        }
+        bounds.syncBounds(nextBounds, targetOffset, islandNode, false, false)
+        resetHideTimer()
+      },
       triggerGlow,
-      getIsHidden: () => isHidden,
-      getIsExpanded: () => expanded,
-      getActivePage: () => activePage,
-      getIsPageDormant: () => isPageDormant,
-      onHideTrigger: () => {
-        hideTrigger++
-      },
-      onMonitorChanged: (mon) => {
-        displayLayout = {
-          ...displayLayout,
-          currentMonitor: mon
-        }
-      },
-      onRefreshDisplay: refreshDisplay,
-      onRelocateOffset: (offset) => {
-        currentLiveOffsetX = offset
-        $hiddenPillOffsetXStore = offset
-        const baseCenter =
-          displayLayout.virtualLeft + displayLayout.primaryCenter
-        const targetMon = getMonitorForOffset(
-          offset,
-          displayLayout.monitors,
-          baseCenter,
-          getWindowDpr()
-        )
-        if (targetMon && displayLayout.currentMonitor?.id !== targetMon.id) {
-          displayLayout = {
-            ...displayLayout,
-            currentMonitor: targetMon
-          }
-          $displayLayoutStore = displayLayout
-        }
-        bounds.syncBounds(
-          getBoundsForState(),
-          offset,
-          islandNode,
-          false,
-          isHidden
-        )
-        requestAnimationFrame(() =>
-          bounds.syncPillBounds(islandNode, isHidden, true)
-        )
-        bounds.startLiveTracking(islandNode, 400)
-      },
-      onNotificationWake: () => {
-        wasHiddenBeforeNotif = isHidden
-      },
-      onHotkeyToggle: handleHotkeyToggle,
-      onQuickNotesHotkey: handleQuickNotesHotkey,
-      onModeSwitchHotkey: handleModeSwitchHotkey,
-      onDesktopAppsHotkey: handleDesktopAppsHotkey
-    })
-
-    try {
-      const savedDevReload = sessionStorage.getItem(
-        'vinta_devtest_reload_state'
-      )
-      if (savedDevReload) {
-        sessionStorage.removeItem('vinta_devtest_reload_state')
-        const parsed = JSON.parse(savedDevReload) as {
-          mode?: string
-          expand?: boolean
-          pinned?: boolean
-        }
-        if (typeof parsed.pinned === 'boolean') {
-          $devPinnedStore = parsed.pinned
-        }
-        if (parsed.mode && PAGE_MAPPINGS[parsed.mode]) {
-          const match = PAGE_MAPPINGS[parsed.mode]
-          navigateTo(match.page, match.config, Boolean(parsed.expand))
-        }
+      handleOutsideClick,
+      collapseForOutsideClick,
+      recoverBoundsIfIdle,
+      clearTimersOnUnmount: () => {
+        clearHoverGrace()
+        clearTimeout(glowTimeout)
+        clearTimeout(hideTimeout)
+        clearClickOutsideBlur()
       }
-    } catch {}
-
-    return () => {
-      clearTimeout(initSyncTimer1)
-      clearTimeout(initSyncTimer2)
-      stopIdleReconciler()
-      unsubStateTrim()
-      finishDragGesture()
-      cleanupEvents()
-      bounds.cleanup()
-      gestures.cleanup()
-      simulatedClockStore.set(null)
-      clearHoverGrace()
-      clearTimeout(glowTimeout)
-      clearTimeout(hideTimeout)
-      window.removeEventListener('contextmenu', disableGlobalContextMenu)
-      window.removeEventListener('dragstart', disableDefaultBrowserDrag, true)
-      window.removeEventListener('mousedown', disableMiddleClickScroll, true)
-      window.removeEventListener('keydown', disableBrowserShortcuts)
-      unsubOverlay()
-      unsubQuit()
-      unsubResyncBounds()
-      unsubApplyAlignment()
-      unsubSwitchMonitor()
-      unsubClickOutside()
-      unsubCollapseIsland()
-      clearClickOutsideBlur()
-      window.removeEventListener('resize', handleResize)
-      window.removeEventListener('blur', handleGlobalDragFailsafe)
-      window.removeEventListener('pointercancel', handleGlobalDragFailsafe)
-      window.removeEventListener('keydown', handleWindowKeydownFailsafe)
-      window.removeEventListener('mouseup', handleWindowMouseUp)
-      window.removeEventListener('focus', handleWindowFocus)
-    }
-  })
+    })
+  )
 </script>
 
 <div

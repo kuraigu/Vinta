@@ -6,40 +6,20 @@
   import { getContext, onMount } from 'svelte'
   import { Events } from '$lib/events'
   import {
-    House,
-    Bell,
-    Music,
-    Settings,
-    Info,
     Search,
-    FileText,
-    SlidersHorizontal,
     Download,
-    Calculator,
-    Timer,
-    Calendar as CalendarIcon,
-    CloudSun,
-    FolderDown,
-    Activity,
-    Megaphone,
-    ScrollText,
     ArrowUpRight,
     AppWindow,
     Grid,
-    Terminal,
     Pin,
     PinOff,
-    Shield,
-    BellOff,
-    Database,
-    EyeOff,
     RefreshCw,
     FolderOpen,
     Copy,
     Trash2,
     ExternalLink,
-    GraduationCap,
-    ListChecks
+    Calculator,
+    Terminal
   } from 'lucide-svelte'
   import OverlayPage from '../../components/OverlayPage.svelte'
   import HorizontalTabSelection, {
@@ -65,49 +45,22 @@
     evaluateExpression,
     isCalculationError
   } from '../../utils/calculatorEngine'
-  import HomePage, { config as homeConfig } from '../HomePage.svelte'
-  import MediaPage, { config as mediaConfig } from '../MediaPage.svelte'
-  import SettingsPage, {
-    config as settingsConfig
-  } from '../SettingsPage.svelte'
-  import NotesPage, { config as notesConfig } from '../NotesPage.svelte'
-  import CalculatorPage, {
-    config as calculatorConfig
-  } from '../CalculatorPage.svelte'
-  import TimerPage, { config as timerConfig } from '../TimerPage.svelte'
-  import CalendarPage, {
-    config as calendarConfig
-  } from '../CalendarPage.svelte'
-  import WeatherPage, { config as weatherConfig } from '../WeatherPage.svelte'
-  import FileShelfPage, {
-    config as fileShelfConfig
-  } from '../FileShelfPage.svelte'
-  import ActionCenterPage, {
-    config as actionCenterConfig
-  } from '../ActionCenterPage.svelte'
-  import PerformancePage, {
-    config as performanceConfig
-  } from '../PerformancePage.svelte'
-  import FlashcardsPage, {
-    config as flashcardsConfig
-  } from '../FlashcardsPage.svelte'
-  import HabitsPage, { config as habitsConfig } from '../HabitsPage.svelte'
-  import DevHubPage, { config as devhubConfig } from '../DevHubPage.svelte'
+  import {
+    createBuiltInApps,
+    createQuickCommands,
+    type DesktopAppItem
+  } from './apps/appsRegistry'
+  import AppTileCard from './apps/AppTileCard.svelte'
   import {
     notifData,
     activeOverlayStore,
     appsOverlayTabStore,
-    activeSettingsTabStore,
     pageVisibilityStore,
     updateInfoStore,
-    notificationsOverlayTabStore,
-    dndStore,
-    privacyModeStore,
     launcherUsageStore,
     launcherPinnedIdsStore,
     tStore,
     type IslandConfig,
-    type PageVisibility,
     type OverlayPageId,
     type AppsOverlayTab,
     type NotificationsOverlayTab
@@ -136,25 +89,6 @@
   function openWorkspace(page: unknown, pageConfig: IslandConfig) {
     onClose()
     navigate(page, pageConfig, true)
-  }
-
-  interface DesktopAppItem {
-    id: string
-    name: string
-    target: string
-    appId: string
-    sourceApp: string
-    kind: string
-  }
-
-  interface QuickCommandDef {
-    id: string
-    keywords: string
-    titleKey: string
-    descKey: string
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon: any
-    action: () => void
   }
 
   let searchQuery = $state('')
@@ -218,252 +152,12 @@
     }
   })
 
-  interface AppItemDef {
-    id: string
-    nameKey: string
-    descKey: string
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon: any
-    badge?: boolean
-    visibilityKey?: keyof PageVisibility
-    action: () => void
-  }
-
-  const allApps: AppItemDef[] = [
-    {
-      id: 'about',
-      nameKey: 'apps.about_name',
-      descKey: 'apps.about_desc',
-      icon: Info,
-      action: () => {
-        activeSettingsTabStore.set('about')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
-    },
-    {
-      id: 'announcements',
-      nameKey: 'apps.announcements_name',
-      descKey: 'apps.announcements_desc',
-      icon: Megaphone,
-      action: () => openOverlay('notifications', { tab: 'announcements' })
-    },
-    {
-      id: 'releasenotes',
-      nameKey: 'apps.releasenotes_name',
-      descKey: 'apps.releasenotes_desc',
-      icon: ScrollText,
-      action: () => openOverlay('notifications', { tab: 'releases' })
-    },
-    {
-      id: 'actioncenter',
-      nameKey: 'apps.actioncenter_name',
-      descKey: 'apps.actioncenter_desc',
-      icon: SlidersHorizontal,
-      visibilityKey: 'actioncenter',
-      action: () => openWorkspace(ActionCenterPage, actionCenterConfig)
-    },
-    {
-      id: 'calculator',
-      nameKey: 'apps.calculator_name',
-      descKey: 'apps.calculator_desc',
-      icon: Calculator,
-      visibilityKey: 'calculator',
-      action: () => openWorkspace(CalculatorPage, calculatorConfig)
-    },
-    {
-      id: 'calendar',
-      nameKey: 'apps.calendar_name',
-      descKey: 'apps.calendar_desc',
-      icon: CalendarIcon,
-      visibilityKey: 'calendar',
-      action: () => openWorkspace(CalendarPage, calendarConfig)
-    },
-    {
-      id: 'fileshelf',
-      nameKey: 'apps.fileshelf_name',
-      descKey: 'apps.fileshelf_desc',
-      icon: FolderDown,
-      visibilityKey: 'fileshelf',
-      action: () => openWorkspace(FileShelfPage, fileShelfConfig)
-    },
-    {
-      id: 'home',
-      nameKey: 'apps.home_name',
-      descKey: 'apps.home_desc',
-      icon: House,
-      action: () => openWorkspace(HomePage, homeConfig)
-    },
-    {
-      id: 'media',
-      nameKey: 'apps.media_name',
-      descKey: 'apps.media_desc',
-      icon: Music,
-      visibilityKey: 'media',
-      action: () => openWorkspace(MediaPage, mediaConfig)
-    },
-    {
-      id: 'audio-mixer',
-      nameKey: 'apps.audio_mixer_name',
-      descKey: 'apps.audio_mixer_desc',
-      icon: SlidersHorizontal,
-      visibilityKey: 'media',
-      action: () => {
-        openWorkspace(MediaPage, mediaConfig)
-        setTimeout(() => Events.Emit('vinta:open-audio-mixer'), 60)
-      }
-    },
-    {
-      id: 'notes',
-      nameKey: 'apps.notes_name',
-      descKey: 'apps.notes_desc',
-      icon: FileText,
-      visibilityKey: 'notes',
-      action: () => openWorkspace(NotesPage, notesConfig)
-    },
-    {
-      id: 'notifications',
-      nameKey: 'apps.notifs_name',
-      descKey: 'apps.notifs_desc',
-      icon: Bell,
-      badge: true,
-      visibilityKey: 'notifications',
-      action: () => {
-        notificationsOverlayTabStore.set('notifications')
-        openOverlay('notifications', { tab: 'notifications' })
-      }
-    },
-    {
-      id: 'performance',
-      nameKey: 'apps.performance_name',
-      descKey: 'apps.performance_desc',
-      icon: Activity,
-      visibilityKey: 'performance',
-      action: () => openWorkspace(PerformancePage, performanceConfig)
-    },
-    {
-      id: 'settings',
-      nameKey: 'apps.settings_name',
-      descKey: 'apps.settings_desc',
-      icon: Settings,
-      action: () => openWorkspace(SettingsPage, settingsConfig)
-    },
-    {
-      id: 'timer',
-      nameKey: 'apps.timer_name',
-      descKey: 'apps.timer_desc',
-      icon: Timer,
-      visibilityKey: 'timer',
-      action: () => openWorkspace(TimerPage, timerConfig)
-    },
-    {
-      id: 'updates',
-      nameKey: 'apps.updates_name',
-      descKey: 'apps.updates_desc',
-      icon: Download,
-      action: () => {
-        activeSettingsTabStore.set('updates')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
-    },
-    {
-      id: 'weather',
-      nameKey: 'apps.weather_name',
-      descKey: 'apps.weather_desc',
-      icon: CloudSun,
-      visibilityKey: 'weather',
-      action: () => openWorkspace(WeatherPage, weatherConfig)
-    },
-    {
-      id: 'flashcards',
-      nameKey: 'flashcards.title',
-      descKey: 'flashcards.desc',
-      icon: GraduationCap,
-      visibilityKey: 'flashcards',
-      action: () => openWorkspace(FlashcardsPage, flashcardsConfig)
-    },
-    {
-      id: 'habits',
-      nameKey: 'habits.title',
-      descKey: 'habits.desc',
-      icon: ListChecks,
-      visibilityKey: 'habits',
-      action: () => openWorkspace(HabitsPage, habitsConfig)
-    },
-    {
-      id: 'devhub',
-      nameKey: 'devhub.title',
-      descKey: 'devhub.desc',
-      icon: Terminal,
-      visibilityKey: 'devhub',
-      action: () => openWorkspace(DevHubPage, devhubConfig)
-    }
-  ]
-
-  const quickCommands: QuickCommandDef[] = [
-    {
-      id: 'dnd',
-      keywords: 'dnd do not disturb mute notifications',
-      titleKey: 'apps.cmd_dnd',
-      descKey: 'apps.cmd_dnd_desc',
-      icon: BellOff,
-      action: () => {
-        dndStore.update((v) => !v)
-        onClose()
-      }
-    },
-    {
-      id: 'privacy',
-      keywords: 'privacy mode screen share hide',
-      titleKey: 'apps.cmd_privacy',
-      descKey: 'apps.cmd_privacy_desc',
-      icon: Shield,
-      action: () => {
-        privacyModeStore.update((v) => !v)
-        onClose()
-      }
-    },
-    {
-      id: 'mixer',
-      keywords: 'mixer audio volume soundscapes',
-      titleKey: 'apps.audio_mixer_name',
-      descKey: 'apps.audio_mixer_desc',
-      icon: SlidersHorizontal,
-      action: () => {
-        openWorkspace(MediaPage, mediaConfig)
-        setTimeout(() => Events.Emit('vinta:open-audio-mixer'), 60)
-      }
-    },
-    {
-      id: 'backup',
-      keywords: 'backup restore settings system',
-      titleKey: 'apps.cmd_backup',
-      descKey: 'apps.cmd_backup_desc',
-      icon: Database,
-      action: () => {
-        activeSettingsTabStore.set('system')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
-    },
-    {
-      id: 'settings',
-      keywords: 'settings preferences config',
-      titleKey: 'apps.settings_name',
-      descKey: 'apps.settings_desc',
-      icon: Settings,
-      action: () => openWorkspace(SettingsPage, settingsConfig)
-    },
-    {
-      id: 'hide',
-      keywords: 'hide collapse minimize island',
-      titleKey: 'apps.cmd_hide',
-      descKey: 'apps.cmd_hide_desc',
-      icon: EyeOff,
-      action: () => {
-        onClose()
-        Events.Emit('vinta:collapse-island')
-      }
-    }
-  ]
+  const allApps = createBuiltInApps({ openWorkspace, openOverlay, onClose })
+  const quickCommands = createQuickCommands({
+    openWorkspace,
+    openOverlay,
+    onClose
+  })
 
   let resolvedApps = $derived(
     allApps
@@ -967,56 +661,43 @@
             {#each filteredApps as app, i (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-              <button
-                class="app-tile app-{app.id}"
-                class:is-disabled={!isEnabled}
-                class:is-selected={i === selectedIndex}
-                data-omni-item
-                oncontextmenu={(e) => handleTileContextMenu(e, app.tileKey)}
-                onclick={(e) => {
+              <AppTileCard
+                variant="island"
+                id={app.id}
+                name={app.name}
+                icon={app.icon}
+                {isEnabled}
+                isSelected={i === selectedIndex}
+                isOmniItem={true}
+                badgeCount={app.badge ? $notifData.length : 0}
+                hasUpdateDot={app.id === 'updates' &&
+                  Boolean($updateInfoStore?.updateAvailable)}
+                onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+                onClick={(e) => {
                   e.stopPropagation()
                   if (isEnabled) launchIslandApp(app)
                 }}
-              >
-                <div class="tile-icon-box">
-                  <app.icon size={24} strokeWidth={2} class="tile-icon" />
-                  {#if isEnabled && app.badge && $notifData.length > 0}
-                    <span class="tile-badge">
-                      {$notifData.length > 9 ? '9+' : $notifData.length}
-                    </span>
-                  {:else if isEnabled && app.id === 'updates' && $updateInfoStore?.updateAvailable}
-                    <span class="tile-badge-dot"></span>
-                  {/if}
-                </div>
-                <span class="tile-title">{app.name}</span>
-              </button>
+              />
             {/each}
           </div>
         {:else if $appsOverlayTabStore === 'desktop' && filteredDesktopApps.length > 0}
           <div class="apps-grid">
             {#each filteredDesktopApps.slice(0, 24) as dApp, j (dApp.id)}
-              {@const iconUri = getCachedDesktopAppIcon(dApp)}
-              <button
-                class="app-tile is-desktop-app"
-                class:is-selected={j === selectedIndex}
-                data-omni-item
-                use:islandTooltip={{ text: dApp.name, position: 'bottom' }}
-                oncontextmenu={(e) =>
+              <AppTileCard
+                variant="desktop"
+                id={dApp.id}
+                name={dApp.name}
+                iconUri={getCachedDesktopAppIcon(dApp)}
+                isSelected={j === selectedIndex}
+                isOmniItem={true}
+                tooltipText={dApp.name}
+                onContextMenu={(e) =>
                   handleTileContextMenu(e, `desktop:${dApp.id}`)}
-                onclick={(e) => {
+                onClick={(e) => {
                   e.stopPropagation()
                   launchDesktopApp(dApp)
                 }}
-              >
-                <div class="tile-icon-box desktop-icon-box">
-                  {#if iconUri}
-                    <img src={iconUri} alt="" class="desktop-app-img" />
-                  {:else}
-                    <AppWindow size={22} class="desktop-app-fallback" />
-                  {/if}
-                </div>
-                <span class="tile-title">{dApp.name}</span>
-              </button>
+              />
             {/each}
           </div>
         {/if}
@@ -1029,20 +710,18 @@
             {#each pinnedIsland as app (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-              <button
-                class="app-tile app-{app.id}"
-                class:is-disabled={!isEnabled}
-                oncontextmenu={(e) => handleTileContextMenu(e, app.tileKey)}
-                onclick={(e) => {
+              <AppTileCard
+                variant="island"
+                id={app.id}
+                name={app.name}
+                icon={app.icon}
+                {isEnabled}
+                onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+                onClick={(e) => {
                   e.stopPropagation()
                   if (isEnabled) launchIslandApp(app)
                 }}
-              >
-                <div class="tile-icon-box">
-                  <app.icon size={24} strokeWidth={2} class="tile-icon" />
-                </div>
-                <span class="tile-title">{app.name}</span>
-              </button>
+              />
             {/each}
           </div>
         {/if}
@@ -1055,20 +734,18 @@
             {#each recentIsland as app (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-              <button
-                class="app-tile app-{app.id}"
-                class:is-disabled={!isEnabled}
-                oncontextmenu={(e) => handleTileContextMenu(e, app.tileKey)}
-                onclick={(e) => {
+              <AppTileCard
+                variant="island"
+                id={app.id}
+                name={app.name}
+                icon={app.icon}
+                {isEnabled}
+                onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+                onClick={(e) => {
                   e.stopPropagation()
                   if (isEnabled) launchIslandApp(app)
                 }}
-              >
-                <div class="tile-icon-box">
-                  <app.icon size={24} strokeWidth={2} class="tile-icon" />
-                </div>
-                <span class="tile-title">{app.name}</span>
-              </button>
+              />
             {/each}
           </div>
         {/if}
@@ -1080,40 +757,31 @@
           {#each resolvedApps as app, i (app.id)}
             {@const isEnabled =
               !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-            <button
-              class="app-tile app-{app.id}"
-              class:is-disabled={!isEnabled}
-              class:is-selected={i === selectedIndex}
-              data-omni-item
-              onpointerenter={() => {
+            <AppTileCard
+              variant="island"
+              id={app.id}
+              name={app.name}
+              icon={app.icon}
+              {isEnabled}
+              isSelected={i === selectedIndex}
+              isOmniItem={true}
+              badgeCount={app.badge ? $notifData.length : 0}
+              hasUpdateDot={app.id === 'updates' &&
+                Boolean($updateInfoStore?.updateAvailable)}
+              tooltipText={isEnabled
+                ? ''
+                : `${app.desc} (${$tStore('common.disabled')})`}
+              onPointerEnter={() => {
                 if (selectedIndex !== -1) selectedIndex = -1
               }}
-              use:islandTooltip={{
-                text: isEnabled
-                  ? ''
-                  : `${app.desc} (${$tStore('common.disabled')})`,
-                position: 'bottom'
-              }}
-              oncontextmenu={(e) => handleTileContextMenu(e, app.tileKey)}
-              onclick={(e) => {
+              onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+              onClick={(e) => {
                 e.stopPropagation()
                 if (isEnabled) {
                   launchIslandApp(app)
                 }
               }}
-            >
-              <div class="tile-icon-box">
-                <app.icon size={24} strokeWidth={2} class="tile-icon" />
-                {#if isEnabled && app.badge && $notifData.length > 0}
-                  <span class="tile-badge">
-                    {$notifData.length > 9 ? '9+' : $notifData.length}
-                  </span>
-                {:else if isEnabled && app.id === 'updates' && $updateInfoStore?.updateAvailable}
-                  <span class="tile-badge-dot"></span>
-                {/if}
-              </div>
-              <span class="tile-title">{app.name}</span>
-            </button>
+            />
           {/each}
         </div>
       {:else}
@@ -1134,26 +802,19 @@
             </div>
             <div class="apps-grid">
               {#each pinnedDesktop as dApp (dApp.id)}
-                {@const iconUri = getCachedDesktopAppIcon(dApp)}
-                <button
-                  class="app-tile is-desktop-app"
-                  use:islandTooltip={{ text: dApp.name, position: 'bottom' }}
-                  oncontextmenu={(e) =>
+                <AppTileCard
+                  variant="desktop"
+                  id={dApp.id}
+                  name={dApp.name}
+                  iconUri={getCachedDesktopAppIcon(dApp)}
+                  tooltipText={dApp.name}
+                  onContextMenu={(e) =>
                     handleTileContextMenu(e, `desktop:${dApp.id}`)}
-                  onclick={(e) => {
+                  onClick={(e) => {
                     e.stopPropagation()
                     launchDesktopApp(dApp)
                   }}
-                >
-                  <div class="tile-icon-box desktop-icon-box">
-                    {#if iconUri}
-                      <img src={iconUri} alt="" class="desktop-app-img" />
-                    {:else}
-                      <AppWindow size={22} class="desktop-app-fallback" />
-                    {/if}
-                  </div>
-                  <span class="tile-title">{dApp.name}</span>
-                </button>
+                />
               {/each}
             </div>
           {/if}
@@ -1164,26 +825,19 @@
             </div>
             <div class="apps-grid">
               {#each recentDesktop as dApp (dApp.id)}
-                {@const iconUri = getCachedDesktopAppIcon(dApp)}
-                <button
-                  class="app-tile is-desktop-app"
-                  use:islandTooltip={{ text: dApp.name, position: 'bottom' }}
-                  oncontextmenu={(e) =>
+                <AppTileCard
+                  variant="desktop"
+                  id={dApp.id}
+                  name={dApp.name}
+                  iconUri={getCachedDesktopAppIcon(dApp)}
+                  tooltipText={dApp.name}
+                  onContextMenu={(e) =>
                     handleTileContextMenu(e, `desktop:${dApp.id}`)}
-                  onclick={(e) => {
+                  onClick={(e) => {
                     e.stopPropagation()
                     launchDesktopApp(dApp)
                   }}
-                >
-                  <div class="tile-icon-box desktop-icon-box">
-                    {#if iconUri}
-                      <img src={iconUri} alt="" class="desktop-app-img" />
-                    {:else}
-                      <AppWindow size={22} class="desktop-app-fallback" />
-                    {/if}
-                  </div>
-                  <span class="tile-title">{dApp.name}</span>
-                </button>
+                />
               {/each}
             </div>
           {/if}
@@ -1193,28 +847,21 @@
           </div>
           <div class="apps-grid">
             {#each desktopApps as dApp, i (dApp.id)}
-              {@const iconUri = getCachedDesktopAppIcon(dApp)}
-              <button
-                class="app-tile is-desktop-app"
-                class:is-selected={i === selectedIndex}
-                data-omni-item
-                use:islandTooltip={{ text: dApp.name, position: 'bottom' }}
-                oncontextmenu={(e) =>
+              <AppTileCard
+                variant="desktop"
+                id={dApp.id}
+                name={dApp.name}
+                iconUri={getCachedDesktopAppIcon(dApp)}
+                isSelected={i === selectedIndex}
+                isOmniItem={true}
+                tooltipText={dApp.name}
+                onContextMenu={(e) =>
                   handleTileContextMenu(e, `desktop:${dApp.id}`)}
-                onclick={(e) => {
+                onClick={(e) => {
                   e.stopPropagation()
                   launchDesktopApp(dApp)
                 }}
-              >
-                <div class="tile-icon-box desktop-icon-box">
-                  {#if iconUri}
-                    <img src={iconUri} alt="" class="desktop-app-img" />
-                  {:else}
-                    <AppWindow size={22} class="desktop-app-fallback" />
-                  {/if}
-                </div>
-                <span class="tile-title">{dApp.name}</span>
-              </button>
+              />
             {/each}
           </div>
         {/if}

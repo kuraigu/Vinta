@@ -7,6 +7,21 @@
 <script module lang="ts">
   import type { IslandConfig } from '../store'
 
+  export type NotificationItem = {
+    id: number
+    nativeId?: number
+    appName?: string
+    aumid?: string
+    icon?: string
+    appLogo?: string
+    title: string
+    message: string
+    heroImage?: string
+    timestamp: number
+    canOpen?: boolean
+    isUpdate?: boolean
+  }
+
   export const config: IslandConfig = {
     minimal: { w: 360, h: 65, r: 18 },
     expanded: { w: 460, h: 410, r: 30 },
@@ -28,7 +43,6 @@
     X,
     ChevronDown,
     ChevronUp,
-    ArrowUpRight,
     Calendar,
     MessageCircle,
     Gamepad2,
@@ -60,27 +74,14 @@
   } from '../services/iconService'
   import ScrollView from '../components/ScrollView.svelte'
   import EmptyState from '../components/EmptyState.svelte'
+  import NotificationMinimalView from './notification/NotificationMinimalView.svelte'
+  import NotificationCard from './notification/NotificationCard.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import appIcon from '@appicon'
   import {
     FocusNotificationApp,
     FocusWindow
   } from '../../bindings/Vinta/backend/app.js'
-
-  export type NotificationItem = {
-    id: number
-    nativeId?: number
-    appName?: string
-    aumid?: string
-    icon?: string
-    appLogo?: string
-    title: string
-    message: string
-    heroImage?: string
-    timestamp: number
-    canOpen?: boolean
-    isUpdate?: boolean
-  }
 
   interface Props {
     expanded?: boolean
@@ -624,83 +625,15 @@
   class:minimal={!expanded}
 >
   {#if !expanded}
-    <div class="banner-view-container">
-      {#key latest.id}
-        {@const brand = getDisplayBrand(latest)}
-        <div
-          class="banner-view"
-          in:fly={{ y: -10, duration: 300 }}
-          out:fade={{ duration: 150 }}
-        >
-          <div class="icon-wrapper">
-            <div class="banner-icon">
-              {#if canRenderImage(brand.icon)}
-                <img
-                  src={brand.icon}
-                  alt={brand.name}
-                  class="notif-img-icon"
-                  onerror={() => markImageFailed(brand.icon)}
-                />
-              {:else if brand.icon && !isImageUrl(brand.icon)}
-                <span class="icon-text">{brand.icon}</span>
-              {:else}
-                {@render fallbackIcon(brand, 18)}
-              {/if}
-            </div>
-            {#if canRenderImage(brand.appIcon) && brand.appIcon !== brand.icon}
-              <img
-                src={brand.appIcon}
-                alt={brand.name}
-                class="app-badge"
-                onerror={() => markImageFailed(brand.appIcon)}
-              />
-            {/if}
-          </div>
-          <div class="banner-content">
-            <span class="banner-app">{brand.name}</span>
-            {#if $notifMinimalStyleStore === 'icon_only' || $privacyModeStore || ($autoPrivacyModeStore && $screenShareDetectedStore)}
-              <span class="banner-message">
-                {activeNotifications.length > 1
-                  ? `${activeNotifications.length} ${$tStore('notification.page_title').toLowerCase()}`
-                  : $tStore('notification.privacy_hidden_preview')}
-              </span>
-            {:else}
-              <span class="banner-title">{latest.title}</span>
-              {#if latest.message}
-                <span class="banner-message">{latest.message}</span>
-              {/if}
-            {/if}
-          </div>
-          {#if !($notifMinimalStyleStore === 'icon_only' || $privacyModeStore || ($autoPrivacyModeStore && $screenShareDetectedStore)) && canRenderImage(latest.heroImage) && latest.heroImage !== brand.icon && latest.heroImage !== brand.appIcon}
-            <div class="banner-hero-thumb-wrapper">
-              <img
-                src={latest.heroImage}
-                alt={latest.title}
-                class="banner-hero-thumb"
-                onerror={() => markImageFailed(latest.heroImage)}
-              />
-            </div>
-          {/if}
-          {#if foldMinimizedNotification}
-            <button
-              type="button"
-              class="banner-fold-btn"
-              onclick={(e) => {
-                e.stopPropagation()
-                foldMinimizedNotification()
-              }}
-              use:islandTooltip={{
-                text: $tStore('notification.fold'),
-                position: 'bottom'
-              }}
-              aria-label={$tStore('notification.fold')}
-            >
-              <ChevronUp size={16} />
-            </button>
-          {/if}
-        </div>
-      {/key}
-    </div>
+    <NotificationMinimalView
+      {latest}
+      brand={getDisplayBrand(latest)}
+      activeCount={activeNotifications.length}
+      {canRenderImage}
+      {isImageUrl}
+      {markImageFailed}
+      {foldMinimizedNotification}
+    />
   {:else}
     <div class="expanded-view" class:in-overlay={inOverlay}>
       {#if !inOverlay}
@@ -757,212 +690,26 @@
         brand: NotificationGroup,
         nested: boolean
       )}
-        {@const displayBrand = getDisplayBrand(notif)}
-        {@const iconUrl = displayBrand.icon}
-        {@const isAvatarIcon = Boolean(iconUrl && !isGenericAppLogo(notif))}
-        {@const isExpanded = expandedIds.has(notif.id)}
-        {@const canOpen = canOpenApp(notif)}
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="notif-item"
-          class:nested
-          class:is-expanded={isExpanded}
-          class:can-open={isExpanded && canOpen}
-          class:is-swiping={itemDragOffsets.has(`item-${notif.id}`)}
-          style="transform: translateX({itemDragOffsets.get(
-            `item-${notif.id}`
-          ) || 0}px); opacity: {itemDragOffsets.has(`item-${notif.id}`)
-            ? Math.max(
-                0.2,
-                1 - Math.abs(itemDragOffsets.get(`item-${notif.id}`) || 0) / 220
-              )
-            : 1}; transition: {itemDragOffsets.has(`item-${notif.id}`)
-            ? 'none'
-            : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease'};"
-          use:swipe={{
-            axis: 'x',
-            enableSwipe: true,
-            threshold: 45,
-            ignoreSelector:
-              '.notif-actions, .expand-indicator, .expand-indicator-btn, input, textarea, .no-swipe',
-            onDragMove: (offset) => {
-              itemDragOffsets.set(`item-${notif.id}`, offset.x)
-            },
-            onDragEnd: () => {
-              itemDragOffsets.delete(`item-${notif.id}`)
-            },
-            onSwipeRight: () => {
-              dismiss(notif.id)
-            },
-            onSwipeLeft: () => {
-              dismiss(notif.id)
-            }
-          }}
-          onclick={(e) => {
-            if (nested && !expandedGroups.has(brand.brandName)) {
-              e.stopPropagation()
-              toggleGroupExpand(brand.brandName)
-            } else {
-              e.stopPropagation()
-              toggleExpand(notif.id)
-            }
-          }}
-        >
-          {#snippet timeAndDismiss()}
-            <div class="time-and-dismiss">
-              <span class="notif-item-time"
-                >{getRelativeTime(notif.timestamp, $tStore)}</span
-              >
-              <div class="notif-actions">
-                <button
-                  type="button"
-                  class="expand-indicator-btn"
-                  class:is-expanded={isExpanded}
-                  onclick={(e) => {
-                    e.stopPropagation()
-                    toggleExpand(notif.id)
-                  }}
-                  use:islandTooltip={isExpanded
-                    ? $tStore('notification.collapse_item')
-                    : $tStore('notification.expand_item')}
-                  aria-label={isExpanded
-                    ? $tStore('notification.collapse_item')
-                    : $tStore('notification.expand_item')}
-                >
-                  <ChevronDown size={14} />
-                </button>
-                <button
-                  type="button"
-                  class="dismiss-item-btn"
-                  onclick={(e) => {
-                    e.stopPropagation()
-                    dismiss(notif.id)
-                  }}
-                  aria-label={$tStore('notification.dismiss_tooltip')}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            </div>
-          {/snippet}
-
-          {#if !nested}
-            <div class="notif-item-header">
-              <div class="notif-item-app-group">
-                {#if canRenderImage(displayBrand.appIcon) && displayBrand.appIcon !== iconUrl}
-                  <img
-                    src={displayBrand.appIcon}
-                    alt={brand.brandName}
-                    class="notif-header-app-icon"
-                    onerror={() => markImageFailed(displayBrand.appIcon)}
-                  />
-                {/if}
-                <span class="notif-item-app">{brand.brandName}</span>
-              </div>
-              {@render timeAndDismiss()}
-            </div>
-          {/if}
-
-          {#if nested}
-            <div class="nested-time-and-dismiss">
-              {@render timeAndDismiss()}
-            </div>
-          {/if}
-
-          <div class="notif-item-layout">
-            {#if !nested || isAvatarIcon}
-              <div class="notif-item-avatar-col">
-                <div class="icon-wrapper">
-                  <div class="notif-avatar-icon">
-                    {#if canRenderImage(iconUrl)}
-                      <img
-                        src={iconUrl}
-                        alt={displayBrand.name}
-                        class="notif-img-icon"
-                        onerror={() => markImageFailed(iconUrl)}
-                      />
-                    {:else if canRenderImage(displayBrand.appIcon)}
-                      <img
-                        src={displayBrand.appIcon}
-                        alt={displayBrand.name}
-                        class="notif-img-icon"
-                        onerror={() => markImageFailed(displayBrand.appIcon)}
-                      />
-                    {:else if iconUrl && !isImageUrl(iconUrl)}
-                      <span class="icon-text">{iconUrl}</span>
-                    {:else}
-                      {@render fallbackIcon(displayBrand, 24)}
-                    {/if}
-                  </div>
-                </div>
-              </div>
-            {/if}
-
-            <div class="notif-item-content-col">
-              <div class="notif-item-body">
-                <div class="notif-item-title-row">
-                  <span class="notif-item-title" class:is-expanded={isExpanded}>
-                    {notif.title}
-                  </span>
-                </div>
-                {#if notif.message}
-                  <p
-                    class="notif-item-message"
-                    class:is-expanded={isExpanded}
-                    class:is-visible={nested || isExpanded}
-                  >
-                    {notif.message}
-                  </p>
-                {/if}
-                {#if canRenderImage(notif.heroImage) && notif.heroImage !== notif.icon && notif.heroImage !== displayBrand.icon && notif.heroImage !== displayBrand.appIcon && (!nested || isExpanded)}
-                  <div class="hero-image-wrapper">
-                    <img
-                      src={notif.heroImage}
-                      alt={notif.title}
-                      class="hero-image"
-                      onerror={() => markImageFailed(notif.heroImage)}
-                    />
-                  </div>
-                {/if}
-                {#if isExpanded && canOpen}
-                  <div class="notif-item-actions-row">
-                    <button
-                      type="button"
-                      class="open-app-btn"
-                      onclick={(e) => {
-                        e.stopPropagation()
-                        if (notif.isUpdate) {
-                          Events.Emit('vinta:navigate-settings', {
-                            tab: 'updates'
-                          })
-                          return
-                        }
-                        FocusNotificationApp(
-                          notif.appName ?? '',
-                          notif.aumid ?? ''
-                        )
-                        FocusWindow()
-                      }}
-                      use:islandTooltip={notif.isUpdate
-                        ? $tStore('notification.view_update_details')
-                        : $tStore('notification.open_in_app', {
-                            app: notif.appName || brand.brandName
-                          })}
-                    >
-                      <ArrowUpRight size={12} />
-                      <span
-                        >{notif.isUpdate
-                          ? $tStore('notification.view_update')
-                          : $tStore('notification.open')}</span
-                      >
-                    </button>
-                  </div>
-                {/if}
-              </div>
-            </div>
-          </div>
-        </div>
+        <NotificationCard
+          {notif}
+          brandName={brand.brandName}
+          {nested}
+          displayBrand={getDisplayBrand(notif)}
+          isExpanded={expandedIds.has(notif.id)}
+          canOpen={canOpenApp(notif)}
+          isGroupExpanded={expandedGroups.has(brand.brandName)}
+          dragOffset={itemDragOffsets.get(`item-${notif.id}`)}
+          onDragMove={(x) => itemDragOffsets.set(`item-${notif.id}`, x)}
+          onDragEnd={() => itemDragOffsets.delete(`item-${notif.id}`)}
+          onDismiss={dismiss}
+          onToggleExpand={toggleExpand}
+          onToggleGroupExpand={toggleGroupExpand}
+          {canRenderImage}
+          {isImageUrl}
+          {isGenericAppLogo}
+          {markImageFailed}
+          {getRelativeTime}
+        />
       {/snippet}
 
       <ScrollView class="notif-list">
