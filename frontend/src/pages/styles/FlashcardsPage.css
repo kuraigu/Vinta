@@ -273,3 +273,147 @@
 :global(.fc-empty-card) .fc-btn {
   white-space: nowrap;
 }
+
+.fc-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc-reverse-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
+.fc-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-contrast-hover);
+  overflow: hidden;
+}
+
+.fc-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--vinta-accent-primary);
+  transform-origin: left center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-kbd {
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-surface-card);
+  color: var(--vinta-text-secondary);
+}
+
+.fc-kbd.on-primary {
+  border-color: var(--vinta-border);
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-on-accent);
+}
+
+.fc-browse-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 32px;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-muted);
+}
+
+.fc-search-row .fc-input {
+  border: none;
+  background: transparent;
+  padding: 0;
+  height: 100%;
+}
+
+.fc-browse-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:global(.fc-browse-row) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 10px 12px !important;
+  gap: 10px;
+}
+
+.fc-browse-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fc-browse-front {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-browse-back {
+  font-size: 11px;
+  color: var(--vinta-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-browse-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.fc-io-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-io-feedback {
+  font-size: 11px;
+  color: var(--vinta-accent-primary);
+}
+
+.fc-file-label {
+  position: relative;
+  overflow: hidden;
+}
+
+.fc-hidden-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
