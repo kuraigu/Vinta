@@ -12,6 +12,7 @@
   import IslandHiddenPill from './island/IslandHiddenPill.svelte'
   import IslandContextMenu from './island/IslandContextMenu.svelte'
   import UndoToast from './UndoToast.svelte'
+  import ResumeBanner from './ResumeBanner.svelte'
   import { buildIslandContextMenuItems } from './island/islandContextMenu'
   import { createIslandFileDropController } from './island/islandFileDrop'
   import HomePage from '../pages/HomePage.svelte'
@@ -105,7 +106,11 @@
     activeMinimalModeIndex?: number
     onSelectMinimalMode?: (index: number) => void
     canGoBack?: boolean
+    backTargetId?: string | null
+    resumeBannerTargetId?: string | null
     onGoBack?: () => void
+    onResumeTarget?: () => void
+    onDismissResumeBanner?: () => void
   }
 
   let {
@@ -165,7 +170,11 @@
     activeMinimalModeIndex = 0,
     onSelectMinimalMode,
     canGoBack = false,
-    onGoBack
+    backTargetId = null,
+    resumeBannerTargetId = null,
+    onGoBack,
+    onResumeTarget,
+    onDismissResumeBanner
   }: Props = $props()
 
   let isMorphing = $state(false)
@@ -702,7 +711,13 @@
         class:is-visible={expanded && isDockVisible}
         aria-hidden={!(expanded && isDockVisible)}
       >
-        <Dock {activePage} {islandConfig} {canGoBack} {onGoBack} />
+        <Dock
+          {activePage}
+          {islandConfig}
+          {canGoBack}
+          {backTargetId}
+          {onGoBack}
+        />
       </div>
     {/if}
   </div>
@@ -746,6 +761,13 @@
 
   {#if expanded && !isHidden}
     <UndoToast />
+    {#if activeOverlay === null && onResumeTarget && onDismissResumeBanner}
+      <ResumeBanner
+        targetId={resumeBannerTargetId}
+        onResume={onResumeTarget}
+        onDismiss={onDismissResumeBanner}
+      />
+    {/if}
   {/if}
 </div>
 

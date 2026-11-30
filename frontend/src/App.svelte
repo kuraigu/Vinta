@@ -29,6 +29,7 @@
   import TimerPage, { config as timerConfig } from './pages/TimerPage.svelte'
   import DevHubPage, { config as devHubConfig } from './pages/DevHubPage.svelte'
   import FileShelfPage from './pages/FileShelfPage.svelte'
+  import WebAppPage from './pages/WebAppPage.svelte'
   import OnboardingPage, {
     config as onboardingConfig
   } from './pages/OnboardingPage.svelte'
@@ -96,6 +97,7 @@
     isUndockedStore,
     undockedPositionStore,
     isIslandHiddenStore,
+    isWebAppViewportOpenStore,
     notifSoundStore,
     glowIntensityStore,
     globalMediaStore,
@@ -185,6 +187,11 @@
   let lastPageBeforeMinimize = $state<{
     page: Component
     config: IslandConfig
+  } | null>(null)
+  let resumeBannerTarget = $state<{
+    page: Component
+    config: IslandConfig
+    id: string
   } | null>(null)
   let previousExpanded: boolean | undefined = undefined
 
@@ -724,6 +731,9 @@
     isDockSettling = true
     dockSettleTimeout = window.setTimeout(() => {
       isDockSettling = false
+      if ($isWebAppViewportOpenStore && !gestures.isDragging) {
+        Events.Emit('vinta:webapp-drag-state', { dragging: false })
+      }
     }, scaleAnimMs(500))
     triggerGlow()
   }
@@ -734,6 +744,9 @@
     }
     clearTimeout(hideTimeout)
     isTimeoutActive = false
+    if ($isWebAppViewportOpenStore) {
+      Events.Emit('vinta:webapp-drag-state', { dragging: true })
+    }
     $isUndockedStore = true
     const targetY =
       initialY ?? Math.max(allowedYRange.min, $undockedPositionStore.y || 24)
@@ -748,11 +761,19 @@
   }
 
   function dockIsland(animate: boolean = true) {
+    if (animate && $isWebAppViewportOpenStore) {
+      Events.Emit('vinta:webapp-drag-state', { dragging: true })
+    }
     $isUndockedStore = false
     currentLiveOffsetY = 0
     islandAnim = animate ? formatIslandAnim(0.45) : '0s linear'
     triggerDockSettle()
     bounds.startTrackingTransition(islandNode, scaleAnimMs(480), false)
+    if (!animate && $isWebAppViewportOpenStore) {
+      requestAnimationFrame(() => {
+        Events.Emit('vinta:webapp-sync-bounds')
+      })
+    }
     resetHideTimer()
   }
 
@@ -839,7 +860,7 @@
     if (typeof document === 'undefined') return false
     return Boolean(
       document.querySelector(
-        '.ctx-menu, .context-menu, .editor-modal, .drawer-panel, [role="menu"]'
+        '.ctx-menu, .context-menu, .editor-modal, .drawer-panel, .vinta-drawer-panel, [role="menu"]'
       )
     )
   }
@@ -962,6 +983,10 @@
       activePage === FileShelfPage &&
       $activeOverlayStore === null &&
       $clickOutsideMinimizeStore
+    const isWebAppAutoPin =
+      activePage === WebAppPage &&
+      $activeOverlayStore === null &&
+      $clickOutsideMinimizeStore
     const isAuthAutoPin = authActive && authPinScope === scope
 
     const hasScopedOverride = Object.prototype.hasOwnProperty.call(
@@ -970,7 +995,7 @@
     )
     const nextPinned = hasScopedOverride
       ? overrides[scope]
-      : isShelfAutoPin || isAuthAutoPin
+      : isShelfAutoPin || isWebAppAutoPin || isAuthAutoPin
 
     if (get(overlayPinnedStore) !== nextPinned) {
       overlayPinnedStore.set(nextPinned)
@@ -1179,6 +1204,26 @@
     const expandedChanged = expanded !== expand
     if (expand) {
       lastPageBeforeMinimize = null
+    }
+    if (
+      expanded &&
+      !expand &&
+      activePage === WebAppPage &&
+      page !== WebAppPage
+    ) {
+      resumeBannerTarget = {
+        page: WebAppPage,
+        config: PAGE_MAPPINGS.webapps.config,
+        id: 'webapps'
+      }
+    } else if (
+      page === WebAppPage ||
+      (expanded &&
+        expand &&
+        resumeBannerTarget &&
+        page !== resumeBannerTarget.page)
+    ) {
+      resumeBannerTarget = null
     }
     islandAnim = formatIslandAnim(expand ? 0.65 : 0.48)
     activePage = page
@@ -1515,6 +1560,9 @@
           gestures.finishSettling()
           bounds.cancelPendingTransition()
           bounds.recoverRestingBounds(target, resting, islandNode, isHidden)
+          if ($isWebAppViewportOpenStore) {
+            Events.Emit('vinta:webapp-drag-state', { dragging: false })
+          }
         } else {
           gestures.isSettling = true
           gestures.isTrackRegionActive = true
@@ -1526,6 +1574,9 @@
             () => {
               gestures.finishSettling()
               bounds.recoverRestingBounds(target, resting, islandNode, isHidden)
+              if ($isWebAppViewportOpenStore) {
+                Events.Emit('vinta:webapp-drag-state', { dragging: false })
+              }
             }
           )
         }
@@ -1534,6 +1585,9 @@
         requestAnimationFrame(() =>
           bounds.syncPillBounds(islandNode, isHidden, true)
         )
+        if ($isWebAppViewportOpenStore) {
+          Events.Emit('vinta:webapp-drag-state', { dragging: false })
+        }
       }
     })
   }
@@ -1582,6 +1636,9 @@
         islandNode,
         isHidden
       )
+      if ($isWebAppViewportOpenStore) {
+        Events.Emit('vinta:webapp-sync-bounds')
+      }
     }
   }
 
@@ -2053,6 +2110,9 @@
             currentLiveOffsetX,
             currentLiveOffsetY
           )
+          if ($isWebAppViewportOpenStore) {
+            Events.Emit('vinta:webapp-drag-state', { dragging: true })
+          }
         }}
         onStartInertia={(start, target) => {
           bounds.syncGlideCorridor(islandNode, isHidden, start, target)
@@ -2123,7 +2183,21 @@
         {activeMinimalModeIndex}
         onSelectMinimalMode={selectMinimalMode}
         canGoBack={navHistory.length > 0}
+        backTargetId={navHistory.length > 0
+          ? (PAGE_ID_BY_COMPONENT.get(navHistory[navHistory.length - 1].page) ??
+            null)
+          : null}
+        resumeBannerTargetId={resumeBannerTarget?.id ?? null}
         onGoBack={goBack}
+        onResumeTarget={() => {
+          if (!resumeBannerTarget) return
+          const target = resumeBannerTarget
+          resumeBannerTarget = null
+          navigateTo(target.page, target.config, true)
+        }}
+        onDismissResumeBanner={() => {
+          resumeBannerTarget = null
+        }}
       />
 
       {#if !isQuitting && !isHidden}

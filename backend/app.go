@@ -28,6 +28,9 @@ type App struct {
 	wailsApp                 *application.App
 	window                   *application.WebviewWindow
 	devWindow                *application.WebviewWindow
+	webAppMu                 sync.Mutex
+	webAppWindows            map[string]*application.WebviewWindow
+	activeWebAppID           string
 	icon                     []byte
 	pillW                    int
 	pillH                    int

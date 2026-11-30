@@ -1,0 +1,163 @@
+.web-app-drawer-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 4px 4px;
+}
+
+.web-app-notice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+:global(.web-app-notice-icon) {
+  color: var(--vinta-accent-warning);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.web-app-notice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.web-app-notice-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+}
+
+.web-app-notice-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--vinta-text-secondary);
+}
+
+.web-app-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.web-app-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.web-app-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+}
+
+.web-app-required {
+  color: var(--vinta-accent-danger);
+}
+
+.web-app-hint {
+  font-size: 11px;
+  color: var(--vinta-text-muted);
+}
+
+.web-app-input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-surface-card);
+  color: var(--vinta-text-primary);
+  font: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.web-app-input:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
+}
+
+.web-app-input:is(:user-invalid, .is-invalid) {
+  border-color: var(--vinta-accent-danger);
+  background: var(--vinta-accent-danger-hover-bg);
+}
+
+.web-app-input:user-valid:not(.is-invalid) {
+  border-color: var(--vinta-accent-success);
+}
+
+.web-app-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--vinta-accent-danger);
+}
+
+.web-app-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.web-app-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.web-app-btn:active {
+  transform: scale(0.97);
+}
+
+.web-app-btn:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 2px;
+}
+
+.web-app-btn-secondary {
+  background: var(--vinta-contrast-bg);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-secondary);
+}
+
+.web-app-btn-secondary:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.web-app-btn-primary {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.web-app-btn-primary:hover {
+  background: var(--vinta-accent-hover);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}

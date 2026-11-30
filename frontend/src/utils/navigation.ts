@@ -26,6 +26,7 @@ import CalendarPage, {
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
+import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import PerformancePage, {
   config as performanceConfig
 } from '../pages/PerformancePage.svelte'
@@ -134,6 +135,11 @@ export const AppControls = {
   goFileShelf: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
     navigate(FileShelfPage, fileShelfConfig, true)
+  },
+
+  goWebApps: (navigate: NavFn, e?: Event) => {
+    if (e) e.stopPropagation()
+    navigate(WebAppPage, webAppConfig, true)
   },
 
   goPerformance: (navigate: NavFn, e?: Event) => {

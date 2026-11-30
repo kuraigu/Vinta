@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { AppWindow } from 'lucide-svelte'
+  import { AppWindow, Globe } from 'lucide-svelte'
   import { islandTooltip } from '../../../services/islandTooltip'
 
   interface Props {
-    variant: 'island' | 'desktop'
+    variant: 'island' | 'desktop' | 'web'
     id: string
     name: string
     icon?: any
@@ -49,18 +49,24 @@
   oncontextmenu={onContextMenu}
   onclick={onClick}
 >
-  <div class="tile-icon-box" class:desktop-icon-box={variant === 'desktop'}>
+  <div
+    class="tile-icon-box"
+    class:desktop-icon-box={variant === 'desktop' || variant === 'web'}
+  >
     {#if variant === 'island' && IconComp}
       <IconComp size={24} strokeWidth={2} class="tile-icon" />
       {#if isEnabled && badgeCount > 0}
         <span class="tile-badge">{badgeCount > 9 ? '9+' : badgeCount}</span>
-      {:else if isEnabled && hasUpdateDot}
-        <span class="tile-badge-dot"></span>
       {/if}
     {:else if iconUri}
       <img src={iconUri} alt="" class="desktop-app-img" />
+    {:else if variant === 'web'}
+      <Globe size={22} class="desktop-app-fallback" />
     {:else}
       <AppWindow size={22} class="desktop-app-fallback" />
+    {/if}
+    {#if isEnabled && hasUpdateDot && badgeCount === 0}
+      <span class="tile-badge-dot"></span>
     {/if}
   </div>
   <span class="tile-title">{name}</span>

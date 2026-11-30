@@ -142,6 +142,7 @@ export interface PageVisibility {
   flashcards?: boolean
   habits?: boolean
   devhub?: boolean
+  webapps?: boolean
 }
 
 export const defaultPageVisibility: PageVisibility = {
@@ -158,7 +159,8 @@ export const defaultPageVisibility: PageVisibility = {
   performance: true,
   flashcards: true,
   habits: true,
-  devhub: true
+  devhub: true,
+  webapps: true
 }
 
 export interface DockPinnedApps {
@@ -168,6 +170,7 @@ export interface DockPinnedApps {
   timer: boolean
   weather: boolean
   fileshelf: boolean
+  webapps?: boolean
 }
 
 export const defaultDockPinnedApps: DockPinnedApps = {
@@ -176,7 +179,8 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   calculator: true,
   timer: false,
   weather: false,
-  fileshelf: false
+  fileshelf: false,
+  webapps: true
 }
 
 // ============================================================================
@@ -697,6 +701,20 @@ export const launcherUsageStore = persistentWritable<Record<string, LauncherUsag
 )
 export const launcherPinnedIdsStore = persistentWritable<string[]>(
   'vinta_launcher_pinned',
+  []
+)
+
+export interface WebAppItem {
+  id: string
+  name: string
+  url: string
+  iconDataUrl?: string
+  zoom?: number
+  createdAt: number
+}
+
+export const webAppsStore = persistentWritable<WebAppItem[]>(
+  'vinta_web_apps',
   []
 )
 
