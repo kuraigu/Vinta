@@ -40,10 +40,7 @@
   box-shadow: var(--island-box-shadow, var(--vinta-island-shadow));
 
   /* vinta-ignore: transition (intentional Adaptive Island shell morph) */
-  transition:
-    width var(--island-anim),
-    height var(--island-anim),
-    border-radius var(--island-anim);
+  /* transition declared below with individual translate/scale */
 
   display: flex;
   align-items: center;
@@ -53,10 +50,105 @@
 
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
+  transform-origin: top center;
+  /* vinta-ignore: transition (intentional Adaptive Island shell morph) */
+  transition:
+    width var(--island-anim),
+    height var(--island-anim),
+    border-radius var(--island-anim),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 
   contain: layout style;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
+}
+
+.island.is-undock-pulling {
+  /* vinta-ignore: transition (live pointer rubberband tracking) */
+  transition:
+    width var(--island-anim),
+    height var(--island-anim);
+  border-top-left-radius: calc(
+    var(--island-r) * var(--undock-pull, 0) * 0.85
+  ) !important;
+  border-top-right-radius: calc(
+    var(--island-r) * var(--undock-pull, 0) * 0.85
+  ) !important;
+}
+
+.island.is-undocked {
+  border-top: 1px solid transparent;
+  border-top-left-radius: var(--island-r) !important;
+  border-top-right-radius: var(--island-r) !important;
+  --ambient-glow-ring:
+    inset 0 0 0 var(--island-glow-width) var(--island-glow-color),
+    inset 0 0 0 calc(var(--island-glow-width) * 1.5) var(--island-glow-color);
+  --island-hover-border: inset 0 0 0 var(--island-border-width)
+    var(--island-glow-color, var(--vinta-island-glow-idle));
+}
+
+.island.is-undocked.is-dock-snap-ready {
+  transform: translateY(-4px) scale(0.95);
+  border-top: none;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  box-shadow:
+    inset 0 4px 0 0 var(--vinta-accent-primary),
+    inset 0 18px 26px -8px var(--vinta-accent-primary),
+    0 0 18px var(--vinta-accent-primary);
+}
+
+.island.is-undocked .transition-glow-ring {
+  padding: 2px;
+}
+
+@keyframes dock-spring-settle {
+  0% {
+    transform: translateY(-10px) scale(0.84);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.island.is-dock-settling {
+  --vinta-dock-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 18.6%,
+    1.077 20.6%,
+    1.121 22.8%,
+    1.149 25.1%,
+    1.159 27.6%,
+    1.149 30.8%,
+    1.044 42.3%,
+    0.996 49.5%,
+    0.985 55.4%,
+    0.996 67.2%,
+    1.002 78.6%,
+    1
+  );
+  animation: dock-spring-settle 0.52s var(--vinta-dock-spring) forwards;
+}
+
+@supports not (animation-timing-function: linear(0, 1)) {
+  .island.is-dock-settling {
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island.is-dock-settling {
+    animation: none;
+    transform: translateZ(0);
+  }
+  .island.is-undock-pulling {
+    transform: translateZ(0);
+  }
 }
 
 .timeout-bar {
@@ -122,12 +214,36 @@
   left: 0;
   right: 0;
   height: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 120;
   cursor: grab;
   pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.island-drag-handle:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .island-drag-handle:active {
@@ -236,7 +352,7 @@
   animation: none !important;
 }
 
-.island:not(.expanded):not(.is-hidden):hover {
+.island:not(.expanded):not(.is-hidden):not(.is-dock-snap-ready):hover {
   box-shadow:
     var(--island-hover-border), var(--island-hover-glow),
     var(--island-hover-drop-shadow);

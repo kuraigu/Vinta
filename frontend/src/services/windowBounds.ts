@@ -50,6 +50,11 @@ export class WindowBoundsManager {
   public getLiveOffset: () => number = () => 0
 
   /**
+   * Dynamic getter for live vertical offset.
+   */
+  public getLiveOffsetY: () => number = () => 0
+
+  /**
    * Dynamic getter to check if dragging is currently in progress.
    */
   public getIsDragging: () => boolean = () => false
@@ -74,10 +79,15 @@ export class WindowBoundsManager {
         if (rect.width > 0 && rect.height > 0) {
           const l = Math.max(0, Math.floor((rect.left - 2) * dpr))
           const r = Math.ceil((rect.right + 2) * dpr)
-          const t = 0
-          const h = Math.ceil((rect.bottom + 2) * dpr)
+          const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+          const b = Math.ceil((rect.bottom + 2) * dpr)
           hitRects.push(
-            new HitRect({ left: l, top: t, width: r - l, height: h })
+            new HitRect({
+              left: l,
+              top: t,
+              width: r - l,
+              height: Math.max(1, b - t)
+            })
           )
         }
       }
@@ -121,13 +131,14 @@ export class WindowBoundsManager {
       if (rect.width > 0 && rect.height > 0) {
         const l = Math.max(0, Math.floor((rect.left - 2) * dpr))
         const r = Math.ceil((rect.right + 2) * dpr)
-        const h = Math.ceil((rect.bottom + 4) * dpr)
+        const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+        const b = Math.ceil((rect.bottom + 4) * dpr)
         hitRects.push(
           new HitRect({
             left: l,
-            top: 0,
+            top: t,
             width: r - l,
-            height: h
+            height: Math.max(1, b - t)
           })
         )
       }
@@ -345,8 +356,10 @@ export class WindowBoundsManager {
   private transitionCleanup: (() => void) | undefined
   private baselineHitRects: HitRect[] | null = null
   private baselineOffsetX: number = 0
+  private baselineOffsetY: number = 0
   private baselineDpr: number = 1
   private lastSyncedDragOffset: number = Number.NaN
+  private lastSyncedDragOffsetY: number = Number.NaN
   private lastDragSyncTime: number = 0
   private baselineInvalidated: boolean = false
   private isDragBaselineActive: boolean = false
@@ -364,7 +377,8 @@ export class WindowBoundsManager {
    */
   public captureDragBaseline(
     islandNode?: HTMLElement | null,
-    explicitOffset?: number
+    explicitOffsetX?: number,
+    explicitOffsetY?: number
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     if (!this.resyncUnsub) {
@@ -375,9 +389,11 @@ export class WindowBoundsManager {
     }
     const { hitRects } = this.measureHitRects(this.activeIslandNode, false)
     this.baselineHitRects = hitRects
-    this.baselineOffsetX = explicitOffset ?? this.getLiveOffset()
+    this.baselineOffsetX = explicitOffsetX ?? this.getLiveOffset()
+    this.baselineOffsetY = explicitOffsetY ?? this.getLiveOffsetY()
     this.baselineDpr = window.devicePixelRatio || 1
     this.lastSyncedDragOffset = this.baselineOffsetX
+    this.lastSyncedDragOffsetY = this.baselineOffsetY
     this.lastDragSyncTime = performance.now()
     this.baselineInvalidated = false
     this.isDragBaselineActive = true
@@ -387,28 +403,33 @@ export class WindowBoundsManager {
   /**
    * Event-driven drag/glide hit-rect update called from pointermove/glide callbacks.
    */
-  public syncDragOffset(liveOffset: number): void {
+  public syncDragOffset(liveOffsetX: number, liveOffsetY: number = 0): void {
     if (this.baselineInvalidated || !this.baselineHitRects) {
-      this.captureDragBaseline(this.activeIslandNode, liveOffset)
+      this.captureDragBaseline(this.activeIslandNode, liveOffsetX, liveOffsetY)
       return
     }
     const now = performance.now()
     if (
       now - this.lastDragSyncTime < 16 ||
-      Math.abs(liveOffset - this.lastSyncedDragOffset) < 0.5
+      (Math.abs(liveOffsetX - this.lastSyncedDragOffset) < 0.5 &&
+        Math.abs(liveOffsetY - this.lastSyncedDragOffsetY) < 0.5)
     ) {
       return
     }
     this.lastDragSyncTime = now
-    this.lastSyncedDragOffset = liveOffset
-    const deltaPx = Math.round(
-      (liveOffset - this.baselineOffsetX) * this.baselineDpr
+    this.lastSyncedDragOffset = liveOffsetX
+    this.lastSyncedDragOffsetY = liveOffsetY
+    const deltaPxX = Math.round(
+      (liveOffsetX - this.baselineOffsetX) * this.baselineDpr
+    )
+    const deltaPxY = Math.round(
+      (liveOffsetY - this.baselineOffsetY) * this.baselineDpr
     )
     const shifted = this.baselineHitRects.map(
       (r) =>
         new HitRect({
-          left: Math.max(0, r.left + deltaPx),
-          top: r.top,
+          left: Math.max(0, r.left + deltaPxX),
+          top: Math.max(0, r.top + deltaPxY),
           width: r.width,
           height: r.height
         })
@@ -467,6 +488,7 @@ export class WindowBoundsManager {
     this.baselineHitRects = null
     this.baselineInvalidated = false
     this.lastSyncedDragOffset = Number.NaN
+    this.lastSyncedDragOffsetY = Number.NaN
   }
 
   /**
@@ -493,18 +515,19 @@ export class WindowBoundsManager {
           this.currentOSBounds.w || rect.width
         )
         const unionH = Math.max(
-          rect.bottom + 4,
+          rect.height + 4,
           (this.currentOSBounds.h || rect.height) + 4
         )
         const l = Math.max(0, Math.floor((centerX - unionW / 2 - 2) * dpr))
         const r = Math.ceil((centerX + unionW / 2 + 2) * dpr)
+        const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
         const h = Math.ceil(unionH * dpr)
         // Include active satellites, context menus, and folder windows alongside the union rect
         // so satellite buttons and popovers remain clickable during island morphs.
         const { hitRects } = this.measureHitRects(node, false)
         const unionRect = new HitRect({
           left: l,
-          top: 0,
+          top: t,
           width: r - l,
           height: h
         })

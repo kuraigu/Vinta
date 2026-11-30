@@ -838,7 +838,7 @@ export class IntegrationCapabilities {
 }
 
 /**
- * MonitorInfo holds physical display bounds, orientation flags, and Windows DPI scale.
+ * MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
  */
 export class MonitorInfo {
     "id": number;
@@ -847,6 +847,10 @@ export class MonitorInfo {
     "top": number;
     "width": number;
     "height": number;
+    "workLeft": number;
+    "workTop": number;
+    "workWidth": number;
+    "workHeight": number;
     "isPrimary": boolean;
     "isPortrait": boolean;
     "dpiScale": number;
@@ -870,6 +874,18 @@ export class MonitorInfo {
         }
         if (!("height" in $$source)) {
             this["height"] = 0;
+        }
+        if (!("workLeft" in $$source)) {
+            this["workLeft"] = 0;
+        }
+        if (!("workTop" in $$source)) {
+            this["workTop"] = 0;
+        }
+        if (!("workWidth" in $$source)) {
+            this["workWidth"] = 0;
+        }
+        if (!("workHeight" in $$source)) {
+            this["workHeight"] = 0;
         }
         if (!("isPrimary" in $$source)) {
             this["isPrimary"] = false;

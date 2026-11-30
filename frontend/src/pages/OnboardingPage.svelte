@@ -232,6 +232,10 @@
       top: 0,
       width: 1920,
       height: 1080,
+      workLeft: 0,
+      workTop: 0,
+      workWidth: 1920,
+      workHeight: 1080,
       isPrimary: true,
       isPortrait: false,
       dpiScale: 1.0

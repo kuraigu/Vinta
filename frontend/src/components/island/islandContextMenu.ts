@@ -11,6 +11,8 @@ import {
   EyeOff,
   Grid,
   Maximize2,
+  Pin,
+  PinOff,
   Power,
   Settings,
   Shield,
@@ -26,6 +28,7 @@ import type { OverlayPageId } from '../../store'
 
 export interface IslandContextMenuParams {
   isHidden: boolean
+  isUndocked: boolean
   isDnd: boolean
   isPrivacy: boolean
   currentLiveOffsetX: number
@@ -33,6 +36,7 @@ export interface IslandContextMenuParams {
   onShowWidget?: () => void
   onExpand?: () => void
   onHideWidget?: () => void
+  onToggleDock?: () => void
   onToggleDnd: () => void
   onTogglePrivacy: () => void
   openOverlay?: (overlay: OverlayPageId) => void
@@ -44,6 +48,7 @@ export function buildIslandContextMenuItems(
 ): ContextMenuItem[] {
   const {
     isHidden,
+    isUndocked,
     isDnd,
     isPrivacy,
     currentLiveOffsetX,
@@ -51,6 +56,7 @@ export function buildIslandContextMenuItems(
     onShowWidget,
     onExpand,
     onHideWidget,
+    onToggleDock,
     onToggleDnd,
     onTogglePrivacy,
     openOverlay,
@@ -72,18 +78,18 @@ export function buildIslandContextMenuItems(
       }
     )
   } else {
-    items.push(
-      {
-        label: t('context_menu.expand_island'),
-        icon: Maximize2,
-        action: () => onExpand?.()
-      },
-      {
+    items.push({
+      label: t('context_menu.expand_island'),
+      icon: Maximize2,
+      action: () => onExpand?.()
+    })
+    if (!isUndocked) {
+      items.push({
         label: t('context_menu.hide_island'),
         icon: EyeOff,
         action: () => onHideWidget?.()
-      }
-    )
+      })
+    }
   }
 
   items.push(
@@ -101,6 +107,16 @@ export function buildIslandContextMenuItems(
       action: onTogglePrivacy
     }
   )
+
+  if (onToggleDock) {
+    items.push({
+      label: isUndocked
+        ? t('context_menu.dock_island')
+        : t('context_menu.undock_island'),
+      icon: isUndocked ? Pin : PinOff,
+      action: onToggleDock
+    })
+  }
 
   if (Math.abs(currentLiveOffsetX) >= 3) {
     items.push({
