@@ -800,6 +800,9 @@
     "tap_to_edit": "Tap to edit",
     "click_to_edit": "Click to edit duration",
     "set_preset": "Set {label}",
+    "preset_pomodoro": "Pomodoro 25/5",
+    "review_due_cards": "Review {count} due cards",
+    "toggle_ambience": "Toggle ambient soundscape",
     "add_minute": "Add 1 minute",
     "reset": "Reset",
     "start": "Start",
@@ -901,7 +904,17 @@
     "copy_sha256": "Copy SHA-256 Hash",
     "bundle_zip": "Bundle to ZIP",
     "reveal_explorer": "Reveal in Explorer",
-    "remove_from_shelf": "Remove from Shelf"
+    "remove_from_shelf": "Remove from Shelf",
+    "tab_files": "Files",
+    "tab_snippets": "Snippets",
+    "snippets_empty": "No saved snippets yet",
+    "snippet_placeholder": "Type or paste a quick snippet...",
+    "add_snippet": "Save snippet",
+    "save_clipboard": "Save from clipboard",
+    "copy_snippet": "Copy snippet",
+    "copied_status": "Copied",
+    "copy_failed_status": "Copy failed",
+    "clear_snippets": "Clear all snippets"
   },
   "performance": {
     "title": "System Stats",

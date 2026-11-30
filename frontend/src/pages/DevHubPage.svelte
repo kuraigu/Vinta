@@ -255,15 +255,21 @@
                   <div class="devhub-scope-row">
                     <div class="devhub-scope-text">
                       <span class="devhub-scope-label"
-                        >{$tStore('account.github_opt_notifications_label')}</span
+                        >{$tStore(
+                          'account.github_opt_notifications_label'
+                        )}</span
                       >
                       <span class="devhub-scope-desc"
-                        >{$tStore('account.github_opt_notifications_desc')}</span
+                        >{$tStore(
+                          'account.github_opt_notifications_desc'
+                        )}</span
                       >
                     </div>
                     <ToggleSwitch
                       bind:checked={includeNotifications}
-                      ariaLabel={$tStore('account.github_opt_notifications_label')}
+                      ariaLabel={$tStore(
+                        'account.github_opt_notifications_label'
+                      )}
                     />
                   </div>
                   <div class="devhub-scope-row">

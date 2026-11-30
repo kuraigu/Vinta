@@ -1,12 +1,37 @@
 <script lang="ts">
-  import { Bell, Clock, Pause, Play, RotateCcw, X } from 'lucide-svelte'
+  import { getContext, type Component } from 'svelte'
+  import {
+    Bell,
+    BookOpen,
+    Clock,
+    Pause,
+    Play,
+    RotateCcw,
+    Volume2,
+    VolumeX,
+    X
+  } from 'lucide-svelte'
   import { islandTooltip } from '../../services/islandTooltip'
+  import { tStore, type IslandConfig } from '../../store'
   import {
     dismissRingingAlarm,
     snoozeRingingAlarm,
     timerAppStore
   } from '../../stores/timerApp'
+  import { dueFlashcardsCount } from '../../stores/flashcardsStore'
+  import {
+    soundscapeStore,
+    toggleSoundscape
+  } from '../../services/soundscapeService'
+  import FlashcardsPage, {
+    config as flashcardsConfig
+  } from '../FlashcardsPage.svelte'
   import { formatAlarmDisplayTime } from './timerFormatters'
+
+  const navigate = getContext<
+    | ((page: Component, config: IslandConfig, expand?: boolean) => void)
+    | undefined
+  >('navigate')
 
   interface Props {
     is24H: boolean
@@ -94,6 +119,44 @@
     </div>
 
     <div class="minimal-actions">
+      {#if activeMinimalMode === 'focus' && $timerAppStore.focus.phase === 'focus'}
+        <button
+          type="button"
+          class="mini-btn"
+          class:is-active={$soundscapeStore.isPlaying}
+          aria-label={$tStore('timer.toggle_ambience')}
+          use:islandTooltip={$tStore('timer.toggle_ambience')}
+          onclick={(e: MouseEvent) => {
+            e.stopPropagation()
+            toggleSoundscape()
+          }}
+        >
+          {#if $soundscapeStore.isPlaying}
+            <Volume2 size={12} />
+          {:else}
+            <VolumeX size={12} />
+          {/if}
+        </button>
+      {:else if activeMinimalMode === 'focus' && $timerAppStore.focus.phase !== 'focus' && $dueFlashcardsCount > 0}
+        <button
+          type="button"
+          class="mini-review-pill"
+          aria-label={$tStore('timer.review_due_cards', {
+            count: $dueFlashcardsCount
+          })}
+          use:islandTooltip={$tStore('timer.review_due_cards', {
+            count: $dueFlashcardsCount
+          })}
+          onclick={(e: MouseEvent) => {
+            e.stopPropagation()
+            navigate?.(FlashcardsPage, flashcardsConfig, true)
+          }}
+        >
+          <BookOpen size={12} />
+          <span>{$dueFlashcardsCount}</span>
+        </button>
+      {/if}
+
       <button
         class="mini-btn primary"
         class:phase-focus={activeMinimalMode === 'focus' &&

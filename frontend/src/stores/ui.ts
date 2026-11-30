@@ -49,10 +49,7 @@ export const feedbackOverlayKindStore = writable<FeedbackOverlayKind>('bug')
 export const hiddenPillOffsetXStore = writable<number>(0)
 export const isIslandHiddenStore = writable<boolean>(false)
 export const overlayPinnedStore = writable<boolean>(false)
-export const overlayPinOverrideStore = writable<{
-  scope: string
-  pinned: boolean
-} | null>(null)
+export const overlayPinOverrideStore = writable<Record<string, boolean>>({})
 export const authSignInActiveStore = writable<boolean>(false)
 export const isMediaDrawerOpenStore = writable<boolean>(false)
 
@@ -76,15 +73,18 @@ export function getCurrentPinScope(): string {
 export function toggleCurrentOverlayPin(): void {
   const scope = getCurrentPinScope()
   const nextPinned = !get(overlayPinnedStore)
-  overlayPinOverrideStore.set({ scope, pinned: nextPinned })
+  overlayPinOverrideStore.update((prev) => ({
+    ...prev,
+    [scope]: nextPinned
+  }))
 }
 
 /**
- * Clears any manual per-page pin override.
+ * Clears all manual per-page pin overrides.
  */
 export function clearOverlayPinOverride(): void {
-  if (get(overlayPinOverrideStore) !== null) {
-    overlayPinOverrideStore.set(null)
+  if (Object.keys(get(overlayPinOverrideStore)).length > 0) {
+    overlayPinOverrideStore.set({})
   }
 }
 

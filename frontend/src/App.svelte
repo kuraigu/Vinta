@@ -26,6 +26,7 @@
   import HomePage, { config as homeConfig } from './pages/HomePage.svelte'
   import MediaPage, { config as mediaConfig } from './pages/MediaPage.svelte'
   import TimerPage, { config as timerConfig } from './pages/TimerPage.svelte'
+  import DevHubPage, { config as devHubConfig } from './pages/DevHubPage.svelte'
   import FileShelfPage from './pages/FileShelfPage.svelte'
   import OnboardingPage, {
     config as onboardingConfig
@@ -59,6 +60,7 @@
 
   // Stores
   import { fileShelfStore } from './stores/fileShelf'
+  import { githubStatusStore } from './stores/devIntegrationsStore'
   import {
     satellitesStore,
     getActiveSatelliteFootprint,
@@ -114,7 +116,6 @@
     clickOutsideMinimizeStore,
     overlayPinnedStore,
     overlayPinOverrideStore,
-    clearOverlayPinOverride,
     authSignInActiveStore,
     notificationsOverlayTabStore,
     feedbackOverlayKindStore,
@@ -813,37 +814,29 @@
       ? `overlay:${$activeOverlayStore}`
       : `page:${$activePageIdStore}`
   )
-  let lastPinScope = ''
   let authPinScope: string | null = null
 
   /**
    * Computes and applies per-page and per-condition pin state:
-   * - Manual pin/unpin applies strictly to the active page or overlay and resets on
-   *   navigation or collapse so pin state never carries over to other pages.
+   * - Manual pin/unpin applies strictly to the active page or overlay and persists
+   *   across page navigation and minimize/expand cycles until explicitly unpinned.
    * - File Shelf auto-pins while expanded for drag-and-drop.
    * - External browser sign-in flows temporarily pin the originating page until done.
    */
   $effect(function syncOverlayPinState() {
     const scope = currentPinScope
     const authActive = $authSignInActiveStore
-    const override = $overlayPinOverrideStore
+    const overrides = $overlayPinOverrideStore
 
     if (!expanded) {
-      lastPinScope = scope
       if (!authActive) {
         authPinScope = null
       }
-      clearOverlayPinOverride()
       if (get(overlayPinnedStore)) {
         overlayPinnedStore.set(false)
       }
       return
     }
-
-    if (lastPinScope && lastPinScope !== scope) {
-      clearOverlayPinOverride()
-    }
-    lastPinScope = scope
 
     if (authActive && authPinScope === null) {
       authPinScope = scope
@@ -857,9 +850,12 @@
       $clickOutsideMinimizeStore
     const isAuthAutoPin = authActive && authPinScope === scope
 
-    const scopedOverride = override && override.scope === scope ? override : null
-    const nextPinned = scopedOverride
-      ? scopedOverride.pinned
+    const hasScopedOverride = Object.prototype.hasOwnProperty.call(
+      overrides,
+      scope
+    )
+    const nextPinned = hasScopedOverride
+      ? overrides[scope]
       : isShelfAutoPin || isAuthAutoPin
 
     if (get(overlayPinnedStore) !== nextPinned) {
@@ -1171,6 +1167,9 @@
       : []),
     ...(isTimerActive && $pageVisibilityStore.timer !== false
       ? [{ page: TimerPage, config: timerConfig }]
+      : []),
+    ...($pageVisibilityStore.devhub !== false && $githubStatusStore?.connected
+      ? [{ page: DevHubPage, config: devHubConfig }]
       : [])
   ])
 

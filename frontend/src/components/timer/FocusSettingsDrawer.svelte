@@ -7,7 +7,7 @@
   import DrawerPanel from '../DrawerPanel.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import { timerAppStore, updateFocusSettings } from '../../store'
+  import { timerAppStore, tStore, updateFocusSettings } from '../../store'
 
   interface Props {
     isOpen: boolean
@@ -37,7 +37,7 @@
             })}
           use:islandTooltip={'Standard Pomodoro (25m focus / 5m break)'}
         >
-          25 / 5m
+          {$tStore('timer.preset_pomodoro')}
         </button>
         <button
           class="focus-preset-chip"

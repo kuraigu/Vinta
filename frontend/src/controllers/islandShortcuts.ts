@@ -115,7 +115,17 @@ export function disableBrowserShortcuts(e: KeyboardEvent): void {
 export function createWindowKeydownHandler(ctx: WindowKeydownContext) {
   return (e: KeyboardEvent) => {
     if (e.defaultPrevented) return
-    if (matchesAccelerator(e, get(appsLauncherHotkeyStore))) {
+    const isQuickCommandShortcut =
+      e.altKey &&
+      e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      e.key.toLowerCase() === 'p'
+
+    if (
+      matchesAccelerator(e, get(appsLauncherHotkeyStore)) ||
+      isQuickCommandShortcut
+    ) {
       e.preventDefault()
       if (ctx.getIsHidden()) ctx.showWidget()
       if (get(activeOverlayStore) === 'apps') {
