@@ -5,13 +5,26 @@
  * during development, and injects theme styles into the DOM.
  */
 
-import type { ThemeInfo } from './types.js'
+import type { ThemeCompatibilityReport, ThemeInfo } from './types.js'
 import darkGoldManifest from './presets/dark-gold/manifest.json'
 import darkGoldCss from './presets/dark-gold/style.css?raw'
 import nordFrostManifest from './presets/nord-frost/manifest.json'
 import nordFrostCss from './presets/nord-frost/style.css?raw'
 import colorblindSafeManifest from './presets/colorblind-safe/manifest.json'
 import colorblindSafeCss from './presets/colorblind-safe/style.css?raw'
+import paperDarkManifest from './presets/paper-dark/manifest.json'
+import paperDarkCss from './presets/paper-dark/style.css?raw'
+
+const paperDarkPageModules = import.meta.glob(
+  './presets/paper-dark/pages/*.css',
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true
+  }
+) as Record<string, string>
+
+const paperDarkPagesCss = Object.values(paperDarkPageModules).join('\n\n')
 import {
   ListThemes as listThemesFromBackend,
   GetThemeCSS as getThemeCssFromBackend,
@@ -20,6 +33,7 @@ import {
 } from '../../bindings/Vinta/backend/themeservice.js'
 
 const STYLE_TAG_ID = 'vinta-active-theme'
+export const CURRENT_THEME_TOKEN_REVISION = 1
 
 /**
  * Built-in themes packaged directly with the frontend distribution.
@@ -39,6 +53,11 @@ export const BUILTIN_THEMES: ThemeInfo[] = [
     manifest: colorblindSafeManifest as ThemeInfo['manifest'],
     isBuiltIn: true,
     path: 'frontend/src/themes/presets/colorblind-safe'
+  },
+  {
+    manifest: paperDarkManifest as ThemeInfo['manifest'],
+    isBuiltIn: true,
+    path: 'frontend/src/themes/presets/paper-dark'
   }
 ]
 
@@ -85,7 +104,49 @@ export async function getThemeCss(id: string): Promise<string> {
   if (id === 'colorblind-safe') {
     return colorblindSafeCss
   }
+  if (id === 'paper-dark') {
+    return `${paperDarkCss}\n\n${paperDarkPagesCss}`
+  }
   return await getThemeCssFromBackend(id)
+}
+
+/**
+ * Computes missing tokens and token revision status for a theme against dark-gold/style.css.
+ */
+export async function getThemeCompatibilityReport(
+  themeId: string,
+  tokenRevision?: number
+): Promise<ThemeCompatibilityReport> {
+  if (themeId === 'dark-gold') {
+    return {
+      missingTokens: [],
+      isRevisionBehind: false,
+      tokenRevision: CURRENT_THEME_TOKEN_REVISION,
+      expectedTokenRevision: CURRENT_THEME_TOKEN_REVISION
+    }
+  }
+  try {
+    const css = await getThemeCss(themeId)
+    const declared = extractDeclaredTokens(darkGoldCss)
+    const implemented = extractDeclaredTokens(css || '')
+    const missingTokens = [...declared].filter((t) => !implemented.has(t))
+    const isRevisionBehind =
+      typeof tokenRevision === 'number' &&
+      tokenRevision < CURRENT_THEME_TOKEN_REVISION
+    return {
+      missingTokens,
+      isRevisionBehind,
+      tokenRevision,
+      expectedTokenRevision: CURRENT_THEME_TOKEN_REVISION
+    }
+  } catch {
+    return {
+      missingTokens: [],
+      isRevisionBehind: false,
+      tokenRevision,
+      expectedTokenRevision: CURRENT_THEME_TOKEN_REVISION
+    }
+  }
 }
 
 /**
@@ -181,6 +242,13 @@ export async function applyThemeToDOM(themeId: string): Promise<void> {
   if (normalizedId === 'colorblind-safe') {
     auditThemeTokensInDev(normalizedId, colorblindSafeCss)
     styleTag.textContent = `@layer vinta.theme {\n${colorblindSafeCss}\n}`
+    return
+  }
+
+  if (normalizedId === 'paper-dark') {
+    const combinedCss = `${paperDarkCss}\n\n${paperDarkPagesCss}`
+    auditThemeTokensInDev(normalizedId, combinedCss)
+    styleTag.textContent = `@layer vinta.theme {\n${combinedCss}\n}`
     return
   }
 

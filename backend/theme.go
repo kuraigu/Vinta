@@ -26,6 +26,7 @@ type VintaThemeManifest struct {
 	Version       string                 `json:"version"`
 	Description   string                 `json:"description,omitempty"`
 	Entry         string                 `json:"entry"`
+	ExtraStyles   []string               `json:"extraStyles,omitempty"`
 	Preview       string                 `json:"preview,omitempty"`
 	AccentColor   string                 `json:"accentColor,omitempty"`
 	Mode          string                 `json:"mode,omitempty"`
@@ -117,7 +118,22 @@ func (s *ThemeService) GetThemeCSS(id string) (string, error) {
 					if strings.HasPrefix(targetCSS, filepath.Clean(themeDir)+string(filepath.Separator)) {
 						cssBytes, cssErr := os.ReadFile(targetCSS)
 						if cssErr == nil {
-							return string(cssBytes), nil
+							var b strings.Builder
+							b.Write(cssBytes)
+							for _, extra := range manifest.ExtraStyles {
+								cleanedExtra := filepath.Clean(extra)
+								if strings.HasPrefix(cleanedExtra, "..") || filepath.IsAbs(cleanedExtra) {
+									continue
+								}
+								extraPath := filepath.Join(themeDir, cleanedExtra)
+								if strings.HasPrefix(extraPath, filepath.Clean(themeDir)+string(filepath.Separator)) {
+									if extraBytes, extraErr := os.ReadFile(extraPath); extraErr == nil {
+										b.WriteString("\n\n")
+										b.Write(extraBytes)
+									}
+								}
+							}
+							return b.String(), nil
 						}
 					}
 				}
@@ -142,7 +158,19 @@ func (s *ThemeService) GetThemeCSS(id string) (string, error) {
 					}
 					cssStr, zipCSSErr := readZipFileContent(fullZipPath, entryName)
 					if zipCSSErr == nil {
-						return cssStr, nil
+						var b strings.Builder
+						b.WriteString(cssStr)
+						for _, extra := range manifest.ExtraStyles {
+							cleanedExtra := filepath.ToSlash(filepath.Clean(extra))
+							if strings.HasPrefix(cleanedExtra, "..") || filepath.IsAbs(extra) {
+								continue
+							}
+							if extraStr, extraErr := readZipFileContent(fullZipPath, cleanedExtra); extraErr == nil {
+								b.WriteString("\n\n")
+								b.WriteString(extraStr)
+							}
+						}
+						return b.String(), nil
 					}
 				}
 			}

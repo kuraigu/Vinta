@@ -1,0 +1,9 @@
+/* Paper Dark — Media Page & Widget Override */
+[data-vinta='media-page'],
+[data-vinta='media-widget'] {
+  border-radius: 10px;
+}
+
+[data-vinta='media-widget'] {
+  border-color: rgba(96, 165, 250, 0.24);
+}

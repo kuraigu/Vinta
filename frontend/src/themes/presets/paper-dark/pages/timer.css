@@ -1,0 +1,20 @@
+/* Paper Dark — Timer Page Override (Chronograph Grid) */
+[data-vinta='timer-page'] {
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+[data-vinta='timer-page'] .vinta-bento-card {
+  background: rgba(24, 24, 30, 0.92);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  border-radius: 10px;
+}
+
+[data-vinta='timer-page'] .timer-display,
+[data-vinta='timer-page'] .stopwatch-display {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--vinta-accent-hover);
+}

@@ -1430,6 +1430,7 @@ export class VintaThemeManifest {
     "version": string;
     "description"?: string;
     "entry": string;
+    "extraStyles"?: string[];
     "preview"?: string;
     "accentColor"?: string;
     "mode"?: string;
@@ -1463,10 +1464,14 @@ export class VintaThemeManifest {
      * Creates a new VintaThemeManifest instance from a string or object.
      */
     static createFrom($$source: any = {}): VintaThemeManifest {
-        const $$createField10_0 = $$createType11;
+        const $$createField7_0 = $$createType2;
+        const $$createField11_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("extraStyles" in $$parsedSource) {
+            $$parsedSource["extraStyles"] = $$createField7_0($$parsedSource["extraStyles"]);
+        }
         if ("meta" in $$parsedSource) {
-            $$parsedSource["meta"] = $$createField10_0($$parsedSource["meta"]);
+            $$parsedSource["meta"] = $$createField11_0($$parsedSource["meta"]);
         }
         return new VintaThemeManifest($$parsedSource as Partial<VintaThemeManifest>);
     }

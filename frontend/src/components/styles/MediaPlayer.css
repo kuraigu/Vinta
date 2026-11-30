@@ -2,7 +2,7 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   user-select: none;
   position: relative;
   overflow: hidden;
@@ -595,20 +595,19 @@
 .artist-name {
   font-size: 0.84rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--vinta-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
   width: 100%;
   margin-bottom: 2px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 .track-title {
   font-size: 1.14rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -616,7 +615,6 @@
   width: 100%;
   letter-spacing: -0.015em;
   display: block;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .track-title.is-marquee,
@@ -643,17 +641,15 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #ffffff !important;
-  color: #0d0d14 !important;
+  background: var(--vinta-text-primary) !important;
+  color: var(--vinta-bg-opaque) !important;
   opacity: 1 !important;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.45),
-    0 0 12px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 16px var(--vinta-scrim);
   transition:
     transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.2s ease;
@@ -662,15 +658,13 @@
 
 .hero-play-btn svg {
   fill: currentColor !important;
-  color: #0d0d14 !important;
+  color: var(--vinta-bg-opaque) !important;
   opacity: 1 !important;
 }
 
 .hero-play-btn:hover {
   transform: scale(1.08);
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.55),
-    0 0 18px rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 20px var(--vinta-scrim);
   filter: brightness(1.05);
 }
 
@@ -695,12 +689,11 @@
   align-items: center;
   justify-content: center;
   height: 20px;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   background: transparent;
   border: none;
   padding: 0;
   box-shadow: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .waveform-scrub-wrapper {
@@ -855,7 +848,7 @@
   position: relative;
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -893,8 +886,7 @@
   width: 70px;
   height: 4px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.36);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  background: var(--vinta-contrast-hover);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -904,7 +896,7 @@
 .vol-slider-wrapper:hover,
 .volume-control:has(.vol-input:active) .vol-slider-wrapper {
   transform: scaleY(1.5);
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--vinta-border);
 }
 
 .vol-fill {
@@ -912,15 +904,14 @@
   left: 0;
   top: 0;
   height: 100%;
-  background: #ffffff;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+  background: var(--vinta-accent-primary);
   border-radius: 9999px;
   pointer-events: none;
 }
 
 .vol-slider-wrapper:hover .vol-fill,
 .volume-control:has(.vol-input:active) .vol-fill {
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+  filter: brightness(1.1);
 }
 
 .vol-input {

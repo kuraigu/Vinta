@@ -1,0 +1,19 @@
+/* Paper Dark — Calculator Page Override (Tactile Keycaps) */
+[data-vinta='calculator-page'] {
+  background: linear-gradient(
+    180deg,
+    rgba(96, 165, 250, 0.08) 0%,
+    transparent 40%
+  );
+}
+
+[data-vinta='calculator-page'] button {
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+}
+
+[data-vinta='calculator-page'] button:active {
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.4);
+  transform: translateY(1px);
+}

@@ -1,0 +1,14 @@
+/* Paper Dark — Calendar Page & Agenda Tray Override */
+[data-vinta='calendar-page'] .vinta-bento-card {
+  border-radius: 8px;
+}
+
+[data-vinta='calendar'] .calendar-agenda-tray {
+  background: linear-gradient(
+    180deg,
+    rgba(96, 165, 250, 0.12) 0%,
+    #1c1e26 100%
+  );
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-radius: 8px;
+}

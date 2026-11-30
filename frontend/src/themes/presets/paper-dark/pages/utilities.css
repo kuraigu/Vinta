@@ -1,0 +1,52 @@
+/* Paper Dark — Weather, Action Center, Performance, FileShelf & DevHub Overrides */
+
+/* Weather: Atmospheric sky-slate gradient */
+[data-vinta='weather-page'] {
+  background: linear-gradient(
+    180deg,
+    rgba(56, 189, 248, 0.14) 0%,
+    transparent 65%
+  );
+}
+
+[data-vinta='weather-page'] .vinta-bento-card {
+  background: rgba(24, 28, 36, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 12px;
+}
+
+/* Action Center: Crisp control-deck tiles */
+[data-vinta='action-center-page'] .vinta-bento-card {
+  background: #202027;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+
+/* Performance: Telemetry monitor grid & sharp corners */
+[data-vinta='performance-page'] {
+  background-image:
+    linear-gradient(rgba(52, 211, 153, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+[data-vinta='performance-page'] .vinta-bento-card {
+  background: rgba(20, 22, 26, 0.94);
+  border: 1px solid rgba(52, 211, 153, 0.24);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* FileShelf: Blueprint dashed drop-zone aesthetic */
+[data-vinta='file-shelf-page'] .vinta-bento-card {
+  background: rgba(24, 26, 34, 0.92);
+  border: 1.5px dashed rgba(96, 165, 250, 0.38);
+  border-radius: 8px;
+}
+
+/* DevHub: IDE / terminal surface */
+[data-vinta='devhub-page'] .vinta-bento-card {
+  background: #191b22;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-radius: 6px;
+}

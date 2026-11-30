@@ -44,6 +44,11 @@
       "default": "style.css",
       "description": "Path to entry stylesheet relative to theme root. Usually style.css."
     },
+    "extraStyles": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional additional relative CSS files (e.g. pages.css) appended after entry."
+    },
     "preview": {
       "type": "string",
       "description": "Optional relative path to a preview thumbnail image (PNG/WebP/SVG)."
@@ -57,6 +62,15 @@
       "enum": ["dark", "light", "oled", "custom"],
       "default": "dark",
       "description": "Theme color classification."
+    },
+    "tokenRevision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional Vinta CSS token revision this theme was authored against."
+    },
+    "minAppVersion": {
+      "type": "string",
+      "description": "Optional minimum Vinta app version recommended for this theme."
     },
     "meta": {
       "type": "object",

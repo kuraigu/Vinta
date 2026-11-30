@@ -39,33 +39,31 @@
   width: 100%;
 }
 
-.theme-btn {
+.theme-actions :global(button) {
   flex: 1 1 auto;
-  min-width: 0;
+  min-inline-size: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: var(--vinta-radius-button, 8px);
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-secondary, rgba(255, 255, 255, 0.7));
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  box-sizing: border-box;
-  white-space: nowrap;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease;
 }
 
-.theme-btn:hover {
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.1));
-  color: var(--vinta-text-primary, #ffffff);
-  border-color: var(--vinta-border-accent, rgba(0, 255, 170, 0.3));
+.theme-warning-card {
+  width: 100%;
+}
+
+.theme-warning-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--vinta-text-primary);
+}
+
+.theme-warning-row :global(svg) {
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 :global(.spinning) {
