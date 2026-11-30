@@ -1,0 +1,378 @@
+.notes-board-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  gap: 12px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  contain: layout style;
+  isolation: isolate;
+  box-sizing: border-box;
+}
+
+.board-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.board-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.board-count-pill {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  background: var(--vinta-contrast-bg);
+  padding: 1px 6px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+}
+
+.board-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.board-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.board-action-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
+  transform: translateY(-1px);
+}
+
+.board-action-btn.new-note-action {
+  background: var(--vinta-primary);
+  color: var(--vinta-text-on-accent);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.board-action-btn.new-note-action:hover {
+  background: var(--vinta-primary-hover);
+  color: var(--vinta-text-on-accent);
+}
+
+.board-grid-wrapper {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.notes-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 4px 16px 12px 16px;
+  box-sizing: border-box;
+}
+
+.note-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--vinta-note-card-bg, var(--vinta-surface-card));
+  border: 1px solid var(--vinta-note-card-border, var(--vinta-border));
+  border-radius: var(--vinta-radius-card, 12px);
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 110px;
+  max-height: 160px;
+  text-align: left;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.15s ease;
+  position: relative;
+}
+
+.note-card:hover {
+  transform: translateY(-2px);
+  background: var(--vinta-note-card-hover-bg, var(--vinta-hover));
+  border-color: var(--vinta-note-band, var(--vinta-border-accent));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.note-card.is-selected {
+  border-color: var(--vinta-accent-primary);
+  box-shadow: inset 0 0 0 1px var(--vinta-accent-primary);
+  background: var(--vinta-note-card-hover-bg, var(--vinta-hover));
+}
+
+.note-card.is-drag-target {
+  border-color: var(--vinta-accent-primary);
+  border-style: dashed;
+}
+
+.note-card.is-dragging {
+  opacity: 0.45;
+}
+
+.note-card-band {
+  height: 8px;
+  width: 100%;
+  background: var(--vinta-note-band, var(--vinta-note-yellow));
+  flex-shrink: 0;
+}
+
+.note-card-pin-btn {
+  position: absolute;
+  top: 12px;
+  right: 40px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--vinta-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 5;
+}
+
+.note-card-pin-btn.is-pinned {
+  opacity: 1;
+  right: 8px;
+  color: var(--vinta-note-band, var(--vinta-primary));
+  background: var(--vinta-contrast-bg);
+  border-color: var(--vinta-border);
+}
+
+.note-card:hover .note-card-pin-btn.is-pinned {
+  transform: translateX(-32px);
+}
+
+.note-card:hover .note-card-pin-btn {
+  opacity: 1;
+}
+
+.note-card-pin-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border-light, var(--vinta-border));
+  color: var(--vinta-text-primary);
+}
+
+.note-card-delete-btn {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--vinta-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 5;
+}
+
+.note-card:hover .note-card-delete-btn {
+  opacity: 1;
+}
+
+.note-card-delete-btn:hover {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+  border-color: var(--vinta-accent-danger);
+}
+
+.note-card-body {
+  padding: 10px 12px 6px 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.note-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  padding-right: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.note-card:hover .note-card-title {
+  padding-right: 68px;
+}
+
+.note-card-snippet {
+  font-size: 0.72rem;
+  color: var(--vinta-text-secondary);
+  line-height: 1.35;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+.note-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px 8px 12px;
+  font-size: 0.62rem;
+  color: var(--vinta-text-muted);
+  flex-shrink: 0;
+}
+
+.note-card-has-img {
+  display: flex;
+  align-items: center;
+  color: var(--vinta-text-muted);
+}
+
+.notes-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 16px;
+  background: var(--vinta-surface-elevated, var(--vinta-contrast-bg));
+  border-top: 1px solid var(--vinta-border);
+  flex-shrink: 0;
+}
+
+.bulk-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+}
+
+.bulk-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bulk-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-note-band, var(--vinta-note-yellow));
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.bulk-color-dot:hover {
+  transform: scale(1.18);
+}
+
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bulk-delete-btn:hover {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger);
+}
+
+.empty-board-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  color: var(--vinta-text-muted);
+  font-size: 0.85rem;
+  gap: 12px;
+}
+
+.board-create-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--vinta-primary);
+  color: var(--vinta-text-on-accent);
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.board-create-btn:hover {
+  transform: translateY(-1px);
+  background: var(--vinta-primary-hover, var(--vinta-accent-hover, #7dd3fc));
+}
+
+/* Card color bands */
+.card-yellow {
+  --vinta-note-band: var(--vinta-note-yellow, #f59e0b);
+}
+.card-green {
+  --vinta-note-band: var(--vinta-note-green, #22c55e);
+}
+.card-pink {
+  --vinta-note-band: var(--vinta-note-pink, #ec4899);
+}
+.card-purple {
+  --vinta-note-band: var(--vinta-note-purple, #a855f7);
+}
+.card-blue {
+  --vinta-note-band: var(--vinta-note-blue, #0ea5e9);
+}
+.card-charcoal {
+  --vinta-note-band: var(--vinta-note-charcoal, #94a3b8);
+}

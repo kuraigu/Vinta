@@ -386,43 +386,10 @@
    * @param item - Shelf file record.
    * @returns Formatted tooltip text.
    */
-  function formatTileTooltip(item: ShelfFileItem): string {
-    const filename = item.name || 'Unknown'
-    const modDate = item.modifiedTime
-      ? new Date(item.modifiedTime)
-      : new Date(item.addedAt)
-    const dateFormatted = modDate.toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-
-    // Compute parent directory path for Location
-    let location = item.path
-    const lastSlash = Math.max(
-      location.lastIndexOf('\\'),
-      location.lastIndexOf('/')
-    )
-    if (lastSlash > 0) {
-      location = location.slice(0, lastSlash)
-    }
-
-    return `${filename}\n${dateFormatted}\n${location}`
-  }
-
-  /**
-   * Derives file extension badge text for tile previews (e.g. "PNG", "PDF").
-   *
-   * @param item - Shelf file record.
-   * @returns Uppercase extension string.
-   */
-  function formatExtensionBadge(item: ShelfFileItem): string {
-    if (item.isDir) return 'DIR'
-    if (!item.extension) return 'FILE'
-    return item.extension.replace(/^\./, '').toUpperCase()
-  }
+  import {
+    formatTileTooltip,
+    formatExtensionBadge
+  } from './fileshelf/fileShelfFormatters'
 </script>
 
 <svelte:window onkeydown={handleWindowKeyDown} />

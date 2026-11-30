@@ -6,34 +6,16 @@
 -->
 <script lang="ts">
   import { getContext, onMount, type Component } from 'svelte'
-  import { fade } from 'svelte/transition'
-  import {
-    AlignCenter,
-    Bell,
-    BellOff,
-    BookOpen,
-    Eye,
-    EyeOff,
-    Grid,
-    Maximize2,
-    Power,
-    Settings,
-    Shield,
-    ShieldOff
-  } from 'lucide-svelte'
   import { Events } from '$lib/events'
-  import Clock from './Clock.svelte'
   import Dock from './Dock.svelte'
   import FileDropIndicator from './FileDropIndicator.svelte'
-  import CustomContextMenu, {
-    type ContextMenuItem
-  } from './CustomContextMenu.svelte'
+  import IslandHiddenPill from './island/IslandHiddenPill.svelte'
+  import IslandContextMenu from './island/IslandContextMenu.svelte'
+  import { buildIslandContextMenuItems } from './island/islandContextMenu'
+  import { createIslandFileDropController } from './island/islandFileDrop'
   import HomePage from '../pages/HomePage.svelte'
   import MediaPage from '../pages/MediaPage.svelte'
   import TimerPage from '../pages/TimerPage.svelte'
-  import SettingsPage, {
-    config as settingsConfig
-  } from '../pages/SettingsPage.svelte'
   import FileShelfPage, {
     config as fileShelfConfig
   } from '../pages/FileShelfPage.svelte'
@@ -431,94 +413,21 @@
     islandCtxOpen = true
   }
 
-  function getIslandContextMenuItems(): ContextMenuItem[] {
-    const items: ContextMenuItem[] = []
-    if (isHidden) {
-      items.push(
-        {
-          label: $tStore('context_menu.show_island'),
-          icon: Eye,
-          action: () => onShowWidget?.()
-        },
-        {
-          label: $tStore('context_menu.expand_island'),
-          icon: Maximize2,
-          action: () => onExpand?.()
-        }
-      )
-    } else {
-      items.push(
-        {
-          label: $tStore('context_menu.expand_island'),
-          icon: Maximize2,
-          action: () => onExpand?.()
-        },
-        {
-          label: $tStore('context_menu.hide_island'),
-          icon: EyeOff,
-          action: () => onHideWidget?.()
-        }
-      )
-    }
-
-    items.push(
-      { label: '', action: () => {}, divider: true },
-      {
-        label: $dndStore
-          ? $tStore('notification.dnd_on')
-          : $tStore('notification.dnd_off'),
-        icon: $dndStore ? BellOff : Bell,
-        action: () => dndStore.update((v) => !v)
-      },
-      {
-        label: $privacyModeStore
-          ? $tStore('context_menu.privacy_on')
-          : $tStore('context_menu.privacy_off'),
-        icon: $privacyModeStore ? Shield : ShieldOff,
-        action: () => privacyModeStore.update((v) => !v)
-      }
-    )
-
-    if (Math.abs(currentLiveOffsetX) >= 3) {
-      items.push({
-        label: $tStore('context_menu.center_island'),
-        icon: AlignCenter,
-        action: () => {
-          Events.Emit('vinta:apply-alignment', {
-            alignment: 'center',
-            animate: true
-          })
-        }
-      })
-    }
-
-    items.push(
-      { label: '', action: () => {}, divider: true },
-      {
-        label: $tStore('dock.apps'),
-        icon: Grid,
-        action: () => openOverlay?.('apps')
-      },
-      {
-        label: $tStore('dock.settings'),
-        icon: Settings,
-        action: () => navigate?.(SettingsPage, settingsConfig, true)
-      },
-      {
-        label: $tStore('context_menu.show_tutorial'),
-        icon: BookOpen,
-        action: () => Events.Emit('open-onboarding')
-      },
-      { label: '', action: () => {}, divider: true },
-      {
-        label: $tStore('context_menu.exit'),
-        icon: Power,
-        danger: true,
-        action: () => AppControls.doQuit()
-      }
-    )
-
-    return items
+  function getIslandContextMenuItems() {
+    return buildIslandContextMenuItems({
+      isHidden,
+      isDnd: $dndStore,
+      isPrivacy: $privacyModeStore,
+      currentLiveOffsetX,
+      t: $tStore,
+      onShowWidget,
+      onExpand,
+      onHideWidget,
+      onToggleDnd: () => dndStore.update((v) => !v),
+      onTogglePrivacy: () => privacyModeStore.update((v) => !v),
+      openOverlay,
+      navigate
+    })
   }
 
   function handleIslandClick(e: MouseEvent) {
@@ -546,80 +455,29 @@
   const openOverlay =
     getContext<(overlay: OverlayPageId) => void>('openOverlay')
 
-  const FILE_HOLD_DURATION_MS = 950
   let isHoldingFilesOverIsland = $state(false)
   let fileHoldProgress = $state(0)
-  let fileHoldInterval: ReturnType<typeof setInterval> | null = null
-  let fileHoldStartTime = 0
-  let lastFileDragOverTime = 0
 
-  function stopFileHoldTimer(): void {
-    if (fileHoldInterval) {
-      clearInterval(fileHoldInterval)
-      fileHoldInterval = null
+  const {
+    stopFileHoldTimer,
+    handleIslandDragEnter,
+    handleIslandDragOver,
+    handleIslandDragLeave,
+    handleIslandDrop
+  } = createIslandFileDropController({
+    isFileShelfEnabled: () => $pageVisibilityStore.fileshelf !== false,
+    isHidden: () => isHidden,
+    isOnFileShelfExpanded: () => expanded && activePage === FileShelfPage,
+    getIslandNode: () => islandNode,
+    onMouseEnter: () => onMouseEnter?.(),
+    onMouseLeave: () => onMouseLeave?.(),
+    onShowWidget: () => onShowWidget?.(),
+    onOpenFileShelf: () => navigate?.(FileShelfPage, fileShelfConfig, true),
+    onStateChange: (active, progress) => {
+      isHoldingFilesOverIsland = active
+      fileHoldProgress = progress
     }
-    isHoldingFilesOverIsland = false
-    fileHoldProgress = 0
-    fileHoldStartTime = 0
-    lastFileDragOverTime = 0
-  }
-
-  function startOrRefreshFileHoldTimer(): void {
-    if ($pageVisibilityStore.fileshelf === false) return
-    onMouseEnter?.()
-    if (isHidden) {
-      onShowWidget?.()
-    }
-    if (expanded && activePage === FileShelfPage) {
-      stopFileHoldTimer()
-      return
-    }
-
-    lastFileDragOverTime = Date.now()
-    if (fileHoldInterval) return
-
-    fileHoldStartTime = Date.now()
-    isHoldingFilesOverIsland = true
-    fileHoldProgress = 5
-
-    fileHoldInterval = setInterval(() => {
-      const now = Date.now()
-      if (now - lastFileDragOverTime > 240) {
-        stopFileHoldTimer()
-        return
-      }
-      const elapsed = now - fileHoldStartTime
-      const pct = Math.min(100, (elapsed / FILE_HOLD_DURATION_MS) * 100)
-      fileHoldProgress = pct
-      if (elapsed >= FILE_HOLD_DURATION_MS) {
-        stopFileHoldTimer()
-        navigate?.(FileShelfPage, fileShelfConfig, true)
-      }
-    }, 40)
-  }
-
-  function handleIslandDragEnter(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    startOrRefreshFileHoldTimer()
-  }
-
-  function handleIslandDragOver(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    startOrRefreshFileHoldTimer()
-  }
-
-  function handleIslandDragLeave(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    const nextTarget = e.relatedTarget as Node | null
-    if (!nextTarget || !islandNode?.contains(nextTarget)) {
-      stopFileHoldTimer()
-      onMouseLeave?.()
-    }
-  }
-
-  function handleIslandDrop(): void {
-    stopFileHoldTimer()
-  }
+  })
 
   onMount(() => {
     const handleDocumentPointerLeave = (e: PointerEvent) => {
@@ -728,66 +586,7 @@
   />
 
   {#if isHidden}
-    {#if $autoHideDisplayStore === 'clock'}
-      <div
-        class="hidden-widget-pill"
-        transition:fade={{
-          duration: Math.round(140 * $animScaleStore),
-          delay: wasExpandedBeforeHide ? Math.round(180 * $animScaleStore) : 0
-        }}
-      >
-        <Clock expanded={false} />
-        <!-- vinta-ignore icon-size -->
-        <svg
-          class="hidden-arrow-mini"
-          class:is-nudging={isHiddenNudging}
-          class:anim-disabled={$animScaleStore <= 0}
-          width="10"
-          height="6"
-          viewBox="0 0 10 6"
-          fill="none"
-          shape-rendering="geometricPrecision"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 1.75L5 4.5L8 1.75"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </div>
-    {:else}
-      <div
-        class="hidden-arrow-wrap"
-        aria-hidden="true"
-        transition:fade={{
-          duration: Math.round(140 * $animScaleStore),
-          delay: wasExpandedBeforeHide ? Math.round(180 * $animScaleStore) : 0
-        }}
-      >
-        <!-- vinta-ignore icon-size -->
-        <svg
-          class="hidden-arrow"
-          class:is-nudging={isHiddenNudging}
-          class:anim-disabled={$animScaleStore <= 0}
-          width="14"
-          height="8"
-          viewBox="0 0 14 8"
-          fill="none"
-          shape-rendering="geometricPrecision"
-        >
-          <path
-            d="M2.5 2L7 6L11.5 2"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </div>
-    {/if}
+    <IslandHiddenPill {wasExpandedBeforeHide} {isHiddenNudging} />
   {/if}
 
   {#if !isHidden && expanded && $allowDragPositionStore}
@@ -876,15 +675,14 @@
   {/if}
 </div>
 
-{#if islandCtxOpen && !expanded}
-  <CustomContextMenu
-    x={islandCtxCoords.x}
-    y={islandCtxCoords.y}
-    items={getIslandContextMenuItems()}
-    onclose={() => {
-      islandCtxOpen = false
-    }}
-  />
-{/if}
+<IslandContextMenu
+  open={islandCtxOpen && !expanded}
+  x={islandCtxCoords.x}
+  y={islandCtxCoords.y}
+  items={getIslandContextMenuItems()}
+  onClose={() => {
+    islandCtxOpen = false
+  }}
+/>
 
 <style src="./styles/MainIsland.css"></style>

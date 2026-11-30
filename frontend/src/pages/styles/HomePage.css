@@ -10,25 +10,6 @@
 }
 
 /* Minimal View - Dynamic flexbox */
-.minimal-view {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  width: 100%;
-  height: 100%;
-  padding: 0 18px;
-  box-sizing: border-box;
-}
-
-.minimal-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .expanded-view {
   width: 100%;
   height: 100%;
@@ -218,20 +199,6 @@
   background: var(--vinta-contrast-bg);
   border: 1px solid var(--vinta-border);
   color: var(--vinta-text-muted);
-}
-
-.minimal-empty-brand {
-  gap: 6px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--vinta-text-primary);
-}
-
-.minimal-empty-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--vinta-accent-primary);
 }
 
 :global(.vinta-bento-card.home-empty-widgets-card) {

@@ -33,6 +33,7 @@
   } from 'lucide-svelte'
   import BentoCard from '../components/BentoCard.svelte'
   import Calendar from '../components/Calendar.svelte'
+  import HomeMinimalView from './home/HomeMinimalView.svelte'
   import Weather from '../components/Weather.svelte'
   import DeviceStatusWidget from '../components/DeviceStatusWidget.svelte'
   import UpdateGlanceCard from '../components/UpdateGlanceCard.svelte'
@@ -497,30 +498,7 @@
 <div data-vinta="home-page" class="page-container">
   <IslandPage {expanded}>
     {#snippet minimal()}
-      <div class="minimal-view">
-        {#if allMinimalWidgetsDisabled}
-          <div class="minimal-slot minimal-empty-brand">
-            <span class="minimal-empty-dot" aria-hidden="true"></span>
-            <span>Vinta</span>
-          </div>
-        {:else}
-          {#if hasMinimalStatusSlot}
-            <div class="minimal-slot">
-              <DeviceStatusWidget />
-            </div>
-          {/if}
-          {#if $homeWidgetsVisibilityStore.weather}
-            <div class="minimal-slot">
-              <Weather expanded={false} />
-            </div>
-          {/if}
-          {#if $homeWidgetsVisibilityStore.calendar}
-            <div class="minimal-slot">
-              <Calendar expanded={false} />
-            </div>
-          {/if}
-        {/if}
-      </div>
+      <HomeMinimalView {allMinimalWidgetsDisabled} {hasMinimalStatusSlot} />
     {/snippet}
 
     {#snippet expandedContent()}

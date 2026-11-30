@@ -1,0 +1,37 @@
+.kbd-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+}
+
+.onboarding-hotkey-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+:global(.vinta-bento-card.hotkey-chip-card) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  text-align: left;
+}
+
+.hotkey-chip-label {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}

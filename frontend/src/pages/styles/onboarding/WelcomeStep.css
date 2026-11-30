@@ -1,0 +1,54 @@
+.onboarding-inputs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+:global(.vinta-bento-card.onboarding-field-card) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.field-card-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--vinta-text-secondary);
+  text-align: left;
+}
+
+.onboarding-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--vinta-radius-button, 10px);
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+}
+
+.onboarding-input-wrapper:focus-within {
+  border-color: var(--vinta-accent-primary);
+}
+
+.onboarding-input-wrapper :global(.input-leading-icon) {
+  color: var(--vinta-text-muted);
+  flex-shrink: 0;
+}
+
+.onboarding-name-field {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--vinta-text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+}

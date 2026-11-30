@@ -33,6 +33,7 @@
     X
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
+  import TimerMinimalView from './timer/TimerMinimalView.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import DotPattern from '../components/patterns/DotPattern.svelte'
   import HorizontalTabSelection, {
@@ -90,102 +91,16 @@
   }
   let is24H = $derived.by(computeIs24H)
 
-  const DAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  import {
+    formatDigitalTime,
+    formatStopwatchDigits,
+    formatAlarmDisplayTime,
+    formatTriggeredTime,
+    formatAlarmRepeatBadge as formatAlarmRepeat
+  } from './timer/timerFormatters'
 
-  /**
-   * Formats total seconds into standard digital timer format (MM:SS or HH:MM:SS).
-   *
-   * @param totalSecs - Total elapsed or remaining seconds.
-   * @returns Digital clock formatted string.
-   */
-  function formatDigitalTime(totalSecs: number): string {
-    const s = Math.max(0, totalSecs)
-    const hrs = Math.floor(s / 3600)
-    const mins = Math.floor((s % 3600) / 60)
-    const secs = s % 60
-
-    if (hrs > 0) {
-      return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-    }
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
-  /**
-   * Formats millisecond duration into stopwatch precision digits (MM:SS.ms).
-   *
-   * @param totalMs - Total stopwatch duration in milliseconds.
-   * @returns Stopwatch display string object with main and fractional components.
-   */
-  function formatStopwatchDigits(totalMs: number): {
-    main: string
-    frac: string
-  } {
-    const ms = Math.max(0, totalMs)
-    const totalSecs = Math.floor(ms / 1000)
-    const mins = Math.floor(totalSecs / 60)
-    const secs = totalSecs % 60
-    const hundredths = Math.floor((ms % 1000) / 10)
-
-    return {
-      main: `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`,
-      frac: `.${hundredths.toString().padStart(2, '0')}`
-    }
-  }
-
-  /**
-   * Formats alarm trigger time string into user-configured 12h or 24h clock format.
-   *
-   * @param timeStr - Raw time string (HH:MM).
-   * @param use24H - Whether 24-hour mode is enabled.
-   * @returns Formatted alarm time string.
-   */
-  function formatAlarmDisplayTime(timeStr: string, use24H: boolean): string {
-    if (!timeStr) return ''
-    const [hStr, mStr] = timeStr.split(':')
-    const h24 = parseInt(hStr, 10) || 0
-    const m = (mStr || '00').padStart(2, '0')
-
-    if (use24H) {
-      return `${h24.toString().padStart(2, '0')}:${m}`
-    }
-
-    const h12 = h24 % 12 || 12
-    const ampm = h24 >= 12 ? 'PM' : 'AM'
-    return `${h12}:${m} ${ampm}`
-  }
-
-  /**
-   * Formats the trigger timestamp of a ringing alarm.
-   *
-   * @param timestamp - Epoch timestamp in milliseconds.
-   * @param use24H - Whether 24-hour format is active.
-   * @returns Formatted time string.
-   */
-  function formatTriggeredTime(timestamp: number, use24H: boolean): string {
-    const d = new Date(timestamp)
-    const h24 = d.getHours()
-    const m = d.getMinutes().toString().padStart(2, '0')
-    if (use24H) {
-      return `${h24.toString().padStart(2, '0')}:${m}`
-    }
-    const h12 = h24 % 12 || 12
-    const ampm = h24 >= 12 ? 'PM' : 'AM'
-    return `${h12}:${m} ${ampm}`
-  }
-
-  /**
-   * Generates localized summary text for alarm recurrence schedules.
-   *
-   * @param alarm - Alarm record.
-   * @returns Formatted recurrence description.
-   */
   function formatAlarmRepeatBadge(alarm: AlarmItem): string {
-    if (alarm.repeat === 'once') return $tStore('timer.once')
-    if (alarm.repeat === 'daily') return $tStore('timer.every_day')
-    if (alarm.repeat === 'weekdays') return $tStore('timer.weekdays')
-    if (!alarm.days || alarm.days.length === 0) return $tStore('timer.custom')
-    if (alarm.days.length === 7) return $tStore('timer.every_day')
-    return alarm.days.map((d) => DAY_SHORT[d]).join(', ')
+    return formatAlarmRepeat(alarm, $tStore)
   }
 
   function computeActiveMinimalMode() {
@@ -406,105 +321,15 @@
 >
   <IslandPage {expanded}>
     {#snippet minimal()}
-      {#if $timerAppStore.ringingAlarm}
-        <div class="timer-minimal ringing-capsule">
-          <div class="minimal-ringing-pulse" aria-hidden="true"></div>
-
-          <div class="minimal-ringing-info">
-            <div class="ringing-bell-badge">
-              <Bell size={14} class="bell-shake" />
-            </div>
-            <div class="ringing-text-col">
-              <span class="ringing-alarm-name">
-                {$timerAppStore.ringingAlarm.label || 'Alarm Reminder'}
-              </span>
-              <span class="ringing-alarm-digits">
-                {formatAlarmDisplayTime(
-                  $timerAppStore.ringingAlarm.time,
-                  is24H
-                )}
-              </span>
-            </div>
-          </div>
-
-          <div class="minimal-actions">
-            <button
-              class="mini-btn ringing-snooze-btn"
-              onclick={(e: MouseEvent) => {
-                e.stopPropagation()
-                snoozeRingingAlarm()
-              }}
-              use:islandTooltip={'Snooze alarm'}
-              aria-label="Snooze alarm"
-            >
-              <Clock size={12} />
-            </button>
-            <button
-              class="mini-btn primary ringing-dismiss-btn"
-              onclick={(e: MouseEvent) => {
-                e.stopPropagation()
-                dismissRingingAlarm()
-              }}
-              use:islandTooltip={'Dismiss alarm'}
-              aria-label="Dismiss alarm"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-      {:else}
-        <div class="timer-minimal">
-          <div class="minimal-info-trigger">
-            <span class="minimal-mode-label">{minimalModeLabel}</span>
-
-            <div class="minimal-center-group">
-              <span class="minimal-digits">{minimalTimeDigits}</span>
-
-              {#if activeMinimalMode === 'focus'}
-                <div class="minimal-cycle-dots">
-                  {#each Array($timerAppStore.focus.settings.longBreakInterval) as _, idx (idx)}
-                    <span
-                      class="cycle-dot"
-                      class:active={idx < $timerAppStore.focus.currentCycle}
-                    ></span>
-                  {/each}
-                </div>
-              {/if}
-            </div>
-          </div>
-
-          <div class="minimal-actions">
-            <button
-              class="mini-btn primary"
-              class:phase-focus={activeMinimalMode === 'focus' &&
-                $timerAppStore.focus.phase === 'focus'}
-              class:phase-break={activeMinimalMode === 'focus' &&
-                $timerAppStore.focus.phase !== 'focus'}
-              class:phase-stopwatch={activeMinimalMode === 'stopwatch'}
-              onclick={(e: MouseEvent) => {
-                e.stopPropagation()
-                handleMinimalToggle()
-              }}
-            >
-              {#if isMinimalActiveRunning}
-                <Pause size={14} />
-              {:else}
-                <Play size={14} />
-              {/if}
-            </button>
-
-            <button
-              class="mini-btn"
-              onclick={(e: MouseEvent) => {
-                e.stopPropagation()
-                handleMinimalReset()
-              }}
-            >
-              <RotateCcw size={12} />
-            </button>
-          </div>
-        </div>
-      {/if}
+      <TimerMinimalView
+        {is24H}
+        {activeMinimalMode}
+        {minimalModeLabel}
+        {minimalTimeDigits}
+        {isMinimalActiveRunning}
+        onMinimalToggle={handleMinimalToggle}
+        onMinimalReset={handleMinimalReset}
+      />
     {/snippet}
 
     {#snippet expandedContent()}
