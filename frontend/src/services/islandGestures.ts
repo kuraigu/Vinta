@@ -27,8 +27,10 @@ export function computeAllowedOffsets(
   windowDpr: number = 1
 ): AllowedOffsetRange {
   const dpr = windowDpr > 0 ? windowDpr : 1
-  const monLeft = monitor.left / dpr
-  const monWidth = monitor.width / dpr
+  const workLeft = monitor.workWidth > 0 ? monitor.workLeft : monitor.left
+  const workWidth = monitor.workWidth > 0 ? monitor.workWidth : monitor.width
+  const monLeft = workLeft / dpr
+  const monWidth = workWidth / dpr
   const cssBaseCenter = baseCenter / dpr
   const halfW = islandWidth / 2
   const leftMargin = 12 + leftFootprint
@@ -45,6 +47,27 @@ export function computeAllowedOffsets(
     min: Math.floor(targetLeft - cssBaseCenter),
     max: Math.floor(targetRight - cssBaseCenter)
   }
+}
+
+/**
+ * Calculates allowable vertical CSS pixel offsets (relative to the active monitor's top edge)
+ * within the monitor's usable work area (excluding taskbar and docked appbars).
+ */
+export function computeAllowedYRange(
+  islandHeight: number,
+  monitor: MonitorInfo,
+  windowDpr: number = 1
+): AllowedOffsetRange {
+  const dpr = windowDpr > 0 ? windowDpr : 1
+  const workTop = monitor.workHeight > 0 ? monitor.workTop : monitor.top
+  const workHeight =
+    monitor.workHeight > 0 ? monitor.workHeight : monitor.height
+  const minY = Math.max(6, Math.round((workTop - monitor.top) / dpr) + 6)
+  const maxY = Math.max(
+    minY,
+    Math.floor((workTop - monitor.top + workHeight) / dpr - islandHeight - 12)
+  )
+  return { min: minY, max: maxY }
 }
 
 /**
@@ -118,16 +141,20 @@ export class IslandGestureController {
   public dragMovedDistance = 0
 
   private dragStartX = 0
+  private dragStartY = 0
   private dragStartOffset = 0
+  private dragStartOffsetY = 0
+  private isUndockedDrag = false
   private hasPointerCaptured = false
   private dragResetTimeout: number | undefined
   private dragWatchdogTimeout: number | undefined
   private onExpandRunwayCallback?: () => void
   private hasExpandedRunway = false
-  private dragHistory: Array<{ x: number; time: number }> = []
+  private dragHistory: Array<{ x: number; y: number; time: number }> = []
   private inertiaAnimFrame: number | undefined
   private inertiaSafetyTimeout: number | undefined
-  private pendingMoveOffset: number | undefined
+  private pendingMovePos: { x: number; y: number } | undefined
+  private pendingPullProgress: number = 0
   private moveRafId: number | undefined
 
   private cancelPendingMove(): void {
@@ -135,7 +162,8 @@ export class IslandGestureController {
       cancelAnimationFrame(this.moveRafId)
       this.moveRafId = undefined
     }
-    this.pendingMoveOffset = undefined
+    this.pendingMovePos = undefined
+    this.pendingPullProgress = 0
   }
 
   /**
@@ -180,11 +208,13 @@ export class IslandGestureController {
   }
 
   /**
-   * Begins a dragging gesture and prepares movement tracking.
+   * Begins a dragging gesture and prepares 2D movement tracking.
    */
   public startDrag(
     e: PointerEvent,
-    currentOffset: number,
+    currentOffsetX: number,
+    currentOffsetY: number,
+    isUndocked: boolean,
     onExpandRunway: () => void,
     onWatchdogFailsafe: () => void
   ): void {
@@ -196,28 +226,35 @@ export class IslandGestureController {
     this.dragMovedDistance = 0
     this.hasExpandedRunway = true
     this.isTrackRegionActive = true
+    this.isUndockedDrag = isUndocked
     this.onExpandRunwayCallback = onExpandRunway
     clearTimeout(this.dragResetTimeout)
     this.resetWatchdog(onWatchdogFailsafe)
 
     this.dragStartX = e.screenX
-    this.dragStartOffset = currentOffset
-    this.dragHistory = [{ x: e.screenX, time: performance.now() }]
+    this.dragStartY = e.screenY
+    this.dragStartOffset = currentOffsetX
+    this.dragStartOffsetY = currentOffsetY
+    this.dragHistory = [{ x: e.screenX, y: e.screenY, time: performance.now() }]
 
     // Immediately apply the 100% full-width runway corridor before pointer motion begins
     onExpandRunway()
   }
 
   /**
-   * Processes pointer motion, expands runway corridor on threshold, and snaps to magnetic centers.
+   * Processes pointer motion, expands runway corridor on threshold, snaps to magnetic centers,
+   * and detaches into 2D floating capsule mode when dragged downward past the threshold.
    */
   public handlePointerMove(
     e: PointerEvent,
-    virtualMin: number,
-    virtualMax: number,
+    virtualMinX: number,
+    virtualMaxX: number,
+    virtualMaxY: number,
     snapOffsets: number[],
-    onUpdateOffset: (newOffset: number) => void,
-    onPointerUp: (e: PointerEvent) => void
+    onUpdatePosition: (newX: number, newY: number) => void,
+    onPointerUp: (e: PointerEvent) => void,
+    onUndockDrag?: () => void,
+    onUndockPull?: (progress: number) => void
   ): void {
     if (!this.isDragging) return
     if (e.buttons === 0) {
@@ -225,14 +262,33 @@ export class IslandGestureController {
       return
     }
 
-    const now = performance.now()
-    this.dragHistory.push({ x: e.screenX, time: now })
-    if (this.dragHistory.length > 35) {
-      this.dragHistory.shift()
+    if (!this.isUndockedDrag) {
+      const now = performance.now()
+      this.dragHistory.push({ x: e.screenX, y: e.screenY, time: now })
+      if (this.dragHistory.length > 35) {
+        this.dragHistory.shift()
+      }
     }
 
     const dx = e.screenX - this.dragStartX
-    this.dragMovedDistance = Math.max(this.dragMovedDistance, Math.abs(dx))
+    const dy = e.screenY - this.dragStartY
+    this.dragMovedDistance = Math.max(
+      this.dragMovedDistance,
+      Math.hypot(dx, dy)
+    )
+
+    const UNDOCK_THRESHOLD = 96
+    let pullProgress = 0
+    if (!this.isUndockedDrag && onUndockDrag) {
+      if (dy > UNDOCK_THRESHOLD && dy > Math.abs(dx) * 1.1) {
+        this.isUndockedDrag = true
+        this.pendingPullProgress = 0
+        onUndockPull?.(0)
+        onUndockDrag()
+      } else if (dy > 8 && dy > Math.abs(dx) * 0.85) {
+        pullProgress = Math.min(1, (dy - 8) / (UNDOCK_THRESHOLD - 8))
+      }
+    }
 
     if (this.dragMovedDistance > 2) {
       if (!this.hasExpandedRunway) {
@@ -241,55 +297,72 @@ export class IslandGestureController {
         this.onExpandRunwayCallback?.()
       }
 
-      const rawOffset = this.dragStartOffset + dx
-      let targetOffset = rawOffset
+      const rawOffsetX = this.dragStartOffset + dx
+      let targetOffsetX = rawOffsetX
 
-      for (const snap of snapOffsets) {
-        if (Math.abs(rawOffset - snap) <= 28) {
-          targetOffset = snap
-          break
+      if (!this.isUndockedDrag) {
+        for (const snap of snapOffsets) {
+          if (Math.abs(rawOffsetX - snap) <= 28) {
+            targetOffsetX = snap
+            break
+          }
         }
       }
 
-      const clamped = Math.max(virtualMin, Math.min(virtualMax, targetOffset))
-      this.pendingMoveOffset = clamped
+      const clampedX = Math.max(
+        virtualMinX,
+        Math.min(virtualMaxX, targetOffsetX)
+      )
+      const clampedY = this.isUndockedDrag
+        ? Math.max(0, Math.min(virtualMaxY, this.dragStartOffsetY + dy))
+        : 0
+
+      this.pendingMovePos = { x: clampedX, y: clampedY }
+      this.pendingPullProgress = pullProgress
       if (this.moveRafId === undefined) {
         this.moveRafId = requestAnimationFrame(() => {
           this.moveRafId = undefined
-          if (!this.isDragging || this.pendingMoveOffset === undefined) {
+          if (!this.isDragging || this.pendingMovePos === undefined) {
             return
           }
-          const next = this.pendingMoveOffset
-          this.pendingMoveOffset = undefined
-          onUpdateOffset(next)
+          const next = this.pendingMovePos
+          const nextPull = this.pendingPullProgress
+          this.pendingMovePos = undefined
+          if (!this.isUndockedDrag) {
+            onUndockPull?.(nextPull)
+          }
+          onUpdatePosition(next.x, next.y)
         })
       }
     }
   }
 
   /**
-   * Handles pointer release, calculating release velocity and starting inertia glide if flicked.
+   * Handles pointer release, calculating release velocity and starting 1D/2D inertia glide if flicked.
    */
   public handlePointerUp(
     e: PointerEvent,
-    currentOffset: number,
-    virtualMin: number,
-    virtualMax: number,
+    currentX: number,
+    currentY: number,
+    virtualMinX: number,
+    virtualMaxX: number,
+    virtualMaxY: number,
     _snapOffsets: number[],
-    onUpdateOffset: (newOffset: number) => void,
+    onUpdatePosition: (newX: number, newY: number) => void,
     onComplete: () => void,
     onStartInertia?: (
       startOffset: number,
       targetOffset: number,
       velocity: number
     ) => void,
-    onGlideStep?: (liveOffset: number) => void
+    onGlideStep?: (liveX: number, liveY: number) => void
   ): void {
-    const pendingOffset = this.pendingMoveOffset
+    const pending = this.pendingMovePos
     this.cancelPendingMove()
-    if (pendingOffset !== undefined) {
-      currentOffset = pendingOffset
-      onUpdateOffset(pendingOffset)
+    if (pending !== undefined) {
+      currentX = pending.x
+      currentY = pending.y
+      onUpdatePosition(pending.x, pending.y)
     }
 
     if (this.isInertia) {
@@ -302,50 +375,63 @@ export class IslandGestureController {
     }
 
     this.isDragging = false
+    const undocked = this.isUndockedDrag
 
-    const now = performance.now()
-    this.dragHistory.push({ x: e.screenX, time: now })
-
-    // Sample points within the last 150ms of release
-    const recent = this.dragHistory.filter((p) => now - p.time <= 150)
-    let velocity = 0
-
-    if (recent.length >= 2) {
-      const oldest = recent[0]
-      const newest = recent[recent.length - 1]
-      const dt = newest.time - oldest.time
-      const dx = newest.x - oldest.x
-      if (dt > 10) {
-        velocity = dx / dt
-      }
-    }
-
-    const maxVelocity = 2.5
-    velocity = Math.max(-maxVelocity, Math.min(maxVelocity, velocity))
-
-    const snappedOnRelease = _snapOffsets.some(
-      (snap) => Math.abs(currentOffset - snap) <= 2
-    )
-    if (snappedOnRelease && Math.abs(velocity) < 0.35) {
+    if (undocked) {
       this.stopInertia()
       onComplete()
       return
     }
 
-    if (Math.abs(velocity) >= 0.04 && this.dragMovedDistance > 3) {
+    const now = performance.now()
+    this.dragHistory.push({ x: e.screenX, y: e.screenY, time: now })
+
+    // Sample points within the last 150ms of release
+    const recent = this.dragHistory.filter((p) => now - p.time <= 150)
+    let vx = 0
+    let vy = 0
+
+    if (recent.length >= 2) {
+      const oldest = recent[0]
+      const newest = recent[recent.length - 1]
+      const dt = newest.time - oldest.time
+      if (dt > 10) {
+        vx = (newest.x - oldest.x) / dt
+        if (undocked) {
+          vy = (newest.y - oldest.y) / dt
+        }
+      }
+    }
+
+    const maxVelocity = 2.5
+    vx = Math.max(-maxVelocity, Math.min(maxVelocity, vx))
+    vy = Math.max(-maxVelocity, Math.min(maxVelocity, vy))
+
+    const snappedOnRelease = _snapOffsets.some(
+      (snap) => Math.abs(currentX - snap) <= 2
+    )
+    const speed = Math.hypot(vx, vy)
+    if (!undocked && snappedOnRelease && Math.abs(vx) < 0.35) {
+      this.stopInertia()
+      onComplete()
+      return
+    }
+
+    if (speed >= 0.04 && this.dragMovedDistance > 3) {
       this.isInertia = true
       this.isTrackRegionActive = true
 
       const friction = 0.0028
       let lastFrameTime = performance.now()
-      let liveOffset = currentOffset
+      let liveX = currentX
+      let liveY = currentY
 
-      const stoppingDist = velocity / friction
-      const targetOffset = Math.max(
-        virtualMin,
-        Math.min(virtualMax, currentOffset + stoppingDist)
+      const stoppingDistX = vx / friction
+      const targetOffsetX = Math.max(
+        virtualMinX,
+        Math.min(virtualMaxX, currentX + stoppingDistX)
       )
-      onStartInertia?.(currentOffset, targetOffset, velocity)
+      onStartInertia?.(currentX, targetOffsetX, vx)
 
       clearTimeout(this.inertiaSafetyTimeout)
       this.inertiaSafetyTimeout = window.setTimeout(() => {
@@ -361,40 +447,41 @@ export class IslandGestureController {
 
         if (frameDt > 0) {
           const decay = Math.exp(-friction * frameDt)
-          velocity *= decay
-          liveOffset += velocity * frameDt
+          vx *= decay
+          vy *= decay
+          liveX = Math.max(
+            virtualMinX,
+            Math.min(virtualMaxX, liveX + vx * frameDt)
+          )
+          if (undocked) {
+            liveY = Math.max(0, Math.min(virtualMaxY, liveY + vy * frameDt))
+          }
 
-          if (liveOffset <= virtualMin) {
+          if (!undocked && (liveX <= virtualMinX || liveX >= virtualMaxX)) {
             this.stopInertia()
-            onUpdateOffset(virtualMin)
+            onUpdatePosition(liveX, liveY)
             onComplete()
             return
           }
-          if (liveOffset >= virtualMax) {
-            this.stopInertia()
-            onUpdateOffset(virtualMax)
-            onComplete()
-            return
-          }
 
-          if (Math.abs(velocity) < 0.03) {
-            let finalOffset = liveOffset
+          if (Math.hypot(vx, vy) < 0.03) {
+            let finalX = liveX
             for (const snap of _snapOffsets) {
-              if (Math.abs(liveOffset - snap) <= 20) {
-                finalOffset = snap
+              if (Math.abs(liveX - snap) <= 20) {
+                finalX = snap
                 break
               }
             }
             this.stopInertia()
-            onUpdateOffset(finalOffset)
+            onUpdatePosition(finalX, liveY)
             onComplete()
             return
           }
 
           if (onGlideStep) {
-            onGlideStep(liveOffset)
+            onGlideStep(liveX, liveY)
           } else {
-            onUpdateOffset(liveOffset)
+            onUpdatePosition(liveX, liveY)
           }
         }
 

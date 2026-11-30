@@ -78,6 +78,7 @@ type App struct {
 	hitTestHiddenMoved       bool
 	uiScale                  float64
 	overlayHeight            int
+	undockedMode             bool
 	isForceInteractive       bool
 	// Tracks whether WS_EX_TRANSPARENT is currently cleared on the overlay HWND so mouse
 	// events go to WebView2 instead of clicking through to desktop windows behind Vinta.

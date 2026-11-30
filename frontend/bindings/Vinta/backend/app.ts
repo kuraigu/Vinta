@@ -1094,6 +1094,14 @@ export function SetUIScale(scale: number): $CancellablePromise<void> {
 }
 
 /**
+ * SetUndockedMode toggles full-height virtual overlay sizing so an undocked floating
+ * capsule can be dragged freely along the vertical axis without window clipping.
+ */
+export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
+    return $Call.ByID(488648919, undocked);
+}
+
+/**
  * SetWidgetBounds updates the pill dimensions, scale, and horizontal offset from the frontend.
  */
 export function SetWidgetBounds(width: number, height: number, radius: number, scale: number, offsetX: number): $CancellablePromise<void> {

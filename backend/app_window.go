@@ -245,7 +245,7 @@ type monitorInfoW struct {
 	DwFlags   uint32
 }
 
-// MonitorInfo holds physical display bounds, orientation flags, and Windows DPI scale.
+// MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
 type MonitorInfo struct {
 	ID         int     `json:"id"`
 	Name       string  `json:"name"`
@@ -253,6 +253,10 @@ type MonitorInfo struct {
 	Top        int     `json:"top"`
 	Width      int     `json:"width"`
 	Height     int     `json:"height"`
+	WorkLeft   int     `json:"workLeft"`
+	WorkTop    int     `json:"workTop"`
+	WorkWidth  int     `json:"workWidth"`
+	WorkHeight int     `json:"workHeight"`
 	IsPrimary  bool    `json:"isPrimary"`
 	IsPortrait bool    `json:"isPortrait"`
 	DpiScale   float64 `json:"dpiScale"`
@@ -454,6 +458,20 @@ func ComputeOverlayHeightForScale(vTop, vHeight int, monitors []MonitorInfo, uiS
 	return overlayHeight
 }
 
+// SetUndockedMode toggles full-height virtual overlay sizing so an undocked floating
+// capsule can be dragged freely along the vertical axis without window clipping.
+func (a *App) SetUndockedMode(undocked bool) {
+	a.pillHitMu.Lock()
+	if a.undockedMode == undocked {
+		a.pillHitMu.Unlock()
+		return
+	}
+	a.undockedMode = undocked
+	a.pillHitMu.Unlock()
+
+	a.resizeOverlayHeight(0)
+}
+
 // SetUIScale updates the active UI scale and resizes the Win32 overlay height proportionally
 // so scaled pages are never clipped by the bottom edge of the WebView2 window.
 func (a *App) SetUIScale(scale float64) {
@@ -495,9 +513,13 @@ func (a *App) resizeOverlayHeight(minHeight int) {
 	a.pillHitMu.RLock()
 	uiScale := a.uiScale
 	currHeight := a.overlayHeight
+	undocked := a.undockedMode
 	a.pillHitMu.RUnlock()
 
 	overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
+	if undocked && vHeight > 1 {
+		overlayHeight = vHeight - 1
+	}
 	if minHeight > overlayHeight {
 		overlayHeight = minHeight
 		if vHeight > 0 && overlayHeight >= vHeight {
@@ -598,6 +620,7 @@ func GetDisplayMetrics() (vLeft, vTop, vWidth, vHeight, pCenter int, monitors []
 	if len(monitors) == 0 {
 		monitors = []MonitorInfo{{
 			ID: 1, Name: "Primary Display", Width: primaryW, Height: vHeight,
+			WorkWidth: primaryW, WorkHeight: vHeight,
 			IsPrimary: true, IsPortrait: vHeight > primaryW, DpiScale: 1.0,
 		}}
 	}
@@ -625,7 +648,7 @@ func resolveCurrentMonitor(screenCenterX int, monitors []MonitorInfo) MonitorInf
 	if len(monitors) > 0 {
 		return monitors[0]
 	}
-	return MonitorInfo{ID: 1, Name: "Primary Display", Width: 1920, Height: 1080, IsPrimary: true, DpiScale: 1.0}
+	return MonitorInfo{ID: 1, Name: "Primary Display", Width: 1920, Height: 1080, WorkWidth: 1920, WorkHeight: 1080, IsPrimary: true, DpiScale: 1.0}
 }
 
 // getMyWindowHwnd finds and caches the HWND for Vinta when Wails native handle lookup is unavailable.
@@ -860,10 +883,15 @@ func getEnumMonitorsCallback() uintptr {
 				enumMonitorsID++
 				w := int(mi.RcMonitor.Right - mi.RcMonitor.Left)
 				h := int(mi.RcMonitor.Bottom - mi.RcMonitor.Top)
+				ww := int(mi.RcWork.Right - mi.RcWork.Left)
+				wh := int(mi.RcWork.Bottom - mi.RcWork.Top)
 				enumMonitorsList = append(enumMonitorsList, MonitorInfo{
 					ID: enumMonitorsID, Name: fmt.Sprintf("Display %d", enumMonitorsID),
 					Left: int(mi.RcMonitor.Left), Top: int(mi.RcMonitor.Top),
-					Width: w, Height: h, IsPrimary: (mi.DwFlags & 1) != 0, IsPortrait: h > w,
+					Width: w, Height: h,
+					WorkLeft: int(mi.RcWork.Left), WorkTop: int(mi.RcWork.Top),
+					WorkWidth: ww, WorkHeight: wh,
+					IsPrimary: (mi.DwFlags & 1) != 0, IsPortrait: h > w,
 					DpiScale: getMonitorDpiScale(hMonitor),
 				})
 			}
@@ -1078,8 +1106,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			lastMonitorsSig = currSig
 			a.pillHitMu.RLock()
 			uiScale := a.uiScale
+			undocked := a.undockedMode
 			a.pillHitMu.RUnlock()
 			overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
+			if undocked && vHeight > 1 {
+				overlayHeight = vHeight - 1
+			}
 			a.pillHitMu.Lock()
 			a.overlayHeight = overlayHeight
 			a.pillHitMu.Unlock()

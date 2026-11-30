@@ -48,6 +48,8 @@
     activePage: Component | null
     expanded?: boolean
     isHidden?: boolean
+    isUndocked?: boolean
+    isDockSettling?: boolean
     isQuitting?: boolean
     isTransitionGlow?: boolean
     isBlinking?: boolean
@@ -71,13 +73,19 @@
     gestures: IslandGestureController
     virtualMinOffset?: number
     virtualMaxOffset?: number
+    virtualMaxY?: number
     monitorSnapOffsets?: number[]
     currentLiveOffsetX?: number
+    currentLiveOffsetY?: number
     wasExpandedBeforeHide?: boolean
     islandNode?: HTMLDivElement
     onStartDragRunway?: () => void
-    onUpdateOffset?: (offset: number) => void
-    onGlideStep?: (liveOffset: number) => void
+    onUpdatePosition?: (offsetX: number, offsetY: number) => void
+    onGlideStep?: (liveX: number, liveY: number) => void
+    onUndockDrag?: () => void
+    onUndockPull?: (progress: number) => void
+    onToggleDock?: () => void
+    onNudgePosition?: (dx: number, dy: number) => void
     onStartInertia?: (
       startOffset: number,
       targetOffset: number,
@@ -104,6 +112,8 @@
     activePage,
     expanded = false,
     isHidden = false,
+    isUndocked = false,
+    isDockSettling = false,
     isQuitting = false,
     isTransitionGlow = false,
     isBlinking = false,
@@ -127,13 +137,19 @@
     gestures,
     virtualMinOffset = -960,
     virtualMaxOffset = 960,
+    virtualMaxY = 900,
     monitorSnapOffsets = [0],
     currentLiveOffsetX = 0,
+    currentLiveOffsetY = 0,
     wasExpandedBeforeHide = false,
     islandNode = $bindable(),
     onStartDragRunway,
-    onUpdateOffset,
+    onUpdatePosition,
     onGlideStep,
+    onUndockDrag,
+    onUndockPull,
+    onToggleDock,
+    onNudgePosition,
     onStartInertia,
     onFinishDrag,
     onExpand,
@@ -330,6 +346,8 @@
     gestures.startDrag(
       e,
       currentLiveOffsetX,
+      currentLiveOffsetY,
+      isUndocked,
       () => onStartDragRunway?.(),
       () => onFinishDrag?.()
     )
@@ -355,9 +373,12 @@
       e,
       virtualMinOffset,
       virtualMaxOffset,
+      virtualMaxY,
       monitorSnapOffsets,
-      (nextOffset) => onUpdateOffset?.(nextOffset),
-      (upEv) => handlePointerUp(upEv)
+      (nextX, nextY) => onUpdatePosition?.(nextX, nextY),
+      (upEv) => handlePointerUp(upEv),
+      () => onUndockDrag?.(),
+      (progress) => onUndockPull?.(progress)
     )
   }
 
@@ -371,13 +392,15 @@
     gestures.handlePointerUp(
       e,
       currentLiveOffsetX,
+      currentLiveOffsetY,
       virtualMinOffset,
       virtualMaxOffset,
+      virtualMaxY,
       monitorSnapOffsets,
-      (nextOffset) => onUpdateOffset?.(nextOffset),
+      (nextX, nextY) => onUpdatePosition?.(nextX, nextY),
       () => onFinishDrag?.(),
       (start, target, vel) => onStartInertia?.(start, target, vel),
-      (live) => onGlideStep?.(live)
+      (liveX, liveY) => onGlideStep?.(liveX, liveY)
     )
   }
 
@@ -417,6 +440,7 @@
   function getIslandContextMenuItems() {
     return buildIslandContextMenuItems({
       isHidden,
+      isUndocked,
       isDnd: $dndStore,
       isPrivacy: $privacyModeStore,
       currentLiveOffsetX,
@@ -424,6 +448,7 @@
       onShowWidget,
       onExpand,
       onHideWidget,
+      onToggleDock,
       onToggleDnd: () => dndStore.update((v) => !v),
       onTogglePrivacy: () => privacyModeStore.update((v) => !v),
       openOverlay,
@@ -447,9 +472,46 @@
     }
   }
 
+  let moveAnnouncement = $state('')
+  let moveAnnouncementTimer: ReturnType<typeof setTimeout> | null = null
+
+  function announceMove(text: string) {
+    moveAnnouncement = text
+    if (moveAnnouncementTimer) clearTimeout(moveAnnouncementTimer)
+    moveAnnouncementTimer = setTimeout(() => {
+      moveAnnouncement = ''
+      moveAnnouncementTimer = null
+    }, 1000)
+  }
+
   function handleDragHandleDblClick(e: MouseEvent) {
     e.stopPropagation()
-    onRecoverBounds?.()
+    if (isUndocked) {
+      onToggleDock?.()
+    } else {
+      onRecoverBounds?.()
+    }
+  }
+
+  function handleDragHandleKeyDown(e: KeyboardEvent) {
+    const step = 15
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      onNudgePosition?.(-step, 0)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      onNudgePosition?.(step, 0)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowUp' && isUndocked) {
+      e.preventDefault()
+      onNudgePosition?.(0, -step)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      onNudgePosition?.(0, step)
+      announceMove($tStore('context_menu.moved_announcement'))
+    }
   }
 
   const navigate = getContext<NavFn | undefined>('navigate')
@@ -534,7 +596,9 @@
   bind:this={islandNode}
   data-vinta="main-island"
   data-file-drop-target
-  class="island {expanded ? 'expanded' : ''} {isTransitionGlow
+  class="island {expanded ? 'expanded' : ''} {isUndocked
+    ? 'is-undocked'
+    : ''} {isDockSettling ? 'is-dock-settling' : ''} {isTransitionGlow
     ? 'is-transition-glow'
     : ''} {isMorphing ? 'is-transitioning' : ''} {isHidden
     ? 'is-hidden'
@@ -563,7 +627,9 @@
     : expanded
       ? islandConfig.expanded.r
       : islandConfig.minimal.r}px;
-    border-radius: 0 0 var(--island-r) var(--island-r);
+    border-radius: {isUndocked
+    ? 'var(--island-r)'
+    : '0 0 var(--island-r) var(--island-r)'};
     --island-border-color: {isHidden
     ? 'var(--vinta-border)'
     : islandConfig.borderColor || 'var(--vinta-island-border-idle)'};
@@ -591,14 +657,17 @@
   {/if}
 
   {#if !isHidden && expanded && $allowDragPositionStore}
-    <div
+    <button
+      type="button"
       class="island-drag-handle"
-      aria-label="Drag to reposition (or Alt + Drag)"
+      aria-label={$tStore('context_menu.drag_handle_label')}
       ondblclick={handleDragHandleDblClick}
+      onkeydown={handleDragHandleKeyDown}
     >
       <div class="drag-pill-bar"></div>
-    </div>
+    </button>
   {/if}
+  <div class="visually-hidden" aria-live="polite">{moveAnnouncement}</div>
 
   <div
     class="content"

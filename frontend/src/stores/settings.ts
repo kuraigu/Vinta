@@ -13,6 +13,7 @@ import {
   SetAutoHideBorderless,
   SetRelocateOnFullscreen,
   SetReturnOnFullscreenExit,
+  SetUndockedMode,
   ExportSettingsFileDialog,
   ImportSettingsFileDialog,
   ApplyImportedSettings,
@@ -628,6 +629,15 @@ export const autoHideDisplayStore =
 export const hiddenPillPositionStore = persistentWritable<HiddenPillPosition>('vinta_hidden_pill_position', 'center')
 export const wakeMethodStore = persistentWritable<'hover' | 'click'>('vinta_wakemethod', 'click')
 export const allowDragPositionStore = persistentWritable<boolean>('vinta_allow_drag_position', true)
+export const isUndockedStore = persistentWritable<boolean>('vinta_is_undocked', false)
+export interface UndockedPosition {
+  x: number
+  y: number
+}
+export const undockedPositionStore = persistentWritable<UndockedPosition>(
+  'vinta_undocked_position',
+  { x: 0, y: 24 }
+)
 export const autoHideBorderlessStore = persistentWritable<boolean>('vinta_autohide_borderless', false)
 export const fullscreenBehaviorStore = persistentWritable<'relocate' | 'hide'>('vinta_fullscreen_behavior', 'relocate')
 export const returnOnFullscreenExitStore = persistentWritable<boolean>('vinta_return_on_fullscreen_exit', false)
@@ -653,6 +663,12 @@ fullscreenBehaviorStore.subscribe((val) => {
 returnOnFullscreenExitStore.subscribe((val) => {
   if (typeof SetReturnOnFullscreenExit === 'function') {
     SetReturnOnFullscreenExit(val).catch(() => {})
+  }
+})
+
+isUndockedStore.subscribe((val) => {
+  if (typeof SetUndockedMode === 'function') {
+    SetUndockedMode(val).catch(() => {})
   }
 })
 

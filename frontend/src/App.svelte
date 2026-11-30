@@ -53,6 +53,7 @@
   import {
     IslandGestureController,
     computeAllowedOffsets,
+    computeAllowedYRange,
     computeMonitorSnapOffsets,
     getMonitorForOffset
   } from './services/islandGestures'
@@ -92,6 +93,8 @@
     hiddenPillOffsetXStore,
     hiddenPillPositionStore,
     type HiddenPillPosition,
+    isUndockedStore,
+    undockedPositionStore,
     isIslandHiddenStore,
     notifSoundStore,
     glowIntensityStore,
@@ -225,6 +228,10 @@
       top: 0,
       width: 1920,
       height: 1080,
+      workLeft: 0,
+      workTop: 0,
+      workWidth: 1920,
+      workHeight: 1080,
       isPrimary: true,
       isPortrait: false,
       dpiScale: 1.0
@@ -233,9 +240,16 @@
   })
 
   let currentLiveOffsetX = $state(0)
+  let currentLiveOffsetY = $state(0)
   let liveGlideOffsetX: number | null = null
+  let liveGlideOffsetY: number | null = null
+  let isDockSettling = $state(false)
+  let isDockSnapReady = $state(false)
+  let isDockNearTop = $state(false)
+  let dockSettleTimeout: number | undefined
   let isDisplayLayoutReady = $state(false)
   let lastSyncedAlignment: HiddenPillPosition | null = null
+  let hasRestoredUndockedPos = false
   let extraDropdownW = $state(0)
   let extraDropdownH = $state(0)
 
@@ -266,6 +280,10 @@
         top: 0,
         width: 1920,
         height: 1080,
+        workLeft: 0,
+        workTop: 0,
+        workWidth: 1920,
+        workHeight: 1080,
         isPrimary: true,
         isPortrait: false,
         dpiScale: 1.0
@@ -373,6 +391,33 @@
   )
 
   let scaledIslandW = $derived(currentIslandW * effectiveUiScale)
+  let scaledIslandH = $derived(
+    (expanded ? currentExpandedH : islandConfig.minimal.h) * effectiveUiScale
+  )
+
+  let virtualMaxY = $derived.by(() =>
+    Math.max(
+      0,
+      Math.floor(
+        displayLayout.virtualHeight / getWindowDpr() - scaledIslandH - 12
+      )
+    )
+  )
+
+  let allowedYRange = $derived.by(() =>
+    computeAllowedYRange(scaledIslandH, activeMonitor, getWindowDpr())
+  )
+
+  let clampedOffsetY = $derived.by(() => {
+    if (!$isUndockedStore) return 0
+    if (gestures.isDragging || gestures.isInertia) {
+      return currentLiveOffsetY
+    }
+    return Math.max(
+      allowedYRange.min,
+      Math.min(allowedYRange.max, currentLiveOffsetY)
+    )
+  })
 
   let virtualMinOffset = $derived.by(() => {
     const halfW = scaledIslandW / 2
@@ -421,7 +466,7 @@
   )
 
   let clampedOffsetX = $derived.by(() => {
-    if (Math.abs(currentLiveOffsetX) < 3) return 0
+    if (!$isUndockedStore && Math.abs(currentLiveOffsetX) < 3) return 0
     if (gestures.isDragging || gestures.isInertia) {
       return currentLiveOffsetX
     }
@@ -457,6 +502,7 @@
   }
 
   bounds.getLiveOffset = () => clampedOffsetX
+  bounds.getLiveOffsetY = () => clampedOffsetY
   bounds.getIsDragging = isGestureBusy
 
   /**
@@ -673,11 +719,79 @@
     }, 150)
   }
 
+  function triggerDockSettle() {
+    clearTimeout(dockSettleTimeout)
+    isDockSettling = true
+    dockSettleTimeout = window.setTimeout(() => {
+      isDockSettling = false
+    }, scaleAnimMs(500))
+    triggerGlow()
+  }
+
+  function undockIsland(initialY?: number) {
+    if (isHidden) {
+      showWidget()
+    }
+    clearTimeout(hideTimeout)
+    isTimeoutActive = false
+    $isUndockedStore = true
+    const targetY =
+      initialY ?? Math.max(allowedYRange.min, $undockedPositionStore.y || 24)
+    currentLiveOffsetY = Math.max(
+      allowedYRange.min,
+      Math.min(allowedYRange.max, targetY)
+    )
+    $undockedPositionStore = { x: clampedOffsetX, y: currentLiveOffsetY }
+    islandAnim = formatIslandAnim(0.45)
+    triggerDockSettle()
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(500), false)
+  }
+
+  function dockIsland(animate: boolean = true) {
+    $isUndockedStore = false
+    currentLiveOffsetY = 0
+    islandAnim = animate ? formatIslandAnim(0.45) : '0s linear'
+    triggerDockSettle()
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(480), false)
+    resetHideTimer()
+  }
+
+  function toggleDock() {
+    if ($isUndockedStore) {
+      dockIsland(true)
+    } else {
+      undockIsland()
+    }
+  }
+
+  function nudgeIslandPosition(dx: number, dy: number) {
+    if (!$isUndockedStore && dy > 0) {
+      undockIsland(Math.max(allowedYRange.min, dy))
+      return
+    }
+    const nextX = Math.max(
+      allowedOffsets.min,
+      Math.min(allowedOffsets.max, currentLiveOffsetX + dx)
+    )
+    currentLiveOffsetX = nextX
+    $hiddenPillOffsetXStore = nextX
+    if ($isUndockedStore) {
+      const nextY = Math.max(
+        allowedYRange.min,
+        Math.min(allowedYRange.max, currentLiveOffsetY + dy)
+      )
+      currentLiveOffsetY = nextY
+      $undockedPositionStore = { x: nextX, y: nextY }
+    }
+    bounds.syncBounds(getBoundsForState(), nextX, islandNode, false, isHidden)
+  }
+
   function resetHideTimer() {
     clearTimeout(hideTimeout)
     isTimeoutActive = false
 
     if (
+      $isUndockedStore ||
       $devPinnedStore ||
       isHovering ||
       isSatelliteHovering ||
@@ -1262,7 +1376,7 @@
   }
 
   function hideWidget(reason: 'manual' | 'auto' = 'manual') {
-    if (isHidden) {
+    if (isHidden || $isUndockedStore) {
       return
     }
     wasHiddenBeforeNotif = false
@@ -1319,10 +1433,24 @@
     )
   }
 
+  function clearDragVisualFlags() {
+    isDockSnapReady = false
+    isDockNearTop = false
+    if (!islandNode) return
+    islandNode.classList.remove('is-undock-pulling', 'is-dock-snap-ready')
+    islandNode.style.removeProperty('--undock-pull')
+    islandNode.style.removeProperty('transform')
+  }
+
   function finishDragGesture() {
+    clearDragVisualFlags()
     if (liveGlideOffsetX !== null) {
       currentLiveOffsetX = liveGlideOffsetX
       liveGlideOffsetX = null
+    }
+    if (liveGlideOffsetY !== null) {
+      currentLiveOffsetY = liveGlideOffsetY
+      liveGlideOffsetY = null
     }
     const wasInRunway = isGestureBusy()
     gestures.finishDrag(undefined, () => {
@@ -1347,8 +1475,26 @@
         monAllowed.min,
         Math.min(monAllowed.max, currentLiveOffsetX)
       )
+      let restingY = 0
+      let deltaY = 0
+      if ($isUndockedStore) {
+        if (currentLiveOffsetY <= 4) {
+          $isUndockedStore = false
+          currentLiveOffsetY = 0
+          triggerDockSettle()
+        } else {
+          const monYRange = computeAllowedYRange(scaledIslandH, targetMon, dpr)
+          restingY = Math.max(
+            monYRange.min,
+            Math.min(monYRange.max, currentLiveOffsetY)
+          )
+          deltaY = Math.abs(restingY - currentLiveOffsetY)
+          currentLiveOffsetY = restingY
+          $undockedPositionStore = { x: resting, y: restingY }
+        }
+      }
       const delta = Math.abs(resting - currentLiveOffsetX)
-      const needsSettle = delta > 2
+      const needsSettle = delta > 2 || deltaY > 2
       currentLiveOffsetX = resting
       $hiddenPillOffsetXStore = resting
       if (displayLayout.currentMonitor?.id !== targetMon.id) {
@@ -1364,7 +1510,7 @@
       if (wasInRunway) {
         if (!needsSettle) {
           if (islandWrapperNode) {
-            islandWrapperNode.style.transform = `translateX(${resting}px)`
+            islandWrapperNode.style.transform = `translate3d(${resting}px, ${restingY}px, 0)`
           }
           gestures.finishSettling()
           bounds.cancelPendingTransition()
@@ -1592,6 +1738,35 @@
 
   $effect(function handleSavedAlignmentSync() {
     if (!isDisplayLayoutReady) return
+    if ($isUndockedStore && !hasRestoredUndockedPos) {
+      hasRestoredUndockedPos = true
+      const saved = $undockedPositionStore
+      const baseCenter = displayLayout.virtualLeft + displayLayout.primaryCenter
+      const dpr = getWindowDpr()
+      const targetMon =
+        getMonitorForOffset(saved.x, displayLayout.monitors, baseCenter, dpr) ||
+        activeMonitor
+      const monAllowed = computeAllowedOffsets(
+        scaledIslandW,
+        targetMon,
+        baseCenter,
+        activeLeftSatelliteFootprint,
+        activeRightSatelliteFootprint,
+        dpr
+      )
+      const monYRange = computeAllowedYRange(scaledIslandH, targetMon, dpr)
+      currentLiveOffsetX = Math.max(
+        monAllowed.min,
+        Math.min(monAllowed.max, saved.x)
+      )
+      $hiddenPillOffsetXStore = currentLiveOffsetX
+      currentLiveOffsetY = Math.max(
+        monYRange.min,
+        Math.min(monYRange.max, saved.y || 24)
+      )
+      lastSyncedAlignment = $hiddenPillPositionStore
+      return
+    }
     const align = $hiddenPillPositionStore
     if (lastSyncedAlignment === null) {
       lastSyncedAlignment = align
@@ -1805,6 +1980,14 @@
     Math.max(0, (activeMonitor.top - displayLayout.virtualTop) / getWindowDpr())
   )}px; transform: translateX(-50%);"
 >
+  {#if $isUndockedStore && isDockNearTop}
+    <div
+      class="dock-bezel-target"
+      class:is-ready={isDockSnapReady}
+      style="width: {currentIslandW}px; transform: translateX({clampedOffsetX}px);"
+      aria-hidden="true"
+    ></div>
+  {/if}
   <div
     bind:this={islandWrapperNode}
     class="island-wrapper"
@@ -1820,7 +2003,7 @@
     }}
     style="
       pointer-events: {isQuitting ? 'none' : 'auto'};
-      transform: translateX({clampedOffsetX}px);
+      transform: translate3d({clampedOffsetX}px, {clampedOffsetY}px, 0);
       transition: {gestures.isDragging || gestures.isInertia
       ? 'none'
       : islandAnim};
@@ -1832,6 +2015,8 @@
         {activePage}
         {expanded}
         {isHidden}
+        isUndocked={$isUndockedStore}
+        {isDockSettling}
         {isQuitting}
         {isTransitionGlow}
         {isBlinking}
@@ -1855,35 +2040,75 @@
         {gestures}
         {virtualMinOffset}
         {virtualMaxOffset}
+        {virtualMaxY}
         {monitorSnapOffsets}
         {currentLiveOffsetX}
+        {currentLiveOffsetY}
         {wasExpandedBeforeHide}
         onStartDragRunway={() => {
           const { h, r } = getBoundsForState()
           bounds.currentOSBounds = { w: -1, h: Math.max(h, 200), r }
-          bounds.captureDragBaseline(islandNode, currentLiveOffsetX)
+          bounds.captureDragBaseline(
+            islandNode,
+            currentLiveOffsetX,
+            currentLiveOffsetY
+          )
         }}
         onStartInertia={(start, target) => {
           bounds.syncGlideCorridor(islandNode, isHidden, start, target)
         }}
-        onGlideStep={(live) => {
-          liveGlideOffsetX = live
+        onGlideStep={(liveX, liveY) => {
+          liveGlideOffsetX = liveX
+          liveGlideOffsetY = liveY
           // Apply transform directly during glide to avoid Svelte reactive updates every frame.
           if (islandWrapperNode) {
-            islandWrapperNode.style.transform = `translateX(${live}px)`
+            islandWrapperNode.style.transform = `translate3d(${liveX}px, ${liveY}px, 0)`
           }
-          bounds.syncDragOffset(live)
+          bounds.syncDragOffset(liveX, liveY)
         }}
-        onUpdateOffset={(next) => {
+        onUpdatePosition={(nextX, nextY) => {
           liveGlideOffsetX = null
-          currentLiveOffsetX = next
+          liveGlideOffsetY = null
+          currentLiveOffsetX = nextX
+          currentLiveOffsetY = nextY
           if (islandWrapperNode) {
-            islandWrapperNode.style.transform = `translateX(${next}px)`
+            islandWrapperNode.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`
+          }
+          if ($isUndockedStore) {
+            isDockNearTop = nextY <= 40
+            isDockSnapReady = nextY <= 4
+            if (islandNode) {
+              islandNode.classList.toggle('is-dock-snap-ready', isDockSnapReady)
+            }
           }
           if (gestures.isDragging || gestures.isInertia) {
-            bounds.syncDragOffset(next)
+            bounds.syncDragOffset(nextX, nextY)
           }
         }}
+        onUndockDrag={() => {
+          clearDragVisualFlags()
+          if (!$isUndockedStore) {
+            $isUndockedStore = true
+            clearTimeout(hideTimeout)
+            isTimeoutActive = false
+            triggerDockSettle()
+          }
+        }}
+        onUndockPull={(progress) => {
+          if (!islandNode) return
+          if (progress > 0) {
+            const rubber = Math.pow(progress, 0.75)
+            islandNode.classList.add('is-undock-pulling')
+            islandNode.style.setProperty('--undock-pull', rubber.toFixed(3))
+            islandNode.style.transform = `translateY(${(rubber * 18).toFixed(1)}px) scaleY(${(1 + rubber * 0.22).toFixed(3)}) scaleX(${(1 - rubber * 0.06).toFixed(3)})`
+          } else {
+            islandNode.classList.remove('is-undock-pulling')
+            islandNode.style.removeProperty('--undock-pull')
+            islandNode.style.removeProperty('transform')
+          }
+        }}
+        onToggleDock={toggleDock}
+        onNudgePosition={nudgeIslandPosition}
         onFinishDrag={finishDragGesture}
         onExpand={handleExpand}
         onShowWidget={showWidget}
