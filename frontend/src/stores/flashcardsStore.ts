@@ -304,6 +304,29 @@ export function deleteFlashcard(deckId: string, cardId: string): void {
 }
 
 /**
+ * Restores a previously deleted flashcard into its deck.
+ */
+export function restoreFlashcard(
+  deckId: string,
+  card: Flashcard,
+  index = -1
+): void {
+  updateAndPersist((prev) => ({
+    ...prev,
+    decks: prev.decks.map((d) => {
+      if (d.id !== deckId || d.cards.some((c) => c.id === card.id)) return d
+      const nextCards = [...d.cards]
+      if (index >= 0 && index <= nextCards.length) {
+        nextCards.splice(index, 0, card)
+      } else {
+        nextCards.push(card)
+      }
+      return { ...d, cards: nextCards }
+    })
+  }))
+}
+
+/**
  * Updates the front and back text of an existing flashcard.
  */
 export function updateFlashcard(

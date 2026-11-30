@@ -1,12 +1,5 @@
 <script lang="ts">
-  import {
-    Shuffle,
-    Repeat,
-    Repeat1,
-    Pin,
-    SkipBack,
-    SkipForward
-  } from 'lucide-svelte'
+  import { Shuffle, Repeat, Repeat1, Pin } from 'lucide-svelte'
   import {
     audioPeakStore,
     pinnedMediaSourceStore,
@@ -146,7 +139,9 @@
           aria-label={$tStore('media.previous_track')}
           onclick={(e) => onControl('prev', e)}
         >
-          <SkipBack size={14} />
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+          </svg>
         </button>
         <button
           type="button"
@@ -178,7 +173,12 @@
           aria-label={$tStore('media.next_track')}
           onclick={(e) => onControl('next', e)}
         >
-          <SkipForward size={14} />
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path
+              d="M6 6h2v12H6zm3.5 6l8.5 6V6z"
+              transform="rotate(180 12 12)"
+            />
+          </svg>
         </button>
 
         {#if widgetSize === '2x2' && media.isRepeatEnabled !== false && media.autoRepeatMode !== undefined}

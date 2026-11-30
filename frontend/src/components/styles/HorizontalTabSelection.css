@@ -133,6 +133,12 @@
   box-sizing: border-box;
 }
 
+.tab-btn:hover:not(.active) {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-hover);
+  border-radius: var(--vinta-radius-pill, 9999px);
+}
+
 .tab-btn:hover {
   color: var(--vinta-text-primary);
 }

@@ -522,7 +522,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       if (get(notifSoundStore) && !get(dndStore) && isNotifEnabled) {
         playNotifChime(get(notifVolumeStore))
       }
-      if (isNotifEnabled) {
+      if (isNotifEnabled && (!callbacks.getIsHidden() || shouldShowSatellite)) {
         callbacks.showWidget()
         callbacks.onHideTrigger()
       }

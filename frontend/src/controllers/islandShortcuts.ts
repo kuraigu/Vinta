@@ -154,7 +154,11 @@ export function createWindowKeydownHandler(ctx: WindowKeydownContext) {
       return
     }
     if (e.key === 'Escape') {
-      if (document.querySelector('.ctx-menu, .context-menu')) {
+      if (
+        document.querySelector(
+          '.ctx-menu, .context-menu, [aria-modal="true"]:not(.overlay-page-shell), .cal-modal-backdrop, .editor-modal-backdrop'
+        )
+      ) {
         return
       }
       if (ctx.isGestureBusy()) {

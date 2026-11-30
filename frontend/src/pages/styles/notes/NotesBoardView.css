@@ -270,6 +270,19 @@
   flex-shrink: 0;
 }
 
+.note-card-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.note-card-home-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vinta-accent-primary);
+}
+
 .note-card-has-img {
   display: flex;
   align-items: center;

@@ -149,11 +149,14 @@
 }
 
 .update-actions-row > :global(*) {
-  flex: 1;
-  min-width: 110px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 
 .update-actions-row :global(.setting-btn) {
+  width: 100%;
+  min-inline-size: 0;
+  padding: 0 12px;
   background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.28);

@@ -956,6 +956,9 @@
     }
     bounds.currentOSBounds = { ...nextBounds }
     bounds.syncPillBounds(islandNode, false, true)
+    requestAnimationFrame(() => {
+      bounds.syncPillBounds(islandNode, isHidden, true)
+    })
     islandAnim = formatIslandAnim(0.65)
     bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false, () =>
       recoverBoundsIfIdle()
@@ -1060,7 +1063,7 @@
       isHidden = false
       bounds.notifyHidden(false)
     }
-    if (activePage !== page && expanded === expand) {
+    if (activePage !== page && expanded === expand && page !== Notification) {
       triggerBlink()
     }
     const expandedChanged = expanded !== expand
@@ -1093,6 +1096,9 @@
     bounds.currentOSBounds = { ...nextBounds }
     if (!expandedChanged) {
       bounds.syncPillBounds(islandNode, false, true)
+      requestAnimationFrame(() => {
+        bounds.syncPillBounds(islandNode, isHidden, true)
+      })
       bounds.startTrackingTransition(
         islandNode,
         scaleAnimMs(expand ? 660 : 500),
@@ -1787,10 +1793,10 @@
   onpointerdown={() => {
     FocusWindow().catch(() => {})
   }}
-  style="position: absolute; left: {displayLayout.primaryCenter /
-    getWindowDpr()}px; top: {Math.max(
-    0,
-    (activeMonitor.top - displayLayout.virtualTop) / getWindowDpr()
+  style="position: absolute; left: {Math.round(
+    displayLayout.primaryCenter / getWindowDpr()
+  )}px; top: {Math.round(
+    Math.max(0, (activeMonitor.top - displayLayout.virtualTop) / getWindowDpr())
   )}px; transform: translateX(-50%);"
 >
   <div

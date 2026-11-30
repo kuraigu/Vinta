@@ -230,18 +230,18 @@
 }
 
 .header-month-name {
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-weight: 700;
 }
 
 .header-year-num {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   font-weight: 500;
   margin-left: 1px;
 }
 
 :global(.header-chevron) {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   margin-left: 2px;
   transition: transform 0.2s ease;
 }
@@ -276,7 +276,7 @@
 .month-stepper-pills {
   display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--vinta-contrast-bg);
   border-radius: 9999px;
   padding: 2px;
   gap: 2px;
@@ -288,7 +288,7 @@
   border-radius: 50%;
   background: transparent;
   border: none;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -300,8 +300,8 @@
 }
 
 .icon-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-tray-header {
@@ -417,7 +417,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--vinta-contrast-bg);
   border: none;
   border-radius: 99px;
   padding: 3px;
@@ -432,7 +432,7 @@
   font-weight: 600;
   background: transparent;
   border: none;
-  color: var(--vinta-text-secondary, #9ca3af);
+  color: var(--vinta-text-secondary);
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -440,12 +440,12 @@
 }
 
 .agenda-filter-pill:hover {
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-filter-pill.active {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: #ffffff;
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
   font-weight: 700;
 }
 

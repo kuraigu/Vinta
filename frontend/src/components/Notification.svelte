@@ -292,24 +292,31 @@
         const ratio = w / h
         const isAvatar = ratio >= 0.75 && ratio <= 1.33
         imageSizingCache.set(url, isAvatar ? 'avatar' : 'hero')
-        if (isAvatar) {
-          notifData.update((items) => {
-            let changed = false
-            for (const it of items) {
-              if (it.heroImage === url) {
-                it.icon = url
-                it.heroImage = ''
-                changed = true
-                const sKey = getSenderKey(it)
-                if (sKey) {
-                  saveSenderAvatar(sKey, url)
-                }
+        notifData.update((items) => {
+          let changed = false
+          for (const it of items) {
+            if (isAvatar && it.heroImage === url) {
+              it.icon = url
+              it.heroImage = ''
+              changed = true
+              const sKey = getSenderKey(it)
+              if (sKey) {
+                saveSenderAvatar(sKey, url)
               }
+            } else if (!isAvatar && it.icon === url && it.icon !== it.appLogo) {
+              if (!it.heroImage) {
+                it.heroImage = url
+              }
+              it.icon = it.appLogo || ''
+              changed = true
             }
-            return changed ? [...items] : items
-          })
-        }
+          }
+          return changed ? [...items] : items
+        })
       }
+    }
+    img.onerror = () => {
+      imageSizingCache.set(url, 'hero')
     }
     img.src = url
   }
@@ -323,6 +330,21 @@
 
     for (const notif of items) {
       const sKey = getSenderKey(notif)
+
+      // Demote wide hero banners accidentally placed in icon
+      if (
+        notif.icon &&
+        notif.icon !== notif.appLogo &&
+        isImageUrl(notif.icon)
+      ) {
+        const iconSizing = imageSizingCache.get(notif.icon)
+        if (iconSizing === 'hero') {
+          if (!notif.heroImage) {
+            notif.heroImage = notif.icon
+          }
+          notif.icon = notif.appLogo || ''
+        }
+      }
 
       // Promote avatar hero images when notification lacks a custom avatar
       if (notif.heroImage && isImageUrl(notif.heroImage)) {
@@ -339,8 +361,6 @@
           if (sKey) {
             saveSenderAvatar(sKey, notif.icon)
           }
-        } else if (!sizing) {
-          checkImageSizing(notif.heroImage)
         }
       }
 
@@ -354,6 +374,27 @@
   }
 
   let processedNotifications = $derived.by(computeProcessedNotifications)
+
+  function probeNotificationImageSizingEffect() {
+    for (const notif of filteredNotifications) {
+      if (
+        notif.icon &&
+        notif.icon !== notif.appLogo &&
+        isImageUrl(notif.icon) &&
+        !imageSizingCache.has(notif.icon)
+      ) {
+        checkImageSizing(notif.icon)
+      }
+      if (
+        notif.heroImage &&
+        isImageUrl(notif.heroImage) &&
+        !imageSizingCache.has(notif.heroImage)
+      ) {
+        checkImageSizing(notif.heroImage)
+      }
+    }
+  }
+  $effect(probeNotificationImageSizingEffect)
 
   /**
    * Persists newly resolved custom contact avatars to browser local storage.

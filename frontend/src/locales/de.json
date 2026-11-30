@@ -723,6 +723,8 @@
   },
   "notes": {
     "title": "Kurznotizen",
+    "deleted_undo": "Deleted \"{title}\"",
+    "deleted_bulk_undo": "Deleted {count} notes",
     "search_placeholder": "Notizen durchsuchen...",
     "no_matching_notes": "Keine Notizen passend zu \"{query}\"",
     "no_notes_yet": "Noch keine Notizen",
@@ -1027,6 +1029,8 @@
     "browse_cards": "Browse Cards",
     "study_mode": "Study Mode",
     "search_cards": "Search cards...",
+    "all_decks": "All Decks",
+    "search_decks": "Search decks...",
     "no_matching_cards": "No matching cards found",
     "import_export": "Import / Export",
     "import_placeholder": "Paste JSON or CSV (\"front\",\"back\")...",
@@ -1034,7 +1038,8 @@
     "import_btn": "Import",
     "exported_notice": "Exported {format} and copied to clipboard.",
     "imported_notice": "Imported {count} cards.",
-    "import_invalid": "Could not parse JSON or CSV cards."
+    "import_invalid": "Could not parse JSON or CSV cards.",
+    "deleted_card_undo": "Card deleted"
   },
   "habits": {
     "title": "Daily Habits",
