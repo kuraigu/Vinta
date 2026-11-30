@@ -9,6 +9,7 @@
   import { get } from 'svelte/store'
   import {
     FocusWindow,
+    IsTestMode,
     SendMediaControl,
     RequestMediaUpdate,
     SetUIScale
@@ -45,7 +46,6 @@
   import ControlsSatellite from './components/ControlsSatellite.svelte'
   import NotificationSatellite from './components/NotificationSatellite.svelte'
   import CustomTooltip from './components/CustomTooltip.svelte'
-  import VirtualCursor from './devtest/VirtualCursor.svelte'
 
   // Services & Utils
   import { AppControls, getFallbackPage } from './utils/navigation'
@@ -1676,9 +1676,16 @@
     getExpanded: () => expanded
   })
 
+  let isTestMode = $state(false)
+
   // Mount & Window Lifecycle
-  onMount(() =>
-    mountIslandLifecycle({
+  onMount(() => {
+    IsTestMode()
+      .then((enabled) => {
+        isTestMode = Boolean(enabled)
+      })
+      .catch(() => {})
+    return mountIslandLifecycle({
       bounds,
       gestures,
       getIslandNode: () => islandNode,
@@ -1773,7 +1780,7 @@
         clearClickOutsideBlur()
       }
     })
-  )
+  })
 </script>
 
 <div
@@ -1950,11 +1957,15 @@
     <ClassInspectorOverlay />
   {/await}
 {/if}
-<VirtualCursor
-  primaryCenter={displayLayout.primaryCenter}
-  {clampedOffsetX}
-  monitorTop={Math.max(0, activeMonitor.top - displayLayout.virtualTop)}
-  monitorWidth={activeMonitor.width}
-/>
+{#if isTestMode}
+  {#await import('./devtest/VirtualCursor.svelte') then { default: VirtualCursor }}
+    <VirtualCursor
+      primaryCenter={displayLayout.primaryCenter}
+      {clampedOffsetX}
+      monitorTop={Math.max(0, activeMonitor.top - displayLayout.virtualTop)}
+      monitorWidth={activeMonitor.width}
+    />
+  {/await}
+{/if}
 
 <style src="./App.css"></style>

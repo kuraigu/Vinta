@@ -22,6 +22,7 @@
 }
 
 .keybind-binder-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -49,7 +50,16 @@
 .keybind-binder-btn.is-listening {
   border-color: var(--vinta-primary);
   background: rgba(99, 102, 241, 0.12);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+}
+
+.keybind-binder-btn.is-listening::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(99, 102, 241, 0.45);
+  pointer-events: none;
+  will-change: transform, opacity;
   animation: keybindPulse 1.8s infinite ease-in-out;
 }
 
@@ -61,10 +71,12 @@
 @keyframes keybindPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+    opacity: 0.9;
+    transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    opacity: 0.3;
+    transform: scale(1.03);
   }
 }
 

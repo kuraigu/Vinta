@@ -37,6 +37,19 @@ const NON_COMPOSITED_PROPS = [
   'color',
   'width',
   'height',
+  'inline-size',
+  'block-size',
+  'min-width',
+  'min-height',
+  'max-width',
+  'max-height',
+  'flex-basis',
+  'gap',
+  'border-radius',
+  'border-top-left-radius',
+  'border-top-right-radius',
+  'border-bottom-left-radius',
+  'border-bottom-right-radius',
   'top',
   'left',
   'right',
@@ -49,11 +62,31 @@ const NON_COMPOSITED_PROPS = [
 ]
 
 const PROP_REGEX = new RegExp(`\\b(${NON_COMPOSITED_PROPS.join('|')})\\b`, 'gi')
+const KEYFRAME_PROP_NAMES = NON_COMPOSITED_PROPS.filter((p) => p !== 'all')
+const KEYFRAME_PROP_REGEX = new RegExp(
+  `(?:^|[;{\\s])(${KEYFRAME_PROP_NAMES.join('|')})\\s*:`,
+  'gi'
+)
 
 function hasGlobalReducedMotionRule() {
   if (!fs.existsSync(APP_CSS_PATH)) return false
   const appCss = fs.readFileSync(APP_CSS_PATH, 'utf8')
   return /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i.test(appCss)
+}
+
+function extractKeyframeBody(text, openBraceIndex) {
+  let depth = 0
+  for (let i = openBraceIndex; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '{') depth++
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) {
+        return text.slice(openBraceIndex + 1, i)
+      }
+    }
+  }
+  return ''
 }
 
 function run() {
@@ -109,6 +142,29 @@ function run() {
       !/prefers-reduced-motion\s*:/.test(text)
     ) {
       reducedMotionWarnings.push(rel)
+    }
+
+    const keyframeBlockRegex = /@keyframes\s+([A-Za-z0-9_-]+)\s*\{/g
+    let km
+    while ((km = keyframeBlockRegex.exec(text)) !== null) {
+      if (hasVintaIgnore(text, km.index, 'transition')) continue
+      const openIdx = km.index + km[0].length - 1
+      const body = extractKeyframeBody(text, openIdx)
+      if (!body) continue
+      const matched = new Set()
+      let pm
+      KEYFRAME_PROP_REGEX.lastIndex = 0
+      while ((pm = KEYFRAME_PROP_REGEX.exec(body)) !== null) {
+        matched.add(pm[1].toLowerCase())
+      }
+      if (matched.size > 0) {
+        const lineNum = text.slice(0, km.index).split(/\r?\n/).length
+        warnings.push({
+          file: rel,
+          line: lineNum,
+          props: `@keyframes ${km[1]} (${Array.from(matched).join(', ')})`
+        })
+      }
     }
   }
 

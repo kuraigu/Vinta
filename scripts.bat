@@ -406,16 +406,16 @@ if "%~1"=="check-hardcoded-ui" (
 
 if "%~1"=="resource-profile" (
     if "%~2"=="--help" (
-        echo Usage: scripts.bat resource-profile [options]
-        echo Monitors live unscaled CPU%% and RAM across Vinta's process tree.
+        echo Usage: scripts.bat resource-profile [-IntervalSeconds N] [-SaveLog] [-LogPath path]
+        echo Monitors live CPU%% and RAM with Running/Active/Idle averages and optional log export.
         exit /b 0
     )
     if "%~2"=="-h" (
-        echo Usage: scripts.bat resource-profile [options]
-        echo Monitors live unscaled CPU%% and RAM across Vinta's process tree.
+        echo Usage: scripts.bat resource-profile [-IntervalSeconds N] [-SaveLog] [-LogPath path]
+        echo Monitors live CPU%% and RAM with Running/Active/Idle averages and optional log export.
         exit /b 0
     )
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\resource-profile.ps1" %2
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\resource-profile.ps1" %2 %3 %4 %5 %6 %7
     exit /b !ERRORLEVEL!
 )
 
