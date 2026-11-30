@@ -4,7 +4,15 @@
   icons, infer regional defaults, and open the custom translations folder in Explorer.
 -->
 <script lang="ts">
-  import { Languages, FolderOpen, RefreshCw } from 'lucide-svelte'
+  import {
+    Languages,
+    FolderOpen,
+    RefreshCw,
+    Info,
+    ChevronDown,
+    AlertTriangle,
+    Users
+  } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingActionButton, {
@@ -23,6 +31,11 @@
 
   let reloadStatus = $state<SettingButtonStatus>('idle')
   let reloadTimer: ReturnType<typeof setTimeout> | null = null
+  let isDetailsOpen = $state(false)
+
+  function toggleDetails() {
+    isDetailsOpen = !isDetailsOpen
+  }
 
   let localeOptions = $derived(
     $availableLocalesStore.map((l) => ({
@@ -65,18 +78,114 @@
       isDefault={$localeStore === localeStore.defaultValue}
       onReset={() => localeStore.reset()}
     >
-      <CustomSelect
-        options={localeOptions}
-        bind:value={$localeStore}
-        fullWidth={true}
-      />
-      {#if activeLocaleMeta && activeLocaleMeta.authors.length > 0}
-        <p class="locale-authors-caption">
-          {$tStore('settings.translated_by', {
-            authors: activeLocaleMeta.authors.join(', ')
-          })}
-        </p>
-      {/if}
+      <div class="locale-setting-content">
+        <CustomSelect
+          options={localeOptions}
+          bind:value={$localeStore}
+          fullWidth={true}
+        />
+
+        {#if activeLocaleMeta?.isVersionBehind}
+          <BentoCard
+            variant="announcement"
+            color="amber"
+            class="locale-warning-card"
+          >
+            <div class="locale-warning-row">
+              <AlertTriangle size={14} />
+              <span>
+                {$tStore('settings.language_behind_warning', {
+                  version: activeLocaleMeta.version,
+                  base: activeLocaleMeta.baseVersion
+                })}
+              </span>
+            </div>
+          </BentoCard>
+        {/if}
+
+        {#if activeLocaleMeta}
+          <div class="locale-details-wrapper">
+            <button
+              type="button"
+              class="locale-details-toggle"
+              onclick={toggleDetails}
+              aria-expanded={isDetailsOpen}
+            >
+              <span class="toggle-left">
+                <Info size={12} strokeWidth={2} />
+                <span>{$tStore('settings.language_details')}</span>
+              </span>
+              <ChevronDown
+                size={12}
+                strokeWidth={2}
+                class="toggle-chevron {isDetailsOpen ? 'open' : ''}"
+              />
+            </button>
+
+            {#if isDetailsOpen}
+              <div class="locale-details-card">
+                <div class="locale-details-header">
+                  <span class="locale-coverage">
+                    {$tStore('settings.language_coverage', {
+                      pct: activeLocaleMeta.coveragePct,
+                      translated: activeLocaleMeta.translatedCount,
+                      total: activeLocaleMeta.totalCount
+                    })}
+                  </span>
+                  <div class="locale-badges">
+                    <span class="locale-badge">
+                      {$tStore('settings.language_version', {
+                        version: activeLocaleMeta.version
+                      })}
+                    </span>
+                    {#if activeLocaleMeta.lastUpdated}
+                      <span class="locale-badge">
+                        {$tStore('settings.language_updated', {
+                          date: activeLocaleMeta.lastUpdated
+                        })}
+                      </span>
+                    {/if}
+                  </div>
+                </div>
+
+                <div class="locale-progress-track" aria-hidden="true">
+                  <div
+                    class="locale-progress-fill"
+                    class:is-complete={activeLocaleMeta.coveragePct === 100}
+                    style="width: {activeLocaleMeta.coveragePct}%"
+                  ></div>
+                </div>
+
+                {#if activeLocaleMeta.untranslatedCount > 0}
+                  <p class="locale-incomplete-note">
+                    {$tStore('settings.language_incomplete_note', {
+                      count: activeLocaleMeta.untranslatedCount
+                    })}
+                  </p>
+                {/if}
+
+                <div class="locale-authors-section">
+                  <span class="locale-authors-label">
+                    <Users size={12} strokeWidth={2} />
+                    <span>{$tStore('settings.language_authors')}</span>
+                  </span>
+                  {#if activeLocaleMeta.authors.length > 0}
+                    <div class="locale-authors-list">
+                      {#each activeLocaleMeta.authors as author (author)}
+                        <span class="locale-author-pill">{author}</span>
+                      {/each}
+                    </div>
+                  {:else}
+                    <span class="locale-authors-empty">
+                      {$tStore('settings.language_no_authors')}
+                    </span>
+                  {/if}
+                </div>
+              </div>
+            {/if}
+          </div>
+        {/if}
+      </div>
     </SettingItem>
 
     <SettingItem

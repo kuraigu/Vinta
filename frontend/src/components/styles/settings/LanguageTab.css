@@ -2,10 +2,206 @@
    LanguageTab Stylesheet
    ============================================================================ */
 
-.locale-authors-caption {
-  margin: 6px 0 0;
+.locale-setting-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.locale-warning-card {
+  width: 100%;
+}
+
+.locale-warning-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 11px;
+  line-height: 1.4;
+  color: var(--vinta-text-primary);
+}
+
+.locale-warning-row :global(svg) {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.locale-details-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.locale-details-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  color: var(--vinta-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--vinta-radius-button, 6px);
+}
+
+.locale-details-toggle:hover {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-hover);
+}
+
+.toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:global(.toggle-chevron) {
+  transition: transform calc(0.2s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:global(.toggle-chevron.open) {
+  transform: rotate(180deg);
+}
+
+.locale-details-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: var(--vinta-radius-button, 8px);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border-light);
+  animation: localeFadeSlideDown 0.18s ease-out;
+}
+
+@keyframes localeFadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locale-details-card {
+    animation: none;
+  }
+}
+
+.locale-details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  font-size: 11px;
+}
+
+.locale-coverage {
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+}
+
+.locale-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.locale-badge {
+  padding: 2px 6px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--vinta-text-muted);
+  background: var(--vinta-contrast-bg);
+  white-space: nowrap;
+}
+
+.locale-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-contrast-bg);
+  overflow: hidden;
+}
+
+.locale-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--vinta-accent-primary);
+  transition: transform calc(0.24s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.locale-progress-fill.is-complete {
+  background: var(--vinta-accent-success);
+}
+
+.locale-incomplete-note {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--vinta-text-muted);
+}
+
+.locale-authors-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding-top: 4px;
+  border-top: 1px solid var(--vinta-border-light);
+}
+
+.locale-authors-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
   color: var(--vinta-text-secondary);
+}
+
+.locale-authors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.locale-author-pill {
+  padding: 2px 8px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border-light);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.locale-authors-empty {
+  font-size: 10.5px;
+  color: var(--vinta-text-muted);
 }
 
 .actions-stack {
