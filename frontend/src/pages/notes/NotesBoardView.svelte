@@ -4,6 +4,7 @@
     FolderOpen,
     Trash2,
     Pin,
+    Home,
     X,
     Image as ImageIcon
   } from 'lucide-svelte'
@@ -22,6 +23,7 @@
     dragOverNoteId: string | null
     draggedNoteId: string | null
     allSelectedPinned: boolean
+    pinnedHomeFileName?: string | null
     colorPaletteCycle: StickyColor[]
     onCreateNote: () => void
     onOpenFolder: () => void
@@ -50,6 +52,7 @@
     dragOverNoteId,
     draggedNoteId,
     allSelectedPinned,
+    pinnedHomeFileName = null,
     colorPaletteCycle,
     onCreateNote,
     onOpenFolder,
@@ -166,14 +169,24 @@
                 <span class="note-card-date"
                   >{formatTimeAgo(n.modTime || n.createdAt, $tStore)}</span
                 >
-                {#if hasImage(n.content)}
-                  <span
-                    class="note-card-has-img"
-                    use:islandTooltip={$tStore('notes.contains_image')}
-                  >
-                    <ImageIcon size={12} />
-                  </span>
-                {/if}
+                <div class="note-card-badges">
+                  {#if pinnedHomeFileName && n.fileName === pinnedHomeFileName}
+                    <span
+                      class="note-card-home-badge"
+                      use:islandTooltip={$tStore('notes.pinned_home_title')}
+                    >
+                      <Home size={12} />
+                    </span>
+                  {/if}
+                  {#if hasImage(n.content)}
+                    <span
+                      class="note-card-has-img"
+                      use:islandTooltip={$tStore('notes.contains_image')}
+                    >
+                      <ImageIcon size={12} />
+                    </span>
+                  {/if}
+                </div>
               </div>
             </div>
           {/each}

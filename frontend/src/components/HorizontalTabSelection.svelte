@@ -152,7 +152,7 @@
     class="tab-indicator"
     class:visible={hasIndicator}
     aria-hidden="true"
-    style="transform: translate3d({indicatorX}px, 0, 0) scaleX({indicatorW});"
+    style="transform: translate3d({indicatorX}px, 0, 0); width: {indicatorW}px;"
   ></div>
 
   {#each tabs as tab, i (tab.id)}

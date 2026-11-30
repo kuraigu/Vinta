@@ -17,7 +17,7 @@
   gap: 5px;
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--vinta-radius-button);
+  border-radius: var(--vinta-radius-pill, 9999px);
   border: 1px solid transparent;
   background: var(--vinta-item-bg);
   color: var(--vinta-text-secondary);

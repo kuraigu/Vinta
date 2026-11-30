@@ -10,7 +10,11 @@
   import SatelliteHost from './SatelliteHost.svelte'
   import FloatingControls from './FloatingControls.svelte'
   import { clickOutsideMinimizeStore } from '../store'
-  import type { FourPartRadii, FourPartGaps } from '../stores/satellites'
+  import {
+    resyncAllSatellites,
+    type FourPartRadii,
+    type FourPartGaps
+  } from '../stores/satellites'
 
   /**
    * Component properties for ControlsSatellite.
@@ -81,6 +85,7 @@
       layoutExpanded = true
       settleTimer = window.setTimeout(() => {
         isTransitioning = false
+        resyncAllSatellites()
         Events.Emit('vinta:resync-bounds')
       }, 30)
     }, islandDuration)

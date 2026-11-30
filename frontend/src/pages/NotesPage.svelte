@@ -33,6 +33,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
+  import { Events } from '$lib/events'
   import { Trash2, Pin, Pencil, Copy, CopyPlus, X, Check } from 'lucide-svelte'
   import NotesBoardView from './notes/NotesBoardView.svelte'
   import NoteEditorPane from './notes/NoteEditorPane.svelte'
@@ -42,6 +43,7 @@
   import { buildTextEditMenuItems } from '../utils/textContextMenu'
   import { islandTooltip } from '../services/islandTooltip'
   import { tStore, pinnedHomeNoteFileStore } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
   import { compareNotes } from './notes/notesUtils'
   import {
     ListNotes,
@@ -250,7 +252,11 @@
     }
 
     try {
-      SaveNote(note.fileName, JSON.stringify(payload, null, 2)).catch(() => {})
+      SaveNote(note.fileName, JSON.stringify(payload, null, 2))
+        .then(() =>
+          Events.Emit('vinta:notes-changed', { fileName: note.fileName })
+        )
+        .catch(() => {})
     } catch {
       // Fallback
     }
@@ -283,13 +289,14 @@
     renameTimer = setTimeout(async () => {
       if (!activeNote) return
       const cleanTitle = activeNote.title.trim() || $tStore('notes.untitled')
+      const oldFileName = activeNote.fileName
       try {
-        const updatedFileName = await RenameNote(
-          activeNote.fileName,
-          cleanTitle
-        )
+        const updatedFileName = await RenameNote(oldFileName, cleanTitle)
         activeNote.fileName = updatedFileName
         activeNote.id = updatedFileName.replace(/\.vnote$/i, '')
+        if ($pinnedHomeNoteFileStore === oldFileName) {
+          $pinnedHomeNoteFileStore = updatedFileName
+        }
         persistNote(activeNote)
       } catch {
         persistNote(activeNote)
@@ -321,11 +328,28 @@
 
     try {
       await DeleteNote(target.fileName)
+      if ($pinnedHomeNoteFileStore === target.fileName) {
+        $pinnedHomeNoteFileStore = null
+      }
+      Events.Emit('vinta:notes-changed', { fileName: target.fileName })
     } catch {
       // Fallback
     }
 
     viewMode = 'board'
+    showUndoToast(
+      $tStore('notes.deleted_undo', {
+        title: target.title || $tStore('notes.untitled')
+      }),
+      () => {
+        if (!notes.some((n) => n.id === target.id)) {
+          const next = [...notes]
+          next.splice(Math.min(currentIdx, next.length), 0, target)
+          notes = next
+          persistNote(target, false)
+        }
+      }
+    )
   }
 
   /**
@@ -578,9 +602,26 @@
     }
     try {
       await DeleteNote(target.fileName)
+      if ($pinnedHomeNoteFileStore === target.fileName) {
+        $pinnedHomeNoteFileStore = null
+      }
+      Events.Emit('vinta:notes-changed', { fileName: target.fileName })
     } catch {
       // Fallback
     }
+    showUndoToast(
+      $tStore('notes.deleted_undo', {
+        title: target.title || $tStore('notes.untitled')
+      }),
+      () => {
+        if (!notes.some((n) => n.id === target.id)) {
+          const next = [...notes]
+          next.splice(Math.min(idx, next.length), 0, target)
+          notes = next
+          persistNote(target, false)
+        }
+      }
+    )
   }
 
   /**
@@ -628,6 +669,26 @@
       activeIndex = Math.max(0, notes.length - 1)
     }
     await Promise.allSettled(targets.map((t) => DeleteNote(t.fileName)))
+    if (
+      $pinnedHomeNoteFileStore &&
+      targets.some((t) => t.fileName === $pinnedHomeNoteFileStore)
+    ) {
+      $pinnedHomeNoteFileStore = null
+    }
+    Events.Emit('vinta:notes-changed', { fileName: '' })
+    showUndoToast(
+      $tStore('notes.deleted_bulk_undo', { count: targets.length }),
+      () => {
+        const existing = new Set(notes.map((n) => n.id))
+        const restored = targets.filter((t) => !existing.has(t.id))
+        if (restored.length > 0) {
+          notes = [...restored, ...notes]
+          for (const item of restored) {
+            persistNote(item, false)
+          }
+        }
+      }
+    )
   }
 
   function handleCardClick(e: MouseEvent, noteId: string, idx: number) {
@@ -818,10 +879,16 @@
             : $tStore('notes.pin_home'),
         icon: Pin,
         action: () => {
-          $pinnedHomeNoteFileStore =
+          const nextPinnedFile =
             $pinnedHomeNoteFileStore === target.fileName
               ? null
               : target.fileName
+          $pinnedHomeNoteFileStore = nextPinnedFile
+          if (nextPinnedFile) {
+            persistNote(target, false)
+          } else {
+            Events.Emit('vinta:notes-changed', { fileName: target.fileName })
+          }
         }
       },
       {
@@ -889,6 +956,7 @@
       {dragOverNoteId}
       {draggedNoteId}
       {allSelectedPinned}
+      pinnedHomeFileName={$pinnedHomeNoteFileStore}
       {colorPaletteCycle}
       onCreateNote={createNewNote}
       onOpenFolder={handleOpenFolder}

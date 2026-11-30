@@ -60,45 +60,80 @@
   }
 
   /**
-   * Cleans and converts inline markdown to lightweight styled HTML for the glance card.
+   * Cleans and converts inline markdown to lightweight styled HTML for the glance card
+   * without leaving broken raw markdown tokens when truncated.
    */
   function renderGlanceSnippet(raw: string | undefined, maxLen = 110): string {
     if (!raw) return ''
 
     let text = raw
+      .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/!\[.*?\]\((https?:\/\/[^\s)"]+)(?:\s+["'][^"']*["'])?\)/g, '')
       .replace(/<img[^>]*>/gi, '')
       .replace(/<details[\s\S]*?<\/details>/gi, '')
+      .replace(/```[^\n]*\n?/g, ' ')
       .replace(/^#+\s+/gm, '')
+      .replace(/^>\s*/gm, '')
+      .replace(/^\s*[-*+]\s+/gm, '')
+      .replace(/^\s*\d+\.\s+/gm, '')
       .replace(/^---+$/gm, '')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1')
+      .replace(/~~([^~]+)~~/g, '$1')
       .replace(/\r?\n+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
       .trim()
 
-    text = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
+    const tokenRegex =
+      /(\*\*([^*]+)\*\*|__([^_]+)__|(?<!\*)\*([^*\s][^*]*?)\*(?!\*)|`([^`]+)`)/g
+    let out = ''
+    let visibleLen = 0
+    let lastIndex = 0
+    let truncated = false
 
-    const isTruncated = text.length > maxLen
-    if (isTruncated) {
-      text = text.slice(0, maxLen).trim()
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+    const appendPlain = (segment: string, tag?: 'strong' | 'em' | 'code') => {
+      if (!segment || truncated) return
+      const remaining = maxLen - visibleLen
+      if (remaining <= 0) {
+        truncated = true
+        return
+      }
+      const slice =
+        segment.length > remaining
+          ? segment.slice(0, remaining).trimEnd()
+          : segment
+      if (segment.length > remaining) truncated = true
+      visibleLen += slice.length
+      const escaped = escapeHtml(slice)
+      if (tag === 'strong') out += `<strong>${escaped}</strong>`
+      else if (tag === 'em') out += `<em>${escaped}</em>`
+      else if (tag === 'code')
+        out += `<code class="glance-inline-code">${escaped}</code>`
+      else out += escaped
     }
 
-    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    text = text.replace(
-      /(?<!\*)\*([^*\s][^*]*[^*\s]|\S)\*(?!\*)/g,
-      '<em>$1</em>'
-    )
-    text = text.replace(
-      /`([^`]+)`/g,
-      '<code class="glance-inline-code">$1</code>'
-    )
-    text = text.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-      '<span class="glance-inline-link">$1</span>'
-    )
+    let m: RegExpExecArray | null
+    while ((m = tokenRegex.exec(text)) !== null && !truncated) {
+      if (m.index > lastIndex) {
+        appendPlain(text.slice(lastIndex, m.index))
+      }
+      if (truncated) break
+      if (m[2] || m[3]) {
+        appendPlain(m[2] || m[3], 'strong')
+      } else if (m[4]) {
+        appendPlain(m[4], 'em')
+      } else if (m[5]) {
+        appendPlain(m[5], 'code')
+      }
+      lastIndex = tokenRegex.lastIndex
+    }
+    if (!truncated && lastIndex < text.length) {
+      appendPlain(text.slice(lastIndex))
+    }
 
-    return isTruncated ? text + '...' : text
+    return truncated ? `${out.trimEnd()}...` : out
   }
 
   function getPreviewImage(): string | null {

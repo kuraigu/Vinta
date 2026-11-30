@@ -11,6 +11,7 @@
   import FileDropIndicator from './FileDropIndicator.svelte'
   import IslandHiddenPill from './island/IslandHiddenPill.svelte'
   import IslandContextMenu from './island/IslandContextMenu.svelte'
+  import UndoToast from './UndoToast.svelte'
   import { buildIslandContextMenuItems } from './island/islandContextMenu'
   import { createIslandFileDropController } from './island/islandFileDrop'
   import HomePage from '../pages/HomePage.svelte'
@@ -672,6 +673,10 @@
 
   {#if isTransitionGlow}
     <div class="transition-glow-ring" aria-hidden="true"></div>
+  {/if}
+
+  {#if expanded && !isHidden}
+    <UndoToast />
   {/if}
 </div>
 

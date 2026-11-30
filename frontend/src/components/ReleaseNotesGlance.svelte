@@ -44,7 +44,18 @@
       ]
     }
 
+    const cleanInlineMarkdown = (input: string) =>
+      input
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/__([^_]+)__/g, '$1')
+        .replace(/(?<!\*)\*([^*\s][^*]*?)\*(?!\*)/g, '$1')
+        .replace(/~~([^~]+)~~/g, '$1')
+        .replace(/`([^`]+)`/g, '$1')
+        .trim()
+
     const lines = raw
+      .replace(/<!--[\s\S]*?-->/g, '')
       .replace(/<details[\s\S]*?<\/details>/gi, '')
       .replace(/!\[.*?\]\([^)]+\)/g, '')
       .replace(/<img[^>]*>/gi, '')
@@ -56,10 +67,7 @@
       if (!line) continue
       const match = line.match(/^[-*•]\s+(.+)/)
       if (match) {
-        const cleaned = match[1]
-          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-          .replace(/\*\*([^*]+)\*\*/g, '$1')
-          .replace(/`([^`]+)`/g, '$1')
+        const cleaned = cleanInlineMarkdown(match[1])
           .replace(/\s*\(#\d+\)/g, '')
           .replace(/\s+by\s+@\S+.*/i, '')
           .trim()
@@ -83,13 +91,7 @@
           !l.trim().startsWith('---')
       )
       .slice(0, 2)
-      .map((l) =>
-        l
-          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-          .replace(/\*\*([^*]+)\*\*/g, '$1')
-          .replace(/`([^`]+)`/g, '$1')
-          .trim()
-      )
+      .map((l) => cleanInlineMarkdown(l))
 
     return plainParagraphs.length > 0
       ? plainParagraphs

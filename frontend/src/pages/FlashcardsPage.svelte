@@ -30,6 +30,7 @@
     ArrowLeftRight,
     Download,
     Upload,
+    ChevronDown,
     X
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
@@ -38,7 +39,6 @@
   import BentoCard from '../components/BentoCard.svelte'
   import IconBadge from '../components/IconBadge.svelte'
   import ScrollView from '../components/ScrollView.svelte'
-  import CustomSelect from '../components/CustomSelect.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
@@ -54,6 +54,7 @@
     addFlashcard,
     updateFlashcard,
     deleteFlashcard,
+    restoreFlashcard,
     reviewFlashcard,
     restoreStarterDeck,
     exportFlashcardDeck,
@@ -62,6 +63,7 @@
     type ReviewRating,
     type Flashcard
   } from '../stores/flashcardsStore'
+  import { showUndoToast } from '../stores/undoToastStore'
   import { tStore } from '../store'
 
   interface Props {
@@ -83,6 +85,10 @@
   let showNewDeck = $state(false)
   let showRenameDeck = $state(false)
   let showImportExport = $state(false)
+  let showDeckPicker = $state(false)
+  let deckSearchQuery = $state('')
+  let deckBarEl = $state<HTMLDivElement | null>(null)
+  let deckPillEls = $state<Record<string, HTMLButtonElement | null>>({})
 
   let newDeckName = $state('')
   let renameDeckValue = $state('')
@@ -93,6 +99,9 @@
 
   let sessionReviewed = $state(0)
   let sessionBaselineTotal = $state(0)
+
+  let pointerStart = { x: 0, y: 0, active: false }
+  let suppressNextFlip = false
 
   let menuOpen = $state(false)
   let menuCoords = $state({ x: 0, y: 0 })
@@ -107,13 +116,6 @@
     ) ??
       $flashcardsStore.decks[0] ??
       null
-  )
-
-  const deckOptions = $derived(
-    $flashcardsStore.decks.map((d) => ({
-      value: d.id,
-      label: `${d.name} (${d.cards.length})`
-    }))
   )
 
   const dueCards = $derived.by(() => {
@@ -152,11 +154,46 @@
     sessionBaselineTotal = studyQueue.length
   }
 
+  const filteredDecks = $derived.by(() => {
+    const q = deckSearchQuery.trim().toLowerCase()
+    if (!q) return $flashcardsStore.decks
+    return $flashcardsStore.decks.filter((d) =>
+      d.name.toLowerCase().includes(q)
+    )
+  })
+
+  function selectDeck(deckId: string) {
+    setActiveFlashcardDeck(deckId)
+    flipped = false
+    practiceAll = false
+    browseMode = false
+    editingCardId = null
+    showDeckPicker = false
+    closeSubPanels()
+    resetSessionCounters()
+    requestAnimationFrame(() => {
+      deckPillEls[deckId]?.scrollIntoView({
+        block: 'nearest',
+        inline: 'center',
+        behavior: 'smooth'
+      })
+    })
+  }
+
+  function handleDeckBarWheel(e: WheelEvent) {
+    if (!deckBarEl || deckBarEl.scrollWidth <= deckBarEl.clientWidth) return
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault()
+      deckBarEl.scrollLeft += e.deltaY
+    }
+  }
+
   function closeSubPanels() {
     showAddCard = false
     showNewDeck = false
     showRenameDeck = false
     showImportExport = false
+    showDeckPicker = false
     importFeedback = ''
   }
 
@@ -168,6 +205,28 @@
     sessionReviewed += 1
     flipped = false
     reviewFlashcard(activeDeck.id, currentCard.id, rating)
+  }
+
+  function handleCardPointerDown(e: PointerEvent) {
+    const target = e.target as HTMLElement | null
+    if (target?.closest('button, kbd')) return
+    pointerStart = { x: e.clientX, y: e.clientY, active: true }
+  }
+
+  function handleCardPointerUp(e: PointerEvent) {
+    if (!pointerStart.active) return
+    pointerStart.active = false
+    const dx = e.clientX - pointerStart.x
+    const dy = e.clientY - pointerStart.y
+    const absX = Math.abs(dx)
+    const absY = Math.abs(dy)
+    if (absX >= 55 && absX > absY) {
+      suppressNextFlip = true
+      handleRate(dx > 0 ? 'good' : 'again')
+    } else if (dy <= -55 && absY > absX) {
+      suppressNextFlip = true
+      handleRate('easy')
+    }
   }
 
   function handleCreateDeck() {
@@ -206,6 +265,17 @@
     if (!editCardFront.trim() || !editCardBack.trim()) return
     updateFlashcard(activeDeck.id, editingCardId, editCardFront, editCardBack)
     editingCardId = null
+  }
+
+  function handleDeleteCard(card: Flashcard) {
+    if (!activeDeck) return
+    const deckId = activeDeck.id
+    const idx = activeDeck.cards.findIndex((c) => c.id === card.id)
+    deleteFlashcard(deckId, card.id)
+    flipped = false
+    showUndoToast($tStore('flashcards.deleted_card_undo'), () => {
+      restoreFlashcard(deckId, card, idx)
+    })
   }
 
   function handleExportDeck(format: 'json' | 'csv') {
@@ -381,23 +451,6 @@
     <div class="flashcards-page" data-vinta="flashcards-page">
       <PageHeader title={$tStore('flashcards.title')}>
         {#snippet actions()}
-          {#if deckOptions.length > 0}
-            <div class="fc-deck-select">
-              <CustomSelect
-                options={deckOptions}
-                value={activeDeck?.id ?? ''}
-                onChange={(val) => {
-                  setActiveFlashcardDeck(val)
-                  flipped = false
-                  practiceAll = false
-                  browseMode = false
-                  editingCardId = null
-                  closeSubPanels()
-                  resetSessionCounters()
-                }}
-              />
-            </div>
-          {/if}
           {#if activeDeck}
             <HeaderActionButton
               variant="ghost"
@@ -458,8 +511,95 @@
         {/snippet}
       </PageHeader>
 
+      {#if $flashcardsStore.decks.length > 0}
+        <div class="fc-deck-bar-row">
+          <div
+            bind:this={deckBarEl}
+            class="fc-deck-bar"
+            role="tablist"
+            aria-label={$tStore('flashcards.title')}
+            onwheel={handleDeckBarWheel}
+          >
+            {#each $flashcardsStore.decks as deck (deck.id)}
+              {@const isSelected = activeDeck?.id === deck.id}
+              {@const dueInDeck = deck.cards.filter(
+                (c) => c.dueAt <= Date.now()
+              ).length}
+              <button
+                bind:this={deckPillEls[deck.id]}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                class="fc-deck-pill"
+                class:is-active={isSelected}
+                onclick={() => selectDeck(deck.id)}
+              >
+                <span class="fc-deck-pill-name">{deck.name}</span>
+                <span class="fc-deck-pill-count">
+                  {dueInDeck > 0 ? dueInDeck : deck.cards.length}
+                </span>
+              </button>
+            {/each}
+          </div>
+          {#if $flashcardsStore.decks.length > 3}
+            <button
+              type="button"
+              class="fc-deck-all-btn"
+              class:is-active={showDeckPicker}
+              use:islandTooltip={{
+                text: $tStore('flashcards.all_decks'),
+                position: 'bottom'
+              }}
+              aria-label={$tStore('flashcards.all_decks')}
+              onclick={() => {
+                const next = !showDeckPicker
+                closeSubPanels()
+                showDeckPicker = next
+                deckSearchQuery = ''
+              }}
+            >
+              <span>{$flashcardsStore.decks.length}</span>
+              <ChevronDown size={12} />
+            </button>
+          {/if}
+        </div>
+      {/if}
+
       <ScrollView class="fc-scroll-area">
-        {#if showNewDeck}
+        {#if showDeckPicker}
+          <div class="fc-browse-wrap">
+            <div class="fc-search-row">
+              <Search size={14} />
+              <input
+                type="text"
+                class="fc-input"
+                placeholder={$tStore('flashcards.search_decks')}
+                bind:value={deckSearchQuery}
+              />
+            </div>
+            <div class="fc-browse-list">
+              {#each filteredDecks as deck (deck.id)}
+                {@const isSelected = activeDeck?.id === deck.id}
+                {@const dueInDeck = deck.cards.filter(
+                  (c) => c.dueAt <= Date.now()
+                ).length}
+                <button
+                  type="button"
+                  class="fc-deck-list-row"
+                  class:is-active={isSelected}
+                  onclick={() => selectDeck(deck.id)}
+                >
+                  <span class="fc-deck-list-name">{deck.name}</span>
+                  <span class="fc-deck-pill-count">
+                    {dueInDeck > 0
+                      ? $tStore('flashcards.due_count', { count: dueInDeck })
+                      : deck.cards.length}
+                  </span>
+                </button>
+              {/each}
+            </div>
+          </div>
+        {:else if showNewDeck}
           <BentoCard variant="bento" class="fc-form-card">
             <input
               type="text"
@@ -684,9 +824,7 @@
                             position: 'left'
                           }}
                           aria-label={$tStore('flashcards.delete_card')}
-                          onclick={() => {
-                            deleteFlashcard(activeDeck.id, card.id)
-                          }}
+                          onclick={() => handleDeleteCard(card)}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -723,112 +861,124 @@
             </div>
           </BentoCard>
         {:else if currentCard}
-          <BentoCard variant="bento" class="fc-study-card">
-            <div class="fc-card-meta">
-              <div class="fc-meta-left">
-                <span class="fc-side-tag" class:is-answer={flipped}>
-                  {promptFaceIsBack
-                    ? $tStore('flashcards.back')
-                    : $tStore('flashcards.front')}
-                </span>
-                {#if reverseCards}
-                  <span class="fc-reverse-badge">
-                    {$tStore('flashcards.reversed_tag')}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="fc-study-wrap"
+            onpointerdown={handleCardPointerDown}
+            onpointerup={handleCardPointerUp}
+          >
+            <BentoCard variant="bento" class="fc-study-card">
+              <div class="fc-card-meta">
+                <div class="fc-meta-left">
+                  <span class="fc-side-tag" class:is-answer={flipped}>
+                    {promptFaceIsBack
+                      ? $tStore('flashcards.back')
+                      : $tStore('flashcards.front')}
                   </span>
-                {/if}
-              </div>
-              <div class="fc-meta-right">
-                <span class="fc-queue-count">
-                  {sessionReviewed} / {sessionTotal}
-                </span>
-                <button
-                  type="button"
-                  class="fc-card-delete"
-                  use:islandTooltip={{
-                    text: $tStore('flashcards.delete_card'),
-                    position: 'left'
-                  }}
-                  aria-label={$tStore('flashcards.delete_card')}
-                  onclick={() => {
-                    if (activeDeck && currentCard) {
-                      deleteFlashcard(activeDeck.id, currentCard.id)
-                      flipped = false
-                    }
-                  }}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            </div>
-
-            <div class="fc-progress-track">
-              <div
-                class="fc-progress-fill"
-                style="transform: scaleX({sessionProgressRatio})"
-              ></div>
-            </div>
-
-            <button
-              type="button"
-              class="fc-card-body"
-              onclick={() => (flipped = !flipped)}
-              aria-label={$tStore('flashcards.flip_card')}
-            >
-              <p class="fc-face-text">
-                {promptFaceIsBack ? currentCard.back : currentCard.front}
-              </p>
-            </button>
-
-            <div class="fc-card-footer">
-              {#if flipped}
-                <div class="fc-rate-grid">
+                  {#if reverseCards}
+                    <span class="fc-reverse-badge">
+                      {$tStore('flashcards.reversed_tag')}
+                    </span>
+                  {/if}
+                </div>
+                <div class="fc-meta-right">
+                  <span class="fc-queue-count">
+                    {sessionReviewed} / {sessionTotal}
+                  </span>
                   <button
                     type="button"
-                    class="fc-rate-btn again"
-                    onclick={() => handleRate('again')}
+                    class="fc-card-delete"
+                    use:islandTooltip={{
+                      text: $tStore('flashcards.delete_card'),
+                      position: 'left'
+                    }}
+                    aria-label={$tStore('flashcards.delete_card')}
+                    onclick={() => {
+                      if (currentCard) {
+                        handleDeleteCard(currentCard)
+                      }
+                    }}
                   >
-                    <kbd class="fc-kbd">1</kbd>
-                    <span>{$tStore('flashcards.rate_again')}</span>
-                    <span class="fc-interval-hint">
-                      {getNextIntervalLabel(currentCard, 'again')}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    class="fc-rate-btn good"
-                    onclick={() => handleRate('good')}
-                  >
-                    <kbd class="fc-kbd">2</kbd>
-                    <span>{$tStore('flashcards.rate_good')}</span>
-                    <span class="fc-interval-hint">
-                      {getNextIntervalLabel(currentCard, 'good')}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    class="fc-rate-btn easy"
-                    onclick={() => handleRate('easy')}
-                  >
-                    <kbd class="fc-kbd">3</kbd>
-                    <span>{$tStore('flashcards.rate_easy')}</span>
-                    <span class="fc-interval-hint">
-                      {getNextIntervalLabel(currentCard, 'easy')}
-                    </span>
+                    <X size={14} />
                   </button>
                 </div>
-              {:else}
-                <button
-                  type="button"
-                  class="fc-btn primary fc-show-btn"
-                  onclick={() => (flipped = true)}
-                >
-                  <RotateCw size={12} />
-                  <span>{$tStore('flashcards.show_answer')}</span>
-                  <kbd class="fc-kbd on-primary">Space</kbd>
-                </button>
-              {/if}
-            </div>
-          </BentoCard>
+              </div>
+
+              <div class="fc-progress-track">
+                <div
+                  class="fc-progress-fill"
+                  style="transform: scaleX({sessionProgressRatio})"
+                ></div>
+              </div>
+
+              <button
+                type="button"
+                class="fc-card-body fc-card-body-centered"
+                onclick={() => {
+                  if (suppressNextFlip) {
+                    suppressNextFlip = false
+                    return
+                  }
+                  flipped = !flipped
+                }}
+                aria-label={$tStore('flashcards.flip_card')}
+              >
+                <p class="fc-face-text fc-face-text-lg">
+                  {promptFaceIsBack ? currentCard.back : currentCard.front}
+                </p>
+              </button>
+
+              <div class="fc-card-footer">
+                {#if flipped}
+                  <div class="fc-rate-grid">
+                    <button
+                      type="button"
+                      class="fc-rate-btn again"
+                      onclick={() => handleRate('again')}
+                    >
+                      <kbd class="fc-kbd">1</kbd>
+                      <span>{$tStore('flashcards.rate_again')}</span>
+                      <span class="fc-interval-hint">
+                        {getNextIntervalLabel(currentCard, 'again')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="fc-rate-btn good"
+                      onclick={() => handleRate('good')}
+                    >
+                      <kbd class="fc-kbd">2</kbd>
+                      <span>{$tStore('flashcards.rate_good')}</span>
+                      <span class="fc-interval-hint">
+                        {getNextIntervalLabel(currentCard, 'good')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="fc-rate-btn easy"
+                      onclick={() => handleRate('easy')}
+                    >
+                      <kbd class="fc-kbd">3</kbd>
+                      <span>{$tStore('flashcards.rate_easy')}</span>
+                      <span class="fc-interval-hint">
+                        {getNextIntervalLabel(currentCard, 'easy')}
+                      </span>
+                    </button>
+                  </div>
+                {:else}
+                  <button
+                    type="button"
+                    class="fc-btn primary fc-show-btn"
+                    onclick={() => (flipped = true)}
+                  >
+                    <RotateCw size={12} />
+                    <span>{$tStore('flashcards.show_answer')}</span>
+                    <kbd class="fc-kbd on-primary">Space</kbd>
+                  </button>
+                {/if}
+              </div>
+            </BentoCard>
+          </div>
         {:else}
           <BentoCard variant="bento" class="fc-empty-card">
             <div class="fc-empty-left">

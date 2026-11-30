@@ -208,7 +208,7 @@ function createStarterHabits(): HabitItem[] {
     {
       id: 'habit-hydrate',
       title: 'Drink Water',
-      reminderMinutes: 120,
+      reminderMinutes: 480,
       targetCount: 8,
       todayCount: 0,
       lastCountDate: '',

@@ -84,11 +84,11 @@
   outline-offset: -2px !important;
   background: color-mix(
     in srgb,
-    var(--vinta-dock-popover-bg) 75%,
-    #ffffff 25%
+    var(--vinta-dock-popover-bg) 85%,
+    var(--vinta-text-primary) 15%
   ) !important;
   color: var(--vinta-text-primary) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 0 0 1px var(--vinta-border) !important;
   z-index: 10 !important;
 }
 
@@ -98,11 +98,19 @@
 
 .floating-controls :global(.dock-btn:hover) {
   color: var(--vinta-text-primary);
-  background: color-mix(in srgb, var(--vinta-dock-popover-bg) 82%, #ffffff 18%);
+  background: color-mix(
+    in srgb,
+    var(--vinta-dock-popover-bg) 88%,
+    var(--vinta-text-primary) 12%
+  );
 }
 
 .floating-controls :global(.dock-btn:active) {
-  background: color-mix(in srgb, var(--vinta-dock-popover-bg) 72%, #ffffff 28%);
+  background: color-mix(
+    in srgb,
+    var(--vinta-dock-popover-bg) 80%,
+    var(--vinta-text-primary) 20%
+  );
 }
 
 .floating-controls :global(.dock-btn.active) {

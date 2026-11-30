@@ -548,9 +548,13 @@ static void NotificationWorker() {
                 if (img.dataUri.empty())
                     return;
                 if (isOverride) {
-                    icon = img.dataUri;
-                    if (!IsAvatarPath(src))
-                        appLogo = img.dataUri;
+                    if (img.isAvatarSize() || IsAvatarPath(src)) {
+                        icon = img.dataUri;
+                        if (!IsAvatarPath(src))
+                            appLogo = img.dataUri;
+                    } else if (heroImage.empty()) {
+                        heroImage = img.dataUri;
+                    }
                 } else if ((img.isAvatarSize() || IsAvatarPath(src)) && icon.empty()) {
                     icon = img.dataUri;
                 } else if (heroImage.empty()) {
@@ -606,19 +610,26 @@ static void NotificationWorker() {
                     if (finalLogo.empty())
                         finalLogo = ExtractAppIconAsDataUri(resolvedName.c_str(), aumid.c_str(), 48);
                     std::string finalIcon = icon;
+                    std::string finalHero = heroImage;
                     if (finalIcon.empty()) {
                         DbToastInfo retry = ExtractToastFromDb(id, title, aumid);
                         if (!retry.appLogoOverride.empty()) {
                             ProcessedImage img = ProcessImageSource(Utf8ToUtf16(retry.appLogoOverride), pfn);
-                            if (!img.dataUri.empty())
-                                finalIcon = img.dataUri;
+                            if (!img.dataUri.empty()) {
+                                if (img.isAvatarSize() || IsAvatarPath(retry.appLogoOverride)) {
+                                    finalIcon = img.dataUri;
+                                } else if (finalHero.empty()) {
+                                    finalHero = img.dataUri;
+                                }
+                            }
                         }
                     }
                     if (finalIcon.empty())
                         finalIcon = finalLogo;
-                    if (g_notifRunning.load() && (!finalLogo.empty() || resolvedName != appName || finalIcon != icon)) {
+                    if (g_notifRunning.load() && (!finalLogo.empty() || resolvedName != appName || finalIcon != icon ||
+                                                  finalHero != heroImage)) {
                         EmitToastJson("notification_update", id, resolvedName, aumid, finalIcon, finalLogo, title,
-                                      message, heroImage);
+                                      message, finalHero);
                     }
                     g_activeEnrichTasks.fetch_sub(1, std::memory_order_acq_rel);
                 }).detach();
