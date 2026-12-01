@@ -233,18 +233,14 @@
       return
     }
     let resetTimer: ReturnType<typeof setTimeout> | null = null
-    const triggerNudge = () => {
+    const initialTimer = setTimeout(() => {
       isHiddenNudging = true
-      if (resetTimer) clearTimeout(resetTimer)
       resetTimer = setTimeout(() => {
         isHiddenNudging = false
       }, 550)
-    }
-    const initialTimer = setTimeout(triggerNudge, 900)
-    const interval = setInterval(triggerNudge, 3600)
+    }, 900)
     return () => {
       clearTimeout(initialTimer)
-      clearInterval(interval)
       if (resetTimer) clearTimeout(resetTimer)
       isHiddenNudging = false
     }
