@@ -20,9 +20,6 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // WindowsAppItem describes a discovered Start Menu shortcut or UWP application.
@@ -335,56 +332,8 @@ func normalizeWebAppURL(raw string) (*url.URL, error) {
 	return parsed, nil
 }
 
-func setHwndVisible(win *application.WebviewWindow, visible bool) {
-	if win == nil {
-		return
-	}
-	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
-		const (
-			swHide           = 0
-			swShowNoActivate = 4
-		)
-		cmd := uintptr(swHide)
-		if visible {
-			cmd = uintptr(swShowNoActivate)
-		}
-		_, _, _ = procShowWindow.Call(hwnd, cmd)
-		return
-	}
-	if visible {
-		win.Show()
-	} else {
-		win.Hide()
-	}
-}
-
-func positionOwnedWebAppHwnd(hwnd, owner uintptr, x, y, w, h int) {
-	if hwnd == 0 {
-		return
-	}
-	gwlStyle := int32(GWL_STYLE)
-	baseStyle, _, _ := procGetWindowLong.Call(hwnd, uintptr(gwlStyle))
-	baseStyle = (baseStyle | WS_POPUP) &^ (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU)
-	_, _, _ = procSetWindowLong.Call(hwnd, uintptr(gwlStyle), baseStyle)
-
-	if owner != 0 {
-		gwlpHwndParent := -8
-		_, _, _ = procSetWindowLongPtr.Call(hwnd, uintptr(gwlpHwndParent), owner)
-	}
-	const swpFrameChanged = 0x0020
-	_, _, _ = procSetWindowPos.Call(
-		hwnd,
-		^uintptr(0),
-		uintptr(x),
-		uintptr(y),
-		uintptr(w),
-		uintptr(h),
-		SWP_NOACTIVATE|swpFrameChanged,
-	)
-}
-
-// OpenWebAppViewport opens or switches to a user-added website inside a frameless,
-// Vinta-owned WebviewWindow positioned flush inside WebAppPage's viewport bounds.
+// OpenWebAppViewport opens or switches to a user-added website inside an isolated,
+// Vinta-owned WebView2 host positioned flush inside WebAppPage's viewport bounds.
 func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom float64) error {
 	if a.wailsApp == nil {
 		return fmt.Errorf("application not ready")
@@ -418,11 +367,12 @@ func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom f
 
 	a.webAppMu.Lock()
 	if a.webAppWindows == nil {
-		a.webAppWindows = make(map[string]*application.WebviewWindow)
+		a.webAppWindows = make(map[string]*webAppHost)
 	}
+	allowSuspend := !a.keepWebAppsAwake
 	for k, existing := range a.webAppWindows {
-		if k != appID {
-			setHwndVisible(existing, false)
+		if k != appID && existing != nil {
+			existing.setVisible(false, allowSuspend)
 		}
 	}
 	existing := a.webAppWindows[appID]
@@ -430,108 +380,77 @@ func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom f
 	a.webAppMu.Unlock()
 
 	if existing != nil {
-		setHwndVisible(existing, true)
-		if hwnd := uintptr(existing.NativeWindow()); hwnd != 0 {
-			positionOwnedWebAppHwnd(hwnd, a.getHwnd(), x, y, w, h)
-		} else {
-			existing.SetPosition(x, y)
-			existing.SetSize(w, h)
-		}
-		existing.SetZoom(zoom)
+		existing.setBounds(x, y, w, h)
+		existing.setZoom(zoom)
+		existing.setVisible(true, allowSuspend)
 		return nil
 	}
 
-	win := a.wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:              title,
-		Width:              w,
-		Height:             h,
-		InitialPosition:    application.WindowXY,
-		X:                  x,
-		Y:                  y,
-		Frameless:          false,
-		AlwaysOnTop:        true,
-		DisableResize:      true,
-		Hidden:             false,
-		Zoom:               zoom,
-		ZoomControlEnabled: true,
-		URL:                parsed.String(),
-		BackgroundType:     application.BackgroundTypeSolid,
-		BackgroundColour:   application.NewRGBA(24, 24, 27, 255),
-		Windows: application.WindowsWindow{
-			HiddenOnTaskbar: true,
-			ExStyle:         WS_EX_TOOLWINDOW,
-		},
-	})
+	host, err := newWebAppHost(a.getHwnd(), sanitizeWebAppProfileName(appID), title, parsed.String(), x, y, w, h, zoom)
+	if err != nil {
+		return err
+	}
+	host.onSuspended = func() {
+		go a.TrimMemory()
+	}
 
 	a.webAppMu.Lock()
-	a.webAppWindows[appID] = win
+	a.webAppWindows[appID] = host
 	a.webAppMu.Unlock()
-
-	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
-		a.webAppMu.Lock()
-		if a.webAppWindows[appID] == win {
-			delete(a.webAppWindows, appID)
-		}
-		if a.activeWebAppID == appID {
-			a.activeWebAppID = ""
-		}
-		a.webAppMu.Unlock()
-		go a.TrimMemory()
-	})
-
-	win.Show()
-	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
-		positionOwnedWebAppHwnd(hwnd, a.getHwnd(), x, y, w, h)
-	} else {
-		win.SetPosition(x, y)
-		win.SetSize(w, h)
-	}
-	win.SetZoom(zoom)
 
 	return nil
 }
 
-func (a *App) getActiveWebAppWindow() *application.WebviewWindow {
+func (a *App) getActiveWebAppHost() (*webAppHost, bool) {
 	a.webAppMu.Lock()
 	defer a.webAppMu.Unlock()
+	allowSuspend := !a.keepWebAppsAwake
 	if a.activeWebAppID == "" || a.webAppWindows == nil {
-		return nil
+		return nil, allowSuspend
 	}
-	return a.webAppWindows[a.activeWebAppID]
+	return a.webAppWindows[a.activeWebAppID], allowSuspend
+}
+
+// SetKeepBackgroundWebAppsAwake controls whether hidden Web Apps are suspended via TrySuspend.
+func (a *App) SetKeepBackgroundWebAppsAwake(awake bool) {
+	a.webAppMu.Lock()
+	a.keepWebAppsAwake = awake
+	a.webAppMu.Unlock()
 }
 
 // SyncWebAppViewportBounds repositions and resizes the active embedded Web App window.
 func (a *App) SyncWebAppViewportBounds(x, y, w, h int) {
-	win := a.getActiveWebAppWindow()
-	if win == nil || w < 50 || h < 50 {
+	host, _ := a.getActiveWebAppHost()
+	if host == nil || w < 50 || h < 50 {
 		return
 	}
-	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
-		const swpNoZOrder = 0x0004
-		_, _, _ = procSetWindowPos.Call(
-			hwnd,
-			0,
-			uintptr(x),
-			uintptr(y),
-			uintptr(w),
-			uintptr(h),
-			swpNoZOrder|SWP_NOACTIVATE,
-		)
-		return
-	}
-	win.SetPosition(x, y)
-	win.SetSize(w, h)
+	host.setBounds(x, y, w, h)
 }
 
-// SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus.
+// SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus,
+// suspending inactive renderers via WebView2 TrySuspend when background keep-awake is disabled.
 func (a *App) SetWebAppViewportVisible(visible bool) {
-	setHwndVisible(a.getActiveWebAppWindow(), visible)
+	host, allowSuspend := a.getActiveWebAppHost()
+	if host == nil {
+		return
+	}
+	host.setVisible(visible, allowSuspend)
+}
+
+// SetWebAppViewportTransientVisible hides or shows the active embedded Web App window
+// for brief UI overlays (such as context menus or drags) without suspending the renderer.
+func (a *App) SetWebAppViewportTransientVisible(visible bool) {
+	host, _ := a.getActiveWebAppHost()
+	if host == nil {
+		return
+	}
+	host.setVisible(visible, false)
 }
 
 // SetWebAppViewportZoom updates the zoom magnification of the active embedded Web App window.
 func (a *App) SetWebAppViewportZoom(zoom float64) {
-	win := a.getActiveWebAppWindow()
-	if win == nil {
+	host, _ := a.getActiveWebAppHost()
+	if host == nil {
 		return
 	}
 	if zoom < 0.5 {
@@ -539,27 +458,27 @@ func (a *App) SetWebAppViewportZoom(zoom float64) {
 	} else if zoom > 1.5 {
 		zoom = 1.5
 	}
-	win.SetZoom(zoom)
+	host.setZoom(zoom)
 }
 
 // ReloadWebAppViewport reloads the active embedded Web App window.
 func (a *App) ReloadWebAppViewport() {
-	if win := a.getActiveWebAppWindow(); win != nil {
-		win.Reload()
+	if host, _ := a.getActiveWebAppHost(); host != nil {
+		host.reload()
 	}
 }
 
 // CloseWebAppByID closes a specific open Web App window and trims memory.
 func (a *App) CloseWebAppByID(id string) {
 	a.webAppMu.Lock()
-	win := a.webAppWindows[id]
+	host := a.webAppWindows[id]
 	delete(a.webAppWindows, id)
 	if a.activeWebAppID == id {
 		a.activeWebAppID = ""
 	}
 	a.webAppMu.Unlock()
-	if win != nil {
-		win.Close()
+	if host != nil {
+		host.close()
 		go a.TrimMemory()
 	}
 }
@@ -567,21 +486,155 @@ func (a *App) CloseWebAppByID(id string) {
 // CloseWebAppViewport closes all open embedded Web App windows and trims memory.
 func (a *App) CloseWebAppViewport() {
 	a.webAppMu.Lock()
-	windowsToClose := make([]*application.WebviewWindow, 0, len(a.webAppWindows))
-	for _, w := range a.webAppWindows {
-		if w != nil {
-			windowsToClose = append(windowsToClose, w)
+	hostsToClose := make([]*webAppHost, 0, len(a.webAppWindows))
+	for _, h := range a.webAppWindows {
+		if h != nil {
+			hostsToClose = append(hostsToClose, h)
 		}
 	}
-	a.webAppWindows = make(map[string]*application.WebviewWindow)
+	a.webAppWindows = make(map[string]*webAppHost)
 	a.activeWebAppID = ""
 	a.webAppMu.Unlock()
-	for _, w := range windowsToClose {
-		w.Close()
+	for _, h := range hostsToClose {
+		h.close()
 	}
-	if len(windowsToClose) > 0 {
+	if len(hostsToClose) > 0 {
 		go a.TrimMemory()
 	}
+}
+
+// GetWebAppDataSize calculates the disk usage of the isolated Web Apps WebView2 profile.
+func (a *App) GetWebAppDataSize() (int64, error) {
+	profileDir := getWebAppsProfileDir()
+	var totalSize int64
+	if _, err := os.Stat(profileDir); os.IsNotExist(err) {
+		return 0, nil
+	}
+	_ = filepath.WalkDir(profileDir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d == nil || d.IsDir() {
+			return nil
+		}
+		if info, infoErr := d.Info(); infoErr == nil {
+			totalSize += info.Size()
+		}
+		return nil
+	})
+	return totalSize, nil
+}
+
+// ClearWebAppData wipes cookies, sign-ins, and site storage for embedded Web Apps
+// without affecting Vinta's own WebView2 profile or localStorage settings.
+func (a *App) ClearWebAppData() error {
+	a.webAppMu.Lock()
+	var anyHost *webAppHost
+	openHosts := make([]*webAppHost, 0, len(a.webAppWindows))
+	for _, h := range a.webAppWindows {
+		if h != nil {
+			openHosts = append(openHosts, h)
+			if anyHost == nil {
+				anyHost = h
+			}
+		}
+	}
+	a.webAppMu.Unlock()
+
+	if len(openHosts) > 0 {
+		for _, h := range openHosts {
+			done := make(chan struct{})
+			h.clearBrowsingData(done)
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+			}
+			h.reload()
+		}
+		return nil
+	}
+
+	webAppEnvMu.Lock()
+	hasEnv := webAppEnvPtr != 0
+	webAppEnvMu.Unlock()
+
+	if hasEnv {
+		tempHost, hostErr := newWebAppHost(a.getHwnd(), "", "", "about:blank", -32000, -32000, 100, 100, 1.0)
+		if hostErr == nil {
+			tempHost.setVisible(false, false)
+			defer tempHost.close()
+			deadline := time.Now().Add(4 * time.Second)
+			for time.Now().Before(deadline) {
+				tempHost.mu.Lock()
+				wv := tempHost.webview
+				tempHost.mu.Unlock()
+				if wv != 0 {
+					done := make(chan struct{})
+					tempHost.clearBrowsingData(done)
+					select {
+					case <-done:
+					case <-time.After(5 * time.Second):
+					}
+					return nil
+				}
+				time.Sleep(50 * time.Millisecond)
+			}
+		}
+	}
+
+	profileDir := getWebAppsProfileDir()
+	if entries, err := os.ReadDir(profileDir); err == nil {
+		for _, entry := range entries {
+			_ = os.RemoveAll(filepath.Join(profileDir, entry.Name()))
+		}
+	}
+	return os.MkdirAll(profileDir, 0755)
+}
+
+// ClearWebAppSiteData clears cookies, sign-ins, and site storage for a single saved Web App's isolated profile.
+func (a *App) ClearWebAppSiteData(id, rawURL string) error {
+	appID := strings.TrimSpace(id)
+	if appID == "" {
+		appID = strings.TrimSpace(rawURL)
+	}
+	profileName := sanitizeWebAppProfileName(appID)
+
+	a.webAppMu.Lock()
+	targetHost := a.webAppWindows[appID]
+	a.webAppMu.Unlock()
+
+	if targetHost != nil {
+		done := make(chan struct{})
+		targetHost.clearBrowsingData(done)
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+		}
+		targetHost.reload()
+		return nil
+	}
+
+	tempHost, hostErr := newWebAppHost(a.getHwnd(), profileName, "", "about:blank", -32000, -32000, 100, 100, 1.0)
+	if hostErr != nil {
+		return hostErr
+	}
+	tempHost.setVisible(false, false)
+	defer tempHost.close()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		tempHost.mu.Lock()
+		wv := tempHost.webview
+		tempHost.mu.Unlock()
+		if wv != 0 {
+			done := make(chan struct{})
+			tempHost.clearBrowsingData(done)
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+			}
+			return nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return nil
 }
 
 // OpenWebAppInExternalBrowser opens a validated Web App URL in the user's default browser.

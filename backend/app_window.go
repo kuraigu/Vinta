@@ -32,7 +32,6 @@ var (
 	procGetDpiForMonitor         = shcore.NewProc("GetDpiForMonitor")
 	procGetWindowLong            = user32.NewProc("GetWindowLongW")
 	procSetWindowLong            = user32.NewProc("SetWindowLongW")
-	procSetWindowLongPtr         = user32.NewProc("SetWindowLongPtrW")
 	procShowWindow               = user32.NewProc("ShowWindow")
 	procFindWindow               = user32.NewProc("FindWindowW")
 	procGetDesktopWindow         = user32.NewProc("GetDesktopWindow")

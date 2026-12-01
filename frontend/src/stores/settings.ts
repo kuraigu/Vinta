@@ -14,6 +14,7 @@ import {
   SetRelocateOnFullscreen,
   SetReturnOnFullscreenExit,
   SetUndockedMode,
+  SetKeepBackgroundWebAppsAwake,
   ExportSettingsFileDialog,
   ImportSettingsFileDialog,
   ApplyImportedSettings,
@@ -671,6 +672,17 @@ fullscreenBehaviorStore.subscribe((val) => {
 returnOnFullscreenExitStore.subscribe((val) => {
   if (typeof SetReturnOnFullscreenExit === 'function') {
     SetReturnOnFullscreenExit(val).catch(() => {})
+  }
+})
+
+export const keepBackgroundWebAppsAwakeStore = persistentWritable<boolean>(
+  'vinta_keep_webapps_awake',
+  false
+)
+
+keepBackgroundWebAppsAwakeStore.subscribe((val) => {
+  if (typeof SetKeepBackgroundWebAppsAwake === 'function') {
+    SetKeepBackgroundWebAppsAwake(val).catch(() => {})
   }
 })
 

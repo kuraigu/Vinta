@@ -1,0 +1,687 @@
+// Package backend provides core application services and state management for Vinta.
+package backend
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+	"unsafe"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+const (
+	webAppHostClassName = "VintaWebAppHost"
+	edgeClientStateKey  = `Software\Microsoft\EdgeUpdate\ClientState\`
+)
+
+var webAppChannelUUIDs = []string{
+	"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", // Stable
+	"{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}", // Beta
+	"{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}", // Dev
+	"{65C35B14-6C1D-4122-AC46-7148CC9D6497}", // Canary
+}
+
+var (
+	iidICoreWebView2Environment10 = windows.GUID{
+		Data1: 0xEE0EB9DF,
+		Data2: 0x6F12,
+		Data3: 0x46CE,
+		Data4: [8]byte{0xB5, 0x3F, 0x3F, 0x47, 0xB9, 0xC9, 0x28, 0xE0},
+	}
+	iidICoreWebView2_3 = windows.GUID{
+		Data1: 0xA0D6DF20,
+		Data2: 0x3B92,
+		Data3: 0x416D,
+		Data4: [8]byte{0xAA, 0x0C, 0x43, 0x7A, 0x9C, 0x72, 0x78, 0x57},
+	}
+	iidICoreWebView2_13 = windows.GUID{
+		Data1: 0xF75F09A8,
+		Data2: 0x667E,
+		Data3: 0x4983,
+		Data4: [8]byte{0x88, 0xD6, 0xC8, 0x77, 0x3F, 0x31, 0x5E, 0x84},
+	}
+	iidICoreWebView2Profile2 = windows.GUID{
+		Data1: 0xFA740D4B,
+		Data2: 0x5EAE,
+		Data3: 0x4344,
+		Data4: [8]byte{0xA8, 0xAD, 0x74, 0xBE, 0x31, 0x92, 0x53, 0x97},
+	}
+)
+
+var (
+	procRegisterClassExW = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW  = user32.NewProc("CreateWindowExW")
+	procDestroyWindow    = user32.NewProc("DestroyWindow")
+	procDefWindowProcW   = user32.NewProc("DefWindowProcW")
+	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
+	procCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
+)
+
+type wndClassExW struct {
+	cbSize        uint32
+	style         uint32
+	lpfnWndProc   uintptr
+	cbClsExtra    int32
+	cbWndExtra    int32
+	hInstance     uintptr
+	hIcon         uintptr
+	hCursor       uintptr
+	hbrBackground uintptr
+	lpszMenuName  *uint16
+	lpszClassName *uint16
+	hIconSm       uintptr
+}
+
+type win32Rect struct {
+	Left   int32
+	Top    int32
+	Right  int32
+	Bottom int32
+}
+
+// comObject is a minimal COM IUnknown + 1-method Invoke callback object.
+type comVtbl struct {
+	QueryInterface uintptr
+	AddRef         uintptr
+	Release        uintptr
+	Invoke         uintptr
+}
+
+type comCallback struct {
+	vtbl *comVtbl
+	fn   func(arg1, arg2 uintptr) uintptr
+}
+
+var (
+	comCallbackMu   sync.Mutex
+	comCallbackSeq  uintptr
+	comCallbackMap  = make(map[uintptr]*comCallback)
+	comCallbackVtbl = &comVtbl{
+		QueryInterface: syscall.NewCallback(comQueryInterface),
+		AddRef:         syscall.NewCallback(comAddRef),
+		Release:        syscall.NewCallback(comRelease),
+		Invoke:         syscall.NewCallback(comInvoke),
+	}
+)
+
+func newCOMCallback(fn func(arg1, arg2 uintptr) uintptr) (uintptr, func()) {
+	cb := &comCallback{
+		vtbl: comCallbackVtbl,
+		fn:   fn,
+	}
+	comCallbackMu.Lock()
+	comCallbackSeq++
+	id := comCallbackSeq
+	comCallbackMap[id] = cb
+	comCallbackMu.Unlock()
+	ptr := uintptr(unsafe.Pointer(cb))
+	return ptr, func() {
+		comCallbackMu.Lock()
+		delete(comCallbackMap, id)
+		comCallbackMu.Unlock()
+	}
+}
+
+func findCOMCallback(this uintptr) *comCallback {
+	comCallbackMu.Lock()
+	defer comCallbackMu.Unlock()
+	for _, cb := range comCallbackMap {
+		if uintptr(unsafe.Pointer(cb)) == this {
+			return cb
+		}
+	}
+	return nil
+}
+
+func ptrFromUintptr(p uintptr) unsafe.Pointer {
+	return *(*unsafe.Pointer)(unsafe.Pointer(&p))
+}
+
+func comQueryInterface(this, _, ppv uintptr) uintptr {
+	if ppv != 0 {
+		*(*uintptr)(ptrFromUintptr(ppv)) = this
+	}
+	return 0 // S_OK
+}
+
+func comAddRef(_ uintptr) uintptr { return 1 }
+
+func comRelease(_ uintptr) uintptr { return 1 }
+
+func comInvoke(this, arg1, arg2 uintptr) uintptr {
+	if cb := findCOMCallback(this); cb != nil && cb.fn != nil {
+		return cb.fn(arg1, arg2)
+	}
+	return 0
+}
+
+func comSlot(obj uintptr, index int) uintptr {
+	vtbl := *(*uintptr)(ptrFromUintptr(obj))
+	return *(*uintptr)(unsafe.Add(ptrFromUintptr(vtbl), uintptr(index)*unsafe.Sizeof(uintptr(0))))
+}
+
+func comReleasePtr(obj uintptr) {
+	if obj != 0 {
+		_, _, _ = syscall.SyscallN(comSlot(obj, 2), obj)
+	}
+}
+
+func comQueryInterfacePtr(obj uintptr, iid *windows.GUID) uintptr {
+	if obj == 0 {
+		return 0
+	}
+	var out uintptr
+	hr, _, _ := syscall.SyscallN(comSlot(obj, 0), obj, uintptr(unsafe.Pointer(iid)), uintptr(unsafe.Pointer(&out)))
+	if hr != 0 {
+		return 0
+	}
+	return out
+}
+
+var (
+	webAppClassOnce   sync.Once
+	webAppEnvMu       sync.Mutex
+	webAppEnvPtr      uintptr
+	webAppEnvWaiters  []func(uintptr)
+	webAppEnvCreating bool
+)
+
+func getWebAppsProfileDir() string {
+	return filepath.Join(GetAppDataDir(), "webapps-profile")
+}
+
+func findEmbeddedWebView2DLL() (string, error) {
+	archFolder := "x64"
+	switch runtime.GOARCH {
+	case "arm64":
+		archFolder = "arm64"
+	case "386":
+		archFolder = "x86"
+	}
+
+	for _, uuid := range webAppChannelUUIDs {
+		subKey := edgeClientStateKey + uuid
+		for _, root := range []registry.Key{registry.LOCAL_MACHINE, registry.CURRENT_USER} {
+			k, err := registry.OpenKey(root, subKey, registry.READ|registry.WOW64_32KEY)
+			if err != nil {
+				continue
+			}
+			ebWebView, _, valErr := k.GetStringValue("EBWebView")
+			_ = k.Close()
+			if valErr != nil || ebWebView == "" {
+				continue
+			}
+			dllPath := filepath.Join(ebWebView, "EBWebView", archFolder, "EmbeddedBrowserWebView.dll")
+			if _, statErr := os.Stat(dllPath); statErr == nil {
+				return dllPath, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("WebView2 runtime DLL not found")
+}
+
+func ensureWebAppEnvironment(onReady func(env uintptr)) error {
+	webAppEnvMu.Lock()
+	if webAppEnvPtr != 0 {
+		env := webAppEnvPtr
+		webAppEnvMu.Unlock()
+		onReady(env)
+		return nil
+	}
+	webAppEnvWaiters = append(webAppEnvWaiters, onReady)
+	if webAppEnvCreating {
+		webAppEnvMu.Unlock()
+		return nil
+	}
+	webAppEnvCreating = true
+	webAppEnvMu.Unlock()
+
+	dllPath, err := findEmbeddedWebView2DLL()
+	if err != nil {
+		webAppEnvMu.Lock()
+		webAppEnvCreating = false
+		webAppEnvWaiters = nil
+		webAppEnvMu.Unlock()
+		return err
+	}
+
+	dll, err := windows.LoadDLL(dllPath)
+	if err != nil {
+		webAppEnvMu.Lock()
+		webAppEnvCreating = false
+		webAppEnvWaiters = nil
+		webAppEnvMu.Unlock()
+		return err
+	}
+	createProc, err := dll.FindProc("CreateWebViewEnvironmentWithOptionsInternal")
+	if err != nil {
+		webAppEnvMu.Lock()
+		webAppEnvCreating = false
+		webAppEnvWaiters = nil
+		webAppEnvMu.Unlock()
+		return err
+	}
+
+	profileDir := getWebAppsProfileDir()
+	_ = os.MkdirAll(profileDir, 0755)
+	userDataPtr, err := windows.UTF16PtrFromString(profileDir)
+	if err != nil {
+		return err
+	}
+
+	var releaseCB func()
+	var cbPtr uintptr
+	cbPtr, releaseCB = newCOMCallback(func(hr uintptr, env uintptr) uintptr {
+		if releaseCB != nil {
+			releaseCB()
+		}
+		if hr == 0 && env != 0 {
+			_, _, _ = syscall.SyscallN(comSlot(env, 1), env) // AddRef
+		}
+		webAppEnvMu.Lock()
+		webAppEnvCreating = false
+		if hr == 0 && env != 0 {
+			webAppEnvPtr = env
+		}
+		waiters := webAppEnvWaiters
+		webAppEnvWaiters = nil
+		webAppEnvMu.Unlock()
+
+		for _, w := range waiters {
+			if w != nil {
+				w(env)
+			}
+		}
+		return 0
+	})
+
+	hr, _, _ := createProc.Call(
+		1, // unknown
+		0, // webView2RunTimeTypeInstalled
+		uintptr(unsafe.Pointer(userDataPtr)),
+		0, // default environment options
+		cbPtr,
+	)
+	if hr != 0 {
+		releaseCB()
+		webAppEnvMu.Lock()
+		webAppEnvCreating = false
+		webAppEnvWaiters = nil
+		webAppEnvMu.Unlock()
+		return syscall.Errno(hr)
+	}
+	return nil
+}
+
+func registerWebAppHostClass() {
+	webAppClassOnce.Do(func() {
+		hInst, _, _ := procGetModuleHandleW.Call(0)
+		classPtr, _ := windows.UTF16PtrFromString(webAppHostClassName)
+		bgBrush, _, _ := procCreateSolidBrush.Call(0x001B1818) // #18181B
+		wc := wndClassExW{
+			cbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
+			lpfnWndProc:   procDefWindowProcW.Addr(),
+			hInstance:     hInst,
+			hbrBackground: bgBrush,
+			lpszClassName: classPtr,
+		}
+		_, _, _ = procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
+	})
+}
+
+// webAppHost manages an isolated Win32 HWND + WebView2 controller for an embedded Web App.
+type webAppHost struct {
+	mu          sync.Mutex
+	hwnd        uintptr
+	controller  uintptr
+	webview     uintptr
+	webview3    uintptr
+	url         string
+	zoom        float64
+	visible     bool
+	suspended   bool
+	closed      bool
+	bounds      win32Rect
+	onSuspended func()
+}
+
+func sanitizeWebAppProfileName(appID string) string {
+	sum := sha256.Sum256([]byte(strings.TrimSpace(appID)))
+	return "app_" + hex.EncodeToString(sum[:8])
+}
+
+func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w, h int, zoom float64) (*webAppHost, error) {
+	host := &webAppHost{
+		url:     rawURL,
+		zoom:    zoom,
+		visible: true,
+		bounds: win32Rect{
+			Left:   0,
+			Top:    0,
+			Right:  int32(w),
+			Bottom: int32(h),
+		},
+	}
+
+	var initErr error
+	application.InvokeSync(func() {
+		registerWebAppHostClass()
+		hInst, _, _ := procGetModuleHandleW.Call(0)
+		classPtr, _ := windows.UTF16PtrFromString(webAppHostClassName)
+		titlePtr, _ := windows.UTF16PtrFromString(title)
+
+		const wsExTopmost = 0x00000008
+		hwnd, _, err := procCreateWindowExW.Call(
+			uintptr(WS_EX_TOOLWINDOW|wsExTopmost),
+			uintptr(unsafe.Pointer(classPtr)),
+			uintptr(unsafe.Pointer(titlePtr)),
+			uintptr(WS_POPUP),
+			uintptr(x),
+			uintptr(y),
+			uintptr(w),
+			uintptr(h),
+			ownerHwnd,
+			0,
+			hInst,
+			0,
+		)
+		if hwnd == 0 {
+			initErr = fmt.Errorf("failed to create WebApp host window: %v", err)
+			return
+		}
+		host.hwnd = hwnd
+		_, _, _ = procShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
+
+		initErr = ensureWebAppEnvironment(func(env uintptr) {
+			if env == 0 {
+				return
+			}
+			host.mu.Lock()
+			if host.closed || host.hwnd == 0 {
+				host.mu.Unlock()
+				return
+			}
+			targetHwnd := host.hwnd
+			host.mu.Unlock()
+
+			var releaseCtrlCB func()
+			var ctrlCB uintptr
+			ctrlCB, releaseCtrlCB = newCOMCallback(func(hr uintptr, ctrl uintptr) uintptr {
+				if releaseCtrlCB != nil {
+					releaseCtrlCB()
+				}
+				if hr != 0 || ctrl == 0 {
+					return 0
+				}
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 1), ctrl) // AddRef
+
+				var wv uintptr
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 25), ctrl, uintptr(unsafe.Pointer(&wv))) // GetCoreWebView2
+				wv3 := comQueryInterfacePtr(wv, &iidICoreWebView2_3)
+
+				host.mu.Lock()
+				if host.closed {
+					host.mu.Unlock()
+					comReleasePtr(wv3)
+					comReleasePtr(wv)
+					_, _, _ = syscall.SyscallN(comSlot(ctrl, 24), ctrl) // Close
+					comReleasePtr(ctrl)
+					return 0
+				}
+				host.controller = ctrl
+				host.webview = wv
+				host.webview3 = wv3
+				bounds := host.bounds
+				z := host.zoom
+				vis := host.visible
+				navURL := host.url
+				host.mu.Unlock()
+
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds))) // PutBounds
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 8), ctrl, uintptr(math.Float64bits(z)))     // PutZoomFactor
+				visFlag := uintptr(0)
+				if vis {
+					visFlag = 1
+				}
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, visFlag) // PutIsVisible
+				if wv != 0 && navURL != "" {
+					if uPtr, uErr := windows.UTF16PtrFromString(navURL); uErr == nil {
+						_, _, _ = syscall.SyscallN(comSlot(wv, 5), wv, uintptr(unsafe.Pointer(uPtr))) // Navigate
+					}
+				}
+				return 0
+			})
+
+			// CreateCoreWebView2ControllerWithOptions (with per-app ProfileName) if available
+			var hr uintptr
+			if profileName != "" {
+				env10 := comQueryInterfacePtr(env, &iidICoreWebView2Environment10)
+				if env10 != 0 {
+					var opts uintptr
+					optHR, _, _ := syscall.SyscallN(comSlot(env10, 20), env10, uintptr(unsafe.Pointer(&opts))) // CreateCoreWebView2ControllerOptions
+					if optHR == 0 && opts != 0 {
+						if pPtr, pErr := windows.UTF16PtrFromString(profileName); pErr == nil {
+							_, _, _ = syscall.SyscallN(comSlot(opts, 4), opts, uintptr(unsafe.Pointer(pPtr))) // PutProfileName
+						}
+						hr, _, _ = syscall.SyscallN(comSlot(env10, 21), env10, targetHwnd, opts, ctrlCB) // CreateCoreWebView2ControllerWithOptions
+						comReleasePtr(opts)
+					} else {
+						hr, _, _ = syscall.SyscallN(comSlot(env, 3), env, targetHwnd, ctrlCB)
+					}
+					comReleasePtr(env10)
+				} else {
+					hr, _, _ = syscall.SyscallN(comSlot(env, 3), env, targetHwnd, ctrlCB)
+				}
+			} else {
+				hr, _, _ = syscall.SyscallN(comSlot(env, 3), env, targetHwnd, ctrlCB)
+			}
+			if hr != 0 {
+				releaseCtrlCB()
+			}
+		})
+	})
+
+	if initErr != nil {
+		host.close()
+		return nil, initErr
+	}
+	return host, nil
+}
+
+func (h *webAppHost) setBounds(x, y, w, hPx int) {
+	h.mu.Lock()
+	if h.closed || h.hwnd == 0 {
+		h.mu.Unlock()
+		return
+	}
+	hwnd := h.hwnd
+	ctrl := h.controller
+	h.bounds = win32Rect{Left: 0, Top: 0, Right: int32(w), Bottom: int32(hPx)}
+	bounds := h.bounds
+	h.mu.Unlock()
+
+	const swpNoZOrder = 0x0004
+	_, _, _ = procSetWindowPos.Call(
+		hwnd,
+		0,
+		uintptr(x),
+		uintptr(y),
+		uintptr(w),
+		uintptr(hPx),
+		swpNoZOrder|SWP_NOACTIVATE,
+	)
+	if ctrl != 0 {
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds)))
+		})
+	}
+}
+
+func (h *webAppHost) setVisible(visible, allowSuspend bool) {
+	h.mu.Lock()
+	if h.closed || h.hwnd == 0 {
+		h.mu.Unlock()
+		return
+	}
+	h.visible = visible
+	hwnd := h.hwnd
+	ctrl := h.controller
+	wv3 := h.webview3
+	wasSuspended := h.suspended
+	if !visible && allowSuspend {
+		h.suspended = true
+	} else if visible {
+		h.suspended = false
+	}
+	h.mu.Unlock()
+
+	if visible {
+		_, _, _ = procShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
+	} else {
+		_, _, _ = procShowWindow.Call(hwnd, 0) // SW_HIDE
+	}
+
+	if ctrl != 0 || wv3 != 0 {
+		application.InvokeAsync(func() {
+			if visible && wasSuspended && wv3 != 0 {
+				_, _, _ = syscall.SyscallN(comSlot(wv3, 69), wv3) // Resume
+			}
+			if ctrl != 0 {
+				visFlag := uintptr(0)
+				if visible {
+					visFlag = 1
+				}
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, visFlag) // PutIsVisible
+			}
+			if !visible && allowSuspend && wv3 != 0 {
+				h.mu.Lock()
+				onSuspended := h.onSuspended
+				h.mu.Unlock()
+				var releaseCB func()
+				var cbPtr uintptr
+				cbPtr, releaseCB = newCOMCallback(func(_, _ uintptr) uintptr {
+					if releaseCB != nil {
+						releaseCB()
+					}
+					if onSuspended != nil {
+						onSuspended()
+					}
+					return 0
+				})
+				hr, _, _ := syscall.SyscallN(comSlot(wv3, 68), wv3, cbPtr) // TrySuspend
+				if hr != 0 {
+					releaseCB()
+				}
+			}
+		})
+	}
+}
+
+func (h *webAppHost) setZoom(zoom float64) {
+	h.mu.Lock()
+	h.zoom = zoom
+	ctrl := h.controller
+	h.mu.Unlock()
+	if ctrl != 0 {
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(ctrl, 8), ctrl, uintptr(math.Float64bits(zoom)))
+		})
+	}
+}
+
+func (h *webAppHost) reload() {
+	h.mu.Lock()
+	wv := h.webview
+	h.mu.Unlock()
+	if wv != 0 {
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(wv, 31), wv) // Reload
+		})
+	}
+}
+
+func (h *webAppHost) clearBrowsingData(done chan struct{}) {
+	h.mu.Lock()
+	wv := h.webview
+	h.mu.Unlock()
+	if wv == 0 {
+		close(done)
+		return
+	}
+	application.InvokeAsync(func() {
+		wv13 := comQueryInterfacePtr(wv, &iidICoreWebView2_13)
+		if wv13 == 0 {
+			close(done)
+			return
+		}
+		var profile uintptr
+		hr, _, _ := syscall.SyscallN(comSlot(wv13, 105), wv13, uintptr(unsafe.Pointer(&profile))) // GetProfile
+		comReleasePtr(wv13)
+		if hr != 0 || profile == 0 {
+			close(done)
+			return
+		}
+		profile2 := comQueryInterfacePtr(profile, &iidICoreWebView2Profile2)
+		comReleasePtr(profile)
+		if profile2 == 0 {
+			close(done)
+			return
+		}
+		var releaseCB func()
+		var cbPtr uintptr
+		cbPtr, releaseCB = newCOMCallback(func(_, _ uintptr) uintptr {
+			if releaseCB != nil {
+				releaseCB()
+			}
+			comReleasePtr(profile2)
+			close(done)
+			return 0
+		})
+		clearHR, _, _ := syscall.SyscallN(comSlot(profile2, 12), profile2, cbPtr) // ClearBrowsingDataAll
+		if clearHR != 0 {
+			releaseCB()
+			comReleasePtr(profile2)
+			close(done)
+		}
+	})
+}
+
+func (h *webAppHost) close() {
+	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return
+	}
+	h.closed = true
+	hwnd := h.hwnd
+	ctrl := h.controller
+	wv := h.webview
+	wv3 := h.webview3
+	h.hwnd = 0
+	h.controller = 0
+	h.webview = 0
+	h.webview3 = 0
+	h.mu.Unlock()
+
+	application.InvokeAsync(func() {
+		comReleasePtr(wv3)
+		comReleasePtr(wv)
+		if ctrl != 0 {
+			_, _, _ = syscall.SyscallN(comSlot(ctrl, 24), ctrl) // Close
+			comReleasePtr(ctrl)
+		}
+		if hwnd != 0 {
+			_, _, _ = procDestroyWindow.Call(hwnd)
+		}
+	})
+}
