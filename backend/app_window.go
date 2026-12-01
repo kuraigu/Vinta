@@ -460,8 +460,7 @@ func ComputeOverlayHeightForScale(vTop, vHeight int, monitors []MonitorInfo, uiS
 	return overlayHeight
 }
 
-// SetUndockedMode toggles full-height virtual overlay sizing so an undocked floating
-// capsule can be dragged freely along the vertical axis without window clipping.
+// SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
 func (a *App) SetUndockedMode(undocked bool) {
 	a.pillHitMu.Lock()
 	if a.undockedMode == undocked {
@@ -471,7 +470,10 @@ func (a *App) SetUndockedMode(undocked bool) {
 	a.undockedMode = undocked
 	a.pillHitMu.Unlock()
 
-	a.resizeOverlayHeight(0)
+	if !undocked {
+		a.resizeOverlayHeight(0)
+		go a.TrimMemory()
+	}
 }
 
 // SetUIScale updates the active UI scale and resizes the Win32 overlay height proportionally
@@ -515,12 +517,15 @@ func (a *App) resizeOverlayHeight(minHeight int) {
 	a.pillHitMu.RLock()
 	uiScale := a.uiScale
 	currHeight := a.overlayHeight
-	undocked := a.undockedMode
+	hidden := a.isHidden
 	a.pillHitMu.RUnlock()
 
 	overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
-	if undocked && vHeight > 1 {
-		overlayHeight = vHeight - 1
+	if hidden && minHeight == 0 {
+		hiddenH := max(80, int(64*a.effectiveScale()))
+		if hiddenH < overlayHeight {
+			overlayHeight = hiddenH
+		}
 	}
 	if minHeight > overlayHeight {
 		overlayHeight = minHeight
@@ -1108,11 +1113,14 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			lastMonitorsSig = currSig
 			a.pillHitMu.RLock()
 			uiScale := a.uiScale
-			undocked := a.undockedMode
+			hidden := a.isHidden
 			a.pillHitMu.RUnlock()
 			overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
-			if undocked && vHeight > 1 {
-				overlayHeight = vHeight - 1
+			if hidden {
+				hiddenH := max(80, int(64*a.effectiveScale()))
+				if hiddenH < overlayHeight {
+					overlayHeight = hiddenH
+				}
 			}
 			a.pillHitMu.Lock()
 			a.overlayHeight = overlayHeight
@@ -1397,7 +1405,9 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			case <-stopCtx.Done():
 				return
 			case <-ticker.C:
-				evaluateForegroundState()
+				if !services.IsAppHidden() {
+					evaluateForegroundState()
+				}
 			}
 		}
 	}()
@@ -1760,11 +1770,22 @@ func disableProcessPowerThrottling() {
 	}
 }
 
-// SetIsHidden updates the hidden state and notifies background services to throttle IPC.
+// SetIsHidden updates the hidden state, shrinks/restores the overlay height, and notifies background services to throttle IPC.
 func (a *App) SetIsHidden(hidden bool) {
+	a.pillHitMu.Lock()
 	a.isHidden = hidden
+	a.pillHitMu.Unlock()
 	services.SetAppHidden(hidden)
+	a.resizeOverlayHeight(0)
 	a.updateWindowRegion()
+	if hidden {
+		go a.TrimMemory()
+	} else if a.hitTestSignal != nil {
+		select {
+		case a.hitTestSignal <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // SetAutoHideBorderless toggles auto-hide when borderless fullscreen windows cover Vinta's monitor.

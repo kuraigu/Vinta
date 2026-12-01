@@ -216,7 +216,7 @@ func (a *App) setOutboundDragging(active bool) {
 // requestHitTestReconcile signals the hit-test worker goroutine without blocking the caller.
 // Safe to call from high-frequency WM_INPUT handlers (1000Hz-8000Hz gaming mice) or WebView2 IPC.
 func (a *App) requestHitTestReconcile() {
-	if a.hitTestSignal == nil || services.IsAppHidden() {
+	if a.hitTestSignal == nil {
 		return
 	}
 	select {
@@ -228,7 +228,10 @@ func (a *App) requestHitTestReconcile() {
 // reconcileHitTest evaluates the live cursor position against active hit rects and updates
 // WS_EX_TRANSPARENT immediately. Must run on the hit-test worker goroutine, never inside wndProc.
 func (a *App) reconcileHitTest(hwnd uintptr) {
-	if hwnd == 0 || services.IsAppHidden() {
+	if hwnd == 0 {
+		return
+	}
+	if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
 		return
 	}
 	a.hitTestEvalMu.Lock()
@@ -427,9 +430,6 @@ func (a *App) startHitTestingLoop(hwnd uintptr) {
 		}()
 
 		runReconcile := func() {
-			if services.IsAppHidden() {
-				return
-			}
 			if hwnd == 0 {
 				hwnd = a.getHwnd()
 				if hwnd == 0 {
@@ -452,8 +452,19 @@ func (a *App) startHitTestingLoop(hwnd uintptr) {
 			case <-stopCtx.Done():
 				return
 			case <-a.hitTestSignal:
-				if services.IsAppHidden() {
-					continue
+				desiredInterval := 1000 * time.Millisecond
+				if !services.IsAppHidden() {
+					a.pillHitMu.RLock()
+					rawActive := a.rawInputRegistered
+					a.pillHitMu.RUnlock()
+					desiredInterval = 16 * time.Millisecond
+					if rawActive {
+						desiredInterval = 150 * time.Millisecond
+					}
+				}
+				if desiredInterval != interval {
+					interval = desiredInterval
+					ticker.Reset(interval)
 				}
 				elapsed := time.Since(lastReconcile)
 				if elapsed >= minSignalInterval {
@@ -475,12 +486,15 @@ func (a *App) startHitTestingLoop(hwnd uintptr) {
 				coalesceC = nil
 				runReconcile()
 			case <-ticker.C:
-				a.pillHitMu.RLock()
-				rawActive := a.rawInputRegistered
-				a.pillHitMu.RUnlock()
-				desiredInterval := 16 * time.Millisecond
-				if rawActive {
-					desiredInterval = 150 * time.Millisecond
+				desiredInterval := 1000 * time.Millisecond
+				if !services.IsAppHidden() {
+					a.pillHitMu.RLock()
+					rawActive := a.rawInputRegistered
+					a.pillHitMu.RUnlock()
+					desiredInterval = 16 * time.Millisecond
+					if rawActive {
+						desiredInterval = 150 * time.Millisecond
+					}
 				}
 				if desiredInterval != interval {
 					interval = desiredInterval

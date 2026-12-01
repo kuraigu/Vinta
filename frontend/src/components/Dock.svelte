@@ -349,15 +349,15 @@
 
   const partitionedMiddle = $derived.by(() => {
     const fixedButtons = (canGoBack ? 3 : 2) + 1
-    const fixedW = fixedButtons * 38 + 32
+    const fixedW = fixedButtons * 32 + 28
     const availableMiddleW = Math.max(0, dockWidth - fixedW)
-    const rawMaxMiddle = Math.max(1, Math.floor((availableMiddleW + 4) / 38))
+    const rawMaxMiddle = Math.max(1, Math.floor((availableMiddleW + 3) / 32))
 
     if (middleItems.length <= rawMaxMiddle) {
       return { visible: middleItems, overflow: [] as DockItem[] }
     }
 
-    const maxVisible = Math.max(1, Math.floor((availableMiddleW - 44 + 4) / 38))
+    const maxVisible = Math.max(1, Math.floor((availableMiddleW - 42 + 3) / 32))
     const chosenIds: Record<string, boolean> = {}
     let chosenCount = 0
 
@@ -603,7 +603,7 @@
             onGoBack?.()
           }}
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={16} />
         </DockButton>
       {/if}
 
@@ -620,7 +620,7 @@
             e
           )}
       >
-        <Grid size={18} />
+        <Grid size={16} />
       </DockButton>
 
       <DockButton
@@ -629,7 +629,7 @@
         active={activePage === HomePage}
         onclick={(e: MouseEvent) => AppControls.goHome(navigate, e)}
       >
-        <House size={18} />
+        <House size={16} />
       </DockButton>
     </div>
 
@@ -648,7 +648,7 @@
                 onclick={item.onclick}
                 oncontextmenu={(e) => handleDockItemContextMenu(e, item)}
               >
-                <Icon size={18} />
+                <Icon size={16} />
               </DockButton>
             {/each}
           </div>
@@ -670,7 +670,7 @@
                 onclick={item.onclick}
                 oncontextmenu={(e) => handleDockItemContextMenu(e, item)}
               >
-                <Icon size={18} />
+                <Icon size={16} />
               </DockButton>
             {/each}
           </div>
@@ -731,7 +731,7 @@
         active={activePage === SettingsPage}
         onclick={(e: MouseEvent) => AppControls.goSettings(navigate, e)}
       >
-        <Settings size={18} />
+        <Settings size={16} />
       </DockButton>
     </div>
   </div>

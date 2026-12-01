@@ -1080,7 +1080,7 @@ export function SetIgnoreMouseEvents($0: boolean): $CancellablePromise<void> {
 }
 
 /**
- * SetIsHidden updates the hidden state and notifies background services to throttle IPC.
+ * SetIsHidden updates the hidden state, shrinks/restores the overlay height, and notifies background services to throttle IPC.
  */
 export function SetIsHidden(hidden: boolean): $CancellablePromise<void> {
     return $Call.ByID(3839965369, hidden);
@@ -1137,8 +1137,7 @@ export function SetUIScale(scale: number): $CancellablePromise<void> {
 }
 
 /**
- * SetUndockedMode toggles full-height virtual overlay sizing so an undocked floating
- * capsule can be dragged freely along the vertical axis without window clipping.
+ * SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
  */
 export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
     return $Call.ByID(488648919, undocked);

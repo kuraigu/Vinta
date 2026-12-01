@@ -2,9 +2,9 @@
   background: transparent;
   border: 1px solid transparent;
   color: var(--vinta-text-secondary, rgba(255, 255, 255, 0.85));
-  width: 32px;
-  height: 32px;
-  border-radius: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -46,7 +46,7 @@
   color: var(--vinta-text-primary);
   background: var(--vinta-contrast-bg);
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   filter: none;
 }
@@ -57,7 +57,7 @@
   bottom: -2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 12px;
+  width: 10px;
   height: 3px;
   border-radius: 999px;
   background: var(--vinta-accent-primary);
