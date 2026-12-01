@@ -32,6 +32,8 @@
   import {
     fetchWeatherData,
     getCachedWeatherData,
+    getWeatherCacheKey,
+    subscribeWeatherCache,
     convertTemp,
     parseWmoCode,
     getWmoConditionKey,
@@ -188,10 +190,23 @@
       }
     })
 
+    const unsubCache = subscribeWeatherCache((cacheKey, data) => {
+      if (get(simulateWeatherStore)) return
+      if (get(simulateOfflineStore) || simulateOffline) return
+      const loc = get(weatherLocationStore)
+      if (cacheKey === getWeatherCacheKey(loc.lat, loc.lon)) {
+        weather = { ...data, location: loc.name, isOffline: false }
+        loadedLocationKey = `${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`
+        loading = false
+        error = false
+      }
+    })
+
     return () => {
       unsubLoc()
       unsubOff()
       unsubMock()
+      unsubCache()
     }
   })
 

@@ -13,6 +13,7 @@
     globalHotkeyStore,
     clickOutsideMinimizeStore,
     overlayPinnedStore,
+    isUndockedStore,
     toggleCurrentOverlayPin,
     tStore,
     type IslandConfig
@@ -76,17 +77,19 @@
     </DockButton>
   </div>
 
-  <div class="button-wrapper">
-    <DockButton
-      shape="rounded"
-      tooltip={$tStore('controls.hide')}
-      tooltipSubtitle={wakeHint}
-      tooltipPosition={expandedTooltipSide}
-      onclick={(e: MouseEvent) => AppControls.doHide(navigate, hidePill, e)}
-    >
-      <EyeOff size={14} strokeWidth={2.2} />
-    </DockButton>
-  </div>
+  {#if !$isUndockedStore}
+    <div class="button-wrapper">
+      <DockButton
+        shape="rounded"
+        tooltip={$tStore('controls.hide')}
+        tooltipSubtitle={wakeHint}
+        tooltipPosition={expandedTooltipSide}
+        onclick={(e: MouseEvent) => AppControls.doHide(navigate, hidePill, e)}
+      >
+        <EyeOff size={14} strokeWidth={2.2} />
+      </DockButton>
+    </div>
+  {/if}
 
   <div class="controls-divider" aria-hidden="true"></div>
 

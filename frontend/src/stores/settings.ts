@@ -633,7 +633,7 @@ export const autoHideDisplayStore =
 export const hiddenPillPositionStore = persistentWritable<HiddenPillPosition>('vinta_hidden_pill_position', 'center')
 export const wakeMethodStore = persistentWritable<'hover' | 'click'>('vinta_wakemethod', 'click')
 export const allowDragPositionStore = persistentWritable<boolean>('vinta_allow_drag_position', true)
-export const isUndockedStore = persistentWritable<boolean>('vinta_is_undocked', false)
+export const isUndockedStore = writable<boolean>(false)
 export interface UndockedPosition {
   x: number
   y: number

@@ -664,14 +664,14 @@ export function MarkAnnouncementsRead(): $CancellablePromise<void> {
 }
 
 /**
- * OpenFeatureRequest launches the default browser with the feature request template pre-filled.
+ * OpenFeatureRequest launches the default browser with the feature request pre-filled.
  */
 export function OpenFeatureRequest(title: string, describe: string, useCase: string): $CancellablePromise<void> {
     return $Call.ByID(2628207528, title, describe, useCase);
 }
 
 /**
- * OpenFeedbackIssue launches the default browser with the consolidated bug report template pre-filled.
+ * OpenFeedbackIssue launches the default browser with the consolidated bug report pre-filled.
  */
 export function OpenFeedbackIssue(title: string, describe: string, reproduce: string): $CancellablePromise<void> {
     return $Call.ByID(3114944467, title, describe, reproduce);

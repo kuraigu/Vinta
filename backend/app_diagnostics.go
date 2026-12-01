@@ -101,32 +101,51 @@ func formatIssueTitle(prefix, raw string) string {
 	return prefix + " " + trimmed
 }
 
-// OpenFeedbackIssue launches the default browser with the consolidated bug report template pre-filled.
+// OpenFeedbackIssue launches the default browser with the consolidated bug report pre-filled.
 func (a *App) OpenFeedbackIssue(title, describe, reproduce string) error {
 	diag := a.formatDesktopDiagnostics()
 	desc := strings.TrimSpace(describe)
 	repro := strings.TrimSpace(reproduce)
 
+	var body strings.Builder
+	body.WriteString("### Describe the bug\n\n")
+	if desc != "" {
+		body.WriteString(desc)
+	}
+	body.WriteString("\n\n### To Reproduce\n\n")
+	if repro != "" {
+		body.WriteString(repro)
+	}
+	body.WriteString("\n\n### Desktop (optional)\n\n")
+	body.WriteString(diag)
+
 	issueURL := fmt.Sprintf(
-		"https://github.com/kuraigu/Vinta/issues/new?template=bug_report.yml&title=%s&describe=%s&reproduce=%s&desktop=%s",
+		"https://github.com/kuraigu/Vinta/issues/new?labels=bug&title=%s&body=%s",
 		url.QueryEscape(formatIssueTitle("[Bug]", title)),
-		url.QueryEscape(desc),
-		url.QueryEscape(repro),
-		url.QueryEscape(diag),
+		url.QueryEscape(body.String()),
 	)
 	return a.OpenURL(issueURL)
 }
 
-// OpenFeatureRequest launches the default browser with the feature request template pre-filled.
+// OpenFeatureRequest launches the default browser with the feature request pre-filled.
 func (a *App) OpenFeatureRequest(title, describe, useCase string) error {
 	desc := strings.TrimSpace(describe)
 	uc := strings.TrimSpace(useCase)
 
+	var body strings.Builder
+	body.WriteString("### Describe the feature\n\n")
+	if desc != "" {
+		body.WriteString(desc)
+	}
+	body.WriteString("\n\n### Why it would be useful\n\n")
+	if uc != "" {
+		body.WriteString(uc)
+	}
+
 	issueURL := fmt.Sprintf(
-		"https://github.com/kuraigu/Vinta/issues/new?template=feature_request.yml&title=%s&describe=%s&use_case=%s",
+		"https://github.com/kuraigu/Vinta/issues/new?labels=enhancement&title=%s&body=%s",
 		url.QueryEscape(formatIssueTitle("[Enhancement]", title)),
-		url.QueryEscape(desc),
-		url.QueryEscape(uc),
+		url.QueryEscape(body.String()),
 	)
 	return a.OpenURL(issueURL)
 }
