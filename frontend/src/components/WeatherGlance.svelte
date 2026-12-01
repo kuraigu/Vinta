@@ -19,6 +19,8 @@
   import {
     fetchWeatherData,
     getCachedWeatherData,
+    getWeatherCacheKey,
+    subscribeWeatherCache,
     convertTemp,
     getWmoConditionKey,
     type WeatherData
@@ -112,10 +114,21 @@
       }
     })
 
+    const unsubCache = subscribeWeatherCache((cacheKey, data) => {
+      if (get(simulateWeatherStore) || get(simulateOfflineStore)) return
+      const loc = get(weatherLocationStore)
+      if (cacheKey === getWeatherCacheKey(loc.lat, loc.lon)) {
+        weather = { ...data, location: loc.name, isOffline: false }
+        _loading = false
+        _error = false
+      }
+    })
+
     return () => {
       unsubLoc()
       unsubOff()
       unsubMock()
+      unsubCache()
     }
   })
 

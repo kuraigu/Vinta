@@ -126,6 +126,41 @@ const THEMES: Record<string, WeatherTheme> = {
 const memoryCache = new Map<string, WeatherData>()
 const inflightRequests = new Map<string, Promise<WeatherData | null>>()
 
+type WeatherCacheListener = (cacheKey: string, data: WeatherData) => void
+const cacheListeners = new Set<WeatherCacheListener>()
+
+/**
+ * Returns the canonical weather cache key for a coordinate pair.
+ */
+export function getWeatherCacheKey(lat: number, lon: number): string {
+  return getCacheKey(lat, lon)
+}
+
+/**
+ * Subscribes to live weather cache updates so widgets and pages stay in sync.
+ */
+export function subscribeWeatherCache(
+  listener: WeatherCacheListener
+): () => void {
+  cacheListeners.add(listener)
+  return () => {
+    cacheListeners.delete(listener)
+  }
+}
+
+function notifyWeatherCacheListeners(
+  cacheKey: string,
+  data: WeatherData
+): void {
+  for (const listener of cacheListeners) {
+    try {
+      listener(cacheKey, data)
+    } catch {
+      // Ignore listener errors
+    }
+  }
+}
+
 function getCacheKey(lat: number, lon: number): string {
   return `vinta_weather_cache_${lat.toFixed(4)}_${lon.toFixed(4)}`
 }
@@ -380,6 +415,7 @@ export async function fetchWeatherData(
       } catch {
         // Ignore storage quota errors
       }
+      notifyWeatherCacheListeners(cacheKey, freshData)
 
       return freshData
     } catch {

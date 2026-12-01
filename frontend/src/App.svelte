@@ -2148,6 +2148,9 @@
         onUndockDrag={() => {
           clearDragVisualFlags()
           if (!$isUndockedStore) {
+            if (isHidden) {
+              showWidget()
+            }
             $isUndockedStore = true
             clearTimeout(hideTimeout)
             isTimeoutActive = false
