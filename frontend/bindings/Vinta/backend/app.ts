@@ -110,6 +110,21 @@ export function ClearTooltipBounds(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * ClearWebAppData wipes cookies, sign-ins, and site storage for embedded Web Apps
+ * without affecting Vinta's own WebView2 profile or localStorage settings.
+ */
+export function ClearWebAppData(): $CancellablePromise<void> {
+    return $Call.ByID(2630184989);
+}
+
+/**
+ * ClearWebAppSiteData clears cookies, sign-ins, and site storage for a single saved Web App's isolated profile.
+ */
+export function ClearWebAppSiteData(id: string, rawURL: string): $CancellablePromise<void> {
+    return $Call.ByID(1883238806, id, rawURL);
+}
+
+/**
  * CloseWebAppByID closes a specific open Web App window and trims memory.
  */
 export function CloseWebAppByID(id: string): $CancellablePromise<void> {
@@ -569,6 +584,13 @@ export function GetUpdateRepo(): $CancellablePromise<string> {
 }
 
 /**
+ * GetWebAppDataSize calculates the disk usage of the isolated Web Apps WebView2 profile.
+ */
+export function GetWebAppDataSize(): $CancellablePromise<number> {
+    return $Call.ByID(3219816341);
+}
+
+/**
  * GetWirelessStatus returns current wireless connectivity and Wi-Fi signal status from the services layer.
  */
 export function GetWirelessStatus(): $CancellablePromise<services$0.WirelessStatus> {
@@ -720,8 +742,8 @@ export function OpenWebAppInExternalBrowser(rawURL: string): $CancellablePromise
 }
 
 /**
- * OpenWebAppViewport opens or switches to a user-added website inside a frameless,
- * Vinta-owned WebviewWindow positioned flush inside WebAppPage's viewport bounds.
+ * OpenWebAppViewport opens or switches to a user-added website inside an isolated,
+ * Vinta-owned WebView2 host positioned flush inside WebAppPage's viewport bounds.
  */
 export function OpenWebAppViewport(id: string, name: string, rawURL: string, x: number, y: number, w: number, h: number, zoom: number): $CancellablePromise<void> {
     return $Call.ByID(977462904, id, name, rawURL, x, y, w, h, zoom);
@@ -1094,6 +1116,13 @@ export function SetIsHidden(hidden: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetKeepBackgroundWebAppsAwake controls whether hidden Web Apps are suspended via TrySuspend.
+ */
+export function SetKeepBackgroundWebAppsAwake(awake: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3414514565, awake);
+}
+
+/**
  * SetMasterAudioVolume sets the system master volume level (0-100).
  */
 export function SetMasterAudioVolume(percent: number): $CancellablePromise<boolean> {
@@ -1151,7 +1180,16 @@ export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
 }
 
 /**
- * SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus.
+ * SetWebAppViewportTransientVisible hides or shows the active embedded Web App window
+ * for brief UI overlays (such as context menus or drags) without suspending the renderer.
+ */
+export function SetWebAppViewportTransientVisible(visible: boolean): $CancellablePromise<void> {
+    return $Call.ByID(443022638, visible);
+}
+
+/**
+ * SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus,
+ * suspending inactive renderers via WebView2 TrySuspend when background keep-awake is disabled.
  */
 export function SetWebAppViewportVisible(visible: boolean): $CancellablePromise<void> {
     return $Call.ByID(1639745780, visible);

@@ -13,7 +13,8 @@
     RotateCw,
     History,
     Download,
-    Upload
+    Upload,
+    Globe
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -24,6 +25,7 @@
   import {
     autostartStore,
     hardwareAccelStore,
+    keepBackgroundWebAppsAwakeStore,
     tStore,
     notifData,
     syncSettingsToDisk,
@@ -39,6 +41,8 @@
     RestartApp,
     GetCacheSize,
     ClearCache,
+    GetWebAppDataSize,
+    ClearWebAppData,
     ResetSettings,
     GetSettingsBackups
   } from '../../../../bindings/Vinta/backend/app.js'
@@ -180,6 +184,37 @@
   let cacheStatus = $state<SettingButtonStatus>('idle')
   let clearTimer: ReturnType<typeof setTimeout> | null = null
   let cacheSizeStr = $state('0 B')
+  let webAppDataSizeStr = $state('0 B')
+  let webAppDataStatus = $state<SettingButtonStatus>('idle')
+  let webAppClearTimer: ReturnType<typeof setTimeout> | null = null
+
+  async function calculateWebAppDataSize() {
+    try {
+      const bytes = await GetWebAppDataSize()
+      webAppDataSizeStr = formatBytes(typeof bytes === 'number' ? bytes : 0)
+    } catch {
+      webAppDataSizeStr = '0 B'
+    }
+  }
+
+  async function handleClearWebAppData() {
+    webAppDataStatus = 'loading'
+    try {
+      await ClearWebAppData()
+      webAppDataStatus = 'success'
+      await calculateWebAppDataSize()
+      if (webAppClearTimer) clearTimeout(webAppClearTimer)
+      webAppClearTimer = setTimeout(() => {
+        webAppDataStatus = 'idle'
+      }, 2000)
+    } catch {
+      webAppDataStatus = 'error'
+      if (webAppClearTimer) clearTimeout(webAppClearTimer)
+      webAppClearTimer = setTimeout(() => {
+        webAppDataStatus = 'idle'
+      }, 2000)
+    }
+  }
 
   const SETTINGS_KEYS = new Set([
     'vinta_theme',
@@ -295,6 +330,7 @@
 
   function handleCalculateCacheSizeEffect() {
     void calculateCacheSize()
+    void calculateWebAppDataSize()
   }
   $effect(handleCalculateCacheSizeEffect)
 
@@ -478,6 +514,36 @@
       >
         {$tStore('settings.cache_clear_btn')}
       </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.webapp_data_label')}
+      description={$tStore('settings.webapp_data_desc', {
+        size: webAppDataSizeStr
+      })}
+      icon={Globe}
+      flexCol={true}
+    >
+      <SettingActionButton
+        variant="default"
+        status={webAppDataStatus}
+        successLabel={$tStore('settings.webapp_data_cleared')}
+        fullWidth={true}
+        onclick={handleClearWebAppData}
+      >
+        {$tStore('settings.webapp_data_clear_btn')}
+      </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.webapp_keep_awake_label')}
+      description={$tStore('settings.webapp_keep_awake_desc')}
+      icon={Globe}
+    >
+      <ToggleSwitch
+        bind:checked={$keepBackgroundWebAppsAwakeStore}
+        ariaLabel={$tStore('settings.webapp_keep_awake_label')}
+      />
     </SettingItem>
 
     <SettingItem

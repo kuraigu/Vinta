@@ -29,8 +29,9 @@ type App struct {
 	window                   *application.WebviewWindow
 	devWindow                *application.WebviewWindow
 	webAppMu                 sync.Mutex
-	webAppWindows            map[string]*application.WebviewWindow
+	webAppWindows            map[string]*webAppHost
 	activeWebAppID           string
+	keepWebAppsAwake         bool
 	icon                     []byte
 	pillW                    int
 	pillH                    int
