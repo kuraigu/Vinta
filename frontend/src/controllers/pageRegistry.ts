@@ -33,6 +33,7 @@ import FlashcardsPage, {
   config as flashcardsConfig
 } from '../pages/FlashcardsPage.svelte'
 import HabitsPage, { config as habitsConfig } from '../pages/HabitsPage.svelte'
+import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 
 export const PAGE_MAPPINGS: Record<
   string,
@@ -49,7 +50,8 @@ export const PAGE_MAPPINGS: Record<
   weather: { page: WeatherPage, config: weatherConfig },
   fileshelf: { page: FileShelfPage, config: fileShelfConfig },
   flashcards: { page: FlashcardsPage, config: flashcardsConfig },
-  habits: { page: HabitsPage, config: habitsConfig }
+  habits: { page: HabitsPage, config: habitsConfig },
+  webapps: { page: WebAppPage, config: webAppConfig }
 }
 
 export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
@@ -65,6 +67,7 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [FileShelfPage, 'fileshelf'],
   [FlashcardsPage, 'flashcards'],
   [HabitsPage, 'habits'],
+  [WebAppPage, 'webapps'],
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
   [OnboardingPage, 'onboarding']
@@ -84,6 +87,7 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [FileShelfPage, 'fileshelf'],
   [FlashcardsPage, 'flashcards'],
   [HabitsPage, 'habits'],
+  [WebAppPage, 'webapps'],
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance']
 ])

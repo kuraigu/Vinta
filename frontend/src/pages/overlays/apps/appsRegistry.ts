@@ -25,7 +25,8 @@ import {
   Database,
   EyeOff,
   GraduationCap,
-  ListChecks
+  ListChecks,
+  Globe
 } from 'lucide-svelte'
 import { Events } from '$lib/events'
 import HomePage, { config as homeConfig } from '../../HomePage.svelte'
@@ -45,6 +46,7 @@ import WeatherPage, { config as weatherConfig } from '../../WeatherPage.svelte'
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../../FileShelfPage.svelte'
+import WebAppPage, { config as webAppConfig } from '../../WebAppPage.svelte'
 import ActionCenterPage, {
   config as actionCenterConfig
 } from '../../ActionCenterPage.svelte'
@@ -166,6 +168,14 @@ export function createBuiltInApps({
       icon: FolderDown,
       visibilityKey: 'fileshelf',
       action: () => openWorkspace(FileShelfPage, fileShelfConfig)
+    },
+    {
+      id: 'webapps',
+      nameKey: 'apps.webapps_name',
+      descKey: 'apps.webapps_desc',
+      icon: Globe,
+      visibilityKey: 'webapps',
+      action: () => openWorkspace(WebAppPage, webAppConfig)
     },
     {
       id: 'home',

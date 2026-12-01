@@ -103,6 +103,20 @@ export function ClearTooltipBounds(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * CloseWebAppByID closes a specific open Web App window and trims memory.
+ */
+export function CloseWebAppByID(id: string): $CancellablePromise<void> {
+    return $Call.ByID(245836120, id);
+}
+
+/**
+ * CloseWebAppViewport closes all open embedded Web App windows and trims memory.
+ */
+export function CloseWebAppViewport(): $CancellablePromise<void> {
+    return $Call.ByID(3561858354);
+}
+
+/**
  * ComputeFileSHA256 returns the lowercase hex SHA-256 digest of the specified file.
  */
 export function ComputeFileSHA256(path: string): $CancellablePromise<string> {
@@ -204,6 +218,13 @@ export function FetchGoogleCalendarEvents(daysAhead: number): $CancellablePromis
     return $Call.ByID(339571877, daysAhead).then(($result: any) => {
         return $$createType6($result);
     });
+}
+
+/**
+ * FetchWebAppFavicon retrieves a PNG favicon for a user-added website as a base64 data URI.
+ */
+export function FetchWebAppFavicon(rawURL: string): $CancellablePromise<string> {
+    return $Call.ByID(329098964, rawURL);
 }
 
 /**
@@ -685,6 +706,21 @@ export function OpenURL(targetURL: string): $CancellablePromise<void> {
 }
 
 /**
+ * OpenWebAppInExternalBrowser opens a validated Web App URL in the user's default browser.
+ */
+export function OpenWebAppInExternalBrowser(rawURL: string): $CancellablePromise<void> {
+    return $Call.ByID(1421291346, rawURL);
+}
+
+/**
+ * OpenWebAppViewport opens or switches to a user-added website inside a frameless,
+ * Vinta-owned WebviewWindow positioned flush inside WebAppPage's viewport bounds.
+ */
+export function OpenWebAppViewport(id: string, name: string, rawURL: string, x: number, y: number, w: number, h: number, zoom: number): $CancellablePromise<void> {
+    return $Call.ByID(977462904, id, name, rawURL, x, y, w, h, zoom);
+}
+
+/**
  * OpenWindowsSettings launches Windows Settings flyouts and pages corresponding to the target category.
  */
 export function OpenWindowsSettings(target: string): $CancellablePromise<void> {
@@ -760,6 +796,13 @@ export function RegisterGlobalShortcut(accelerator: string): $CancellablePromise
  */
 export function RegisterNamedGlobalShortcut(name: string, accelerator: string): $CancellablePromise<boolean> {
     return $Call.ByID(365477966, name, accelerator);
+}
+
+/**
+ * ReloadWebAppViewport reloads the active embedded Web App window.
+ */
+export function ReloadWebAppViewport(): $CancellablePromise<void> {
+    return $Call.ByID(4043076329);
 }
 
 /**
@@ -1102,6 +1145,20 @@ export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus.
+ */
+export function SetWebAppViewportVisible(visible: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1639745780, visible);
+}
+
+/**
+ * SetWebAppViewportZoom updates the zoom magnification of the active embedded Web App window.
+ */
+export function SetWebAppViewportZoom(zoom: number): $CancellablePromise<void> {
+    return $Call.ByID(3495561049, zoom);
+}
+
+/**
  * SetWidgetBounds updates the pill dimensions, scale, and horizontal offset from the frontend.
  */
 export function SetWidgetBounds(width: number, height: number, radius: number, scale: number, offsetX: number): $CancellablePromise<void> {
@@ -1239,6 +1296,13 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SyncAutostartOnBoot(): $CancellablePromise<void> {
     return $Call.ByID(400711656);
+}
+
+/**
+ * SyncWebAppViewportBounds repositions and resizes the active embedded Web App window.
+ */
+export function SyncWebAppViewportBounds(x: number, y: number, w: number, h: number): $CancellablePromise<void> {
+    return $Call.ByID(1982908702, x, y, w, h);
 }
 
 /**

@@ -48,6 +48,7 @@ export const notificationsOverlayTabStore =
 export const feedbackOverlayKindStore = writable<FeedbackOverlayKind>('bug')
 export const hiddenPillOffsetXStore = writable<number>(0)
 export const isIslandHiddenStore = writable<boolean>(false)
+export const isWebAppViewportOpenStore = writable<boolean>(false)
 export const overlayPinnedStore = writable<boolean>(false)
 export const overlayPinOverrideStore = writable<Record<string, boolean>>({})
 export const authSignInActiveStore = writable<boolean>(false)

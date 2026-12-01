@@ -25,7 +25,8 @@
     Play,
     Pause,
     SlidersHorizontal,
-    Trash2
+    Trash2,
+    Globe
   } from 'lucide-svelte'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
@@ -44,6 +45,7 @@
   import SettingsPage from '../pages/SettingsPage.svelte'
   import PerformancePage from '../pages/PerformancePage.svelte'
   import FileShelfPage from '../pages/FileShelfPage.svelte'
+  import WebAppPage from '../pages/WebAppPage.svelte'
   import { fileShelfStore } from '../stores/fileShelf'
   import {
     notifData,
@@ -80,11 +82,13 @@
   let {
     activePage,
     canGoBack = false,
+    backTargetId,
     onGoBack
   }: {
     activePage: unknown
     islandConfig?: IslandConfig
     canGoBack?: boolean
+    backTargetId?: string | null
     onGoBack?: () => void
   } = $props()
 
@@ -141,6 +145,14 @@
       !$dockPinnedAppsStore.fileshelf &&
       $pageVisibilityStore.fileshelf !== false &&
       ($fileShelfStore.items.length > 0 || activePage === FileShelfPage)
+    )
+  )
+
+  const showWebAppsDynamic = $derived(
+    Boolean(
+      $dockPinnedAppsStore.webapps === false &&
+      $pageVisibilityStore.webapps !== false &&
+      (activePage === WebAppPage || backTargetId === 'webapps')
     )
   )
 
@@ -232,6 +244,22 @@
       })
     }
 
+    if (
+      $dockPinnedAppsStore.webapps !== false &&
+      $pageVisibilityStore.webapps !== false
+    ) {
+      items.push({
+        id: 'webapps',
+        tooltip: $tStore('dock.webapps'),
+        icon: Globe,
+        active: activePage === WebAppPage,
+        group: 'pinned',
+        pinKey: 'webapps',
+        visibilityKey: 'webapps',
+        onclick: (e: MouseEvent) => AppControls.goWebApps(navigate, e)
+      })
+    }
+
     if (showTimerDynamic) {
       items.push({
         id: 'timer-dynamic',
@@ -259,6 +287,19 @@
         pinKey: 'fileshelf',
         visibilityKey: 'fileshelf',
         onclick: (e: MouseEvent) => AppControls.goFileShelf(navigate, e)
+      })
+    }
+
+    if (showWebAppsDynamic) {
+      items.push({
+        id: 'webapps-dynamic',
+        tooltip: $tStore('dock.webapps'),
+        icon: Globe,
+        active: activePage === WebAppPage,
+        group: 'dynamic',
+        pinKey: 'webapps',
+        visibilityKey: 'webapps',
+        onclick: (e: MouseEvent) => AppControls.goWebApps(navigate, e)
       })
     }
 
@@ -553,7 +594,9 @@
     <div class="dock-group core-group">
       {#if canGoBack}
         <DockButton
-          tooltip={$tStore('dock.back')}
+          tooltip={backTargetId === 'webapps'
+            ? $tStore('dock.back_to_webapps')
+            : $tStore('dock.back')}
           tooltipPosition="bottom"
           onclick={(e: MouseEvent) => {
             e.stopPropagation()

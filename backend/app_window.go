@@ -32,6 +32,8 @@ var (
 	procGetDpiForMonitor         = shcore.NewProc("GetDpiForMonitor")
 	procGetWindowLong            = user32.NewProc("GetWindowLongW")
 	procSetWindowLong            = user32.NewProc("SetWindowLongW")
+	procSetWindowLongPtr         = user32.NewProc("SetWindowLongPtrW")
+	procShowWindow               = user32.NewProc("ShowWindow")
 	procFindWindow               = user32.NewProc("FindWindowW")
 	procGetDesktopWindow         = user32.NewProc("GetDesktopWindow")
 	procGetWindow                = user32.NewProc("GetWindow")
@@ -1071,7 +1073,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		coveredByTopmost := false
 		for prev, _, _ := procGetWindow.Call(vintaHwnd, GW_HWNDPREV); prev != 0; prev, _, _ = procGetWindow.Call(prev, GW_HWNDPREV) {
 			vis, _, _ := procIsWindowVisible.Call(prev)
-			if vis == 0 {
+			if vis == 0 || winPID(prev) == myPid {
 				continue
 			}
 			if isSnippingTool(prev) {

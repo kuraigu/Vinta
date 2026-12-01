@@ -3,10 +3,14 @@ package backend
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +20,9 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // WindowsAppItem describes a discovered Start Menu shortcut or UWP application.
@@ -304,4 +311,320 @@ func (a *App) LaunchWindowsApp(target string) error {
 	cmd := exec.Command("cmd", "/c", "start", "", trimmed)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Start()
+}
+
+func normalizeWebAppURL(raw string) (*url.URL, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, fmt.Errorf("website address is required")
+	}
+	if !strings.Contains(trimmed, "://") {
+		trimmed = "https://" + trimmed
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return nil, fmt.Errorf("invalid website address")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return nil, fmt.Errorf("only http and https addresses are supported")
+	}
+	if strings.TrimSpace(parsed.Hostname()) == "" || !strings.Contains(parsed.Hostname(), ".") {
+		return nil, fmt.Errorf("enter a valid website domain")
+	}
+	return parsed, nil
+}
+
+func setHwndVisible(win *application.WebviewWindow, visible bool) {
+	if win == nil {
+		return
+	}
+	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
+		const (
+			swHide           = 0
+			swShowNoActivate = 4
+		)
+		cmd := uintptr(swHide)
+		if visible {
+			cmd = uintptr(swShowNoActivate)
+		}
+		_, _, _ = procShowWindow.Call(hwnd, cmd)
+		return
+	}
+	if visible {
+		win.Show()
+	} else {
+		win.Hide()
+	}
+}
+
+func positionOwnedWebAppHwnd(hwnd, owner uintptr, x, y, w, h int) {
+	if hwnd == 0 {
+		return
+	}
+	gwlStyle := int32(GWL_STYLE)
+	baseStyle, _, _ := procGetWindowLong.Call(hwnd, uintptr(gwlStyle))
+	baseStyle = (baseStyle | WS_POPUP) &^ (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU)
+	_, _, _ = procSetWindowLong.Call(hwnd, uintptr(gwlStyle), baseStyle)
+
+	if owner != 0 {
+		gwlpHwndParent := -8
+		_, _, _ = procSetWindowLongPtr.Call(hwnd, uintptr(gwlpHwndParent), owner)
+	}
+	const swpFrameChanged = 0x0020
+	_, _, _ = procSetWindowPos.Call(
+		hwnd,
+		^uintptr(0),
+		uintptr(x),
+		uintptr(y),
+		uintptr(w),
+		uintptr(h),
+		SWP_NOACTIVATE|swpFrameChanged,
+	)
+}
+
+// OpenWebAppViewport opens or switches to a user-added website inside a frameless,
+// Vinta-owned WebviewWindow positioned flush inside WebAppPage's viewport bounds.
+func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom float64) error {
+	if a.wailsApp == nil {
+		return fmt.Errorf("application not ready")
+	}
+	appID := strings.TrimSpace(id)
+	if appID == "" {
+		appID = strings.TrimSpace(rawURL)
+	}
+	parsed, err := normalizeWebAppURL(rawURL)
+	if err != nil {
+		return err
+	}
+	if w < 100 {
+		w = 560
+	}
+	if h < 100 {
+		h = 460
+	}
+	if zoom <= 0 {
+		zoom = 0.85
+	}
+	if zoom < 0.5 {
+		zoom = 0.5
+	} else if zoom > 1.5 {
+		zoom = 1.5
+	}
+	title := strings.TrimSpace(name)
+	if title == "" {
+		title = parsed.Hostname()
+	}
+
+	a.webAppMu.Lock()
+	if a.webAppWindows == nil {
+		a.webAppWindows = make(map[string]*application.WebviewWindow)
+	}
+	for k, existing := range a.webAppWindows {
+		if k != appID {
+			setHwndVisible(existing, false)
+		}
+	}
+	existing := a.webAppWindows[appID]
+	a.activeWebAppID = appID
+	a.webAppMu.Unlock()
+
+	if existing != nil {
+		setHwndVisible(existing, true)
+		if hwnd := uintptr(existing.NativeWindow()); hwnd != 0 {
+			positionOwnedWebAppHwnd(hwnd, a.getHwnd(), x, y, w, h)
+		} else {
+			existing.SetPosition(x, y)
+			existing.SetSize(w, h)
+		}
+		existing.SetZoom(zoom)
+		return nil
+	}
+
+	win := a.wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:              title,
+		Width:              w,
+		Height:             h,
+		InitialPosition:    application.WindowXY,
+		X:                  x,
+		Y:                  y,
+		Frameless:          false,
+		AlwaysOnTop:        true,
+		DisableResize:      true,
+		Hidden:             false,
+		Zoom:               zoom,
+		ZoomControlEnabled: true,
+		URL:                parsed.String(),
+		BackgroundType:     application.BackgroundTypeSolid,
+		BackgroundColour:   application.NewRGBA(24, 24, 27, 255),
+		Windows: application.WindowsWindow{
+			HiddenOnTaskbar: true,
+			ExStyle:         WS_EX_TOOLWINDOW,
+		},
+	})
+
+	a.webAppMu.Lock()
+	a.webAppWindows[appID] = win
+	a.webAppMu.Unlock()
+
+	win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
+		a.webAppMu.Lock()
+		if a.webAppWindows[appID] == win {
+			delete(a.webAppWindows, appID)
+		}
+		if a.activeWebAppID == appID {
+			a.activeWebAppID = ""
+		}
+		a.webAppMu.Unlock()
+		go a.TrimMemory()
+	})
+
+	win.Show()
+	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
+		positionOwnedWebAppHwnd(hwnd, a.getHwnd(), x, y, w, h)
+	} else {
+		win.SetPosition(x, y)
+		win.SetSize(w, h)
+	}
+	win.SetZoom(zoom)
+
+	return nil
+}
+
+func (a *App) getActiveWebAppWindow() *application.WebviewWindow {
+	a.webAppMu.Lock()
+	defer a.webAppMu.Unlock()
+	if a.activeWebAppID == "" || a.webAppWindows == nil {
+		return nil
+	}
+	return a.webAppWindows[a.activeWebAppID]
+}
+
+// SyncWebAppViewportBounds repositions and resizes the active embedded Web App window.
+func (a *App) SyncWebAppViewportBounds(x, y, w, h int) {
+	win := a.getActiveWebAppWindow()
+	if win == nil || w < 50 || h < 50 {
+		return
+	}
+	if hwnd := uintptr(win.NativeWindow()); hwnd != 0 {
+		const swpNoZOrder = 0x0004
+		_, _, _ = procSetWindowPos.Call(
+			hwnd,
+			0,
+			uintptr(x),
+			uintptr(y),
+			uintptr(w),
+			uintptr(h),
+			swpNoZOrder|SWP_NOACTIVATE,
+		)
+		return
+	}
+	win.SetPosition(x, y)
+	win.SetSize(w, h)
+}
+
+// SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus.
+func (a *App) SetWebAppViewportVisible(visible bool) {
+	setHwndVisible(a.getActiveWebAppWindow(), visible)
+}
+
+// SetWebAppViewportZoom updates the zoom magnification of the active embedded Web App window.
+func (a *App) SetWebAppViewportZoom(zoom float64) {
+	win := a.getActiveWebAppWindow()
+	if win == nil {
+		return
+	}
+	if zoom < 0.5 {
+		zoom = 0.5
+	} else if zoom > 1.5 {
+		zoom = 1.5
+	}
+	win.SetZoom(zoom)
+}
+
+// ReloadWebAppViewport reloads the active embedded Web App window.
+func (a *App) ReloadWebAppViewport() {
+	if win := a.getActiveWebAppWindow(); win != nil {
+		win.Reload()
+	}
+}
+
+// CloseWebAppByID closes a specific open Web App window and trims memory.
+func (a *App) CloseWebAppByID(id string) {
+	a.webAppMu.Lock()
+	win := a.webAppWindows[id]
+	delete(a.webAppWindows, id)
+	if a.activeWebAppID == id {
+		a.activeWebAppID = ""
+	}
+	a.webAppMu.Unlock()
+	if win != nil {
+		win.Close()
+		go a.TrimMemory()
+	}
+}
+
+// CloseWebAppViewport closes all open embedded Web App windows and trims memory.
+func (a *App) CloseWebAppViewport() {
+	a.webAppMu.Lock()
+	windowsToClose := make([]*application.WebviewWindow, 0, len(a.webAppWindows))
+	for _, w := range a.webAppWindows {
+		if w != nil {
+			windowsToClose = append(windowsToClose, w)
+		}
+	}
+	a.webAppWindows = make(map[string]*application.WebviewWindow)
+	a.activeWebAppID = ""
+	a.webAppMu.Unlock()
+	for _, w := range windowsToClose {
+		w.Close()
+	}
+	if len(windowsToClose) > 0 {
+		go a.TrimMemory()
+	}
+}
+
+// OpenWebAppInExternalBrowser opens a validated Web App URL in the user's default browser.
+func (a *App) OpenWebAppInExternalBrowser(rawURL string) error {
+	parsed, err := normalizeWebAppURL(rawURL)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command("cmd", "/c", "start", "", parsed.String())
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return cmd.Start()
+}
+
+// FetchWebAppFavicon retrieves a PNG favicon for a user-added website as a base64 data URI.
+func (a *App) FetchWebAppFavicon(rawURL string) string {
+	parsed, err := normalizeWebAppURL(rawURL)
+	if err != nil {
+		return ""
+	}
+	faviconURL := "https://www.google.com/s2/favicons?domain=" + url.QueryEscape(parsed.Hostname()) + "&sz=64"
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, faviconURL, nil)
+	if err != nil {
+		return ""
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp == nil {
+		return ""
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 128*1024))
+	if err != nil || len(data) == 0 {
+		return ""
+	}
+	contentType := strings.ToLower(strings.TrimSpace(strings.Split(resp.Header.Get("Content-Type"), ";")[0]))
+	switch contentType {
+	case "image/png", "image/jpeg", "image/webp", "image/x-icon", "image/vnd.microsoft.icon":
+	default:
+		contentType = "image/png"
+	}
+	return "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(data)
 }
