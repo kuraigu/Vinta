@@ -52,6 +52,13 @@ export function CancelFullscreenRelocate(): $CancellablePromise<void> {
 }
 
 /**
+ * CancelGitHubDeviceFlow cancels any active GitHub OAuth Device Flow polling loop.
+ */
+export function CancelGitHubDeviceFlow(): $CancellablePromise<void> {
+    return $Call.ByID(670900264);
+}
+
+/**
  * CancelNativeFileDrag interrupts any in-progress native shell drag-and-drop session.
  */
 export function CancelNativeFileDrag(): $CancellablePromise<void> {

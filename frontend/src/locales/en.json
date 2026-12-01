@@ -1166,10 +1166,12 @@
     "sub_notifications": "Notifications",
     "connect_title": "Connect GitHub",
     "connect_desc": "Default sign-in requests read-only profile access only. Enable optional scopes below if you also want notifications or private repo activity.",
-    "heatmap_label": "GitHub 12-week contribution heatmap",
+    "heatmap_label": "GitHub contribution heatmap",
     "contributions_year": "contributions this year",
     "today_short": "today",
-    "last_12_weeks": "Last 12 weeks",
+    "last_12_weeks": "Last year",
+    "copy_code": "Copy code",
+    "copied_code": "Copied!",
     "legend_less": "Less",
     "legend_more": "More",
     "no_contributions": "No contributions",
@@ -1179,6 +1181,13 @@
     "loading": "Loading GitHub activity...",
     "refresh": "Refresh",
     "add_key": "Add Key",
-    "open_usage": "Open Usage"
+    "open_usage": "Open Usage",
+    "stale_offline": "Showing cached data (offline)",
+    "stale_rate_limited": "Showing cached data (rate limited)",
+    "stale_cached": "Showing cached data",
+    "widget_connect": "Connect GitHub in Developer Hub",
+    "widget_streak": "Streak",
+    "widget_prs": "Open PRs",
+    "widget_unread": "Unread"
   }
 }

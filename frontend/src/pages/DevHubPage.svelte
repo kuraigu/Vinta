@@ -17,7 +17,9 @@
   import { onMount, getContext } from 'svelte'
   import {
     Bell,
+    Check,
     ChevronRight,
+    Copy,
     Cpu,
     ExternalLink,
     Flame,
@@ -25,7 +27,8 @@
     CircleDot,
     RefreshCw,
     Settings,
-    Terminal
+    Terminal,
+    WifiOff
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
@@ -37,6 +40,7 @@
     type TabItem
   } from '../components/HorizontalTabSelection.svelte'
   import { islandTooltip } from '../services/islandTooltip'
+  import { swipe } from '../utils/useSwipe'
   import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import BrandLogo from '../components/BrandLogo.svelte'
   import { activeSettingsTabStore, tStore } from '../store'
@@ -47,6 +51,7 @@
     initDevIntegrations,
     startGitHubDeviceAuth,
     completeGitHubDeviceAuth,
+    cancelGitHubDeviceAuth,
     refreshGitHubDashboard,
     refreshAIUsage
   } from '../stores/devIntegrationsStore'
@@ -64,8 +69,11 @@
   let isRefreshing = $state(false)
   let isSigningIn = $state(false)
   let deviceUserCode = $state('')
+  let copiedCode = $state(false)
   let signInError = $state('')
-  let includeNotifications = $state(false)
+  let signInAttempt = 0
+  let ghGraphScrollEl = $state<HTMLDivElement | null>(null)
+  let includeNotifications = $state(true)
   let includePrivateRepos = $state(false)
 
   const mainTabs: TabItem<'github' | 'ai'>[] = $derived([
@@ -82,13 +90,19 @@
     {
       id: 'prs',
       label: $tStore('devhub.sub_prs'),
-      badge: $githubDashboardStore?.pullRequests.length || undefined,
+      badge:
+        $githubDashboardStore?.openPRCount ||
+        $githubDashboardStore?.pullRequests.length ||
+        undefined,
       tooltip: ''
     },
     {
       id: 'issues',
       label: $tStore('devhub.sub_issues'),
-      badge: $githubDashboardStore?.assignedIssues.length || undefined,
+      badge:
+        $githubDashboardStore?.assignedIssueCount ||
+        $githubDashboardStore?.assignedIssues.length ||
+        undefined,
       tooltip: ''
     },
     {
@@ -108,9 +122,71 @@
   })
 
   const todayContributions = $derived.by(() => {
-    const days = $githubDashboardStore?.contributions
+    const dash = $githubDashboardStore
+    if (!dash) return 0
+    if (typeof dash.todayCount === 'number' && dash.todayCount > 0) {
+      return dash.todayCount
+    }
+    const days = dash.contributions
     if (!days || days.length === 0) return 0
     return days[days.length - 1]?.count ?? 0
+  })
+
+  const heatmapWeekCount = $derived(
+    Math.max(
+      12,
+      Math.ceil(($githubDashboardStore?.contributions.length ?? 0) / 7)
+    )
+  )
+
+  $effect(function scrollHeatmapToLatest() {
+    const count = $githubDashboardStore?.contributions.length ?? 0
+    if (count > 0 && ghGraphScrollEl) {
+      requestAnimationFrame(() => {
+        if (ghGraphScrollEl) {
+          ghGraphScrollEl.scrollLeft = ghGraphScrollEl.scrollWidth
+        }
+      })
+    }
+  })
+
+  async function copyDeviceCode() {
+    if (!deviceUserCode) return
+    try {
+      await navigator.clipboard.writeText(deviceUserCode)
+      copiedCode = true
+      setTimeout(() => {
+        copiedCode = false
+      }, 1500)
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }
+
+  const heatmapMonthLabels = $derived.by(() => {
+    const days = $githubDashboardStore?.contributions ?? []
+    const labels: { col: number; label: string }[] = []
+    let lastMonth = -1
+    for (let i = 0; i < days.length; i += 7) {
+      const parsed = new Date(`${days[i].date}T00:00:00`)
+      if (isNaN(parsed.getTime())) continue
+      const m = parsed.getMonth()
+      if (m !== lastMonth) {
+        lastMonth = m
+        labels.push({
+          col: Math.floor(i / 7),
+          label: parsed.toLocaleDateString(undefined, { month: 'short' })
+        })
+      }
+    }
+    return labels
+  })
+
+  const staleTooltip = $derived.by(() => {
+    const reason = $githubDashboardStore?.staleReason
+    if (reason === 'rate_limited') return $tStore('devhub.stale_rate_limited')
+    if (reason === 'offline') return $tStore('devhub.stale_offline')
+    return $tStore('devhub.stale_cached')
   })
 
   function formatContributionTooltip(dateStr: string, count: number): string {
@@ -153,6 +229,7 @@
   }
 
   async function handleQuickGitHubSignIn() {
+    const attempt = ++signInAttempt
     isSigningIn = true
     signInError = ''
     deviceUserCode = ''
@@ -160,6 +237,7 @@
       includeNotifications,
       includePrivateRepos
     })
+    if (attempt !== signInAttempt) return
     if (!start.ok || !start.info) {
       isSigningIn = false
       signInError = start.error || $tStore('account.github_failed')
@@ -170,11 +248,20 @@
       start.info.deviceCode,
       start.info.interval
     )
+    if (attempt !== signInAttempt) return
     isSigningIn = false
     deviceUserCode = ''
     if (!done.ok && done.error) {
       signInError = done.error
     }
+  }
+
+  async function handleCancelGitHubSignIn() {
+    signInAttempt++
+    isSigningIn = false
+    deviceUserCode = ''
+    signInError = ''
+    await cancelGitHubDeviceAuth()
   }
 </script>
 
@@ -190,7 +277,10 @@
         <span class="devhub-min-sep">·</span>
         <span class="devhub-min-metric">
           <GitPullRequest size={12} />
-          <span>{$githubDashboardStore.pullRequests.length}</span>
+          <span
+            >{$githubDashboardStore.openPRCount ||
+              $githubDashboardStore.pullRequests.length}</span
+          >
         </span>
         {#if $githubDashboardStore.unreadCount > 0}
           <span class="devhub-min-badge"
@@ -301,12 +391,33 @@
                         : $tStore('account.sign_in_github')}
                     </span>
                   </button>
+                  {#if isSigningIn}
+                    <button
+                      type="button"
+                      class="devhub-cancel-btn"
+                      onclick={handleCancelGitHubSignIn}
+                    >
+                      {$tStore('common.cancel')}
+                    </button>
+                  {/if}
                 </footer>
                 {#if deviceUserCode}
-                  <p class="devhub-code-hint">
-                    {$tStore('account.device_code_label')}:
-                    <code>{deviceUserCode}</code>
-                  </p>
+                  <div class="devhub-code-hint">
+                    <span>{$tStore('account.device_code_label')}:</span>
+                    <button
+                      type="button"
+                      class="devhub-code-copy-btn"
+                      onclick={copyDeviceCode}
+                      use:islandTooltip={$tStore('devhub.copy_code')}
+                    >
+                      <code>{deviceUserCode}</code>
+                      {#if copiedCode}
+                        <Check size={12} />
+                      {:else}
+                        <Copy size={12} />
+                      {/if}
+                    </button>
+                  </div>
                 {/if}
                 {#if signInError}
                   <p class="devhub-error" role="alert">{signInError}</p>
@@ -317,18 +428,53 @@
             <div class="devhub-stack">
               <BentoCard variant="bento" class="devhub-stats-card">
                 <div class="devhub-stats-header">
-                  <div class="devhub-user-group">
-                    <span class="devhub-user"
-                      >@{$githubDashboardStore.username}</span
-                    >
-                    <span class="devhub-user-sub">
-                      {$githubDashboardStore.totalRecent.toLocaleString()}
-                      {$tStore('devhub.contributions_year')} ·
-                      {todayContributions}
-                      {$tStore('devhub.today_short')}
-                    </span>
+                  <div class="devhub-user-row">
+                    {#if $githubDashboardStore.avatarUrl}
+                      <button
+                        type="button"
+                        class="devhub-profile-link"
+                        onclick={() =>
+                          openExternal(
+                            `https://github.com/${$githubDashboardStore?.username}`
+                          )}
+                        aria-label={$githubDashboardStore.username}
+                      >
+                        <img
+                          src={$githubDashboardStore.avatarUrl}
+                          alt={$githubDashboardStore.username}
+                          class="devhub-avatar"
+                        />
+                      </button>
+                    {/if}
+                    <div class="devhub-user-group">
+                      <button
+                        type="button"
+                        class="devhub-profile-link devhub-user"
+                        onclick={() =>
+                          openExternal(
+                            `https://github.com/${$githubDashboardStore?.username}`
+                          )}
+                      >
+                        @{$githubDashboardStore.username}
+                      </button>
+                      <span class="devhub-user-sub">
+                        {$githubDashboardStore.totalRecent.toLocaleString()}
+                        {$tStore('devhub.contributions_year')} ·
+                        {todayContributions}
+                        {$tStore('devhub.today_short')}
+                      </span>
+                    </div>
                   </div>
                   <div class="devhub-kpis">
+                    {#if $githubDashboardStore.isStale}
+                      <span
+                        class="devhub-stale-pill"
+                        use:islandTooltip={staleTooltip}
+                        aria-label={staleTooltip}
+                      >
+                        <WifiOff size={12} />
+                      </span>
+                    {/if}
                     <span class="devhub-kpi">
                       <Flame size={12} />
                       {$githubDashboardStore.currentStreak}d
@@ -341,22 +487,65 @@
                 </div>
                 {#if $githubDashboardStore.contributions.length > 0}
                   <div
-                    class="devhub-heatmap"
-                    aria-label={$tStore('devhub.heatmap_label')}
+                    class="devhub-gh-graph"
+                    style="--gh-weeks: {heatmapWeekCount}"
                   >
-                    {#each $githubDashboardStore.contributions as day (day.date)}
-                      <span
-                        class="heatmap-cell level-{day.level}"
-                        use:islandTooltip={formatContributionTooltip(
-                          day.date,
-                          day.count
-                        )}
-                        aria-label={formatContributionTooltip(
-                          day.date,
-                          day.count
-                        )}
-                      ></span>
-                    {/each}
+                    <div class="devhub-gh-weekdays" aria-hidden="true">
+                      <span></span>
+                      <span></span>
+                      <span>Mon</span>
+                      <span></span>
+                      <span>Wed</span>
+                      <span></span>
+                      <span>Fri</span>
+                      <span></span>
+                    </div>
+                    <div
+                      class="devhub-gh-scroll"
+                      bind:this={ghGraphScrollEl}
+                      use:swipe={{ axis: 'x', enableSwipe: true }}
+                      onwheel={(e) => {
+                        if (e.deltaY !== 0 && ghGraphScrollEl) {
+                          const step =
+                            Math.sign(e.deltaY) *
+                            Math.min(
+                              44,
+                              Math.max(12, Math.abs(e.deltaY) * 0.35)
+                            )
+                          ghGraphScrollEl.scrollLeft += step
+                          e.preventDefault()
+                        }
+                      }}
+                    >
+                      <div class="devhub-gh-months" aria-hidden="true">
+                        {#each heatmapMonthLabels as m (m.col)}
+                          <span
+                            class="devhub-gh-month"
+                            style="grid-column-start: {m.col + 1}"
+                          >
+                            {m.label}
+                          </span>
+                        {/each}
+                      </div>
+                      <div
+                        class="devhub-heatmap"
+                        aria-label={$tStore('devhub.heatmap_label')}
+                      >
+                        {#each $githubDashboardStore.contributions as day (day.date)}
+                          <span
+                            class="heatmap-cell level-{day.level}"
+                            use:islandTooltip={formatContributionTooltip(
+                              day.date,
+                              day.count
+                            )}
+                            aria-label={formatContributionTooltip(
+                              day.date,
+                              day.count
+                            )}
+                          ></span>
+                        {/each}
+                      </div>
+                    </div>
                   </div>
                   <div class="devhub-heatmap-footer">
                     <span>{$tStore('devhub.last_12_weeks')}</span>

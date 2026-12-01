@@ -46,6 +46,7 @@
   import FlashcardsGlanceWidget from '../components/widgets/FlashcardsGlanceWidget.svelte'
   import HabitsGlanceWidget from '../components/widgets/HabitsGlanceWidget.svelte'
   import PinnedNoteWidget from '../components/widgets/PinnedNoteWidget.svelte'
+  import DevHubWidget from '../components/widgets/DevHubWidget.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
@@ -175,7 +176,8 @@
       $homeWidgetsVisibilityStore.media === false &&
       $homeWidgetsVisibilityStore.flashcards === false &&
       $homeWidgetsVisibilityStore.habits === false &&
-      $homeWidgetsVisibilityStore.pinnedNote === false
+      $homeWidgetsVisibilityStore.pinnedNote === false &&
+      !$homeWidgetsVisibilityStore.devhub
   )
 
   const openOverlay =
@@ -202,7 +204,8 @@
     flashcards: ['1x1', '2x1'],
     habits: ['1x1', '2x1'],
     pinnedNote: ['1x1', '2x1'],
-    systemStats: ['1x1', '2x1', '2x2']
+    systemStats: ['1x1', '2x1', '2x2'],
+    devhub: ['1x1', '2x1']
   }
 
   let ctxOpen = $state(false)
@@ -652,6 +655,14 @@
                       onreorder={reorderHomeWidgets}
                       oncontextmenu={(e) =>
                         handleWidgetContextMenu(e, 'systemStats')}
+                    />
+                  {:else if widgetId === 'devhub' && $homeWidgetsVisibilityStore.devhub}
+                    <DevHubWidget
+                      size={getWidgetSize('devhub')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'devhub')}
                     />
                   {/if}
                 {/each}

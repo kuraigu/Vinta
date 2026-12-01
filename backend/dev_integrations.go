@@ -5,13 +5,32 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
+
+var (
+	githubAPIBaseURL     = "https://api.github.com"
+	githubGraphQLURL     = "https://api.github.com/graphql"
+	anthropicAPIBaseURL  = "https://api.anthropic.com"
+	openaiAPIBaseURL     = "https://api.openai.com"
+	githubDeviceCancelMu sync.Mutex
+	githubDeviceCancel   context.CancelFunc
+)
+
+var errGitHubRateLimited = errors.New("github rate limit exceeded")
+var errGitHubScopeMissing = errors.New("github scope missing")
+
+var nextLinkPattern = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 
 // GitHubStatus reports the current GitHub authentication state.
 type GitHubStatus struct {
@@ -50,16 +69,23 @@ type GitHubItem struct {
 
 // GitHubDashboard aggregates developer activity for the Developer Hub page and minimal pill.
 type GitHubDashboard struct {
-	Username       string                  `json:"username"`
-	AvatarURL      string                  `json:"avatarUrl"`
-	CurrentStreak  int                     `json:"currentStreak"`
-	TotalRecent    int                     `json:"totalRecent"`
-	UnreadCount    int                     `json:"unreadCount"`
-	Contributions  []GitHubContributionDay `json:"contributions"`
-	Notifications  []GitHubItem            `json:"notifications"`
-	PullRequests   []GitHubItem            `json:"pullRequests"`
-	AssignedIssues []GitHubItem            `json:"assignedIssues"`
-	FetchedAt      int64                   `json:"fetchedAt"`
+	Username              string                  `json:"username"`
+	AvatarURL             string                  `json:"avatarUrl"`
+	CurrentStreak         int                     `json:"currentStreak"`
+	TodayCount            int                     `json:"todayCount"`
+	TotalRecent           int                     `json:"totalRecent"`
+	UnreadCount           int                     `json:"unreadCount"`
+	OpenPRCount           int                     `json:"openPRCount"`
+	AssignedIssueCount    int                     `json:"assignedIssueCount"`
+	Contributions         []GitHubContributionDay `json:"contributions"`
+	Notifications         []GitHubItem            `json:"notifications"`
+	PullRequests          []GitHubItem            `json:"pullRequests"`
+	AssignedIssues        []GitHubItem            `json:"assignedIssues"`
+	FetchedAt             int64                   `json:"fetchedAt"`
+	IsStale               bool                    `json:"isStale"`
+	StaleReason           string                  `json:"staleReason"`
+	HasNotificationsScope bool                    `json:"hasNotificationsScope"`
+	HasRepoScope          bool                    `json:"hasRepoScope"`
 }
 
 // AIProviderUsage reports configuration and health status for an AI coding/model provider.
@@ -170,6 +196,17 @@ func (a *App) StartGitHubDeviceFlow(includeNotifications bool, includePrivateRep
 	}, nil
 }
 
+// CancelGitHubDeviceFlow cancels any active GitHub OAuth Device Flow polling loop.
+func (a *App) CancelGitHubDeviceFlow() {
+	githubDeviceCancelMu.Lock()
+	cancel := githubDeviceCancel
+	githubDeviceCancel = nil
+	githubDeviceCancelMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
 // PollGitHubDeviceFlow polls GitHub until the user completes authorization in the browser.
 func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatus, error) {
 	clientID := GetEnvConfig("VINTA_GITHUB_CLIENT_ID")
@@ -179,15 +216,37 @@ func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatu
 	if interval < 5 {
 		interval = 5
 	}
-	deadline := time.Now().Add(3 * time.Minute)
-	for time.Now().Before(deadline) {
-		time.Sleep(time.Duration(interval) * time.Second)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	githubDeviceCancelMu.Lock()
+	if githubDeviceCancel != nil {
+		githubDeviceCancel()
+	}
+	githubDeviceCancel = cancel
+	githubDeviceCancelMu.Unlock()
+	defer func() {
+		cancel()
+		githubDeviceCancelMu.Lock()
+		githubDeviceCancel = nil
+		githubDeviceCancelMu.Unlock()
+	}()
+
+	for {
+		select {
+		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.Canceled) {
+				return a.GetGitHubStatus(), fmt.Errorf("github device sign-in cancelled")
+			}
+			return a.GetGitHubStatus(), fmt.Errorf("github device sign-in timed out")
+		case <-time.After(time.Duration(interval) * time.Second):
+		}
+
 		form := url.Values{}
 		form.Set("client_id", clientID)
 		form.Set("device_code", deviceCode)
 		form.Set("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
 
-		req, err := http.NewRequest(http.MethodPost, "https://github.com/login/oauth/access_token", strings.NewReader(form.Encode()))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://github.com/login/oauth/access_token", strings.NewReader(form.Encode()))
 		if err != nil {
 			return a.GetGitHubStatus(), err
 		}
@@ -196,6 +255,9 @@ func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatu
 
 		resp, err := sharedAPIClient.Do(req)
 		if err != nil {
+			if ctx.Err() != nil {
+				return a.GetGitHubStatus(), fmt.Errorf("github device sign-in cancelled")
+			}
 			continue
 		}
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
@@ -221,7 +283,6 @@ func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatu
 			return a.GetGitHubStatus(), fmt.Errorf("github authorization %s", res.Error)
 		}
 	}
-	return a.GetGitHubStatus(), fmt.Errorf("github device sign-in timed out")
 }
 
 // DisconnectGitHub removes the stored GitHub token from the DPAPI vault.
@@ -232,7 +293,7 @@ func (a *App) DisconnectGitHub() error {
 }
 
 func fetchGitHubViewer(token string) (username, avatar string, err error) {
-	req, err := http.NewRequest(http.MethodGet, "https://api.github.com/user", nil)
+	req, err := http.NewRequest(http.MethodGet, githubAPIBaseURL+"/user", nil)
 	if err != nil {
 		return "", "", err
 	}
@@ -257,33 +318,171 @@ func fetchGitHubViewer(token string) (username, avatar string, err error) {
 	return user.Login, user.AvatarURL, nil
 }
 
+func computeContributionWindow(now time.Time) (fromRFC3339, toRFC3339, todayDate string) {
+	localNow := now.In(time.Local)
+	todayDate = localNow.Format("2006-01-02")
+	startLocal := time.Date(localNow.Year()-1, localNow.Month(), localNow.Day(), 0, 0, 0, 0, localNow.Location())
+	endLocal := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 23, 59, 59, 0, localNow.Location())
+	return startLocal.Format(time.RFC3339), endLocal.Format(time.RFC3339), todayDate
+}
+
+func computeStreakAndToday(allDays []GitHubContributionDay, todayDate string) (streak, todayCount int) {
+	if len(allDays) == 0 {
+		return 0, 0
+	}
+	endIdx := -1
+	todayIdx := -1
+	for i, d := range allDays {
+		if d.Date == todayDate {
+			todayIdx = i
+			endIdx = i
+			todayCount = d.Count
+			break
+		}
+		if d.Date < todayDate {
+			endIdx = i
+		}
+	}
+	if endIdx < 0 {
+		return 0, 0
+	}
+	for i := endIdx; i >= 0; i-- {
+		if allDays[i].Count > 0 {
+			streak++
+		} else if i == todayIdx {
+			// Today hasn't had a contribution yet; yesterday still keeps the active streak alive.
+			continue
+		} else {
+			break
+		}
+	}
+	return streak, todayCount
+}
+
+func getDevHubSnapshotPath(username string) string {
+	safeUser := strings.NewReplacer("/", "_", "\\", "_", "..", "_").Replace(strings.TrimSpace(username))
+	if safeUser == "" {
+		safeUser = "default"
+	}
+	return filepath.Join(GetAppDataDir(), "cache", "devhub_dashboard_"+safeUser+".json")
+}
+
+func readDevHubSnapshot(username string) (GitHubDashboard, bool) {
+	raw, err := os.ReadFile(getDevHubSnapshotPath(username))
+	if err != nil {
+		return GitHubDashboard{}, false
+	}
+	var snap GitHubDashboard
+	if err := json.Unmarshal(raw, &snap); err != nil || snap.Username == "" {
+		return GitHubDashboard{}, false
+	}
+	return snap, true
+}
+
+func writeDevHubSnapshot(dash GitHubDashboard) {
+	if dash.Username == "" || dash.IsStale {
+		return
+	}
+	p := getDevHubSnapshotPath(dash.Username)
+	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+		return
+	}
+	if encoded, err := json.Marshal(dash); err == nil {
+		_ = os.WriteFile(p, encoded, 0600)
+	}
+}
+
+func githubAPIGet(ctx context.Context, token, endpoint string) (body []byte, nextURL string, scopes string, err error) {
+	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if reqErr != nil {
+		return nil, "", "", reqErr
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "Vinta-Desktop")
+	resp, doErr := sharedAPIClient.Do(req)
+	if doErr != nil {
+		return nil, "", "", doErr
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	scopes = resp.Header.Get("X-OAuth-Scopes")
+	if resp.StatusCode == http.StatusTooManyRequests ||
+		(resp.StatusCode == http.StatusForbidden && resp.Header.Get("X-RateLimit-Remaining") == "0") {
+		return nil, "", scopes, errGitHubRateLimited
+	}
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return nil, "", scopes, errGitHubScopeMissing
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, "", scopes, fmt.Errorf("github api returned status %d", resp.StatusCode)
+	}
+
+	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+	if readErr != nil {
+		return nil, "", scopes, readErr
+	}
+	if linkHeader := resp.Header.Get("Link"); linkHeader != "" {
+		if m := nextLinkPattern.FindStringSubmatch(linkHeader); len(m) == 2 {
+			nextURL = m[1]
+		}
+	}
+	return raw, nextURL, scopes, nil
+}
+
+func parseOAuthScopes(scopesHeader string) (hasNotifications, hasRepo, known bool) {
+	trimmed := strings.TrimSpace(scopesHeader)
+	if trimmed == "" {
+		return false, false, false
+	}
+	for _, part := range strings.Split(trimmed, ",") {
+		switch strings.TrimSpace(part) {
+		case "notifications":
+			hasNotifications = true
+		case "repo":
+			hasRepo = true
+		}
+	}
+	return hasNotifications, hasRepo, true
+}
+
 // GetGitHubDashboard fetches cached contributions, notifications, PRs, and assigned issues.
 func (a *App) GetGitHubDashboard(forceRefresh bool) (GitHubDashboard, error) {
 	vault, err := readCredentialVault()
 	if err != nil || strings.TrimSpace(vault.GitHub.AccessToken) == "" {
 		return GitHubDashboard{}, fmt.Errorf("GitHub is not connected")
 	}
-	token := vault.GitHub.AccessToken
-	username := vault.GitHub.Username
-	ctx := context.Background()
+	return a.fetchGitHubDashboardForUser(context.Background(), vault.GitHub.AccessToken, vault.GitHub.Username, vault.GitHub.AvatarURL, forceRefresh, time.Now())
+}
 
+func (a *App) fetchGitHubDashboardForUser(ctx context.Context, token, username, avatarURL string, forceRefresh bool, now time.Time) (GitHubDashboard, error) {
 	dash := GitHubDashboard{
 		Username:       username,
-		AvatarURL:      vault.GitHub.AvatarURL,
+		AvatarURL:      avatarURL,
 		Contributions:  []GitHubContributionDay{},
 		Notifications:  []GitHubItem{},
 		PullRequests:   []GitHubItem{},
 		AssignedIssues: []GitHubItem{},
-		FetchedAt:      time.Now().Unix(),
+		FetchedAt:      now.Unix(),
 	}
 
-	// 1. Contributions via GraphQL (cached 10m)
+	snap, hasSnap := readDevHubSnapshot(username)
+	fromRFC, toRFC, todayDate := computeContributionWindow(now)
+
+	// 1. Contributions via GraphQL with local timezone boundaries (cached 10m)
+	contribOK := false
+	rateLimited := false
 	gqlQuery := map[string]any{
-		"query": `query { viewer { contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } } } }`,
+		"query": `query($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } } } }`,
+		"variables": map[string]string{
+			"from": fromRFC,
+			"to":   toRFC,
+		},
 	}
 	gqlBytes, _ := json.Marshal(gqlQuery)
-	if body, gqlErr := cachedHTTPDo(ctx, "gh_contrib_"+username, 10*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
-		req, reqErr := http.NewRequestWithContext(c, http.MethodPost, "https://api.github.com/graphql", bytes.NewReader(gqlBytes))
+	gqlCacheKey := fmt.Sprintf("gh_contrib_%s_%s", username, todayDate)
+	if body, gqlErr := cachedHTTPDo(ctx, gqlCacheKey, 10*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
+		req, reqErr := http.NewRequestWithContext(c, http.MethodPost, githubGraphQLURL, bytes.NewReader(gqlBytes))
 		if reqErr != nil {
 			return nil, reqErr
 		}
@@ -308,13 +507,19 @@ func (a *App) GetGitHubDashboard(forceRefresh bool) (GitHubDashboard, error) {
 					} `json:"contributionsCollection"`
 				} `json:"viewer"`
 			} `json:"data"`
+			Errors []struct {
+				Message string `json:"message"`
+			} `json:"errors"`
 		}
-		if json.Unmarshal(body, &gqlRes) == nil {
+		if json.Unmarshal(body, &gqlRes) == nil && len(gqlRes.Errors) == 0 {
 			cal := gqlRes.Data.Viewer.ContributionsCollection.ContributionCalendar
 			dash.TotalRecent = cal.TotalContributions
 			allDays := make([]GitHubContributionDay, 0, 370)
 			for _, w := range cal.Weeks {
 				for _, d := range w.ContributionDays {
+					if d.Date > todayDate {
+						continue
+					}
 					lvl := 0
 					switch {
 					case d.ContributionCount >= 10:
@@ -333,38 +538,123 @@ func (a *App) GetGitHubDashboard(forceRefresh bool) (GitHubDashboard, error) {
 					})
 				}
 			}
-			// Compute current streak counting backwards from today (or yesterday if today is 0).
-			streak := 0
-			for i := len(allDays) - 1; i >= 0; i-- {
-				if allDays[i].Count > 0 {
-					streak++
-				} else if i == len(allDays)-1 {
-					continue
-				} else {
-					break
-				}
-			}
-			dash.CurrentStreak = streak
-			// Keep the latest 84 days (12 weeks) for the compact heatmap.
-			if len(allDays) > 84 {
-				dash.Contributions = allDays[len(allDays)-84:]
+			dash.CurrentStreak, dash.TodayCount = computeStreakAndToday(allDays, todayDate)
+			dash.Contributions = allDays
+			contribOK = true
+		}
+	} else if strings.Contains(gqlErr.Error(), "403") || strings.Contains(gqlErr.Error(), "429") {
+		rateLimited = true
+	}
+
+	// 2. Paginated unread notifications (up to 3 pages of 50, cached 3m)
+	notifs, scopesHeader, notifsErr := fetchGitHubNotifications(ctx, token, username, forceRefresh)
+	if hasNotif, hasRepo, known := parseOAuthScopes(scopesHeader); known {
+		dash.HasNotificationsScope = hasNotif
+		dash.HasRepoScope = hasRepo
+	}
+	if notifsErr == nil {
+		dash.UnreadCount = len(notifs)
+		dash.Notifications = notifs
+		if !dash.HasNotificationsScope {
+			dash.HasNotificationsScope = true
+		}
+	} else if errors.Is(notifsErr, errGitHubScopeMissing) {
+		dash.HasNotificationsScope = false
+	} else {
+		if errors.Is(notifsErr, errGitHubRateLimited) {
+			rateLimited = true
+		}
+		if hasSnap {
+			dash.Notifications = snap.Notifications
+			dash.UnreadCount = snap.UnreadCount
+			dash.IsStale = true
+		}
+	}
+
+	// 3. Open PRs involving the user (paginated up to 2 pages of 30, with total_count)
+	prs, prTotal, prErr := fetchGitHubSearchItems(ctx, token, "gh_prs_"+username, "is:pr+is:open+involves:"+url.QueryEscape(username), "PR", forceRefresh)
+	if prErr == nil {
+		dash.PullRequests = prs
+		dash.OpenPRCount = prTotal
+	} else {
+		if errors.Is(prErr, errGitHubRateLimited) {
+			rateLimited = true
+		}
+		if hasSnap {
+			dash.PullRequests = snap.PullRequests
+			dash.OpenPRCount = snap.OpenPRCount
+			dash.IsStale = true
+		}
+	}
+
+	// 4. Assigned open issues (paginated up to 2 pages of 30, with total_count)
+	issues, issueTotal, issueErr := fetchGitHubSearchItems(ctx, token, "gh_issues_"+username, "is:issue+is:open+assignee:"+url.QueryEscape(username), "Issue", forceRefresh)
+	if issueErr == nil {
+		dash.AssignedIssues = issues
+		dash.AssignedIssueCount = issueTotal
+	} else {
+		if errors.Is(issueErr, errGitHubRateLimited) {
+			rateLimited = true
+		}
+		if hasSnap {
+			dash.AssignedIssues = snap.AssignedIssues
+			dash.AssignedIssueCount = snap.AssignedIssueCount
+			dash.IsStale = true
+		}
+	}
+
+	if !contribOK {
+		if hasSnap {
+			snap.IsStale = true
+			if rateLimited {
+				snap.StaleReason = "rate_limited"
 			} else {
-				dash.Contributions = allDays
+				snap.StaleReason = "offline"
+			}
+			return snap, nil
+		}
+	} else if dash.IsStale {
+		if rateLimited {
+			dash.StaleReason = "rate_limited"
+		} else {
+			dash.StaleReason = "partial"
+		}
+		return dash, nil
+	} else {
+		writeDevHubSnapshot(dash)
+	}
+
+	return dash, nil
+}
+
+func fetchGitHubNotifications(ctx context.Context, token, username string, forceRefresh bool) ([]GitHubItem, string, error) {
+	cacheKey := "gh_notifs_v2_" + username
+	if !forceRefresh {
+		if raw, ok := readAPIDiskCache(cacheKey); ok {
+			var cached struct {
+				Items  []GitHubItem `json:"items"`
+				Scopes string       `json:"scopes"`
+			}
+			if json.Unmarshal(raw, &cached) == nil {
+				return cached.Items, cached.Scopes, nil
 			}
 		}
 	}
 
-	// 2. Unread notifications (cached 3m)
-	if body, nErr := cachedHTTPDo(ctx, "gh_notifs_"+username, 3*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
-		req, reqErr := http.NewRequestWithContext(c, http.MethodGet, "https://api.github.com/notifications?per_page=10", nil)
-		if reqErr != nil {
-			return nil, reqErr
+	items := make([]GitHubItem, 0, 50)
+	nextURL := githubAPIBaseURL + "/notifications?per_page=50"
+	var lastScopes string
+	for page := 0; page < 3 && nextURL != ""; page++ {
+		body, next, scopes, err := githubAPIGet(ctx, token, nextURL)
+		if scopes != "" {
+			lastScopes = scopes
 		}
-		req.Header.Set("Authorization", "Bearer "+token)
-		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "Vinta-Desktop")
-		return req, nil
-	}); nErr == nil {
+		if err != nil {
+			if page == 0 {
+				return nil, lastScopes, err
+			}
+			break
+		}
 		var rawNotifs []struct {
 			ID         string `json:"id"`
 			UpdatedAt  string `json:"updated_at"`
@@ -377,77 +667,110 @@ func (a *App) GetGitHubDashboard(forceRefresh bool) (GitHubDashboard, error) {
 				Type  string `json:"type"`
 			} `json:"subject"`
 		}
-		if json.Unmarshal(body, &rawNotifs) == nil {
-			dash.UnreadCount = len(rawNotifs)
-			for _, n := range rawNotifs {
-				dash.Notifications = append(dash.Notifications, GitHubItem{
-					ID:        n.ID,
-					Title:     n.Subject.Title,
-					Repo:      n.Repository.FullName,
-					URL:       n.Repository.HTMLURL,
-					Kind:      n.Subject.Type,
-					UpdatedAt: n.UpdatedAt,
-				})
+		if json.Unmarshal(body, &rawNotifs) != nil {
+			break
+		}
+		for _, n := range rawNotifs {
+			items = append(items, GitHubItem{
+				ID:        n.ID,
+				Title:     n.Subject.Title,
+				Repo:      n.Repository.FullName,
+				URL:       n.Repository.HTMLURL,
+				Kind:      n.Subject.Type,
+				UpdatedAt: n.UpdatedAt,
+			})
+		}
+		nextURL = next
+	}
+
+	if encoded, err := json.Marshal(struct {
+		Items  []GitHubItem `json:"items"`
+		Scopes string       `json:"scopes"`
+	}{Items: items, Scopes: lastScopes}); err == nil {
+		writeAPIDiskCache(cacheKey, 3*time.Minute, encoded)
+	}
+	return items, lastScopes, nil
+}
+
+func fetchGitHubSearchItems(ctx context.Context, token, cacheKey, query, kind string, forceRefresh bool) ([]GitHubItem, int, error) {
+	v2Key := cacheKey + "_v2"
+	if !forceRefresh {
+		if raw, ok := readAPIDiskCache(v2Key); ok {
+			var cached struct {
+				Items      []GitHubItem `json:"items"`
+				TotalCount int          `json:"totalCount"`
+			}
+			if json.Unmarshal(raw, &cached) == nil {
+				return cached.Items, cached.TotalCount, nil
 			}
 		}
 	}
 
-	// 3. Open PRs involving the user (cached 5m)
-	dash.PullRequests = fetchGitHubSearchItems(ctx, token, "gh_prs_"+username, "is:pr+is:open+involves:"+url.QueryEscape(username), "PR", forceRefresh)
-
-	// 4. Assigned open issues (cached 5m)
-	dash.AssignedIssues = fetchGitHubSearchItems(ctx, token, "gh_issues_"+username, "is:issue+is:open+assignee:"+url.QueryEscape(username), "Issue", forceRefresh)
-
-	return dash, nil
-}
-
-func fetchGitHubSearchItems(ctx context.Context, token, cacheKey, query, kind string, forceRefresh bool) []GitHubItem {
-	endpoint := "https://api.github.com/search/issues?q=" + query + "&sort=updated&per_page=8"
-	body, err := cachedHTTPDo(ctx, cacheKey, 5*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
-		req, reqErr := http.NewRequestWithContext(c, http.MethodGet, endpoint, nil)
-		if reqErr != nil {
-			return nil, reqErr
+	items := make([]GitHubItem, 0, 30)
+	totalCount := 0
+	nextURL := githubAPIBaseURL + "/search/issues?q=" + query + "&sort=updated&per_page=30"
+	for page := 0; page < 2 && nextURL != ""; page++ {
+		body, next, _, err := githubAPIGet(ctx, token, nextURL)
+		if err != nil {
+			if page == 0 {
+				return nil, 0, err
+			}
+			break
 		}
-		req.Header.Set("Authorization", "Bearer "+token)
-		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "Vinta-Desktop")
-		return req, nil
-	})
-	if err != nil {
-		return []GitHubItem{}
+		var parsed struct {
+			TotalCount int `json:"total_count"`
+			Items      []struct {
+				ID            int64  `json:"id"`
+				Title         string `json:"title"`
+				HTMLURL       string `json:"html_url"`
+				RepositoryURL string `json:"repository_url"`
+				UpdatedAt     string `json:"updated_at"`
+				State         string `json:"state"`
+			} `json:"items"`
+		}
+		if json.Unmarshal(body, &parsed) != nil {
+			break
+		}
+		if page == 0 {
+			totalCount = parsed.TotalCount
+		}
+		for _, it := range parsed.Items {
+			repo := strings.TrimPrefix(it.RepositoryURL, "https://api.github.com/repos/")
+			items = append(items, GitHubItem{
+				ID:        fmt.Sprintf("%d", it.ID),
+				Title:     it.Title,
+				Repo:      repo,
+				URL:       it.HTMLURL,
+				Kind:      kind,
+				UpdatedAt: it.UpdatedAt,
+				State:     it.State,
+			})
+		}
+		if len(items) >= totalCount {
+			break
+		}
+		nextURL = next
 	}
-	var parsed struct {
-		Items []struct {
-			ID            int64  `json:"id"`
-			Title         string `json:"title"`
-			HTMLURL       string `json:"html_url"`
-			RepositoryURL string `json:"repository_url"`
-			UpdatedAt     string `json:"updated_at"`
-			State         string `json:"state"`
-		} `json:"items"`
+
+	if totalCount < len(items) {
+		totalCount = len(items)
 	}
-	if json.Unmarshal(body, &parsed) != nil {
-		return []GitHubItem{}
+	if encoded, err := json.Marshal(struct {
+		Items      []GitHubItem `json:"items"`
+		TotalCount int          `json:"totalCount"`
+	}{Items: items, TotalCount: totalCount}); err == nil {
+		writeAPIDiskCache(v2Key, 5*time.Minute, encoded)
 	}
-	items := make([]GitHubItem, 0, len(parsed.Items))
-	for _, it := range parsed.Items {
-		repo := strings.TrimPrefix(it.RepositoryURL, "https://api.github.com/repos/")
-		items = append(items, GitHubItem{
-			ID:        fmt.Sprintf("%d", it.ID),
-			Title:     it.Title,
-			Repo:      repo,
-			URL:       it.HTMLURL,
-			Kind:      kind,
-			UpdatedAt: it.UpdatedAt,
-			State:     it.State,
-		})
-	}
-	return items
+	return items, totalCount, nil
 }
 
 // GetAIUsageOverview returns monthly spend (for Admin keys) or verified model count for Claude and OpenAI.
 func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 	vault, _ := readCredentialVault()
+	return fetchAIUsageWithKeys(vault.AIKeys.ClaudeKey, vault.AIKeys.OpenAIKey, forceRefresh)
+}
+
+func fetchAIUsageWithKeys(claudeKey, openaiKey string, forceRefresh bool) []AIProviderUsage {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -455,14 +778,15 @@ func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 	claude := AIProviderUsage{
 		ID:           "claude",
 		Name:         "Claude",
-		Configured:   strings.TrimSpace(vault.AIKeys.ClaudeKey) != "",
+		Configured:   strings.TrimSpace(claudeKey) != "",
 		Status:       "No key",
 		Detail:       "console.anthropic.com",
 		DashboardURL: "https://console.anthropic.com/settings/usage",
 	}
 	if claude.Configured {
 		costURL := fmt.Sprintf(
-			"https://api.anthropic.com/v1/organizations/cost_report?starting_at=%s&ending_at=%s&bucket_width=1d",
+			"%s/v1/organizations/cost_report?starting_at=%s&ending_at=%s&bucket_width=1d",
+			anthropicAPIBaseURL,
 			url.QueryEscape(monthStart.Format(time.RFC3339)),
 			url.QueryEscape(now.Format(time.RFC3339)),
 		)
@@ -471,7 +795,7 @@ func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 			if rErr != nil {
 				return nil, rErr
 			}
-			req.Header.Set("x-api-key", vault.AIKeys.ClaudeKey)
+			req.Header.Set("x-api-key", claudeKey)
 			req.Header.Set("anthropic-version", "2023-06-01")
 			return req, nil
 		}); err == nil {
@@ -496,11 +820,11 @@ func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 				claude.Detail = "console.anthropic.com · Admin key"
 			}
 		} else if body, mErr := cachedHTTPDo(ctx, "ai_models_claude", 15*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
-			req, rErr := http.NewRequestWithContext(c, http.MethodGet, "https://api.anthropic.com/v1/models?limit=100", nil)
+			req, rErr := http.NewRequestWithContext(c, http.MethodGet, anthropicAPIBaseURL+"/v1/models?limit=100", nil)
 			if rErr != nil {
 				return nil, rErr
 			}
-			req.Header.Set("x-api-key", vault.AIKeys.ClaudeKey)
+			req.Header.Set("x-api-key", claudeKey)
 			req.Header.Set("anthropic-version", "2023-06-01")
 			return req, nil
 		}); mErr == nil {
@@ -523,19 +847,19 @@ func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 	openai := AIProviderUsage{
 		ID:           "openai",
 		Name:         "OpenAI",
-		Configured:   strings.TrimSpace(vault.AIKeys.OpenAIKey) != "",
+		Configured:   strings.TrimSpace(openaiKey) != "",
 		Status:       "No key",
 		Detail:       "platform.openai.com",
 		DashboardURL: "https://platform.openai.com/usage",
 	}
 	if openai.Configured {
-		costURL := fmt.Sprintf("https://api.openai.com/v1/organization/costs?start_time=%d&limit=31", monthStart.Unix())
+		costURL := fmt.Sprintf("%s/v1/organization/costs?start_time=%d&limit=31", openaiAPIBaseURL, monthStart.Unix())
 		if body, err := cachedHTTPDo(ctx, "ai_cost_openai", 15*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
 			req, rErr := http.NewRequestWithContext(c, http.MethodGet, costURL, nil)
 			if rErr != nil {
 				return nil, rErr
 			}
-			req.Header.Set("Authorization", "Bearer "+vault.AIKeys.OpenAIKey)
+			req.Header.Set("Authorization", "Bearer "+openaiKey)
 			return req, nil
 		}); err == nil {
 			var report struct {
@@ -558,11 +882,11 @@ func (a *App) GetAIUsageOverview(forceRefresh bool) []AIProviderUsage {
 				openai.Detail = "platform.openai.com · Admin key"
 			}
 		} else if body, mErr := cachedHTTPDo(ctx, "ai_models_openai", 15*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
-			req, rErr := http.NewRequestWithContext(c, http.MethodGet, "https://api.openai.com/v1/models", nil)
+			req, rErr := http.NewRequestWithContext(c, http.MethodGet, openaiAPIBaseURL+"/v1/models", nil)
 			if rErr != nil {
 				return nil, rErr
 			}
-			req.Header.Set("Authorization", "Bearer "+vault.AIKeys.OpenAIKey)
+			req.Header.Set("Authorization", "Bearer "+openaiKey)
 			return req, nil
 		}); mErr == nil {
 			var modelsRes struct {

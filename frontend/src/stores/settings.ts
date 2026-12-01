@@ -83,6 +83,7 @@ export interface HomeWidgetsVisibility {
   flashcards?: boolean
   habits?: boolean
   pinnedNote?: boolean
+  devhub?: boolean
 }
 
 export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
@@ -99,7 +100,8 @@ export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
   notifications: true,
   flashcards: true,
   habits: true,
-  pinnedNote: true
+  pinnedNote: true,
+  devhub: false
 }
 
 export type WidgetSizePreset = '1x1' | '2x1' | '2x2'
@@ -111,7 +113,8 @@ export const defaultHomeWidgetsOrder: string[] = [
   'flashcards',
   'habits',
   'pinnedNote',
-  'systemStats'
+  'systemStats',
+  'devhub'
 ]
 
 export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
@@ -124,7 +127,8 @@ export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
   flashcards: '1x1',
   habits: '1x1',
   pinnedNote: '2x1',
-  systemStats: '2x1'
+  systemStats: '2x1',
+  devhub: '2x1'
 }
 
 export interface PageVisibility {
