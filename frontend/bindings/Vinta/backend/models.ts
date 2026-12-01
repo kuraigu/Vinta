@@ -396,13 +396,20 @@ export class GitHubDashboard {
     "username": string;
     "avatarUrl": string;
     "currentStreak": number;
+    "todayCount": number;
     "totalRecent": number;
     "unreadCount": number;
+    "openPRCount": number;
+    "assignedIssueCount": number;
     "contributions": GitHubContributionDay[];
     "notifications": GitHubItem[];
     "pullRequests": GitHubItem[];
     "assignedIssues": GitHubItem[];
     "fetchedAt": number;
+    "isStale": boolean;
+    "staleReason": string;
+    "hasNotificationsScope": boolean;
+    "hasRepoScope": boolean;
 
     /** Creates a new GitHubDashboard instance. */
     constructor($$source: Partial<GitHubDashboard> = {}) {
@@ -415,11 +422,20 @@ export class GitHubDashboard {
         if (!("currentStreak" in $$source)) {
             this["currentStreak"] = 0;
         }
+        if (!("todayCount" in $$source)) {
+            this["todayCount"] = 0;
+        }
         if (!("totalRecent" in $$source)) {
             this["totalRecent"] = 0;
         }
         if (!("unreadCount" in $$source)) {
             this["unreadCount"] = 0;
+        }
+        if (!("openPRCount" in $$source)) {
+            this["openPRCount"] = 0;
+        }
+        if (!("assignedIssueCount" in $$source)) {
+            this["assignedIssueCount"] = 0;
         }
         if (!("contributions" in $$source)) {
             this["contributions"] = [];
@@ -436,6 +452,18 @@ export class GitHubDashboard {
         if (!("fetchedAt" in $$source)) {
             this["fetchedAt"] = 0;
         }
+        if (!("isStale" in $$source)) {
+            this["isStale"] = false;
+        }
+        if (!("staleReason" in $$source)) {
+            this["staleReason"] = "";
+        }
+        if (!("hasNotificationsScope" in $$source)) {
+            this["hasNotificationsScope"] = false;
+        }
+        if (!("hasRepoScope" in $$source)) {
+            this["hasRepoScope"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -444,22 +472,22 @@ export class GitHubDashboard {
      * Creates a new GitHubDashboard instance from a string or object.
      */
     static createFrom($$source: any = {}): GitHubDashboard {
-        const $$createField5_0 = $$createType6;
-        const $$createField6_0 = $$createType8;
-        const $$createField7_0 = $$createType8;
-        const $$createField8_0 = $$createType8;
+        const $$createField8_0 = $$createType6;
+        const $$createField9_0 = $$createType8;
+        const $$createField10_0 = $$createType8;
+        const $$createField11_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contributions" in $$parsedSource) {
-            $$parsedSource["contributions"] = $$createField5_0($$parsedSource["contributions"]);
+            $$parsedSource["contributions"] = $$createField8_0($$parsedSource["contributions"]);
         }
         if ("notifications" in $$parsedSource) {
-            $$parsedSource["notifications"] = $$createField6_0($$parsedSource["notifications"]);
+            $$parsedSource["notifications"] = $$createField9_0($$parsedSource["notifications"]);
         }
         if ("pullRequests" in $$parsedSource) {
-            $$parsedSource["pullRequests"] = $$createField7_0($$parsedSource["pullRequests"]);
+            $$parsedSource["pullRequests"] = $$createField10_0($$parsedSource["pullRequests"]);
         }
         if ("assignedIssues" in $$parsedSource) {
-            $$parsedSource["assignedIssues"] = $$createField8_0($$parsedSource["assignedIssues"]);
+            $$parsedSource["assignedIssues"] = $$createField11_0($$parsedSource["assignedIssues"]);
         }
         return new GitHubDashboard($$parsedSource as Partial<GitHubDashboard>);
     }

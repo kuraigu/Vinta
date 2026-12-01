@@ -993,9 +993,9 @@
       overrides,
       scope
     )
-    const nextPinned = hasScopedOverride
-      ? overrides[scope]
-      : isShelfAutoPin || isWebAppAutoPin || isAuthAutoPin
+    const nextPinned =
+      isAuthAutoPin ||
+      (hasScopedOverride ? overrides[scope] : isShelfAutoPin || isWebAppAutoPin)
 
     if (get(overlayPinnedStore) !== nextPinned) {
       overlayPinnedStore.set(nextPinned)

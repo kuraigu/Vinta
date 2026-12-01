@@ -14,6 +14,7 @@ import {
   ConnectGitHubWithPAT,
   StartGitHubDeviceFlow,
   PollGitHubDeviceFlow,
+  CancelGitHubDeviceFlow,
   DisconnectGitHub,
   GetGitHubDashboard,
   GetAIKeysStatus,
@@ -264,6 +265,16 @@ export async function completeGitHubDeviceAuth(
       githubAuthPinHeld = false
       endAuthSignIn()
     }
+  }
+}
+
+export async function cancelGitHubDeviceAuth(): Promise<void> {
+  if (typeof CancelGitHubDeviceFlow === 'function') {
+    await CancelGitHubDeviceFlow().catch(() => {})
+  }
+  if (githubAuthPinHeld) {
+    githubAuthPinHeld = false
+    endAuthSignIn()
   }
 }
 

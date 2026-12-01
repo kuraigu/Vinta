@@ -24,7 +24,8 @@
     RotateCcw,
     GraduationCap,
     ListChecks,
-    Pin
+    Pin,
+    Terminal
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -342,6 +343,14 @@
         checked={$homeWidgetsVisibilityStore.pinnedNote !== false}
         onchange={() => toggleHomeWidget('pinnedNote')}
         ariaLabel={$tStore('notes.pinned_home_title')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('devhub.title')} icon={Terminal}>
+      <ToggleSwitch
+        checked={Boolean($homeWidgetsVisibilityStore.devhub)}
+        onchange={() => toggleHomeWidget('devhub')}
+        ariaLabel={$tStore('devhub.title')}
       />
     </SettingItem>
   </BentoCard>

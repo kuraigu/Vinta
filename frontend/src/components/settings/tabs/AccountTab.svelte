@@ -6,9 +6,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    Check,
     Cloud,
     CloudDownload,
     CloudUpload,
+    Copy,
     KeyRound,
     LogOut,
     Terminal
@@ -30,6 +32,7 @@
     pullCloudBackup,
     startGitHubDeviceAuth,
     completeGitHubDeviceAuth,
+    cancelGitHubDeviceAuth,
     disconnectGitHubAccount,
     saveAIKey,
     deleteAIKey
@@ -42,8 +45,10 @@
 
   let isGitHubBusy = $state(false)
   let githubUserCode = $state('')
+  let copiedGitHubCode = $state(false)
   let githubError = $state('')
-  let includeGitHubNotifications = $state(false)
+  let githubSignInAttempt = 0
+  let includeGitHubNotifications = $state(true)
   let includeGitHubPrivateRepos = $state(false)
 
   let claudeKeyInput = $state('')
@@ -97,6 +102,7 @@
   }
 
   async function handleGitHubDeviceSignIn() {
+    const attempt = ++githubSignInAttempt
     isGitHubBusy = true
     githubError = ''
     githubUserCode = ''
@@ -104,6 +110,7 @@
       includeNotifications: includeGitHubNotifications,
       includePrivateRepos: includeGitHubPrivateRepos
     })
+    if (attempt !== githubSignInAttempt) return
     if (!start.ok || !start.info) {
       isGitHubBusy = false
       githubError = start.error || $tStore('account.github_failed')
@@ -114,10 +121,32 @@
       start.info.deviceCode,
       start.info.interval
     )
+    if (attempt !== githubSignInAttempt) return
     isGitHubBusy = false
     githubUserCode = ''
     if (!done.ok && done.error) {
       githubError = done.error
+    }
+  }
+
+  async function handleCancelGitHubSignIn() {
+    githubSignInAttempt++
+    isGitHubBusy = false
+    githubUserCode = ''
+    githubError = ''
+    await cancelGitHubDeviceAuth()
+  }
+
+  async function copyGitHubDeviceCode() {
+    if (!githubUserCode) return
+    try {
+      await navigator.clipboard.writeText(githubUserCode)
+      copiedGitHubCode = true
+      setTimeout(() => {
+        copiedGitHubCode = false
+      }, 1500)
+    } catch {
+      // Ignore clipboard permission errors
     }
   }
 
@@ -241,28 +270,54 @@
         icon={Terminal}
         flexCol={true}
       >
-        <button
-          type="button"
-          class="oauth-brand-btn github"
-          disabled={isGitHubBusy}
-          onclick={handleGitHubDeviceSignIn}
-        >
-          <BrandLogo name="github" size={16} />
-          <span>
-            {isGitHubBusy
-              ? $tStore('account.waiting_github')
-              : $tStore('account.sign_in_github')}
-          </span>
-        </button>
-
-        {#if githubUserCode}
-          <div class="device-code-box">
-            <span class="device-code-label"
-              >{$tStore('account.device_code_label')}</span
+        <div class="account-gh-stack">
+          <div class="account-gh-actions">
+            <button
+              type="button"
+              class="oauth-brand-btn github"
+              disabled={isGitHubBusy}
+              onclick={handleGitHubDeviceSignIn}
             >
-            <code class="device-code-value">{githubUserCode}</code>
+              <BrandLogo name="github" size={16} />
+              <span>
+                {isGitHubBusy
+                  ? $tStore('account.waiting_github')
+                  : $tStore('account.sign_in_github')}
+              </span>
+            </button>
+
+            {#if isGitHubBusy}
+              <button
+                type="button"
+                class="account-ghost-btn account-gh-cancel"
+                onclick={handleCancelGitHubSignIn}
+              >
+                <span>{$tStore('common.cancel')}</span>
+              </button>
+            {/if}
           </div>
-        {/if}
+
+          {#if githubUserCode}
+            <div class="device-code-box">
+              <span class="device-code-label"
+                >{$tStore('account.device_code_label')}</span
+              >
+              <button
+                type="button"
+                class="account-ghost-btn"
+                onclick={copyGitHubDeviceCode}
+                aria-label={$tStore('devhub.copy_code')}
+              >
+                <code class="device-code-value">{githubUserCode}</code>
+                {#if copiedGitHubCode}
+                  <Check size={12} />
+                {:else}
+                  <Copy size={12} />
+                {/if}
+              </button>
+            </div>
+          {/if}
+        </div>
       </SettingItem>
 
       <SettingItem
