@@ -28,9 +28,10 @@
   import {
     getCachedAnnouncements,
     getDeveloperAnnouncements,
-    getReleaseNotes,
+    getReleaseNotesSeries,
     markAnnouncementsRead,
-    type AnnouncementItem
+    type AnnouncementItem,
+    type ReleaseNotesEntry
   } from '../../services/announcementsService'
   import {
     notifData,
@@ -55,7 +56,7 @@
   let visibleAnnouncements = $derived(announcements.slice(0, MAX_ANNOUNCEMENTS))
   let hasUnread = $state<boolean>(cached?.hasUnread || false)
   let isLoadingAnnouncements = $state<boolean>(!cached)
-  let releaseNotes = $state<string>('')
+  let releaseNotesSeries = $state<ReleaseNotesEntry[]>([])
   let isLoadingNotes = $state<boolean>(true)
   let loadedExtraTabs = false
   let failedAvatars = new SvelteSet<string>()
@@ -190,7 +191,7 @@
   async function loadReleaseNotes() {
     isLoadingNotes = true
     const version = $appInfoStore?.version || '0.1.0'
-    releaseNotes = await getReleaseNotes(version)
+    releaseNotesSeries = await getReleaseNotesSeries(version)
     isLoadingNotes = false
   }
 
@@ -432,28 +433,30 @@
               </div>
             {:else}
               <div class="overlay-feed-list">
-                <BentoCard variant="bento" class="overlay-feed-card">
-                  <div class="feed-card-top">
-                    <div class="overlay-version-pill">
-                      <ScrollText size={12} />
-                      <span>{formatVersion($appInfoStore?.version)}</span>
+                {#each releaseNotesSeries as entry, idx (entry.version)}
+                  <BentoCard variant="bento" class="overlay-feed-card">
+                    <div class="feed-card-top">
+                      <div class="overlay-version-pill">
+                        <ScrollText size={12} />
+                        <span>{formatVersion(entry.version)}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="feed-card-markdown">
-                    <MarkdownViewer content={releaseNotes} />
-                  </div>
-                  {#if $appInfoStore?.repoUrl}
-                    <a
-                      href="{$appInfoStore.repoUrl}/releases"
-                      target="_blank"
-                      rel="noreferrer"
-                      class="card-item-link"
-                    >
-                      <span>{$tStore('release_notes.view_all_github')}</span>
-                      <ArrowUpRight size={12} />
-                    </a>
-                  {/if}
-                </BentoCard>
+                    <div class="feed-card-markdown">
+                      <MarkdownViewer content={entry.body} />
+                    </div>
+                    {#if idx === releaseNotesSeries.length - 1 && $appInfoStore?.repoUrl}
+                      <a
+                        href="{$appInfoStore.repoUrl}/releases"
+                        target="_blank"
+                        rel="noreferrer"
+                        class="card-item-link"
+                      >
+                        <span>{$tStore('release_notes.view_all_github')}</span>
+                        <ArrowUpRight size={12} />
+                      </a>
+                    {/if}
+                  </BentoCard>
+                {/each}
               </div>
             {/if}
           </ScrollView>

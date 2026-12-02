@@ -29,14 +29,17 @@
     SlidersHorizontal,
     ArrowUp,
     ArrowDown,
-    ArrowUpToLine
+    ArrowUpToLine,
+    ArrowUpRight,
+    Download
   } from 'lucide-svelte'
+  import { OpenURL } from '../../bindings/Vinta/backend/app'
   import BentoCard from '../components/BentoCard.svelte'
   import Calendar from '../components/Calendar.svelte'
   import HomeMinimalView from './home/HomeMinimalView.svelte'
   import Weather from '../components/Weather.svelte'
   import DeviceStatusWidget from '../components/DeviceStatusWidget.svelte'
-  import UpdateGlanceCard from '../components/UpdateGlanceCard.svelte'
+  import MessageBoxOverlay from '../components/MessageBoxOverlay.svelte'
   import SpotlightWidget from '../components/widgets/SpotlightWidget.svelte'
   import WeatherWidget from '../components/widgets/WeatherWidget.svelte'
   import MediaGlanceWidget from '../components/widgets/MediaGlanceWidget.svelte'
@@ -72,6 +75,12 @@
     formatUserDate,
     getCachedDateTimeFormat,
     updateInfoStore,
+    updateLifecycleStatusStore,
+    updatePromptVisibleStore,
+    triggerApplyUpdate,
+    triggerDownload,
+    triggerResumeDownload,
+    triggerDevDownloadCycle,
     appInfoStore,
     batteryDataStore,
     notifData,
@@ -86,7 +95,67 @@
       (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
     >('navigate')
 
-  let isUpdateSnoozed = $state(false)
+  let updateDownloadUrl = $derived(
+    $updateInfoStore?.isPortable
+      ? $updateInfoStore?.release?.portableUrl || ''
+      : $updateInfoStore?.release?.installerUrl || ''
+  )
+
+  let updateModalMessage = $derived.by(() => {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') return $tStore('update_alerts.card_ready_sub')
+    if (status === 'verifying')
+      return $tStore('update_alerts.card_verifying_sub')
+    if (status === 'downloading')
+      return $tStore('update_alerts.card_downloading_sub')
+    if (status === 'paused') return $tStore('update_alerts.card_paused_sub')
+    return $tStore('update_alerts.card_available_sub')
+  })
+
+  let updateModalConfirmLabel = $derived.by(() => {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') return $tStore('update_alerts.restart_btn')
+    if (status === 'paused') return $tStore('update_alerts.resume_btn')
+    if (status === 'downloading' || status === 'verifying') {
+      return $tStore('update_alerts.view_updates_btn')
+    }
+    return updateDownloadUrl
+      ? $tStore('update_alerts.download_btn')
+      : $tStore('update_alerts.view_updates_btn')
+  })
+
+  function handleUpdateModalConfirm(): void {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') {
+      void triggerApplyUpdate()
+      return
+    }
+    if (status === 'paused') {
+      void triggerResumeDownload()
+      return
+    }
+    if (
+      status !== 'downloading' &&
+      status !== 'verifying' &&
+      updateDownloadUrl
+    ) {
+      if (updateDownloadUrl.includes('mock.vinta.app')) {
+        void triggerDevDownloadCycle(false)
+        return
+      }
+      void triggerDownload(
+        updateDownloadUrl,
+        $updateInfoStore?.release?.checksumsUrl || ''
+      )
+      return
+    }
+    updatePromptVisibleStore.set(false)
+    openUpdatesTab()
+  }
+
+  function handleUpdateModalCancel(): void {
+    updatePromptVisibleStore.set(false)
+  }
 
   /**
    * Resolves the user-facing application version string for the footer pill.
@@ -554,11 +623,6 @@
               </header>
             {/if}
 
-            <!-- Update Glance Banner (Issue #161) -->
-            {#if $updateInfoStore?.updateAvailable && !isUpdateSnoozed}
-              <UpdateGlanceCard onClick={openUpdatesTab} />
-            {/if}
-
             <!-- Spotlight Promotional Carousel (Issue #201) -->
             {#if $homeWidgetsVisibilityStore.spotlight !== false}
               <section class="spotlight-card-feed">
@@ -691,6 +755,30 @@
       }}
     />
   {/if}
+
+  <MessageBoxOverlay
+    isOpen={Boolean(
+      expanded && $updateInfoStore?.updateAvailable && $updatePromptVisibleStore
+    )}
+    title={`Vinta ${$updateInfoStore?.latestVersion || ''}`.trim()}
+    message={updateModalMessage}
+    confirmLabel={updateModalConfirmLabel}
+    cancelLabel={$tStore('update_alerts.later_btn')}
+    icon={Download}
+    onConfirm={handleUpdateModalConfirm}
+    onCancel={handleUpdateModalCancel}
+  >
+    {#if $updateInfoStore?.release?.htmlUrl}
+      <button
+        type="button"
+        class="home-update-notes-link"
+        onclick={() => OpenURL($updateInfoStore.release.htmlUrl)}
+      >
+        <span>{$tStore('update_alerts.release_notes_link')}</span>
+        <ArrowUpRight size={12} />
+      </button>
+    {/if}
+  </MessageBoxOverlay>
 </div>
 
 <style src="./styles/HomePage.css"></style>

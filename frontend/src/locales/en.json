@@ -7,6 +7,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "confirm": "Confirm",
+    "ok": "OK",
     "done": "Done",
     "back": "Back",
     "next": "Next",
@@ -538,7 +540,7 @@
     "updates_channel_prerelease": "Pre-release (Alpha / Beta)",
     "updates_channel_testing": "Testing Builds & Drafts",
     "updates_nonofficial_title": "Non-Official Release",
-    "updates_nonofficial_desc": "Automatic update checking is disabled on non-official and development builds.",
+    "updates_nonofficial_desc": "Automatic update checking is disabled on non-official and development builds. Use the Simulate Update controls below to test the update flow.",
     "updates_check_label": "Check for Updates",
     "updates_check_disabled_desc": "Update checking is disabled for non-official releases",
     "updates_check_failed": "Check failed",
@@ -1003,6 +1005,24 @@
     "subtitle": "What's new in Vinta",
     "loading": "Loading release notes...",
     "view_all_github": "View all releases on GitHub"
+  },
+  "update_alerts": {
+    "available_title": "Vinta {version} is out",
+    "available_body": "Open Settings > Updates to download it.",
+    "installed_title": "Updated to Vinta {version}",
+    "installed_body": "Open Settings > Updates to see what changed.",
+    "card_ready_title": "Update ready to install",
+    "card_ready_sub": "Downloaded and verified.",
+    "card_verifying_sub": "Verifying checksum...",
+    "card_downloading_sub": "Downloading update...",
+    "card_paused_sub": "Download paused. Open Updates to resume.",
+    "card_available_sub": "New release available.",
+    "download_btn": "Download",
+    "resume_btn": "Resume",
+    "restart_btn": "Restart",
+    "view_updates_btn": "View Updates",
+    "later_btn": "Later",
+    "release_notes_link": "Release notes on GitHub"
   },
   "about": {
     "by_freematrix": "by FreeMatrix Studios & Contributors",

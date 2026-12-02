@@ -51,6 +51,11 @@ import {
   homeWidgetsVisibilityStore,
   activeSettingsTabStore,
   updateInfoStore,
+  updateLifecycleStatusStore,
+  updatePromptVisibleStore,
+  downloadProgressStore,
+  triggerUpdateCheck,
+  triggerDownload,
   autoCheckUpdatesStore,
   batteryDataStore,
   isSimulatingBatteryStore,
@@ -60,6 +65,7 @@ import {
   type MediaData,
   type MediaSessionItem,
   type UpdateCheckResult,
+  type DownloadProgress,
   type BatteryData,
   type WirelessData,
   hiddenPillOffsetXStore,
@@ -597,15 +603,82 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   })
 
   // Application Updates
+  const AUTO_UPDATE_INTERVAL_MS = 3 * 60 * 60 * 1000
+  let lastAutoUpdateCheckMs = 0
+
+  function autoStageUpdateIfEligible(data: UpdateCheckResult): void {
+    if (!data.updateAvailable || data.isPortable) return
+    const installerUrl = data.release?.installerUrl || ''
+    if (!installerUrl || installerUrl.includes('mock.vinta.app')) return
+    const curStatus = get(updateLifecycleStatusStore)
+    if (
+      curStatus === 'idle' ||
+      curStatus === 'available' ||
+      curStatus === 'error'
+    ) {
+      void triggerDownload(installerUrl, data.release?.checksumsUrl || '')
+    }
+  }
+
+  function runAutoUpdateCheck(force: boolean): void {
+    if (!get(autoCheckUpdatesStore)) return
+    lastAutoUpdateCheckMs = Date.now()
+    void triggerUpdateCheck(force)
+      .then((res) => {
+        if (res && res.updateAvailable && get(autoCheckUpdatesStore)) {
+          updatePromptVisibleStore.set(true)
+          notifyUpdateAvailable(res.latestVersion)
+          callbacks.showWidget()
+          autoStageUpdateIfEligible(res)
+        }
+      })
+      .catch(() => {})
+  }
+
+  onEvent('update:download-progress', (data: DownloadProgress) => {
+    if (!data) return
+    downloadProgressStore.set(data)
+    if (
+      data.status === 'downloading' ||
+      data.status === 'paused' ||
+      data.status === 'verifying' ||
+      data.status === 'ready' ||
+      data.status === 'error'
+    ) {
+      updateLifecycleStatusStore.set(data.status)
+    }
+  })
+
   onEvent('update:available', (data: UpdateCheckResult) => {
     if (data && data.updateAvailable) {
+      lastAutoUpdateCheckMs = Date.now()
       updateInfoStore.set(data)
+      const curStatus = get(updateLifecycleStatusStore)
+      if (curStatus === 'idle' || curStatus === 'error') {
+        updateLifecycleStatusStore.set('available')
+      }
       if (get(autoCheckUpdatesStore)) {
+        updatePromptVisibleStore.set(true)
         notifyUpdateAvailable(data.latestVersion)
         callbacks.showWidget()
+        autoStageUpdateIfEligible(data)
       }
     }
   })
+
+  if (get(autoCheckUpdatesStore)) {
+    runAutoUpdateCheck(false)
+  }
+
+  function handleUpdateWakeCheck(): void {
+    if (document.hidden) return
+    if (Date.now() - lastAutoUpdateCheckMs >= AUTO_UPDATE_INTERVAL_MS) {
+      runAutoUpdateCheck(true)
+    }
+  }
+
+  window.addEventListener('focus', handleUpdateWakeCheck)
+  document.addEventListener('visibilitychange', handleUpdateWakeCheck)
 
   if (typeof CheckPostUpdateInstalled === 'function') {
     CheckPostUpdateInstalled()
@@ -760,6 +833,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     cleanupBatteryEvents?.()
     window.clearInterval(wirelessInterval)
     window.removeEventListener('focus', handleHardwareFocusOrResync)
+    window.removeEventListener('focus', handleUpdateWakeCheck)
+    document.removeEventListener('visibilitychange', handleUpdateWakeCheck)
     unsubs.forEach((unsub) => {
       try {
         unsub()
