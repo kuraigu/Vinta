@@ -1,0 +1,165 @@
+package backend
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestAIHooksLifecycleAndPruning(t *testing.T) {
+	tempDir := t.TempDir()
+	origAppData := os.Getenv("APPDATA")
+	_ = os.Setenv("APPDATA", tempDir)
+	defer func() { _ = os.Setenv("APPDATA", origAppData) }()
+
+	var lastSnap AIAgentHooksSnapshot
+	mgr := newAIHooksManager(func(snap AIAgentHooksSnapshot) {
+		lastSnap = snap
+	})
+	mgr.stopDebounceDelay = 0
+	mgr.endpoint = "http://127.0.0.1:9999/hook"
+
+	t0 := time.Date(2026, 12, 2, 4, 0, 0, 0, time.UTC)
+
+	// 1. SessionStart
+	_, err := mgr.applyEvent(AIAgentHookEvent{
+		SessionIDAlt:  "sess-1",
+		HookEventName: "SessionStart",
+		Cwd:           `A:\Development\Vinta`,
+	}, t0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(lastSnap.Sessions) != 1 || lastSnap.Sessions[0].Status != "active" {
+		t.Fatalf("expected active session, got %+v", lastSnap.Sessions)
+	}
+
+	// 2. PreToolUse
+	_, err = mgr.applyEvent(AIAgentHookEvent{
+		SessionIDAlt:  "sess-1",
+		HookEventName: "PreToolUse",
+		ToolNameAlt:   "edit_file",
+	}, t0.Add(10*time.Second))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if lastSnap.Sessions[0].Status != "running_tool" || lastSnap.Sessions[0].ToolName != "edit_file" {
+		t.Fatalf("expected running_tool edit_file, got %+v", lastSnap.Sessions[0])
+	}
+
+	// 3. Stop -> completed (turn done)
+	_, err = mgr.applyEvent(AIAgentHookEvent{
+		SessionIDAlt:  "sess-1",
+		HookEventName: "Stop",
+	}, t0.Add(20*time.Second))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if lastSnap.Sessions[0].Status != "completed" || lastSnap.Sessions[0].ToolName != "" {
+		t.Fatalf("expected completed session with empty tool, got %+v", lastSnap.Sessions[0])
+	}
+
+	// 4. Stale pruning after 2+ hours
+	_, err = mgr.applyEvent(AIAgentHookEvent{
+		SessionID: "sess-2",
+		Agent:     "Cursor",
+		Event:     "SessionStart",
+	}, t0.Add(3*time.Hour))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(lastSnap.Sessions) != 1 || lastSnap.Sessions[0].SessionID != "sess-2" {
+		t.Fatalf("expected stale sess-1 pruned and sess-2 remaining, got %+v", lastSnap.Sessions)
+	}
+}
+
+func TestAIHooksHTTPHandler(t *testing.T) {
+	tempDir := t.TempDir()
+	origAppData := os.Getenv("APPDATA")
+	_ = os.Setenv("APPDATA", tempDir)
+	defer func() { _ = os.Setenv("APPDATA", origAppData) }()
+
+	mgr := newAIHooksManager(nil)
+	srv := httptest.NewServer(mgr.handler())
+	defer srv.Close()
+
+	// Malformed JSON -> 400
+	respBad, err := http.Post(srv.URL+"/hook", "application/json", strings.NewReader("{bad"))
+	if err != nil {
+		t.Fatalf("post failed: %v", err)
+	}
+	_ = respBad.Body.Close()
+	if respBad.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 for malformed json, got %d", respBad.StatusCode)
+	}
+
+	// Valid hook event -> 204 No Content
+	payload, _ := json.Marshal(map[string]string{
+		"session_id":      "http-1",
+		"hook_event_name": "PreToolUse",
+		"tool_name":       "run_command",
+		"cwd":             `A:\Development\Vinta`,
+	})
+	respOK, err := http.Post(srv.URL+"/hook", "application/json", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("post failed: %v", err)
+	}
+	_ = respOK.Body.Close()
+	if respOK.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", respOK.StatusCode)
+	}
+
+	// GET /hooks returns the session
+	getResp, err := http.Get(srv.URL + "/hooks")
+	if err != nil {
+		t.Fatalf("get failed: %v", err)
+	}
+	defer func() { _ = getResp.Body.Close() }()
+	var snap AIAgentHooksSnapshot
+	if err := json.NewDecoder(getResp.Body).Decode(&snap); err != nil {
+		t.Fatalf("decode failed: %v", err)
+	}
+	if len(snap.Sessions) != 1 || snap.Sessions[0].ToolName != "run_command" {
+		t.Fatalf("unexpected sessions: %+v", snap.Sessions)
+	}
+}
+
+func TestConnectAndDisconnectAIAgentHooks(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := dir + `\hooks.json`
+
+	// Pre-populate with a user hook to ensure non-destructive merge & removal.
+	initial := `{"existing-user-hook":{"Stop":[{"type":"command","command":"echo user"}]}}`
+	if err := os.WriteFile(cfgPath, []byte(initial), 0600); err != nil {
+		t.Fatalf("write initial failed: %v", err)
+	}
+
+	if err := mergeVintaHookIntoConfig("antigravity", cfgPath, "http://127.0.0.1:47621/hook"); err != nil {
+		t.Fatalf("merge failed: %v", err)
+	}
+	if !isAgentConfigConnected("antigravity", cfgPath) {
+		t.Fatalf("expected antigravity config to report connected")
+	}
+	if _, err := os.Stat(cfgPath + ".vinta-backup"); err != nil {
+		t.Fatalf("expected backup file to be created: %v", err)
+	}
+
+	if err := removeVintaHookFromConfig("antigravity", cfgPath); err != nil {
+		t.Fatalf("remove failed: %v", err)
+	}
+	if isAgentConfigConnected("antigravity", cfgPath) {
+		t.Fatalf("expected antigravity config to report disconnected")
+	}
+	raw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("read after remove failed: %v", err)
+	}
+	if !strings.Contains(string(raw), "existing-user-hook") {
+		t.Fatalf("expected existing-user-hook to be preserved, got %s", string(raw))
+	}
+}

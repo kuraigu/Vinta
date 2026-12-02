@@ -3,6 +3,7 @@
  * and DPAPI-backed AI provider telemetry.
  */
 import { writable } from 'svelte/store'
+import { Events } from '$lib/events'
 import {
   GetIntegrationCapabilities,
   GetGoogleAccountStatus,
@@ -20,7 +21,12 @@ import {
   GetAIKeysStatus,
   SaveAIProviderKey,
   DeleteAIProviderKey,
-  GetAIUsageOverview
+  GetAIUsageOverview,
+  GetAIAgentHooks,
+  ClearAIAgentHooks,
+  GetAIAgentIntegrations,
+  ConnectAIAgentHook,
+  DisconnectAIAgentHook
 } from '../../bindings/Vinta/backend/app.js'
 import type {
   IntegrationCapabilities,
@@ -30,7 +36,9 @@ import type {
   GitHubDeviceCodeInfo,
   GitHubDashboard,
   AIKeysStatus,
-  AIProviderUsage
+  AIProviderUsage,
+  AIAgentHooksSnapshot,
+  AIAgentIntegrationInfo
 } from '../../bindings/Vinta/backend/models.js'
 import {
   refreshGoogleCalendarStatus,
@@ -70,6 +78,11 @@ export const aiKeysStatusStore = writable<AIKeysStatus>({
 })
 
 export const aiUsageStore = writable<AIProviderUsage[]>([])
+export const aiAgentHooksStore = writable<AIAgentHooksSnapshot | null>(null)
+export const aiAgentIntegrationsStore = writable<AIAgentIntegrationInfo[]>([])
+export const devHubActiveTabStore = writable<'github' | 'ai'>('github')
+
+let hooksListenerBound = false
 
 function formatError(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message
@@ -106,6 +119,31 @@ export async function initDevIntegrations(): Promise<void> {
     }
     if (aiKeys) aiKeysStatusStore.set(aiKeys)
     void refreshAIUsage(false)
+    initAIAgentHooksListener()
+    void refreshAIAgentIntegrations()
+  } catch {
+    // Non-fatal in browser-only preview mode
+  }
+}
+
+/**
+ * Binds the global `ai-hooks-updated` listener once and seeds initial hook state.
+ */
+export function initAIAgentHooksListener(): void {
+  void refreshAIAgentHooks()
+  void refreshAIAgentIntegrations()
+  if (hooksListenerBound) return
+  hooksListenerBound = true
+  try {
+    Events.OnGlobal('ai-hooks-updated', (rawEv: unknown) => {
+      const rawData = (rawEv as { data?: unknown })?.data ?? rawEv
+      const snap = (
+        Array.isArray(rawData) ? rawData[0] : rawData
+      ) as AIAgentHooksSnapshot | undefined
+      if (snap && Array.isArray(snap.sessions)) {
+        aiAgentHooksStore.set(snap)
+      }
+    })
   } catch {
     // Non-fatal in browser-only preview mode
   }
@@ -337,5 +375,65 @@ export async function refreshAIUsage(forceRefresh = false): Promise<void> {
     if (Array.isArray(list)) aiUsageStore.set(list)
   } catch {
     // ignore
+  }
+}
+
+export async function refreshAIAgentHooks(): Promise<void> {
+  if (typeof GetAIAgentHooks !== 'function') return
+  try {
+    const snap = await GetAIAgentHooks()
+    if (snap) aiAgentHooksStore.set(snap)
+  } catch {
+    // ignore
+  }
+}
+
+export async function clearAIAgentHooks(): Promise<void> {
+  if (typeof ClearAIAgentHooks !== 'function') return
+  try {
+    const snap = await ClearAIAgentHooks()
+    if (snap) aiAgentHooksStore.set(snap)
+  } catch {
+    // ignore
+  }
+}
+
+export async function refreshAIAgentIntegrations(): Promise<void> {
+  if (typeof GetAIAgentIntegrations !== 'function') return
+  try {
+    const list = await GetAIAgentIntegrations()
+    if (Array.isArray(list)) aiAgentIntegrationsStore.set(list)
+  } catch {
+    // ignore
+  }
+}
+
+export async function connectAIAgent(
+  agentId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (typeof ConnectAIAgentHook !== 'function') {
+    return { ok: false, error: 'Agent hook setup unavailable' }
+  }
+  try {
+    const list = await ConnectAIAgentHook(agentId)
+    if (Array.isArray(list)) aiAgentIntegrationsStore.set(list)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: formatError(err, 'Failed to connect agent') }
+  }
+}
+
+export async function disconnectAIAgent(
+  agentId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (typeof DisconnectAIAgentHook !== 'function') {
+    return { ok: false, error: 'Agent hook setup unavailable' }
+  }
+  try {
+    const list = await DisconnectAIAgentHook(agentId)
+    if (Array.isArray(list)) aiAgentIntegrationsStore.set(list)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: formatError(err, 'Failed to disconnect agent') }
   }
 }

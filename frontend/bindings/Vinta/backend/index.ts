@@ -11,6 +11,9 @@ export {
 };
 
 export {
+    AIAgentHookSession,
+    AIAgentHooksSnapshot,
+    AIAgentIntegrationInfo,
     AIKeysStatus,
     AIProviderUsage,
     AnnouncementItem,

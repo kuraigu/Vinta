@@ -23,7 +23,7 @@
 }
 
 .vinta-header-btn :global(span) {
-  text-box: trim-both cap alphabetic;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

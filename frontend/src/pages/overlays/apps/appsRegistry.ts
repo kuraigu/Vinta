@@ -20,6 +20,7 @@ import {
   Megaphone,
   ScrollText,
   Terminal,
+  Cpu,
   Shield,
   BellOff,
   Database,
@@ -58,6 +59,7 @@ import FlashcardsPage, {
 } from '../../FlashcardsPage.svelte'
 import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import DevHubPage, { config as devhubConfig } from '../../DevHubPage.svelte'
+import { devHubActiveTabStore } from '../../../stores/devIntegrationsStore'
 import {
   activeSettingsTabStore,
   notificationsOverlayTabStore,
@@ -144,6 +146,17 @@ export function createBuiltInApps({
       icon: SlidersHorizontal,
       visibilityKey: 'actioncenter',
       action: () => openWorkspace(ActionCenterPage, actionCenterConfig)
+    },
+    {
+      id: 'ai-usage',
+      nameKey: 'apps.ai_usage_name',
+      descKey: 'apps.ai_usage_desc',
+      icon: Cpu,
+      visibilityKey: 'devhub',
+      action: () => {
+        devHubActiveTabStore.set('ai')
+        openWorkspace(DevHubPage, devhubConfig)
+      }
     },
     {
       id: 'calculator',
@@ -286,7 +299,10 @@ export function createBuiltInApps({
       descKey: 'devhub.desc',
       icon: Terminal,
       visibilityKey: 'devhub',
-      action: () => openWorkspace(DevHubPage, devhubConfig)
+      action: () => {
+        devHubActiveTabStore.set('github')
+        openWorkspace(DevHubPage, devhubConfig)
+      }
     }
   ]
 }
