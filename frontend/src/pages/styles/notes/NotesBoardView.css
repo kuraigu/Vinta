@@ -15,8 +15,8 @@
   padding: 0 14px;
   gap: 12px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.03);
-  border-top: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--vinta-text-primary) 3%, transparent);
+  border-top: 1px solid var(--vinta-border);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   contain: layout style;
@@ -125,7 +125,7 @@
   transform: translateY(-2px);
   background: var(--vinta-note-card-hover-bg, var(--vinta-hover));
   border-color: var(--vinta-note-band, var(--vinta-border-accent));
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--vinta-scrim) 35%, transparent);
 }
 
 .note-card.is-selected {
@@ -367,25 +367,25 @@
 
 .board-create-btn:hover {
   transform: translateY(-1px);
-  background: var(--vinta-primary-hover, var(--vinta-accent-hover, #7dd3fc));
+  background: var(--vinta-primary-hover, var(--vinta-accent-hover));
 }
 
 /* Card color bands */
 .card-yellow {
-  --vinta-note-band: var(--vinta-note-yellow, #f59e0b);
+  --vinta-note-band: var(--vinta-note-yellow);
 }
 .card-green {
-  --vinta-note-band: var(--vinta-note-green, #22c55e);
+  --vinta-note-band: var(--vinta-note-green);
 }
 .card-pink {
-  --vinta-note-band: var(--vinta-note-pink, #ec4899);
+  --vinta-note-band: var(--vinta-note-pink);
 }
 .card-purple {
-  --vinta-note-band: var(--vinta-note-purple, #a855f7);
+  --vinta-note-band: var(--vinta-note-purple);
 }
 .card-blue {
-  --vinta-note-band: var(--vinta-note-blue, #0ea5e9);
+  --vinta-note-band: var(--vinta-note-blue);
 }
 .card-charcoal {
-  --vinta-note-band: var(--vinta-note-charcoal, #94a3b8);
+  --vinta-note-band: var(--vinta-note-charcoal);
 }

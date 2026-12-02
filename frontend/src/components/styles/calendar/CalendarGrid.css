@@ -46,18 +46,18 @@
 }
 
 .header-month-name {
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-weight: 700;
 }
 
 .header-year-num {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   font-weight: 500;
   margin-left: 1px;
 }
 
 :global(.header-chevron) {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   margin-left: 2px;
   transition: transform 0.2s ease;
 }
@@ -74,8 +74,8 @@
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
-  color: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
   border: none;
   cursor: pointer;
   white-space: nowrap;
@@ -85,14 +85,14 @@
 }
 
 .today-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #ffffff);
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
 }
 
 .month-stepper-pills {
   display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--vinta-text-primary) 5%, transparent);
   border-radius: 9999px;
   padding: 2px;
   gap: 2px;
@@ -104,7 +104,7 @@
   border-radius: 50%;
   background: transparent;
   border: none;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,8 +116,8 @@
 }
 
 .icon-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--vinta-text-primary) 10%, transparent);
+  color: var(--vinta-text-primary);
 }
 
 .weekdays-row {
@@ -130,7 +130,7 @@
 .weekday-cell {
   font-size: 11px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   padding: 2px 0;
@@ -154,7 +154,7 @@
   border-radius: 9px;
   background: transparent;
   border: none;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   font-size: 0.8rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -184,7 +184,7 @@
 
 .day-cell:hover:not(.empty):not(.selected) {
   background: var(--vinta-accent-muted);
-  color: var(--vinta-accent-primary, #ffffff);
+  color: var(--vinta-accent-primary);
 }
 
 .day-cell.today:not(.selected) {
@@ -194,19 +194,19 @@
     var(--vinta-accent-primary) 50%,
     transparent
   );
-  color: var(--vinta-accent-primary, #ffffff);
+  color: var(--vinta-accent-primary);
   font-weight: 600;
 }
 
 .day-cell.selected {
   background: linear-gradient(
     135deg,
-    var(--vinta-accent-primary, #38bdf8),
-    var(--vinta-accent-hover, #0ea5e9)
+    var(--vinta-accent-primary),
+    var(--vinta-accent-hover)
   ) !important;
-  color: var(--vinta-text-on-accent, #ffffff);
+  color: var(--vinta-text-on-accent);
   font-weight: 700;
-  box-shadow: 0 4px 14px var(--vinta-accent-muted, rgba(14, 165, 233, 0.4));
+  box-shadow: 0 4px 14px var(--vinta-accent-muted);
 }
 
 .day-num {
@@ -227,26 +227,26 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-primary);
 }
 
 .mini-day-dot.indigo {
-  background: #818cf8;
+  background: var(--vinta-accent-purple);
 }
 .mini-day-dot.emerald {
-  background: #34d399;
+  background: var(--vinta-accent-success);
 }
 .mini-day-dot.amber {
-  background: #fbbf24;
+  background: var(--vinta-accent-warning);
 }
 .mini-day-dot.purple {
-  background: #c084fc;
+  background: var(--vinta-accent-purple);
 }
 .mini-day-dot.rose {
-  background: #fb7185;
+  background: var(--vinta-accent-danger);
 }
 .mini-day-dot.sky {
-  background: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-primary);
 }
 
 .months-grid,
@@ -262,7 +262,7 @@
   border-radius: 8px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -273,15 +273,15 @@
 }
 
 .grid-picker-cell:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--vinta-text-primary) 8%, transparent);
 }
 
 .grid-picker-cell.today {
-  border-color: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-accent-primary, #38bdf8);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-accent-primary);
 }
 
 .grid-picker-cell.selected {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: #ffffff;
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-primary);
 }

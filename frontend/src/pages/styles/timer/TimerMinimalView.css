@@ -30,7 +30,7 @@
 }
 
 .minimal-info-trigger:focus-visible {
-  outline: 2px solid var(--vinta-primary, #38bdf8);
+  outline: 2px solid var(--vinta-primary);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -40,7 +40,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: var(--vinta-text-secondary, #b0b0b0);
+  color: var(--vinta-text-secondary);
   flex-shrink: 0;
 }
 
@@ -55,7 +55,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.5px;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .minimal-cycle-dots {
@@ -68,15 +68,15 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--vinta-border, rgba(255, 255, 255, 0.2));
+  background: var(--vinta-border);
   transition:
     transform 0.2s ease,
     opacity 0.2s ease;
 }
 
 .cycle-dot.active {
-  background: #fb923c;
-  box-shadow: 0 0 6px rgba(251, 146, 60, 0.6);
+  background: var(--vinta-accent-primary);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--vinta-accent-primary) 60%, transparent);
 }
 
 .minimal-actions {
@@ -95,9 +95,9 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.1));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.06));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   cursor: pointer;
   transition:
     transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -107,8 +107,8 @@
 }
 
 .mini-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
   transform: scale(1.05);
 }
 
@@ -149,31 +149,31 @@
 }
 
 .mini-btn.primary {
-  background: var(--vinta-primary, #38bdf8);
-  color: #0b0f19;
+  background: var(--vinta-primary);
+  color: var(--vinta-text-on-accent);
   border-color: transparent;
 }
 
 .mini-btn.primary.phase-focus {
-  background: #fb923c;
-  color: #1a0800;
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
 }
 
 .mini-btn.primary.phase-break {
-  background: #34d399;
-  color: #001f12;
+  background: var(--vinta-accent-success);
+  color: var(--vinta-text-on-accent);
 }
 
 .mini-btn.primary.phase-stopwatch {
-  background: #a78bfa;
+  background: var(--vinta-accent-purple);
   color: #120a24;
 }
 
 .ringing-capsule {
   position: relative;
   overflow: hidden;
-  border-color: var(--vinta-accent-warning, #f59e0b);
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
+  border-color: var(--vinta-accent-warning);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--vinta-accent-warning) 22%, transparent);
 }
 
 .minimal-ringing-pulse {
@@ -182,8 +182,8 @@
   border-radius: inherit;
   background: radial-gradient(
     ellipse at 25% 50%,
-    rgba(245, 158, 11, 0.22) 0%,
-    rgba(239, 68, 68, 0.1) 55%,
+    color-mix(in srgb, var(--vinta-accent-warning) 22%, transparent) 0%,
+    color-mix(in srgb, var(--vinta-accent-danger) 10%, transparent) 55%,
     transparent 85%
   );
   animation: ringing-pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -257,10 +257,10 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.2);
-  color: var(--vinta-accent-warning, #fbbf24);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 20%, transparent);
+  color: var(--vinta-accent-warning);
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-warning) 45%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--vinta-accent-warning) 25%, transparent);
   flex-shrink: 0;
 }
 
@@ -274,7 +274,7 @@
 .ringing-alarm-name {
   font-size: 11px;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -284,30 +284,30 @@
 .ringing-alarm-digits {
   font-size: 10px;
   font-weight: 600;
-  color: var(--vinta-accent-warning, #fbbf24);
+  color: var(--vinta-accent-warning);
   font-variant-numeric: tabular-nums;
 }
 
 .mini-btn.ringing-snooze-btn {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: var(--vinta-accent-warning, #fbbf24);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 16%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-warning) 35%, transparent);
+  color: var(--vinta-accent-warning);
 }
 
 .mini-btn.ringing-snooze-btn:hover {
-  background: rgba(245, 158, 11, 0.3);
-  color: #fff;
-  border-color: rgba(245, 158, 11, 0.55);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 30%, transparent);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-warning) 55%, transparent);
 }
 
 .mini-btn.ringing-dismiss-btn {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: var(--vinta-accent-danger, #f87171);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 20%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 40%, transparent);
+  color: var(--vinta-accent-danger);
 }
 
 .mini-btn.ringing-dismiss-btn:hover {
-  background: rgba(239, 68, 68, 0.35);
-  color: #fff;
-  border-color: rgba(239, 68, 68, 0.6);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 35%, transparent);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 60%, transparent);
 }

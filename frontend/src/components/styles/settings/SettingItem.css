@@ -47,7 +47,7 @@
 :global(.vinta-bento-card.variant-setting:hover)
   :global(.vinta-icon-badge.color-surface) {
   border-color: var(--vinta-border);
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
+  background: var(--vinta-hover);
 }
 
 .setting-text-col {
@@ -104,7 +104,7 @@
 
 .setting-reset-btn:hover {
   opacity: 1;
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-contrast-hover);
   color: var(--vinta-accent-primary);
 }
 

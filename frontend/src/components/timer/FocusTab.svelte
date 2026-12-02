@@ -20,6 +20,7 @@
     resetFocus,
     skipFocusSession,
     setFocusPhase,
+    tStore,
     type FocusPhase
   } from '../../store'
   import {
@@ -62,11 +63,13 @@
   let soundscape = $derived($soundscapeStore)
 
   function computeActiveSoundscapeLabel() {
-    if (!soundscape.isPlaying || soundscape.preset === 'none') return 'Ambience'
-    if (soundscape.preset === 'rain') return 'Rain'
-    if (soundscape.preset === 'brown') return 'Brown'
-    if (soundscape.preset === 'static') return 'Static'
-    return 'Ambience'
+    if (!soundscape.isPlaying || soundscape.preset === 'none') {
+      return $tStore('timer.ambience_label')
+    }
+    if (soundscape.preset === 'rain') return $tStore('timer.ambience_rain')
+    if (soundscape.preset === 'brown') return $tStore('timer.ambience_brown')
+    if (soundscape.preset === 'static') return $tStore('timer.ambience_static')
+    return $tStore('timer.ambience_label')
   }
   let activeSoundscapeLabel = $derived.by(computeActiveSoundscapeLabel)
 
@@ -107,8 +110,10 @@
         onclick={handleSoundscapeChipClick}
         use:islandTooltip={{
           text: soundscape.isPlaying
-            ? `Ambience: ${activeSoundscapeLabel} (Click to switch/stop)`
-            : 'Focus soundscape: Click to play offline ambience'
+            ? $tStore('timer.ambience_tooltip_active', {
+                label: activeSoundscapeLabel
+              })
+            : $tStore('timer.ambience_tooltip_idle')
         }}
         aria-label="Focus soundscape preset"
       >

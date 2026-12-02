@@ -8,7 +8,7 @@
   overflow: hidden;
   position: relative;
   text-align: left;
-  background: var(--vinta-bg, #18181b);
+  background: var(--vinta-bg);
 }
 
 /* Drag overlay */
@@ -34,39 +34,39 @@
 
 /* Banner color tokens */
 .color-yellow {
-  --sticky-banner-bg: rgba(245, 158, 11, 0.18);
-  --sticky-banner-border: rgba(245, 158, 11, 0.3);
-  --sticky-accent: var(--vinta-note-yellow, #f59e0b);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-yellow) 18%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-yellow) 30%, transparent);
+  --sticky-accent: var(--vinta-note-yellow);
 }
 
 .color-green {
-  --sticky-banner-bg: rgba(34, 197, 94, 0.18);
-  --sticky-banner-border: rgba(34, 197, 94, 0.3);
-  --sticky-accent: var(--vinta-note-green, #22c55e);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-green) 18%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-green) 30%, transparent);
+  --sticky-accent: var(--vinta-note-green);
 }
 
 .color-pink {
-  --sticky-banner-bg: rgba(236, 72, 153, 0.18);
-  --sticky-banner-border: rgba(236, 72, 153, 0.3);
-  --sticky-accent: var(--vinta-note-pink, #ec4899);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-pink) 18%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-pink) 30%, transparent);
+  --sticky-accent: var(--vinta-note-pink);
 }
 
 .color-purple {
-  --sticky-banner-bg: rgba(168, 85, 247, 0.18);
-  --sticky-banner-border: rgba(168, 85, 247, 0.3);
-  --sticky-accent: var(--vinta-note-purple, #a855f7);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-purple) 18%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-purple) 30%, transparent);
+  --sticky-accent: var(--vinta-note-purple);
 }
 
 .color-blue {
-  --sticky-banner-bg: rgba(14, 165, 233, 0.18);
-  --sticky-banner-border: rgba(14, 165, 233, 0.3);
-  --sticky-accent: var(--vinta-note-blue, #0ea5e9);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-blue) 18%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-blue) 30%, transparent);
+  --sticky-accent: var(--vinta-note-blue);
 }
 
 .color-charcoal {
-  --sticky-banner-bg: rgba(148, 163, 184, 0.14);
-  --sticky-banner-border: rgba(148, 163, 184, 0.25);
-  --sticky-accent: var(--vinta-note-charcoal, #94a3b8);
+  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-charcoal) 14%, transparent);
+  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-charcoal) 25%, transparent);
+  --sticky-accent: var(--vinta-note-charcoal);
 }
 
 /* ==========================================================================
@@ -75,22 +75,22 @@
 
 /* Card color bands */
 .card-yellow {
-  --vinta-note-band: var(--vinta-note-yellow, #f59e0b);
+  --vinta-note-band: var(--vinta-note-yellow);
 }
 .card-green {
-  --vinta-note-band: var(--vinta-note-green, #22c55e);
+  --vinta-note-band: var(--vinta-note-green);
 }
 .card-pink {
-  --vinta-note-band: var(--vinta-note-pink, #ec4899);
+  --vinta-note-band: var(--vinta-note-pink);
 }
 .card-purple {
-  --vinta-note-band: var(--vinta-note-purple, #a855f7);
+  --vinta-note-band: var(--vinta-note-purple);
 }
 .card-blue {
-  --vinta-note-band: var(--vinta-note-blue, #0ea5e9);
+  --vinta-note-band: var(--vinta-note-blue);
 }
 .card-charcoal {
-  --vinta-note-band: var(--vinta-note-charcoal, #94a3b8);
+  --vinta-note-band: var(--vinta-note-charcoal);
 }
 
 .editor-surface :global(.vinta-check-item) {

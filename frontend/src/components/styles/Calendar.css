@@ -18,7 +18,7 @@
 .minimal-date {
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--vinta-text-muted, rgba(255, 255, 255, 0.7));
+  color: var(--vinta-text-muted);
 }
 
 .minimal-calendar-pill {
@@ -37,9 +37,9 @@
   gap: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--vinta-accent-primary, #38bdf8);
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: var(--vinta-accent-primary);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-primary) 25%, transparent);
   padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
@@ -51,7 +51,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: var(--vinta-text-secondary, rgba(255, 255, 255, 0.7));
+  color: var(--vinta-text-secondary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -69,34 +69,34 @@
 .pill-time-tag {
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--vinta-text-muted, rgba(255, 255, 255, 0.5));
+  color: var(--vinta-text-muted);
 }
 
 .pill-title-tag {
   font-weight: 500;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* Category Colors */
 .indigo {
-  background-color: #818cf8;
+  background-color: var(--vinta-accent-purple);
 }
 .emerald {
-  background-color: #34d399;
+  background-color: var(--vinta-accent-success);
 }
 .amber {
-  background-color: #fbbf24;
+  background-color: var(--vinta-accent-warning);
 }
 .purple {
-  background-color: #c084fc;
+  background-color: var(--vinta-accent-purple);
 }
 .rose {
-  background-color: #fb7185;
+  background-color: var(--vinta-accent-danger);
 }
 .sky {
-  background-color: #38bdf8;
+  background-color: var(--vinta-accent-primary);
 }
 
 /* ============================================================================
@@ -258,8 +258,8 @@
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
-  color: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
   border: none;
   cursor: pointer;
   white-space: nowrap;
@@ -269,8 +269,8 @@
 }
 
 .today-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #ffffff);
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
 }
 
 .month-stepper-pills {
@@ -317,11 +317,11 @@
   gap: 5px;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-tray-subtitle {
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   font-weight: 500;
   font-size: 0.7rem;
   margin-left: 2px;
@@ -341,9 +341,9 @@
   height: 26px;
   padding: 0 11px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
+  background: var(--vinta-accent-muted);
   border: none;
-  color: var(--vinta-accent-primary, #38bdf8);
+  color: var(--vinta-accent-primary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -353,9 +353,9 @@
 }
 
 .tray-add-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #000000);
-  box-shadow: 0 2px 8px var(--vinta-accent-muted, rgba(14, 165, 233, 0.35));
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+  box-shadow: 0 2px 8px var(--vinta-accent-muted);
 }
 
 .tray-add-btn.compact {
@@ -464,9 +464,9 @@
   gap: 5px;
   padding: 6px 12px;
   border-radius: 9px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-muted, #9ca3af);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-muted);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -477,9 +477,9 @@
 }
 
 .agenda-clear-past-btn:hover {
-  background: var(--vinta-accent-danger-hover-bg, rgba(239, 68, 68, 0.15));
-  color: var(--vinta-accent-danger, #ef4444);
-  border-color: var(--vinta-accent-danger, #ef4444);
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
 }
 
 .agenda-primary-add-btn {
@@ -488,7 +488,7 @@
   gap: 5px;
   padding: 6px 14px;
   border-radius: 9px;
-  background: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-primary);
   border: none;
   color: var(--vinta-text-on-accent);
   font-size: 11.5px;
@@ -560,7 +560,7 @@
   justify-content: center;
   padding: 30px 10px;
   gap: 8px;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   font-size: 12px;
 }
 
@@ -570,7 +570,7 @@
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--vinta-scrim) 60%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;

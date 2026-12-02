@@ -36,11 +36,12 @@
               focusDuration: 25,
               shortBreakDuration: 5
             })}
-          use:islandTooltip={'Standard Pomodoro (25m focus / 5m break)'}
+          use:islandTooltip={'25m focus / 5m break'}
         >
           {$tStore('timer.preset_pomodoro')}
         </button>
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 45 &&
             $timerAppStore.focus.settings.shortBreakDuration === 15}
@@ -49,11 +50,12 @@
               focusDuration: 45,
               shortBreakDuration: 15
             })}
-          use:islandTooltip={'Deep Work (45m focus / 15m break)'}
+          use:islandTooltip={'45m focus / 15m break'}
         >
           45 / 15m
         </button>
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 50 &&
             $timerAppStore.focus.settings.shortBreakDuration === 10}
@@ -62,7 +64,7 @@
               focusDuration: 50,
               shortBreakDuration: 10
             })}
-          use:islandTooltip={'Extended Focus (50m focus / 10m break)'}
+          use:islandTooltip={'50m focus / 10m break'}
         >
           50 / 10m
         </button>

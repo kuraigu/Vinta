@@ -40,46 +40,45 @@
 
 <EditorModal
   {isOpen}
-  title={modalMode === 'edit' ? 'Edit Event' : 'Add New Event'}
+  title={modalMode === 'edit' ? $tStore('calendar.edit_event') : $tStore('calendar.new_event')}
   onClose={() => (isOpen = false)}
 >
   <ScrollView class="modal-form-scroll">
     <div class="modal-form">
       <div class="form-group">
         <div class="form-label-row">
-          <label class="form-label" for="cal-event-title">Title</label>
+          <label class="form-label" for="cal-event-title">{$tStore('calendar.field_title')}</label>
           <span class="char-count">{formTitle.length}/60</span>
         </div>
         <input
           id="cal-event-title"
           class="form-input"
           type="text"
-          placeholder="Meeting or event title"
           maxlength="60"
           bind:value={formTitle}
         />
       </div>
 
       <div class="form-group">
-        <span class="form-label">Date</span>
-        <CustomDatePicker bind:value={formDate} ariaLabel="Event date" />
+        <span class="form-label">{$tStore('calendar.field_date')}</span>
+        <CustomDatePicker bind:value={formDate} ariaLabel={$tStore('calendar.field_date')} />
       </div>
 
       {#if !formIsAllDay}
         <div class="form-row time-pickers-row">
           <div class="form-group time-field">
-            <span class="form-label">Start Time</span>
+            <span class="form-label">{$tStore('calendar.field_start_time')}</span>
             <CustomTimePicker
               bind:value={formStartTime}
-              ariaLabel="Start time"
+              ariaLabel={$tStore('calendar.field_start_time')}
               align="left"
             />
           </div>
           <div class="form-group time-field">
-            <span class="form-label">End Time</span>
+            <span class="form-label">{$tStore('calendar.field_end_time')}</span>
             <CustomTimePicker
               bind:value={formEndTime}
-              ariaLabel="End time"
+              ariaLabel={$tStore('calendar.field_end_time')}
               align="right"
             />
           </div>
@@ -87,7 +86,7 @@
       {/if}
 
       <div class="form-group">
-        <span class="form-label">Category Color</span>
+        <span class="form-label">{$tStore('calendar.field_color')}</span>
         <div class="color-pills-row">
           {#each ['indigo', 'emerald', 'amber', 'purple', 'rose', 'sky'] as color (color)}
             <button

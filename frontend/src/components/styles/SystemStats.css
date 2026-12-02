@@ -104,15 +104,15 @@
 }
 
 .ring-progress.cpu {
-  stroke: var(--vinta-accent-danger, #d55e00);
+  stroke: var(--vinta-accent-danger);
 }
 
 .ring-progress.ram {
-  stroke: var(--vinta-primary, #56b4e9);
+  stroke: var(--vinta-primary);
 }
 
 .ring-progress.gpu {
-  stroke: var(--vinta-accent-purple, #cc79a7);
+  stroke: var(--vinta-accent-purple);
 }
 
 .ring-label {

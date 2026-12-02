@@ -27,28 +27,28 @@
 .form-label {
   font-size: 11px;
   font-weight: 600;
-  color: var(--vinta-text-secondary, #cbd5e1);
+  color: var(--vinta-text-secondary);
 }
 
 .char-count {
   font-size: 10px;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
 }
 
 .form-input {
   width: 100%;
   padding: 7px 10px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
+  background: color-mix(in srgb, var(--vinta-text-primary) 5%, transparent);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
   font-size: 12px;
   outline: none;
   box-sizing: border-box;
 }
 
 .form-input:focus {
-  border-color: var(--vinta-accent-primary, #38bdf8);
+  border-color: var(--vinta-accent-primary);
 }
 
 .form-textarea {
@@ -81,27 +81,27 @@
 }
 
 .color-pill-btn.active {
-  border-color: #ffffff;
+  border-color: var(--vinta-text-primary);
   transform: scale(1.15);
 }
 
 .color-pill-btn.indigo {
-  background-color: #818cf8;
+  background-color: var(--vinta-accent-purple);
 }
 .color-pill-btn.emerald {
-  background-color: #34d399;
+  background-color: var(--vinta-accent-success);
 }
 .color-pill-btn.amber {
-  background-color: #fbbf24;
+  background-color: var(--vinta-accent-warning);
 }
 .color-pill-btn.purple {
-  background-color: #c084fc;
+  background-color: var(--vinta-accent-purple);
 }
 .color-pill-btn.rose {
-  background-color: #fb7185;
+  background-color: var(--vinta-accent-danger);
 }
 .color-pill-btn.sky {
-  background-color: #38bdf8;
+  background-color: var(--vinta-accent-primary);
 }
 
 .modal-footer-right {
@@ -114,24 +114,24 @@
   padding: 6px 12px;
   border-radius: 8px;
   background: transparent;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-secondary, #cbd5e1);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-secondary);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .modal-btn-cancel:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .modal-btn-submit {
   padding: 6px 14px;
   border-radius: 8px;
-  background: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-primary);
   border: none;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -152,14 +152,14 @@
   gap: 4px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  background: color-mix(in srgb, var(--vinta-accent-danger) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-danger) 30%, transparent);
+  color: var(--vinta-accent-danger);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .modal-btn-delete:hover {
-  background: rgba(239, 68, 68, 0.25);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 25%, transparent);
 }

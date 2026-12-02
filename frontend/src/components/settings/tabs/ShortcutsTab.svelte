@@ -489,7 +489,10 @@
               {/if}
             </span>
           {:else if isFlash}
-            <span class="listening-indicator" style="color: #4ade80;">
+            <span
+              class="listening-indicator"
+              style="color: var(--vinta-accent-success);"
+            >
               <Check size={14} />
               <span>{$tStore('settings.shortcut_saved')}</span>
             </span>
