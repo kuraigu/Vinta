@@ -420,6 +420,8 @@
     "weather_animations_desc": "Animate background weather effects and VintaBot",
     "notif_dnd_label": "Huwag Istorbohin",
     "notif_dnd_desc": "I-mute ang mga pop-up alert at tunog",
+    "notif_follow_windows_dnd_label": "Follow Windows Do Not Disturb",
+    "notif_follow_windows_dnd_desc": "Automatically silence alerts when Windows Do Not Disturb or Focus Assist is active",
     "notif_satellite_label": "Lumulutang na Notification",
     "notif_satellite_desc": "Magpakita ng maikling pop-up kapag may bagong notification",
     "notif_minimal_style_label": "Minimal Pill Style",

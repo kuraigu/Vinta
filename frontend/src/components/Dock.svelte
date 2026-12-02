@@ -50,6 +50,7 @@
   import {
     notifData,
     dndStore,
+    effectiveDndStore,
     activeOverlayStore,
     pageVisibilityStore,
     dockPinnedAppsStore,
@@ -473,10 +474,10 @@
       })
     } else if (item.id === 'notifications') {
       menu.push({
-        label: $dndStore
+        label: $effectiveDndStore
           ? $tStore('notification.dnd_on')
           : $tStore('notification.dnd_off'),
-        icon: $dndStore ? BellOff : Bell,
+        icon: $effectiveDndStore ? BellOff : Bell,
         action: () => dndStore.update((v) => !v)
       })
       if ($notifData.length > 0) {

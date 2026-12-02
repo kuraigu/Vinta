@@ -13,7 +13,8 @@ import {
   GetWirelessStatus,
   CheckPostUpdateInstalled,
   RequestMediaUpdate,
-  IsPrivacySensitiveDisplayActive
+  IsPrivacySensitiveDisplayActive,
+  SetFollowWindowsDND
 } from '../../bindings/Vinta/backend/app.js'
 import HomePage from '../pages/HomePage.svelte'
 import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
@@ -38,7 +39,9 @@ import {
   suppressExternalNotifications,
   notifSoundStore,
   notifVolumeStore,
-  dndStore,
+  followWindowsDndStore,
+  windowsDndActiveStore,
+  effectiveDndStore,
   notifAutoWakeStore,
   notifSatelliteEnabledStore,
   autoPrivacyModeStore,
@@ -502,7 +505,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         currentPage === MediaPage && get(globalMediaStore).isPlaying
 
       const shouldShowSatellite =
-        !get(dndStore) &&
+        !get(effectiveDndStore) &&
         isNotifEnabled &&
         get(notifSatelliteEnabledStore) &&
         currentPage !== HomePage &&
@@ -511,7 +514,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       if (shouldShowSatellite) {
         showSatelliteNotification(newNotif)
       } else if (
-        !get(dndStore) &&
+        !get(effectiveDndStore) &&
         get(notifAutoWakeStore) &&
         isNotifEnabled &&
         !isExpanded &&
@@ -524,7 +527,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         callbacks.triggerGlow()
       }
 
-      if (get(notifSoundStore) && !get(dndStore) && isNotifEnabled) {
+      if (get(notifSoundStore) && !get(effectiveDndStore) && isNotifEnabled) {
         playNotifChime(get(notifVolumeStore))
       }
       if (isNotifEnabled && (!callbacks.getIsHidden() || shouldShowSatellite)) {
@@ -728,6 +731,23 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     }
   }
   window.addEventListener('focus', handleHardwareFocusOrResync)
+
+  onEvent('windows-dnd-changed', (active: unknown) => {
+    windowsDndActiveStore.set(Boolean(active))
+  })
+  const unsubFollowWindowsDnd = followWindowsDndStore.subscribe((enabled) => {
+    if (!enabled) {
+      windowsDndActiveStore.set(false)
+    }
+    if (typeof SetFollowWindowsDND === 'function') {
+      SetFollowWindowsDND(Boolean(enabled))
+        .then((active) => {
+          windowsDndActiveStore.set(Boolean(active))
+        })
+        .catch(() => {})
+    }
+  })
+  unsubs.push(unsubFollowWindowsDnd)
 
   const wirelessInterval = window.setInterval(() => {
     if (!callbacks.getIsHidden()) {

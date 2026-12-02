@@ -696,6 +696,10 @@ isUndockedStore.subscribe((val) => {
 // 3. Notifications & Do Not Disturb
 // ============================================================================
 export const dndStore = persistentWritable<boolean>('vinta_dnd', false)
+export const followWindowsDndStore = persistentWritable<boolean>(
+  'vinta_follow_windows_dnd',
+  false
+)
 export const notifAutoWakeStore = persistentWritable<boolean>('vinta_notif_autowake', true)
 export const notifSatelliteEnabledStore = persistentWritable<boolean>('vinta_notif_satellite_enabled', true)
 export const mediaAutoWakeStore = persistentWritable<boolean>('vinta_media_autowake', true)

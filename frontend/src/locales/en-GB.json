@@ -420,6 +420,8 @@
     "weather_animations_desc": "Animate background weather effects and VintaBot",
     "notif_dnd_label": "Do Not Disturb",
     "notif_dnd_desc": "Silence pop-up alerts and chime sounds",
+    "notif_follow_windows_dnd_label": "Follow Windows Do Not Disturb",
+    "notif_follow_windows_dnd_desc": "Automatically silence alerts when Windows Do Not Disturb or Focus Assist is active",
     "notif_satellite_label": "Floating Notification Pill",
     "notif_satellite_desc": "Show brief pop-up pill on screen when new notifications arrive",
     "notif_minimal_style_label": "Minimal Pill Style",

@@ -55,6 +55,7 @@
     notifData,
     notificationPermissionDenied,
     dndStore,
+    effectiveDndStore,
     notifMinimalStyleStore,
     privacyModeStore,
     autoPrivacyModeStore,
@@ -697,14 +698,14 @@
             <button
               type="button"
               class="dnd-btn"
-              class:dnd-active={$dndStore}
+              class:dnd-active={$effectiveDndStore}
               onclick={() => dndStore.update((v) => !v)}
-              use:islandTooltip={$dndStore
+              use:islandTooltip={$effectiveDndStore
                 ? $tStore('notification.dnd_on')
                 : $tStore('notification.dnd_off')}
               aria-label={$tStore('notification.dnd_aria')}
             >
-              {#if $dndStore}
+              {#if $effectiveDndStore}
                 <div class="dnd-zzz-icon">
                   <Bell size={14} />
                   <span class="zzz-badge">z<sup>Z</sup></span>

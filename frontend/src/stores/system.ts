@@ -36,6 +36,7 @@ export const notifData = writable<AppNotification[]>([])
 export const notificationPermissionDenied = writable<boolean>(false)
 export const suppressExternalNotifications = writable<boolean>(false)
 export const screenShareDetectedStore = writable<boolean>(false)
+export const windowsDndActiveStore = writable<boolean>(false)
 
 /**
  * Optional simulated clock override for promotional showcases and automated scenes.
