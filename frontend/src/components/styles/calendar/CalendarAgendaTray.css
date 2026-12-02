@@ -2,8 +2,8 @@
   margin-top: 6px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--vinta-text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vinta-text-primary) 5%, transparent);
   box-shadow: none;
   display: flex;
   flex-direction: column;
@@ -30,11 +30,11 @@
   gap: 5px;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-tray-subtitle {
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   font-weight: 500;
   font-size: 0.7rem;
   margin-left: 2px;
@@ -54,9 +54,9 @@
   height: 26px;
   padding: 0 10px;
   border-radius: 8px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-item-bg);
   border: none;
-  color: var(--vinta-text-secondary, #cbd5e1);
+  color: var(--vinta-text-secondary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -66,8 +66,8 @@
 }
 
 .tray-agenda-jump-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.14));
-  color: #ffffff;
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .tray-add-btn {
@@ -78,9 +78,9 @@
   height: 26px;
   padding: 0 11px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
+  background: var(--vinta-accent-muted);
   border: none;
-  color: var(--vinta-accent-primary, #38bdf8);
+  color: var(--vinta-accent-primary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -90,9 +90,9 @@
 }
 
 .tray-add-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #000000);
-  box-shadow: 0 2px 8px var(--vinta-accent-muted, rgba(14, 165, 233, 0.35));
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+  box-shadow: 0 2px 8px var(--vinta-accent-muted);
 }
 
 .calendar-tray-scroll-container {

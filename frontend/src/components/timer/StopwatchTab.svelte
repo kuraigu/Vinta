@@ -11,7 +11,8 @@
     timerAppStore,
     toggleStopwatch,
     resetStopwatch,
-    recordLap
+    recordLap,
+    tStore
   } from '../../store'
 
   function formatStopwatchDigits(totalMs: number): {
@@ -53,7 +54,7 @@
           {@const lapSplit = formatStopwatchDigits(lap.lapTimeMs)}
           {@const lapTotal = formatStopwatchDigits(lap.overallTimeMs)}
           <div class="lap-item">
-            <span class="lap-number">Lap {lap.id}</span>
+            <span class="lap-number">{$tStore('timer.lap_number', { count: lap.id })}</span>
             <span class="lap-split">+{lapSplit.main}{lapSplit.frac}</span>
             <span class="lap-total">{lapTotal.main}{lapTotal.frac}</span>
           </div>
@@ -64,28 +65,32 @@
 
   <div class="controls-row">
     <button
+      type="button"
       class="ctrl-btn"
       onclick={resetStopwatch}
-      use:islandTooltip={'Reset stopwatch'}
+      use:islandTooltip={$tStore('timer.reset_stopwatch')}
+      aria-label={$tStore('timer.reset_stopwatch')}
     >
       <RotateCcw size={16} />
     </button>
 
-    <button class="primary-pill-btn phase-stopwatch" onclick={toggleStopwatch}>
+    <button type="button" class="primary-pill-btn phase-stopwatch" onclick={toggleStopwatch}>
       {#if $timerAppStore.stopwatch.isRunning}
         <Pause size={16} />
-        <span>Pause</span>
+        <span>{$tStore('timer.pause')}</span>
       {:else}
         <Play size={16} />
-        <span>Start</span>
+        <span>{$tStore('timer.start')}</span>
       {/if}
     </button>
 
     <button
+      type="button"
       class="ctrl-btn"
       onclick={recordLap}
       disabled={!$timerAppStore.stopwatch.isRunning}
-      use:islandTooltip={'Record lap'}
+      use:islandTooltip={$tStore('timer.record_lap')}
+      aria-label={$tStore('timer.record_lap')}
     >
       <Flag size={16} />
     </button>

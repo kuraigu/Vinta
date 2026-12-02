@@ -13,6 +13,7 @@
     timerAppStore,
     toggleAlarm,
     deleteAlarm,
+    tStore,
     type AlarmItem
   } from '../../store'
 
@@ -47,9 +48,9 @@
     {#if $timerAppStore.alarms.length === 0}
       <EmptyState
         icon={Bell}
-        title="No active alarms"
-        description="Set a scheduled reminder to keep track of tasks or alerts."
-        actionLabel="Add Alarm"
+        title={$tStore('timer.no_alarms_title')}
+        description={$tStore('timer.no_alarms_desc')}
+        actionLabel={$tStore('timer.add_alarm')}
         onAction={onOpenCreate}
       />
     {:else}
@@ -57,18 +58,19 @@
         {#each $timerAppStore.alarms as alarm (alarm.id)}
           <div class="alarm-item-card" class:disabled={!alarm.enabled}>
             <button
+              type="button"
               class="alarm-item-info"
               onclick={() => onStartEdit(alarm)}
-              use:islandTooltip={'Click to edit alarm'}
+              use:islandTooltip={$tStore('timer.edit_alarm')}
             >
               <div class="alarm-time-row">
                 <span class="alarm-item-time"
                   >{formatAlarmDisplayTime(alarm.time, is24H)}</span
                 >
                 {#if alarm.repeat === 'once'}
-                  <span class="alarm-repeat-badge">Once</span>
+                  <span class="alarm-repeat-badge">{$tStore('timer.once')}</span>
                 {:else if alarm.repeat === 'daily'}
-                  <span class="alarm-repeat-badge">Every day</span>
+                  <span class="alarm-repeat-badge">{$tStore('timer.every_day')}</span>
                 {:else if alarm.repeat === 'weekdays'}
                   <div class="alarm-days-circles">
                     {#each [1, 2, 3, 4, 5] as d (d)}
@@ -82,31 +84,35 @@
                     {/each}
                   </div>
                 {:else}
-                  <span class="alarm-repeat-badge">Custom</span>
+                  <span class="alarm-repeat-badge">{$tStore('timer.custom')}</span>
                 {/if}
               </div>
-              <span class="alarm-item-label">{alarm.label || 'Reminder'}</span>
+              <span class="alarm-item-label">{alarm.label || $tStore('timer.alarm_default_label')}</span>
             </button>
 
             <div class="alarm-item-actions">
               <button
+                type="button"
                 class="alarm-action-btn"
                 onclick={() => onStartEdit(alarm)}
-                use:islandTooltip={'Edit alarm'}
+                use:islandTooltip={$tStore('timer.edit_alarm')}
+                aria-label={$tStore('timer.edit_alarm')}
               >
                 <Pencil size={14} />
               </button>
 
               <ToggleSwitch
                 checked={alarm.enabled}
-                ariaLabel={alarm.label || 'Reminder'}
+                ariaLabel={alarm.label || $tStore('timer.alarm_default_label')}
                 onchange={() => toggleAlarm(alarm.id)}
               />
 
               <button
+                type="button"
                 class="alarm-delete-btn"
                 onclick={() => deleteAlarm(alarm.id)}
-                use:islandTooltip={'Delete'}
+                use:islandTooltip={$tStore('common.delete')}
+                aria-label={$tStore('common.delete')}
               >
                 <Trash2 size={14} />
               </button>

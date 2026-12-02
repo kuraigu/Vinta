@@ -9,7 +9,7 @@
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import type { AlarmRepeat } from '../../store'
+  import { tStore, type AlarmRepeat } from '../../store'
 
   interface Props {
     isOpen: boolean
@@ -92,9 +92,9 @@
 
 {#if isOpen}
   <DrawerPanel
-    title={isEditing ? 'Edit Alarm Reminder' : 'New Alarm Reminder'}
+    title={isEditing ? $tStore('timer.edit_alarm') : $tStore('timer.new_alarm')}
     variant="overlay"
-    closeTooltip="Close"
+    closeTooltip={$tStore('common.close')}
     onClose={onCancel}
   >
     <ScrollView class="drawer-content">
@@ -110,13 +110,12 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Label</span>
+        <label class="drawer-row-label" for="alarm-label-input">{$tStore('timer.alarm_label')}</label>
         <input
+          id="alarm-label-input"
           type="text"
           class="alarm-label-input"
-          placeholder="Reminder label..."
           bind:value={label}
-          aria-label="Alarm note"
         />
       </div>
 

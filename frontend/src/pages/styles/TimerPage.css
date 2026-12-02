@@ -8,7 +8,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
@@ -41,9 +41,9 @@
   padding: 8px 12px;
   margin: 4px 0 8px;
   border-radius: var(--vinta-radius-card, 14px);
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.15);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-warning) 35%, transparent);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--vinta-accent-warning) 15%, transparent);
   overflow: hidden;
   z-index: 2;
   flex-shrink: 0;
@@ -54,8 +54,8 @@
   inset: 0;
   background: radial-gradient(
     ellipse at 15% 50%,
-    rgba(245, 158, 11, 0.18) 0%,
-    rgba(239, 68, 68, 0.08) 55%,
+    color-mix(in srgb, var(--vinta-accent-warning) 18%, transparent) 0%,
+    color-mix(in srgb, var(--vinta-accent-danger) 8%, transparent) 55%,
     transparent 100%
   );
   animation: ringing-pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -80,10 +80,10 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.2);
-  color: var(--vinta-accent-warning, #fbbf24);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 20%, transparent);
+  color: var(--vinta-accent-warning);
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-warning) 40%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--vinta-accent-warning) 20%, transparent);
   flex-shrink: 0;
 }
 
@@ -103,7 +103,7 @@
 .banner-alarm-title {
   font-size: 13px;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,13 +113,13 @@
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--vinta-accent-warning, #fbbf24);
+  color: var(--vinta-accent-warning);
 }
 
 .banner-alarm-meta {
   font-size: 10.5px;
   font-weight: 500;
-  color: var(--vinta-text-secondary, #b0b0b0);
+  color: var(--vinta-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -151,44 +151,44 @@
 }
 
 .banner-action-btn.snooze {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: var(--vinta-accent-warning, #fbbf24);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 16%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-warning) 35%, transparent);
+  color: var(--vinta-accent-warning);
 }
 
 .banner-action-btn.snooze:hover {
-  background: rgba(245, 158, 11, 0.28);
-  color: #fff;
-  border-color: rgba(245, 158, 11, 0.55);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 28%, transparent);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-warning) 55%, transparent);
 }
 
 .banner-action-btn.stop {
-  background: rgba(239, 68, 68, 0.18);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: var(--vinta-accent-danger, #f87171);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 18%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 35%, transparent);
+  color: var(--vinta-accent-danger);
 }
 
 .banner-action-btn.stop:hover {
-  background: rgba(239, 68, 68, 0.32);
-  color: #fff;
-  border-color: rgba(239, 68, 68, 0.55);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 32%, transparent);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 55%, transparent);
 }
 
 /* Ambient dot matrix background pattern mode colors on maximized page */
 :global(.expanded-dots-bg.mode-timer) {
-  color: #38bdf8;
+  color: var(--vinta-accent-primary);
 }
 
 :global(.expanded-dots-bg.mode-stopwatch) {
-  color: #a78bfa;
+  color: var(--vinta-accent-purple);
 }
 
 :global(.expanded-dots-bg.mode-focus) {
-  color: #fb923c;
+  color: var(--vinta-accent-primary);
 }
 
 :global(.expanded-dots-bg.mode-break) {
-  color: #34d399;
+  color: var(--vinta-accent-success);
 }
 
 /* Header */
@@ -272,7 +272,7 @@
 
 .dial-track {
   fill: none;
-  stroke: var(--vinta-border, rgba(255, 255, 255, 0.08));
+  stroke: var(--vinta-border);
   stroke-width: 5;
 }
 
@@ -346,7 +346,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
 }
 
 /* ============================================================================
@@ -380,9 +380,9 @@
 .preset-chip {
   padding: 4px 10px;
   border-radius: 11px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-secondary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -393,19 +393,19 @@
 }
 
 .preset-chip:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
-  color: var(--vinta-text-primary, #ffffff);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-text-primary) 18%, transparent);
 }
 
 .preset-chip.active {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.35);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 15%, transparent);
+  color: var(--vinta-accent-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-primary) 35%, transparent);
 }
 
 .preset-chip.custom-trigger {
-  color: var(--vinta-primary, #38bdf8);
+  color: var(--vinta-primary);
   border-style: dashed;
 }
 
@@ -428,9 +428,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.06));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   cursor: pointer;
   transition:
     transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -439,8 +439,8 @@
 }
 
 .ctrl-btn:hover:not(:disabled) {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
   transform: translateY(-1px);
 }
 
@@ -470,15 +470,15 @@
     transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   outline: none;
-  background: var(--vinta-primary, #38bdf8);
-  color: #0b0f19;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  background: var(--vinta-primary);
+  color: var(--vinta-text-on-accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--vinta-scrim) 25%, transparent);
 }
 
 .primary-pill-btn:hover {
   transform: translateY(-1.5px);
   filter: brightness(1.08);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--vinta-scrim) 35%, transparent);
 }
 
 .primary-pill-btn:active {
@@ -486,18 +486,18 @@
 }
 
 .primary-pill-btn.phase-focus {
-  background: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
-  color: #1a0800;
+  background: linear-gradient(135deg, var(--vinta-accent-primary) 0%, var(--vinta-accent-primary) 100%);
+  color: var(--vinta-text-on-accent);
 }
 
 .primary-pill-btn.phase-break {
-  background: linear-gradient(135deg, #059669 0%, #34d399 100%);
-  color: #001f12;
+  background: linear-gradient(135deg, var(--vinta-accent-success) 0%, var(--vinta-accent-success) 100%);
+  color: var(--vinta-text-on-accent);
 }
 
 .primary-pill-btn.phase-stopwatch {
-  background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
-  color: #0e0524;
+  background: linear-gradient(135deg, var(--vinta-accent-purple) 0%, var(--vinta-accent-purple) 100%);
+  color: var(--vinta-text-on-accent);
 }
 
 /* ============================================================================
@@ -535,7 +535,7 @@
   font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
   margin-left: 2px;
 }
 
@@ -544,8 +544,8 @@
   min-height: 0;
   max-height: 120px;
   border-radius: 14px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.06));
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
   padding: 4px 8px;
   margin: 4px 0 8px;
   overflow: hidden;
@@ -557,7 +557,7 @@
   justify-content: space-between;
   padding: 5px 6px;
   font-size: 11.5px;
-  border-bottom: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.04));
+  border-bottom: 1px solid var(--vinta-border);
   font-variant-numeric: tabular-nums;
 }
 
@@ -567,16 +567,16 @@
 
 .lap-number {
   font-weight: 600;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
 }
 
 .lap-split {
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .lap-total {
-  color: var(--vinta-text-secondary, #b0b0b0);
+  color: var(--vinta-text-secondary);
 }
 
 /* ============================================================================
@@ -601,7 +601,7 @@
 .cycle-text {
   font-size: 11px;
   font-weight: 600;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
 }
 
 .cycle-dots-row {
@@ -660,9 +660,9 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   cursor: pointer;
   padding: 0;
   transition:
@@ -671,9 +671,9 @@
 }
 
 .focus-settings-trigger-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
-  border-color: var(--vinta-border-hover, rgba(255, 255, 255, 0.18));
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+  border-color: var(--vinta-border);
 }
 
 .focus-dial-stage {
@@ -699,9 +699,9 @@
 .phase-pill-toggle {
   padding: 4px 11px;
   border-radius: 10px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -712,26 +712,26 @@
 }
 
 .phase-pill-toggle:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .phase-pill-toggle.active.phase-focus {
-  background: rgba(251, 146, 60, 0.15);
-  color: #fb923c;
-  border-color: rgba(251, 146, 60, 0.3);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 15%, transparent);
+  color: var(--vinta-accent-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-primary) 30%, transparent);
 }
 
 .phase-pill-toggle.active.phase-shortBreak {
-  background: rgba(52, 211, 153, 0.15);
-  color: #34d399;
-  border-color: rgba(52, 211, 153, 0.3);
+  background: color-mix(in srgb, var(--vinta-accent-success) 15%, transparent);
+  color: var(--vinta-accent-success);
+  border-color: color-mix(in srgb, var(--vinta-accent-success) 30%, transparent);
 }
 
 .phase-pill-toggle.active.phase-longBreak {
-  background: rgba(129, 140, 248, 0.15);
-  color: #818cf8;
-  border-color: rgba(129, 140, 248, 0.3);
+  background: color-mix(in srgb, var(--vinta-accent-purple) 15%, transparent);
+  color: var(--vinta-accent-purple);
+  border-color: color-mix(in srgb, var(--vinta-accent-purple) 30%, transparent);
 }
 
 /* ============================================================================
@@ -748,14 +748,14 @@
   gap: 7px;
   padding: 9px 12px;
   border-radius: 14px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.1));
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
 }
 
 .create-card-title {
   font-size: 12px;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   text-align: left;
 }
 
@@ -776,9 +776,9 @@
   max-width: 65%;
   height: 32px;
   box-sizing: border-box;
-  background: var(--vinta-contrast-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.14));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
   border-radius: 9px;
   padding: 0 10px;
   font-size: 12px;
@@ -789,17 +789,17 @@
 }
 
 .alarm-label-input::placeholder {
-  color: var(--vinta-text-muted, rgba(255, 255, 255, 0.45));
+  color: var(--vinta-text-muted);
 }
 
 .alarm-label-input:hover {
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.09));
+  background: var(--vinta-contrast-hover);
 }
 
 .alarm-label-input:focus {
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.09));
-  border-color: var(--vinta-accent-primary, #38bdf8);
-  box-shadow: 0 0 0 2px var(--vinta-accent-muted, rgba(56, 189, 248, 0.2));
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-accent-primary);
+  box-shadow: 0 0 0 2px var(--vinta-accent-muted);
 }
 
 .alarm-repeat-selector {
@@ -811,7 +811,7 @@
 .repeat-row-label {
   font-size: 11px;
   font-weight: 600;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
 }
 
 .repeat-pills-row {
@@ -823,9 +823,9 @@
 .repeat-pill {
   padding: 3px 8px;
   border-radius: 8px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
@@ -836,13 +836,13 @@
 }
 
 .repeat-pill:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
+  background: var(--vinta-hover);
 }
 
 .repeat-pill.active {
-  background: var(--vinta-item-active, rgba(255, 255, 255, 0.14));
-  color: var(--vinta-text-primary, #ffffff);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-text-primary) 28%, transparent);
 }
 
 .custom-days-row {
@@ -857,9 +857,9 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.1));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   font-size: 10px;
   font-weight: 700;
   display: inline-flex;
@@ -874,13 +874,13 @@
 }
 
 .day-toggle-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.12));
+  background: var(--vinta-hover);
 }
 
 .day-toggle-btn.active {
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--vinta-text-primary, #ffffff);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: color-mix(in srgb, var(--vinta-text-primary) 18%, transparent);
+  color: var(--vinta-text-primary);
+  border-color: color-mix(in srgb, var(--vinta-text-primary) 35%, transparent);
 }
 
 .create-card-actions {
@@ -908,25 +908,25 @@
 }
 
 .card-act-btn.save {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: var(--vinta-text-primary, #ffffff);
+  background: color-mix(in srgb, var(--vinta-text-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vinta-text-primary) 24%, transparent);
+  color: var(--vinta-text-primary);
 }
 
 .card-act-btn.save:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.38);
+  background: color-mix(in srgb, var(--vinta-text-primary) 22%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-text-primary) 38%, transparent);
 }
 
 .card-act-btn.cancel {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--vinta-text-secondary, #b0b0b0);
+  border: 1px solid color-mix(in srgb, var(--vinta-text-primary) 10%, transparent);
+  color: var(--vinta-text-secondary);
 }
 
 .card-act-btn.cancel:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .alarms-list-container {
@@ -946,7 +946,7 @@
   justify-content: center;
   gap: 8px;
   margin: auto;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
 }
 
 .empty-text {
@@ -960,9 +960,9 @@
   gap: 5px;
   padding: 5px 12px;
   border-radius: 10px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.08));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
@@ -973,7 +973,7 @@
 }
 
 .add-first-alarm-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.14));
+  background: var(--vinta-hover);
 }
 
 .alarm-item-card {
@@ -1095,7 +1095,7 @@ button.alarm-item-info {
 }
 
 button.alarm-item-info:hover .alarm-item-time {
-  color: var(--vinta-primary, #38bdf8);
+  color: var(--vinta-primary);
 }
 
 .alarm-item-actions {
@@ -1113,7 +1113,7 @@ button.alarm-item-info:hover .alarm-item-time {
   border-radius: 7px;
   border: none;
   background: transparent;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
   cursor: pointer;
   outline: none;
   transition:
@@ -1122,8 +1122,8 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .alarm-action-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .alarm-delete-btn {
@@ -1135,7 +1135,7 @@ button.alarm-item-info:hover .alarm-item-time {
   border-radius: 7px;
   border: none;
   background: transparent;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
   cursor: pointer;
   outline: none;
   transition:
@@ -1144,8 +1144,8 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .alarm-delete-btn:hover {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--vinta-accent-danger) 15%, transparent);
+  color: var(--vinta-accent-danger);
 }
 
 /* ============================================================================
@@ -1154,7 +1154,7 @@ button.alarm-item-info:hover .alarm-item-time {
 .drawer-overlay {
   position: absolute;
   inset: 0;
-  background: var(--vinta-bg, #141414);
+  background: var(--vinta-bg);
   padding: var(--vinta-dock-clearance, 56px) 20px 14px 20px;
   display: flex;
   flex-direction: column;
@@ -1186,7 +1186,7 @@ button.alarm-item-info:hover .alarm-item-time {
 .drawer-title {
   font-size: 14px;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 :global(.drawer-content) {
@@ -1209,9 +1209,9 @@ button.alarm-item-info:hover .alarm-item-time {
   flex: 1;
   padding: 6px 4px;
   border-radius: 9px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.1));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  color: var(--vinta-text-secondary, #a1a1aa);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -1222,14 +1222,14 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .focus-preset-chip:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .focus-preset-chip.active {
-  background: rgba(56, 189, 248, 0.14);
-  color: var(--vinta-primary, #38bdf8);
-  border-color: rgba(56, 189, 248, 0.35);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 14%, transparent);
+  color: var(--vinta-primary);
+  border-color: color-mix(in srgb, var(--vinta-accent-primary) 35%, transparent);
   font-weight: 700;
 }
 
@@ -1239,14 +1239,14 @@ button.alarm-item-info:hover .alarm-item-time {
   justify-content: space-between;
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
 }
 
 .drawer-row-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .drawer-stepper {
@@ -1262,9 +1262,9 @@ button.alarm-item-info:hover .alarm-item-time {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-primary, #ffffff);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-primary);
   cursor: pointer;
   outline: none;
   font-weight: 700;
@@ -1273,16 +1273,16 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .stepper-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.16));
+  background: var(--vinta-hover);
 }
 
 .stepper-input {
   width: 44px;
   height: 24px;
   border-radius: 6px;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  background: var(--vinta-bg, rgba(0, 0, 0, 0.3));
-  color: var(--vinta-text-primary, #ffffff);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-primary);
   font-size: 13px;
   font-weight: 700;
   text-align: center;
@@ -1299,7 +1299,7 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .stepper-input:focus {
-  border-color: var(--vinta-primary, #38bdf8);
+  border-color: var(--vinta-primary);
 }
 
 .stepper-value {
@@ -1308,7 +1308,7 @@ button.alarm-item-info:hover .alarm-item-time {
   min-width: 36px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .quick-seconds-row {
@@ -1323,9 +1323,9 @@ button.alarm-item-info:hover .alarm-item-time {
 .quick-sec-chip {
   padding: 3px 8px;
   border-radius: 8px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-secondary, #b0b0b0);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-secondary);
   font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1336,8 +1336,8 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .quick-sec-chip:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
 }
 
 .drawer-confirm-btn {
@@ -1349,8 +1349,8 @@ button.alarm-item-info:hover .alarm-item-time {
   height: 38px;
   border-radius: 12px;
   border: none;
-  background: var(--vinta-primary, #38bdf8);
-  color: #0b0f19;
+  background: var(--vinta-primary);
+  color: var(--vinta-text-on-accent);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -1388,9 +1388,11 @@ button.alarm-item-info:hover .alarm-item-time {
 .switch-slider {
   position: absolute;
   inset: 0;
-  background-color: var(--vinta-border, rgba(255, 255, 255, 0.2));
+  background-color: var(--vinta-border);
   border-radius: 20px;
-  transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .switch-slider:before {
@@ -1402,7 +1404,9 @@ button.alarm-item-info:hover .alarm-item-time {
   bottom: 3px;
   background-color: white;
   border-radius: 50%;
-  transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .mini-switch .switch-slider:before {
@@ -1411,7 +1415,7 @@ button.alarm-item-info:hover .alarm-item-time {
 }
 
 .drawer-switch input:checked + .switch-slider {
-  background-color: var(--vinta-primary, #38bdf8);
+  background-color: var(--vinta-primary);
 }
 
 .drawer-switch input:checked + .switch-slider:before {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Clock, Plus } from 'lucide-svelte'
+  import { tStore } from '../../store'
   import type { CalendarEvent } from '../../stores/calendarStore'
   import ScrollView from '../ScrollView.svelte'
   import AgendaEventCard from '../AgendaEventCard.svelte'
@@ -34,8 +35,9 @@
       <span>{selectedDateLabel}</span>
       {#if events.length > 0}
         <span class="agenda-tray-subtitle">
-          • {events.length}
-          {events.length === 1 ? 'event' : 'events'}
+          • {events.length === 1
+            ? $tStore('calendar.event_single', { count: events.length })
+            : $tStore('calendar.event_plural', { count: events.length })}
         </span>
       {/if}
     </div>
@@ -46,7 +48,7 @@
           class="tray-agenda-jump-btn"
           onclick={onViewAgenda}
         >
-          <span>View in Agenda</span>
+          <span>{$tStore('calendar.view_agenda')}</span>
         </button>
       {/if}
       <button
@@ -55,7 +57,7 @@
         onclick={() => onAddEvent(selectedDate)}
       >
         <Plus size={12} />
-        <span>Add Event</span>
+        <span>{$tStore('calendar.add_event')}</span>
       </button>
     </div>
   </div>
