@@ -31,6 +31,7 @@
   import BentoCard from '../components/BentoCard.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import IconBadge from '../components/IconBadge.svelte'
+  import ScrollView from '../components/ScrollView.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import {
@@ -213,7 +214,7 @@
   <PageHeader title={$tStore('action_center.title')} />
 
   <!-- Bento Action Cards Grid -->
-  <div class="action-grid">
+  <ScrollView class="action-grid">
     <!-- Wi-Fi Card -->
     <BentoCard
       variant="bento"
@@ -399,7 +400,7 @@
         </div>
       </div>
     </BentoCard>
-  </div>
+  </ScrollView>
 </div>
 
 <style src="./styles/ActionCenterPage.css"></style>

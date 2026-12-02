@@ -9,6 +9,7 @@
   import { Events } from '$lib/events'
   import { ChevronDown, Search } from 'lucide-svelte'
   import FlagIcon from './FlagIcon.svelte'
+  import ScrollView from './ScrollView.svelte'
   import { portal, getUiScale } from '../utils/portal'
   import { tStore } from '../store'
 
@@ -270,7 +271,7 @@
         </div>
       {/if}
 
-      <div class="options-scroll-container">
+      <ScrollView class="options-scroll-container">
         {#each filteredOptions as opt (opt.value)}
           <button
             class="option-item"
@@ -291,7 +292,7 @@
         {:else}
           <div class="no-options">No results found</div>
         {/each}
-      </div>
+      </ScrollView>
     </div>
   {/if}
 </div>

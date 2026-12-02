@@ -55,6 +55,7 @@
     dockPinnedAppsStore,
     globalMediaStore,
     timerAppStore,
+    updateInfoStore,
     isAnyTimerRunning,
     pauseCountdown,
     startCountdown,
@@ -729,6 +730,8 @@
         tooltip={$tStore('dock.settings')}
         tooltipPosition="bottom"
         active={activePage === SettingsPage}
+        badge={$updateInfoStore?.updateAvailable ? 1 : undefined}
+        variant={$updateInfoStore?.updateAvailable ? 'warning' : ''}
         onclick={(e: MouseEvent) => AppControls.goSettings(navigate, e)}
       >
         <Settings size={16} />

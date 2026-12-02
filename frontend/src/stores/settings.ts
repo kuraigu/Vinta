@@ -905,8 +905,8 @@ export const feedbackTimeoutSecStore = persistentWritable<number>('vinta_feedbac
 export const globalHotkeyStore = persistentWritable<string>('vinta_global_hotkey', 'Alt+Shift+V')
 export const quickNotesHotkeyStore = persistentWritable<string>('vinta_hotkey_quick_notes', 'Alt+Shift+N')
 export const modeSwitchHotkeyStore = persistentWritable<string>('vinta_hotkey_mode_switch', 'Alt+Shift+D')
-export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Ctrl+K')
-export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+K')
+export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Alt+Shift+K')
+export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+A')
 
 // ============================================================================
 // 7. System Integration & Updates

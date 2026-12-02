@@ -240,6 +240,30 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
     }
   }
 
+  const handleAppsLauncherHotkey = () => {
+    if (
+      !get(hasCompletedOnboardingStore) ||
+      ctx.getActivePage() === OnboardingPage
+    ) {
+      return
+    }
+    if (
+      ctx.getExpanded() &&
+      !ctx.getIsHidden() &&
+      get(activeOverlayStore) === 'apps' &&
+      get(appsOverlayTabStore) === 'island'
+    ) {
+      ctx.closeOverlay()
+      return
+    }
+    if (ctx.getIsHidden()) {
+      ctx.showWidget()
+    }
+    ctx.openOverlay('apps', { appsTab: 'island' })
+    FocusWindow().catch(() => {})
+    Events.Emit('vinta:focus-apps-search')
+  }
+
   const handleDesktopAppsHotkey = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
@@ -289,6 +313,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
   return {
     handleHotkeyToggle,
     handleQuickNotesHotkey,
+    handleAppsLauncherHotkey,
     handleDesktopAppsHotkey,
     handleModeSwitchHotkey
   }

@@ -366,8 +366,8 @@
                 onclick={() => {
                   isSettingsOpen = !isSettingsOpen
                 }}
-                use:islandTooltip={'Focus settings'}
-                aria-label="Focus settings"
+                use:islandTooltip={'Pomodoro settings'}
+                aria-label="Pomodoro settings"
               >
                 <SlidersHorizontal size={14} />
               </button>

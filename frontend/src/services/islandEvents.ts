@@ -93,6 +93,7 @@ export interface IslandEventCallbacks {
   onHotkeyToggle?: () => void
   onQuickNotesHotkey?: () => void
   onModeSwitchHotkey?: () => void
+  onAppsLauncherHotkey?: () => void
   onDesktopAppsHotkey?: () => void
 }
 
@@ -172,6 +173,10 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
   onEvent('hotkey-mode-switch', () => {
     callbacks.onModeSwitchHotkey?.()
+  })
+
+  onEvent('hotkey-apps-launcher', () => {
+    callbacks.onAppsLauncherHotkey?.()
   })
 
   onEvent('hotkey-desktop-apps', () => {

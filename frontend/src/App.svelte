@@ -1095,10 +1095,6 @@
       $hiddenPillOffsetXStore = targetOffset
     }
     bounds.currentOSBounds = { ...nextBounds }
-    bounds.syncPillBounds(islandNode, false, true)
-    requestAnimationFrame(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-    })
     islandAnim = formatIslandAnim(0.65)
     bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false, () =>
       recoverBoundsIfIdle()

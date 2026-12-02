@@ -27,7 +27,8 @@ import {
   EyeOff,
   GraduationCap,
   ListChecks,
-  Globe
+  Globe,
+  Flame
 } from 'lucide-svelte'
 import { Events } from '$lib/events'
 import HomePage, { config as homeConfig } from '../../HomePage.svelte'
@@ -65,6 +66,7 @@ import {
   notificationsOverlayTabStore,
   dndStore,
   privacyModeStore,
+  setActiveTimerTab,
   type IslandConfig,
   type PageVisibility,
   type OverlayPageId,
@@ -258,6 +260,17 @@ export function createBuiltInApps({
       icon: Timer,
       visibilityKey: 'timer',
       action: () => openWorkspace(TimerPage, timerConfig)
+    },
+    {
+      id: 'pomodoro',
+      nameKey: 'apps.pomodoro_name',
+      descKey: 'apps.pomodoro_desc',
+      icon: Flame,
+      visibilityKey: 'timer',
+      action: () => {
+        setActiveTimerTab('focus')
+        openWorkspace(TimerPage, timerConfig)
+      }
     },
     {
       id: 'updates',
