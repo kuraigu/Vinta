@@ -73,7 +73,67 @@
   }: Props = $props()
 
   let iconUrl = $derived(displayBrand.icon)
-  let isAvatarIcon = $derived(Boolean(iconUrl && !isGenericAppLogo(notif)))
+  let hasCustomIcon = $derived(Boolean(iconUrl && !isGenericAppLogo(notif)))
+  let isAvatarIcon = $derived.by(() => {
+    if (!hasCustomIcon || !iconUrl) return false
+    const lowerUrl = iconUrl.toLowerCase()
+    if (
+      lowerUrl.includes('/avatars/') ||
+      lowerUrl.includes('/avatar/') ||
+      lowerUrl.includes('avatar') ||
+      lowerUrl.includes('profile') ||
+      lowerUrl.includes('user')
+    ) {
+      return true
+    }
+    const app = `${notif.appName || ''} ${notif.aumid || ''}`.toLowerCase()
+    const cat = (
+      displayBrand.category ||
+      displayBrand.brandCategory ||
+      ''
+    ).toLowerCase()
+    return (
+      cat === 'communication' ||
+      /discord|slack|teams|telegram|whatsapp|messenger|signal|skype|guilded|mail|outlook|thunderbird/.test(
+        app
+      )
+    )
+  })
+  let iconDims = $state<{ url: string; isSmallIcon: boolean } | null>(null)
+  let isSmallLeftIcon = $derived(
+    hasCustomIcon &&
+      !isAvatarIcon &&
+      (!iconDims || iconDims.url !== iconUrl || iconDims.isSmallIcon)
+  )
+  let isLargeNonAvatarIcon = $derived(
+    hasCustomIcon &&
+      !isAvatarIcon &&
+      iconDims?.url === iconUrl &&
+      !iconDims.isSmallIcon
+  )
+  let displayHeroImage = $derived.by(() => {
+    if (
+      canRenderImage(notif.heroImage) &&
+      notif.heroImage !== notif.icon &&
+      notif.heroImage !== displayBrand.icon &&
+      notif.heroImage !== displayBrand.appIcon
+    ) {
+      return notif.heroImage
+    }
+    if (isLargeNonAvatarIcon && canRenderImage(iconUrl)) {
+      return iconUrl
+    }
+    return null
+  })
+
+  function handleIconLoad(e: Event) {
+    if (!iconUrl || isAvatarIcon) return
+    const img = e.currentTarget as HTMLImageElement
+    const w = img.naturalWidth
+    const h = img.naturalHeight
+    const ratio = w > 0 && h > 0 ? w / h : 1
+    iconDims = { url: iconUrl, isSmallIcon: ratio >= 0.75 && ratio <= 1.33 }
+  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -152,7 +212,7 @@
   {#if !nested}
     <div class="notif-item-header">
       <div class="notif-item-app-group">
-        {#if canRenderImage(displayBrand.appIcon) && displayBrand.appIcon !== iconUrl}
+        {#if canRenderImage(displayBrand.appIcon)}
           <img
             src={displayBrand.appIcon}
             alt={brandName}
@@ -166,22 +226,17 @@
     </div>
   {/if}
 
-  {#if nested}
-    <div class="nested-time-and-dismiss">
-      {@render timeAndDismiss()}
-    </div>
-  {/if}
-
   <div class="notif-item-layout">
-    {#if !nested || isAvatarIcon}
+    {#if isAvatarIcon || isSmallLeftIcon}
       <div class="notif-item-avatar-col">
         <div class="icon-wrapper">
-          <div class="notif-avatar-icon">
+          <div class={isAvatarIcon ? 'notif-avatar-icon' : 'notif-media-thumb'}>
             {#if canRenderImage(iconUrl)}
               <img
                 src={iconUrl}
                 alt={displayBrand.name}
                 class="notif-img-icon"
+                onload={handleIconLoad}
                 onerror={() => markImageFailed(iconUrl)}
               />
             {:else if canRenderImage(displayBrand.appIcon)}
@@ -194,21 +249,21 @@
             {:else if iconUrl && !isImageUrl(iconUrl)}
               <span class="icon-text">{iconUrl}</span>
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'communication'}
-              <MessageCircle size={24} color="var(--vinta-text-secondary)" />
+              <MessageCircle size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'productivity'}
-              <Calendar size={24} color="var(--vinta-text-secondary)" />
+              <Calendar size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'gaming'}
-              <Gamepad2 size={24} color="var(--vinta-text-secondary)" />
+              <Gamepad2 size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'media'}
-              <Play size={24} color="var(--vinta-text-secondary)" />
+              <Play size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'browser'}
-              <Globe size={24} color="var(--vinta-text-secondary)" />
+              <Globe size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'system'}
-              <Settings size={24} color="var(--vinta-text-secondary)" />
+              <Settings size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'dev'}
-              <Terminal size={24} color="var(--vinta-text-secondary)" />
+              <Terminal size={16} color="var(--vinta-text-secondary)" />
             {:else}
-              <MessageSquareDot size={24} color="var(--vinta-text-secondary)" />
+              <MessageSquareDot size={16} color="var(--vinta-text-secondary)" />
             {/if}
           </div>
         </div>
@@ -221,6 +276,9 @@
           <span class="notif-item-title" class:is-expanded={isExpanded}>
             {notif.title}
           </span>
+          {#if nested}
+            {@render timeAndDismiss()}
+          {/if}
         </div>
         {#if notif.message}
           <p
@@ -231,13 +289,13 @@
             {notif.message}
           </p>
         {/if}
-        {#if canRenderImage(notif.heroImage) && notif.heroImage !== notif.icon && notif.heroImage !== displayBrand.icon && notif.heroImage !== displayBrand.appIcon && (!nested || isExpanded)}
-          <div class="hero-image-wrapper">
+        {#if displayHeroImage && (!nested || isExpanded)}
+          <div class="hero-image-wrapper" class:is-compact={!isExpanded}>
             <img
-              src={notif.heroImage}
+              src={displayHeroImage}
               alt={notif.title}
               class="hero-image"
-              onerror={() => markImageFailed(notif.heroImage)}
+              onerror={() => markImageFailed(displayHeroImage)}
             />
           </div>
         {/if}

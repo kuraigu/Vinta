@@ -7,6 +7,7 @@
   import { Check } from 'lucide-svelte'
   import CustomTimePicker from '../CustomTimePicker.svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
+  import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import type { AlarmRepeat } from '../../store'
 
@@ -96,7 +97,7 @@
     closeTooltip="Close"
     onClose={onCancel}
   >
-    <div class="drawer-content">
+    <ScrollView class="drawer-content">
       <div class="drawer-row">
         <span class="drawer-row-label">Time</span>
         <div class="alarm-drawer-time-wrapper">
@@ -175,7 +176,7 @@
         <Check size={16} />
         <span>{isEditing ? 'Save Changes' : 'Create Alarm'}</span>
       </button>
-    </div>
+    </ScrollView>
   </DrawerPanel>
 {/if}
 

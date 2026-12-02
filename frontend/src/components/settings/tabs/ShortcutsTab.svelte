@@ -82,20 +82,20 @@
       icon: Sliders
     },
     {
-      id: 'desktop_apps',
-      label: $tStore('settings.shortcut_nav_desktop_apps'),
-      description: $tStore('settings.shortcut_nav_desktop_apps_desc'),
-      defaultKey: 'Alt+Shift+K',
-      isGlobal: true,
-      icon: AppWindow
-    },
-    {
       id: 'apps_launcher',
       label: $tStore('settings.shortcut_nav_apps_launcher'),
       description: $tStore('settings.shortcut_nav_apps_launcher_desc'),
-      defaultKey: 'Ctrl+K',
-      isGlobal: false,
+      defaultKey: 'Alt+Shift+K',
+      isGlobal: true,
       icon: Search
+    },
+    {
+      id: 'desktop_apps',
+      label: $tStore('settings.shortcut_nav_desktop_apps'),
+      description: $tStore('settings.shortcut_nav_desktop_apps_desc'),
+      defaultKey: 'Alt+Shift+A',
+      isGlobal: true,
+      icon: AppWindow
     }
   ])
 

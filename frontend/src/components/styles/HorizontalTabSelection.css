@@ -1,13 +1,21 @@
-@property --fade-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+.tabs-nav-wrap {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
 }
 
-@property --fade-end {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+.tabs-measure-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  height: 0;
+  overflow: hidden;
 }
 
 .tabs-nav {
@@ -17,9 +25,7 @@
   align-items: center;
   min-height: 32px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-padding-inline: 18px;
+  overflow: hidden;
   background: var(--vinta-contrast-bg);
   border: 1px solid var(--vinta-border);
   padding: 2px 3px;
@@ -27,45 +33,6 @@
   gap: 2px;
   flex-shrink: 0;
   box-sizing: border-box;
-  --fade-size: 18px;
-  --fade-dir: right;
-  --fade-start-pos: 0;
-  --fade-end-pos: 100%;
-  mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), black, transparent)
-      var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos)
-      0 / var(--fade-end) 100% no-repeat no-clip;
-  animation:
-    reveal-fade-start linear both,
-    hide-fade-end linear both;
-  animation-timeline: scroll(self inline);
-  animation-range:
-    0 var(--fade-size),
-    calc(100% - var(--fade-size)) 100%;
-}
-
-.tabs-nav:dir(rtl) {
-  --fade-dir: left;
-  --fade-start-pos: 100%;
-  --fade-end-pos: 0;
-}
-
-@keyframes reveal-fade-start {
-  to {
-    --fade-start: var(--fade-size);
-  }
-}
-
-@keyframes hide-fade-end {
-  from {
-    --fade-end: var(--fade-size);
-  }
-}
-
-.tabs-nav::-webkit-scrollbar {
-  display: none;
 }
 
 .tab-indicator {
@@ -125,12 +92,38 @@
   font-weight: 600;
   cursor: pointer;
   transition:
-    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 0.15s ease-out,
+    opacity 0.15s ease-out;
   outline: none;
   white-space: nowrap;
   user-select: none;
   box-sizing: border-box;
+}
+
+.tab-overflow-btn {
+  width: 28px;
+  padding: 0;
+}
+
+.tab-overflow-btn.active {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.tabs-nav.variant-primary .tab-overflow-btn.active,
+.tabs-nav.variant-accent .tab-overflow-btn.active {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.tabs-nav.variant-amber .tab-overflow-btn.active {
+  background: var(--vinta-accent-warning);
+  color: var(--vinta-text-on-accent);
+}
+
+.tabs-nav.variant-emerald .tab-overflow-btn.active {
+  background: var(--vinta-accent-success);
+  color: var(--vinta-text-on-accent);
 }
 
 .tab-btn:hover:not(.active) {
@@ -177,6 +170,59 @@
 .tab-btn.active .tab-badge {
   background: var(--vinta-contrast-bg);
   color: currentColor;
+}
+
+:global(.tab-overflow-menu) {
+  min-width: 156px;
+  max-width: 220px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--vinta-dock-popover-bg);
+  border: 1px solid var(--vinta-border);
+  box-shadow: var(--vinta-dock-popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+:global(.tab-overflow-item) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+:global(.tab-overflow-item:hover) {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+:global(.tab-overflow-item.active) {
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
+:global(.tab-overflow-item-left) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (forced-colors: active) {

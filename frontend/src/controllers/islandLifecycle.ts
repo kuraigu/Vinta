@@ -304,6 +304,7 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
   const {
     handleHotkeyToggle,
     handleQuickNotesHotkey,
+    handleAppsLauncherHotkey,
     handleDesktopAppsHotkey,
     handleModeSwitchHotkey
   } = createIslandHotkeyHandlers({
@@ -435,6 +436,7 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     onHotkeyToggle: handleHotkeyToggle,
     onQuickNotesHotkey: handleQuickNotesHotkey,
     onModeSwitchHotkey: handleModeSwitchHotkey,
+    onAppsLauncherHotkey: handleAppsLauncherHotkey,
     onDesktopAppsHotkey: handleDesktopAppsHotkey
   })
 

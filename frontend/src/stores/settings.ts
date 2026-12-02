@@ -629,6 +629,10 @@ export const clickOutsideMinimizeStore = persistentWritable<boolean>(
   'vinta_click_outside_minimize',
   true
 )
+export const resumeBannerEnabledStore = persistentWritable<boolean>(
+  'vinta_resume_banner_enabled',
+  true
+)
 export const autoHideDelayStore = persistentWritable<number>(
   'vinta_autohide_delay',
   10
@@ -696,6 +700,10 @@ isUndockedStore.subscribe((val) => {
 // 3. Notifications & Do Not Disturb
 // ============================================================================
 export const dndStore = persistentWritable<boolean>('vinta_dnd', false)
+export const followWindowsDndStore = persistentWritable<boolean>(
+  'vinta_follow_windows_dnd',
+  false
+)
 export const notifAutoWakeStore = persistentWritable<boolean>('vinta_notif_autowake', true)
 export const notifSatelliteEnabledStore = persistentWritable<boolean>('vinta_notif_satellite_enabled', true)
 export const mediaAutoWakeStore = persistentWritable<boolean>('vinta_media_autowake', true)
@@ -905,8 +913,8 @@ export const feedbackTimeoutSecStore = persistentWritable<number>('vinta_feedbac
 export const globalHotkeyStore = persistentWritable<string>('vinta_global_hotkey', 'Alt+Shift+V')
 export const quickNotesHotkeyStore = persistentWritable<string>('vinta_hotkey_quick_notes', 'Alt+Shift+N')
 export const modeSwitchHotkeyStore = persistentWritable<string>('vinta_hotkey_mode_switch', 'Alt+Shift+D')
-export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Ctrl+K')
-export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+K')
+export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Alt+Shift+K')
+export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+A')
 
 // ============================================================================
 // 7. System Integration & Updates

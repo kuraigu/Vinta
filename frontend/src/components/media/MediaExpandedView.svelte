@@ -31,7 +31,7 @@
     isArtUpscaled: boolean
     cardTintColor: string
     trackTexture: { background: string; border?: string }
-    appBrand: { name: string }
+    appBrand: { name: string; icon?: string }
     isSessionMenuOpen: boolean
     isAudioMixerOpen: boolean
     isExpandedArtistOverflowing: boolean
@@ -478,6 +478,9 @@
         aria-label={$tStore('media.switch_to', { name: appBrand.name })}
         onclick={onFocusApp}
       >
+        {#if appBrand.icon}
+          <img src={appBrand.icon} alt="" class="device-badge-icon" />
+        {/if}
         <span>{appBrand.name}</span>
       </button>
     </div>

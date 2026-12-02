@@ -11,23 +11,13 @@
 }
 
 /* Scrollable Cards Grid */
-.action-grid {
+:global(.action-grid) {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.action-grid::-webkit-scrollbar {
-  width: 4px;
-}
-
-.action-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  padding-right: 4px;
 }
 
 /* Bento Card Style */

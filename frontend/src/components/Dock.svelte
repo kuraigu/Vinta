@@ -18,7 +18,6 @@
     BellOff,
     Settings,
     FolderDown,
-    Activity,
     Pin,
     PinOff,
     EyeOff,
@@ -43,18 +42,20 @@
   import MediaPage from '../pages/MediaPage.svelte'
   import Notification from './Notification.svelte'
   import SettingsPage from '../pages/SettingsPage.svelte'
-  import PerformancePage from '../pages/PerformancePage.svelte'
   import FileShelfPage from '../pages/FileShelfPage.svelte'
   import WebAppPage from '../pages/WebAppPage.svelte'
+  import { DYNAMIC_DOCK_PAGE_LIST } from '../controllers/pageRegistry'
   import { fileShelfStore } from '../stores/fileShelf'
   import {
     notifData,
     dndStore,
+    effectiveDndStore,
     activeOverlayStore,
     pageVisibilityStore,
     dockPinnedAppsStore,
     globalMediaStore,
     timerAppStore,
+    updateInfoStore,
     isAnyTimerRunning,
     pauseCountdown,
     startCountdown,
@@ -116,18 +117,12 @@
   const checkTimerRunning = () => isAnyTimerRunning($timerAppStore)
   const isTimerRunning = $derived.by(checkTimerRunning)
 
-  const showTimerDynamic = $derived(
-    Boolean(
-      !$dockPinnedAppsStore.timer &&
-      $pageVisibilityStore.timer !== false &&
-      (isTimerRunning || activePage === TimerPage)
-    )
-  )
-
   const showMedia = $derived(
     Boolean(
       $pageVisibilityStore.media !== false &&
-      (Boolean($globalMediaStore?.isPlaying) || activePage === MediaPage)
+      (Boolean($globalMediaStore?.isPlaying) ||
+        activePage === MediaPage ||
+        backTargetId === 'media')
     )
   )
 
@@ -136,32 +131,29 @@
       $pageVisibilityStore.notifications !== false &&
       ($notifData.length > 0 ||
         activePage === Notification ||
-        $activeOverlayStore === 'notifications')
+        $activeOverlayStore === 'notifications' ||
+        backTargetId === 'notifications')
     )
   )
 
-  const showFileShelfDynamic = $derived(
-    Boolean(
-      !$dockPinnedAppsStore.fileshelf &&
-      $pageVisibilityStore.fileshelf !== false &&
-      ($fileShelfStore.items.length > 0 || activePage === FileShelfPage)
-    )
-  )
+  function isPinKeyPinned(pinKey?: keyof DockPinnedApps): boolean {
+    if (!pinKey) return false
+    if (pinKey === 'webapps') return $dockPinnedAppsStore.webapps !== false
+    return Boolean($dockPinnedAppsStore[pinKey])
+  }
 
-  const showWebAppsDynamic = $derived(
-    Boolean(
-      $dockPinnedAppsStore.webapps === false &&
-      $pageVisibilityStore.webapps !== false &&
-      (activePage === WebAppPage || backTargetId === 'webapps')
-    )
-  )
+  function hasExtraDynamicActivity(id: string): boolean {
+    if (id === 'timer') return isTimerRunning
+    if (id === 'fileshelf') return $fileShelfStore.items.length > 0
+    return false
+  }
 
-  const showPerformanceDynamic = $derived(
-    Boolean(
-      $pageVisibilityStore.performance !== false &&
-      activePage === PerformancePage
-    )
-  )
+  function getDynamicBadge(id: string): number | undefined {
+    if (id === 'fileshelf' && $fileShelfStore.items.length > 0) {
+      return $fileShelfStore.items.length
+    }
+    return undefined
+  }
 
   function computeMiddleItems(): DockItem[] {
     const items: DockItem[] = []
@@ -260,46 +252,32 @@
       })
     }
 
-    if (showTimerDynamic) {
+    for (const def of DYNAMIC_DOCK_PAGE_LIST) {
+      if (isPinKeyPinned(def.pinKey)) continue
+      if (
+        def.visibilityKey &&
+        $pageVisibilityStore[def.visibilityKey] === false
+      ) {
+        continue
+      }
+      const isVisible =
+        activePage === def.page ||
+        backTargetId === def.id ||
+        hasExtraDynamicActivity(def.id)
+      if (!isVisible) continue
       items.push({
-        id: 'timer-dynamic',
-        tooltip: $tStore('dock.timer'),
-        icon: Timer,
-        active: activePage === TimerPage,
+        id: `${def.id}-dynamic`,
+        tooltip: $tStore(def.labelKey),
+        icon: def.icon,
+        active: activePage === def.page,
+        badge: getDynamicBadge(def.id),
         group: 'dynamic',
-        pinKey: 'timer',
-        visibilityKey: 'timer',
-        onclick: (e: MouseEvent) => AppControls.goTimer(navigate, e)
-      })
-    }
-
-    if (showFileShelfDynamic) {
-      items.push({
-        id: 'fileshelf-dynamic',
-        tooltip: $tStore('dock.file_shelf'),
-        icon: FolderDown,
-        active: activePage === FileShelfPage,
-        badge:
-          $fileShelfStore.items.length > 0
-            ? $fileShelfStore.items.length
-            : undefined,
-        group: 'dynamic',
-        pinKey: 'fileshelf',
-        visibilityKey: 'fileshelf',
-        onclick: (e: MouseEvent) => AppControls.goFileShelf(navigate, e)
-      })
-    }
-
-    if (showWebAppsDynamic) {
-      items.push({
-        id: 'webapps-dynamic',
-        tooltip: $tStore('dock.webapps'),
-        icon: Globe,
-        active: activePage === WebAppPage,
-        group: 'dynamic',
-        pinKey: 'webapps',
-        visibilityKey: 'webapps',
-        onclick: (e: MouseEvent) => AppControls.goWebApps(navigate, e)
+        pinKey: def.pinKey,
+        visibilityKey: def.visibilityKey,
+        onclick: (e: MouseEvent) => {
+          e.stopPropagation()
+          navigate(def.page, def.config, true)
+        }
       })
     }
 
@@ -327,18 +305,6 @@
         group: 'dynamic',
         visibilityKey: 'notifications',
         onclick: (e: MouseEvent) => AppControls.goNotif(navigate, e)
-      })
-    }
-
-    if (showPerformanceDynamic) {
-      items.push({
-        id: 'performance-dynamic',
-        tooltip: $tStore('dock.system_stats'),
-        icon: Activity,
-        active: activePage === PerformancePage,
-        group: 'dynamic',
-        visibilityKey: 'performance',
-        onclick: (e: MouseEvent) => AppControls.goPerformance(navigate, e)
       })
     }
 
@@ -472,10 +438,10 @@
       })
     } else if (item.id === 'notifications') {
       menu.push({
-        label: $dndStore
+        label: $effectiveDndStore
           ? $tStore('notification.dnd_on')
           : $tStore('notification.dnd_off'),
-        icon: $dndStore ? BellOff : Bell,
+        icon: $effectiveDndStore ? BellOff : Bell,
         action: () => dndStore.update((v) => !v)
       })
       if ($notifData.length > 0) {
@@ -729,6 +695,8 @@
         tooltip={$tStore('dock.settings')}
         tooltipPosition="bottom"
         active={activePage === SettingsPage}
+        badge={$updateInfoStore?.updateAvailable ? 1 : undefined}
+        variant={$updateInfoStore?.updateAvailable ? 'warning' : ''}
         onclick={(e: MouseEvent) => AppControls.goSettings(navigate, e)}
       >
         <Settings size={16} />

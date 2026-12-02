@@ -546,8 +546,8 @@ func (a *App) StartBackgroundUpdateChecker() {
 
 	go func() {
 		stopCtx := a.lifecycleContext()
-		// Wait 10 seconds after app startup before first check
-		startupTimer := time.NewTimer(10 * time.Second)
+		// Wait briefly after app startup before first check
+		startupTimer := time.NewTimer(3 * time.Second)
 		select {
 		case <-stopCtx.Done():
 			startupTimer.Stop()

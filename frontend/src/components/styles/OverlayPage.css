@@ -10,9 +10,9 @@
   padding-top: var(--vinta-dock-height, 48px);
   border-radius: inherit;
   overflow: hidden;
-  background: var(--vinta-scrim, rgba(6, 7, 10, 0.45));
+  background: transparent;
   color: var(--vinta-text-primary);
-  contain: layout style;
+  contain: layout paint;
 }
 
 .overlay-page-card {
@@ -28,7 +28,21 @@
   );
   border-top: 1px solid var(--vinta-border-light, var(--vinta-border));
   border-radius: 0;
-  box-shadow: var(--vinta-dock-popover-shadow);
+  contain: layout paint;
+  will-change: transform, opacity;
+  animation: vintaOverlaySlideUp calc(0.22s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes vintaOverlaySlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .overlay-page-header {

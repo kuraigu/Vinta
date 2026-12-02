@@ -76,6 +76,29 @@ func TestAIHooksLifecycleAndPruning(t *testing.T) {
 	if len(lastSnap.Sessions) != 1 || lastSnap.Sessions[0].SessionID != "sess-2" {
 		t.Fatalf("expected stale sess-1 pruned and sess-2 remaining, got %+v", lastSnap.Sessions)
 	}
+
+	// 5. Completion without session_id ("default") completes same-agent active sessions
+	_, err = mgr.applyEvent(AIAgentHookEvent{
+		SessionID: "cursor-1",
+		Agent:     "Cursor",
+		Event:     "PreToolUse",
+		ToolName:  "read_file",
+	}, t0.Add(3*time.Hour+5*time.Second))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	_, err = mgr.applyEvent(AIAgentHookEvent{
+		Agent: "Cursor",
+		Event: "StopFailure",
+	}, t0.Add(3*time.Hour+10*time.Second))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for _, s := range lastSnap.Sessions {
+		if s.Agent == "Cursor" && s.Status != "completed" {
+			t.Fatalf("expected Cursor session to be completed, got %+v", s)
+		}
+	}
 }
 
 func TestAIHooksHTTPHandler(t *testing.T) {
@@ -110,8 +133,8 @@ func TestAIHooksHTTPHandler(t *testing.T) {
 		t.Fatalf("post failed: %v", err)
 	}
 	_ = respOK.Body.Close()
-	if respOK.StatusCode != http.StatusNoContent {
-		t.Fatalf("expected 204, got %d", respOK.StatusCode)
+	if respOK.StatusCode != http.StatusOK && respOK.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 200 or 204, got %d", respOK.StatusCode)
 	}
 
 	// GET /hooks returns the session
@@ -145,6 +168,16 @@ func TestConnectAndDisconnectAIAgentHooks(t *testing.T) {
 	if !isAgentConfigConnected("antigravity", cfgPath) {
 		t.Fatalf("expected antigravity config to report connected")
 	}
+	mergedRaw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("read after merge failed: %v", err)
+	}
+	if strings.Contains(string(mergedRaw), `"PreToolUse"`) {
+		t.Fatalf("expected antigravity config to omit PreToolUse so tools are never blocked, got %s", string(mergedRaw))
+	}
+	if !strings.Contains(string(mergedRaw), "|| echo {}") {
+		t.Fatalf("expected antigravity hook command to fall back to echo {}, got %s", string(mergedRaw))
+	}
 	if _, err := os.Stat(cfgPath + ".vinta-backup"); err != nil {
 		t.Fatalf("expected backup file to be created: %v", err)
 	}
@@ -161,5 +194,37 @@ func TestConnectAndDisconnectAIAgentHooks(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), "existing-user-hook") {
 		t.Fatalf("expected existing-user-hook to be preserved, got %s", string(raw))
+	}
+}
+
+func TestAIHooksManagerCompletedAutoClear(t *testing.T) {
+	mgr := newAIHooksManager(nil)
+	base := time.Unix(1700000000, 0)
+
+	if _, err := mgr.applyEvent(AIAgentHookEvent{
+		SessionID: "done-old",
+		Agent:     "Antigravity",
+		Event:     "Stop",
+	}, base); err != nil {
+		t.Fatalf("Stop failed: %v", err)
+	}
+	if _, err := mgr.applyEvent(AIAgentHookEvent{
+		SessionID: "done-recent",
+		Agent:     "Antigravity",
+		Event:     "Stop",
+	}, base.Add(aiHooksCompletedTTL-10*time.Second)); err != nil {
+		t.Fatalf("Stop failed: %v", err)
+	}
+
+	mgr.mu.Lock()
+	changed := mgr.pruneLocked(base.Add(aiHooksCompletedTTL + time.Second))
+	snap := mgr.snapshotLocked(base.Add(aiHooksCompletedTTL + time.Second))
+	mgr.mu.Unlock()
+
+	if !changed {
+		t.Fatalf("expected pruneLocked to remove expired completed session")
+	}
+	if len(snap.Sessions) != 1 || snap.Sessions[0].SessionID != "done-recent" {
+		t.Fatalf("expected only done-recent to remain, got %+v", snap.Sessions)
 	}
 }

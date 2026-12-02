@@ -124,6 +124,7 @@
     activeOverlayStore,
     appsOverlayTabStore,
     clickOutsideMinimizeStore,
+    resumeBannerEnabledStore,
     overlayPinnedStore,
     overlayPinOverrideStore,
     authSignInActiveStore,
@@ -1095,10 +1096,6 @@
       $hiddenPillOffsetXStore = targetOffset
     }
     bounds.currentOSBounds = { ...nextBounds }
-    bounds.syncPillBounds(islandNode, false, true)
-    requestAnimationFrame(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-    })
     islandAnim = formatIslandAnim(0.65)
     bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false, () =>
       recoverBoundsIfIdle()
@@ -1211,18 +1208,24 @@
       lastPageBeforeMinimize = null
     }
     if (
+      $resumeBannerEnabledStore &&
       expanded &&
       !expand &&
-      activePage === WebAppPage &&
-      page !== WebAppPage
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== OnboardingPage &&
+      page !== activePage
     ) {
-      resumeBannerTarget = {
-        page: WebAppPage,
-        config: PAGE_MAPPINGS.webapps.config,
-        id: 'webapps'
+      const prevId = PAGE_ID_BY_COMPONENT.get(activePage as Component)
+      if (prevId && PAGE_MAPPINGS[prevId]) {
+        resumeBannerTarget = {
+          page: activePage as Component,
+          config: PAGE_MAPPINGS[prevId].config,
+          id: prevId
+        }
       }
     } else if (
-      page === WebAppPage ||
+      (resumeBannerTarget && page === resumeBannerTarget.page) ||
       (expanded &&
         expand &&
         resumeBannerTarget &&

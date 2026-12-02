@@ -32,6 +32,7 @@
     homeAutoHideStore,
     mediaAutoHideStore,
     clickOutsideMinimizeStore,
+    resumeBannerEnabledStore,
     autoHideDelayStore,
     feedbackTimeoutSecStore,
     autoHideDisplayStore,
@@ -127,6 +128,20 @@
       <ToggleSwitch
         bind:checked={$clickOutsideMinimizeStore}
         ariaLabel={$tStore('settings.click_outside_minimize_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.resume_banner_label')}
+      description={$tStore('settings.resume_banner_desc')}
+      icon={RotateCcw}
+      isDefault={$resumeBannerEnabledStore ===
+        resumeBannerEnabledStore.defaultValue}
+      onReset={() => resumeBannerEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$resumeBannerEnabledStore}
+        ariaLabel={$tStore('settings.resume_banner_label')}
       />
     </SettingItem>
 

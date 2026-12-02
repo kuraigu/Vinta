@@ -55,6 +55,7 @@
     notifData,
     notificationPermissionDenied,
     dndStore,
+    effectiveDndStore,
     notifMinimalStyleStore,
     privacyModeStore,
     autoPrivacyModeStore,
@@ -375,24 +376,37 @@
 
   let processedNotifications = $derived.by(computeProcessedNotifications)
 
+  let hasMounted = $state(false)
+
+  onMount(() => {
+    const t = setTimeout(() => {
+      hasMounted = true
+    }, 350)
+    return () => clearTimeout(t)
+  })
+
   function probeNotificationImageSizingEffect() {
-    for (const notif of filteredNotifications) {
-      if (
-        notif.icon &&
-        notif.icon !== notif.appLogo &&
-        isImageUrl(notif.icon) &&
-        !imageSizingCache.has(notif.icon)
-      ) {
-        checkImageSizing(notif.icon)
+    const items = filteredNotifications
+    const timer = setTimeout(() => {
+      for (const notif of items) {
+        if (
+          notif.icon &&
+          notif.icon !== notif.appLogo &&
+          isImageUrl(notif.icon) &&
+          !imageSizingCache.has(notif.icon)
+        ) {
+          checkImageSizing(notif.icon)
+        }
+        if (
+          notif.heroImage &&
+          isImageUrl(notif.heroImage) &&
+          !imageSizingCache.has(notif.heroImage)
+        ) {
+          checkImageSizing(notif.heroImage)
+        }
       }
-      if (
-        notif.heroImage &&
-        isImageUrl(notif.heroImage) &&
-        !imageSizingCache.has(notif.heroImage)
-      ) {
-        checkImageSizing(notif.heroImage)
-      }
-    }
+    }, 350)
+    return () => clearTimeout(timer)
   }
   $effect(probeNotificationImageSizingEffect)
 
@@ -607,7 +621,7 @@
     if (isVinta) {
       return {
         name: 'Vinta',
-        icon: appIcon,
+        icon: notif.icon || appIcon,
         appIcon: appIcon,
         category: 'system'
       }
@@ -684,14 +698,14 @@
             <button
               type="button"
               class="dnd-btn"
-              class:dnd-active={$dndStore}
+              class:dnd-active={$effectiveDndStore}
               onclick={() => dndStore.update((v) => !v)}
-              use:islandTooltip={$dndStore
+              use:islandTooltip={$effectiveDndStore
                 ? $tStore('notification.dnd_on')
                 : $tStore('notification.dnd_off')}
               aria-label={$tStore('notification.dnd_aria')}
             >
-              {#if $dndStore}
+              {#if $effectiveDndStore}
                 <div class="dnd-zzz-icon">
                   <Bell size={14} />
                   <span class="zzz-badge">z<sup>Z</sup></span>
@@ -756,8 +770,7 @@
       <ScrollView class="notif-list">
         {#each groupedNotifications as group (group.groupKey)}
           <div
-            animate:flip={{ duration: 300 }}
-            in:fly={{ x: -20, duration: 300 }}
+            animate:flip={{ duration: hasMounted ? 220 : 0 }}
             out:fade={{ duration: 150 }}
             style="width: 100%; display: flex; flex-direction: column;"
           >
