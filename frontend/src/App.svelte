@@ -124,6 +124,7 @@
     activeOverlayStore,
     appsOverlayTabStore,
     clickOutsideMinimizeStore,
+    resumeBannerEnabledStore,
     overlayPinnedStore,
     overlayPinOverrideStore,
     authSignInActiveStore,
@@ -1207,18 +1208,24 @@
       lastPageBeforeMinimize = null
     }
     if (
+      $resumeBannerEnabledStore &&
       expanded &&
       !expand &&
-      activePage === WebAppPage &&
-      page !== WebAppPage
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== OnboardingPage &&
+      page !== activePage
     ) {
-      resumeBannerTarget = {
-        page: WebAppPage,
-        config: PAGE_MAPPINGS.webapps.config,
-        id: 'webapps'
+      const prevId = PAGE_ID_BY_COMPONENT.get(activePage as Component)
+      if (prevId && PAGE_MAPPINGS[prevId]) {
+        resumeBannerTarget = {
+          page: activePage as Component,
+          config: PAGE_MAPPINGS[prevId].config,
+          id: prevId
+        }
       }
     } else if (
-      page === WebAppPage ||
+      (resumeBannerTarget && page === resumeBannerTarget.page) ||
       (expanded &&
         expand &&
         resumeBannerTarget &&
