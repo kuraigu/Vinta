@@ -70,6 +70,13 @@
             />
           {:else if brand.icon && !isImageUrl(brand.icon)}
             <span class="icon-text">{brand.icon}</span>
+          {:else if canRenderImage(brand.appIcon)}
+            <img
+              src={brand.appIcon}
+              alt={brand.name}
+              class="notif-img-icon"
+              onerror={() => markImageFailed(brand.appIcon)}
+            />
           {:else if (brand.category || brand.brandCategory) === 'communication'}
             <MessageCircle size={18} color="var(--vinta-text-secondary)" />
           {:else if (brand.category || brand.brandCategory) === 'productivity'}

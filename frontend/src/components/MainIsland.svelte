@@ -31,6 +31,7 @@
     minimalPillNavStore,
     autoHideDelayStore,
     dndStore,
+    effectiveDndStore,
     privacyModeStore,
     pageVisibilityStore,
     animScaleStore,
@@ -446,7 +447,7 @@
     return buildIslandContextMenuItems({
       isHidden,
       isUndocked,
-      isDnd: $dndStore,
+      isDnd: $effectiveDndStore,
       isPrivacy: $privacyModeStore,
       currentLiveOffsetX,
       t: $tStore,

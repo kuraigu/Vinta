@@ -158,7 +158,7 @@
         class:active={$timerAppStore.focus.phase === 'focus'}
         class:phase-focus={$timerAppStore.focus.phase === 'focus'}
         onclick={() => handleFocusPhaseChange('focus')}
-        use:islandTooltip={'Focus session'}>Focus</button
+        use:islandTooltip={'Pomodoro session'}>Pomodoro</button
       >
 
       <button

@@ -5,11 +5,9 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { fade, fly } from 'svelte/transition'
-  import { cubicOut } from 'svelte/easing'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { animScaleStore, tStore } from '../store'
+  import { tStore } from '../store'
 
   interface Props {
     title?: string
@@ -37,10 +35,6 @@
   role="dialog"
   aria-modal="true"
   aria-label={title}
-  transition:fade={{
-    duration: Math.round(340 * $animScaleStore),
-    easing: cubicOut
-  }}
   onclick={(e) => {
     if (e.target === e.currentTarget) {
       e.stopPropagation()
@@ -54,21 +48,7 @@
     }
   }}
 >
-  <div
-    class="overlay-page-card"
-    in:fly={{
-      y: 56,
-      duration: Math.round(520 * $animScaleStore),
-      opacity: 0.2,
-      easing: cubicOut
-    }}
-    out:fly={{
-      y: 40,
-      duration: Math.round(360 * $animScaleStore),
-      opacity: 0,
-      easing: cubicOut
-    }}
-  >
+  <div class="overlay-page-card">
     <header class="overlay-page-header">
       <div class="overlay-header-left">
         {#if headerLeft}

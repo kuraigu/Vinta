@@ -203,6 +203,20 @@
   white-space: nowrap;
 }
 
+.device-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.device-badge-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .device-badge.clickable {
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.12);

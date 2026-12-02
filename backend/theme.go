@@ -263,6 +263,9 @@ func readZipFileContent(archivePath, relativePath string) (string, error) {
 	targetClean := filepath.Clean(relativePath)
 	for _, f := range r.File {
 		cleanName := filepath.Clean(f.Name)
+		if strings.Contains(f.Name, "..") || strings.HasPrefix(cleanName, "..") || filepath.IsAbs(cleanName) {
+			continue
+		}
 		if cleanName == targetClean || cleanName == strings.ReplaceAll(targetClean, "\\", "/") {
 			rc, openErr := f.Open()
 			if openErr != nil {

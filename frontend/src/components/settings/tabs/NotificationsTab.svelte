@@ -6,6 +6,7 @@
 <script lang="ts">
   import {
     Bell,
+    BellOff,
     Volume2,
     BellRing,
     Trash2,
@@ -26,6 +27,7 @@
   import CustomSelect from '../../CustomSelect.svelte'
   import {
     dndStore,
+    followWindowsDndStore,
     notifSoundStore,
     notifVolumeStore,
     notifAutoWakeStore,
@@ -125,6 +127,19 @@
       <ToggleSwitch
         bind:checked={$dndStore}
         ariaLabel={$tStore('settings.notif_dnd_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.notif_follow_windows_dnd_label')}
+      description={$tStore('settings.notif_follow_windows_dnd_desc')}
+      icon={BellOff}
+      isDefault={$followWindowsDndStore === followWindowsDndStore.defaultValue}
+      onReset={() => followWindowsDndStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$followWindowsDndStore}
+        ariaLabel={$tStore('settings.notif_follow_windows_dnd_label')}
       />
     </SettingItem>
 
