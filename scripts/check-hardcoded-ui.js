@@ -92,8 +92,8 @@ function scanColors(file, rel, text, findings) {
 function scanSvelteTemplate(rel, text, findings) {
   // Strip <script> and <style> blocks while preserving line numbers
   const templateOnly = text
-    .replace(/<script[\s\S]*?<\/script>/gi, (m) => m.replace(/[^\r\n]/g, ' '))
-    .replace(/<style[\s\S]*?<\/style>/gi, (m) => m.replace(/[^\r\n]/g, ' '))
+    .replace(/<script[\s\S]*?<\/script[^>]*>/gi, (m) => m.replace(/[^\r\n]/g, ' '))
+    .replace(/<style[\s\S]*?<\/style[^>]*>/gi, (m) => m.replace(/[^\r\n]/g, ' '))
     .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\r\n]/g, ' '))
 
   const lines = templateOnly.split(/\r?\n/)
@@ -140,7 +140,7 @@ function scanSvelteTemplate(rel, text, findings) {
   })
 
   // Check JS CSS imports and banned Sparkle/Sparkles icon imports in script blocks
-  const scriptMatches = text.match(/<script[\s\S]*?<\/script>/gi) || []
+  const scriptMatches = text.match(/<script[\s\S]*?<\/script[^>]*>/gi) || []
   for (const block of scriptMatches) {
     const importRe = /import\s+['"][^'"]+\.css['"]/g
     if (importRe.test(block)) {
