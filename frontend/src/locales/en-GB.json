@@ -7,6 +7,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "confirm": "Confirm",
+    "ok": "OK",
     "done": "Done",
     "back": "Back",
     "next": "Next",
@@ -1003,6 +1005,24 @@
     "subtitle": "What's new in Vinta",
     "loading": "Loading release notes...",
     "view_all_github": "View all releases on GitHub"
+  },
+  "update_alerts": {
+    "available_title": "Vinta {version} is out",
+    "available_body": "Open Settings > Updates to download it.",
+    "installed_title": "Updated to Vinta {version}",
+    "installed_body": "Open Settings > Updates to see what changed.",
+    "card_ready_title": "Update ready to install",
+    "card_ready_sub": "Downloaded and verified.",
+    "card_verifying_sub": "Verifying checksum...",
+    "card_downloading_sub": "Downloading update...",
+    "card_paused_sub": "Download paused. Open Updates to resume.",
+    "card_available_sub": "New release available.",
+    "download_btn": "Download",
+    "resume_btn": "Resume",
+    "restart_btn": "Restart",
+    "view_updates_btn": "View Updates",
+    "later_btn": "Later",
+    "release_notes_link": "Release notes on GitHub"
   },
   "about": {
     "by_freematrix": "by FreeMatrix Studios & Contributors",

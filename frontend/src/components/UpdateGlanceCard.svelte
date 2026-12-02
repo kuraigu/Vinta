@@ -7,7 +7,10 @@
   import {
     updateInfoStore,
     updateLifecycleStatusStore,
-    triggerApplyUpdate
+    triggerApplyUpdate,
+    triggerDownload,
+    triggerResumeDownload,
+    tStore
   } from '../store'
   import CirclePattern from './patterns/CirclePattern.svelte'
   import ActionCapsule from './ActionCapsule.svelte'
@@ -19,9 +22,36 @@
   } = $props()
 
   let isReady = $derived($updateLifecycleStatusStore === 'ready')
+  let isPaused = $derived($updateLifecycleStatusStore === 'paused')
+  let isBusy = $derived(
+    $updateLifecycleStatusStore === 'downloading' ||
+      $updateLifecycleStatusStore === 'verifying'
+  )
+  let downloadUrl = $derived(
+    $updateInfoStore?.isPortable
+      ? $updateInfoStore?.release?.portableUrl || ''
+      : $updateInfoStore?.release?.installerUrl || ''
+  )
 
   function handleCardClick() {
     if (onClick) onClick()
+  }
+
+  function handleDownload(e: MouseEvent) {
+    e.stopPropagation()
+    if (downloadUrl) {
+      void triggerDownload(
+        downloadUrl,
+        $updateInfoStore?.release?.checksumsUrl || ''
+      )
+    } else if (onClick) {
+      onClick()
+    }
+  }
+
+  function handleResume(e: MouseEvent) {
+    e.stopPropagation()
+    void triggerResumeDownload()
   }
 
   function handleRestart(e: MouseEvent) {
@@ -54,20 +84,20 @@
     <div class="update-glance-text">
       <span class="update-glance-title">
         {isReady
-          ? 'Update Ready to Install'
-          : `Vinta ${$updateInfoStore?.latestVersion || 'Update'}`}
+          ? $tStore('update_alerts.card_ready_title')
+          : `Vinta ${$updateInfoStore?.latestVersion || ''}`.trim()}
       </span>
       <span class="update-glance-sub">
         {#if isReady}
-          Update package downloaded and verified against SHA-256 manifest.
+          {$tStore('update_alerts.card_ready_sub')}
         {:else if $updateLifecycleStatusStore === 'verifying'}
-          Verifying SHA-256 package checksum against release manifest...
+          {$tStore('update_alerts.card_verifying_sub')}
         {:else if $updateLifecycleStatusStore === 'downloading'}
-          Downloading update package...
+          {$tStore('update_alerts.card_downloading_sub')}
         {:else if $updateLifecycleStatusStore === 'paused'}
-          Download paused. Click to view status in settings.
+          {$tStore('update_alerts.card_paused_sub')}
         {:else}
-          A new release is available for download and installation.
+          {$tStore('update_alerts.card_available_sub')}
         {/if}
       </span>
     </div>
@@ -75,9 +105,21 @@
     <div class="update-glance-actions">
       {#if isReady}
         <ActionCapsule
-          label="Restart"
+          label={$tStore('update_alerts.restart_btn')}
           variant="frosted"
           onclick={handleRestart}
+        />
+      {:else if isPaused}
+        <ActionCapsule
+          label={$tStore('update_alerts.resume_btn')}
+          variant="frosted"
+          onclick={handleResume}
+        />
+      {:else if !isBusy && downloadUrl}
+        <ActionCapsule
+          label={$tStore('update_alerts.download_btn')}
+          variant="frosted"
+          onclick={handleDownload}
         />
       {:else}
         <ChevronRight size={16} class="update-glance-arrow" />
