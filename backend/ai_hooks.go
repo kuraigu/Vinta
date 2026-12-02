@@ -18,8 +18,12 @@ import (
 )
 
 const (
-	aiHooksStaleTTL            = 2 * time.Hour
-	aiHooksActiveInactivityTTL = 3 * time.Minute
+	aiHooksStaleTTL             = 2 * time.Hour
+	aiHooksCompletedTTL         = 2 * time.Minute
+	aiHooksActiveInactivityTTL  = 15 * time.Second
+	aiHooksRunningToolTTL       = 45 * time.Second
+	aiHooksWaitingInactivityTTL = 60 * time.Second
+	aiHooksPersistThrottle      = 5 * time.Second
 )
 
 // AIAgentHookSession represents a single AI coding agent session tracked via hooks.json.
@@ -44,17 +48,19 @@ type AIAgentHooksSnapshot struct {
 
 // AIAgentHookEvent is the incoming JSON payload posted to the local hook receiver.
 type AIAgentHookEvent struct {
-	SessionID      string `json:"sessionId"`
-	SessionIDAlt   string `json:"session_id"`
-	ConversationID string `json:"conversation_id"`
-	Agent          string `json:"agent"`
-	Event          string `json:"event"`
-	HookEventName  string `json:"hook_event_name"`
-	ToolName       string `json:"toolName"`
-	ToolNameAlt    string `json:"tool_name"`
-	Workspace      string `json:"workspace"`
-	Cwd            string `json:"cwd"`
-	Message        string `json:"message"`
+	SessionID           string   `json:"sessionId"`
+	SessionIDAlt        string   `json:"session_id"`
+	ConversationID      string   `json:"conversation_id"`
+	ConversationIDCamel string   `json:"conversationId"`
+	Agent               string   `json:"agent"`
+	Event               string   `json:"event"`
+	HookEventName       string   `json:"hook_event_name"`
+	ToolName            string   `json:"toolName"`
+	ToolNameAlt         string   `json:"tool_name"`
+	Workspace           string   `json:"workspace"`
+	WorkspacePaths      []string `json:"workspacePaths"`
+	Cwd                 string   `json:"cwd"`
+	Message             string   `json:"message"`
 }
 
 type aiHooksManager struct {
@@ -62,7 +68,9 @@ type aiHooksManager struct {
 	endpoint          string
 	sessions          map[string]AIAgentHookSession
 	pendingStopTimers map[string]*time.Timer
+	inactivityTimer   *time.Timer
 	stopDebounceDelay time.Duration
+	lastPersistAt     time.Time
 	server            *http.Server
 	onChange          func(AIAgentHooksSnapshot)
 }
@@ -71,7 +79,7 @@ func newAIHooksManager(onChange func(AIAgentHooksSnapshot)) *aiHooksManager {
 	return &aiHooksManager{
 		sessions:          make(map[string]AIAgentHookSession),
 		pendingStopTimers: make(map[string]*time.Timer),
-		stopDebounceDelay: 2500 * time.Millisecond,
+		stopDebounceDelay: 0,
 		onChange:          onChange,
 	}
 }
@@ -100,20 +108,88 @@ func (m *aiHooksManager) loadFromDiskLocked() {
 	}
 }
 
-func (m *aiHooksManager) pruneLocked(now time.Time) {
+func (m *aiHooksManager) pruneLocked(now time.Time) bool {
+	changed := false
 	cutoff := now.Add(-aiHooksStaleTTL).Unix()
+	completedCutoff := now.Add(-aiHooksCompletedTTL).Unix()
 	activeCutoff := now.Add(-aiHooksActiveInactivityTTL).Unix()
+	runningCutoff := now.Add(-aiHooksRunningToolTTL).Unix()
+	waitingCutoff := now.Add(-aiHooksWaitingInactivityTTL).Unix()
 	for id, s := range m.sessions {
-		if s.UpdatedAt < cutoff {
+		if s.UpdatedAt < cutoff || (s.Status == "completed" && s.UpdatedAt < completedCutoff) {
 			delete(m.sessions, id)
+			changed = true
 			continue
 		}
-		if (s.Status == "active" || s.Status == "running_tool") && s.UpdatedAt < activeCutoff {
+		if s.Status == "active" && s.UpdatedAt < activeCutoff {
 			s.Status = "completed"
 			s.ToolName = ""
 			m.sessions[id] = s
+			changed = true
+		} else if s.Status == "running_tool" && s.UpdatedAt < runningCutoff {
+			s.Status = "completed"
+			s.ToolName = ""
+			m.sessions[id] = s
+			changed = true
+		} else if s.Status == "waiting" && s.UpdatedAt < waitingCutoff {
+			s.Status = "completed"
+			s.ToolName = ""
+			m.sessions[id] = s
+			changed = true
 		}
 	}
+	return changed
+}
+
+func (m *aiHooksManager) armInactivityTimerLocked(now time.Time) {
+	if m.inactivityTimer != nil {
+		m.inactivityTimer.Stop()
+		m.inactivityTimer = nil
+	}
+	var earliestExpiry time.Time
+	for _, s := range m.sessions {
+		var ttl time.Duration
+		switch s.Status {
+		case "active":
+			ttl = aiHooksActiveInactivityTTL
+		case "running_tool":
+			ttl = aiHooksRunningToolTTL
+		case "waiting":
+			ttl = aiHooksWaitingInactivityTTL
+		case "completed":
+			ttl = aiHooksCompletedTTL
+		default:
+			continue
+		}
+		exp := time.Unix(s.UpdatedAt, 0).Add(ttl)
+		if earliestExpiry.IsZero() || exp.Before(earliestExpiry) {
+			earliestExpiry = exp
+		}
+	}
+	if earliestExpiry.IsZero() {
+		return
+	}
+	wait := earliestExpiry.Sub(now)
+	if wait < 500*time.Millisecond {
+		wait = 500 * time.Millisecond
+	}
+	m.inactivityTimer = time.AfterFunc(wait, func() {
+		m.mu.Lock()
+		nowTick := time.Now()
+		changed := m.pruneLocked(nowTick)
+		var snap AIAgentHooksSnapshot
+		var onChange func(AIAgentHooksSnapshot)
+		if changed {
+			snap = m.snapshotLocked(nowTick)
+			m.persistLocked(snap)
+			onChange = m.onChange
+		}
+		m.armInactivityTimerLocked(nowTick)
+		m.mu.Unlock()
+		if changed && onChange != nil {
+			onChange(snap)
+		}
+	})
 }
 
 func (m *aiHooksManager) snapshotLocked(now time.Time) AIAgentHooksSnapshot {
@@ -149,6 +225,9 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 		sessionID = strings.TrimSpace(ev.SessionIDAlt)
 	}
 	if sessionID == "" {
+		sessionID = strings.TrimSpace(ev.ConversationIDCamel)
+	}
+	if sessionID == "" {
 		sessionID = strings.TrimSpace(ev.ConversationID)
 	}
 	if sessionID == "" {
@@ -167,20 +246,24 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 	if workspace == "" {
 		workspace = strings.TrimSpace(ev.Cwd)
 	}
+	if workspace == "" && len(ev.WorkspacePaths) > 0 {
+		workspace = strings.TrimSpace(ev.WorkspacePaths[0])
+	}
 	agent := strings.TrimSpace(ev.Agent)
 	if agent == "" {
 		agent = "Claude Code"
 	}
 
 	isDebouncedStop := false
+	isImmediateCompletion := false
 	status := "active"
 	switch strings.ToLower(eventName) {
 	case "pretooluse", "pre_tool_use":
 		status = "running_tool"
-	case "posttooluse", "post_tool_use":
+	case "posttooluse", "post_tool_use", "posttoolusefailure", "post_tool_use_failure", "postinvocation", "post_invocation":
 		status = "active"
 		toolName = ""
-	case "notification", "waiting":
+	case "notification", "waiting", "permissionrequest", "permission_request":
 		status = "waiting"
 		toolName = ""
 	case "stop":
@@ -190,10 +273,15 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 			isDebouncedStop = true
 		} else {
 			status = "completed"
+			isImmediateCompletion = true
 		}
-	case "sessionend", "session_end", "completed":
+	case "sessionend", "session_end", "completed", "subagentstop", "subagent_stop",
+		"taskcompleted", "task_completed", "turnend", "turn_end",
+		"agentend", "agent_end", "done", "idle",
+		"stopfailure", "stop_failure", "cancelled", "canceled", "abort":
 		status = "completed"
 		toolName = ""
+		isImmediateCompletion = true
 	}
 
 	m.mu.Lock()
@@ -223,6 +311,25 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 		Message:   strings.TrimSpace(ev.Message),
 		UpdatedAt: updatedUnix,
 	}
+	// If a completion/stop event arrived without a session ID, complete any other active
+	// sessions for the same agent so they do not stay stuck on "working".
+	if sessionID == "default" && (isImmediateCompletion || isDebouncedStop) {
+		for id, s := range m.sessions {
+			if id == sessionID || !strings.EqualFold(s.Agent, agent) {
+				continue
+			}
+			if s.Status != "completed" {
+				if t := m.pendingStopTimers[id]; t != nil {
+					t.Stop()
+					delete(m.pendingStopTimers, id)
+				}
+				s.Status = "completed"
+				s.ToolName = ""
+				s.UpdatedAt = updatedUnix
+				m.sessions[id] = s
+			}
+		}
+	}
 	if isDebouncedStop {
 		delay := m.stopDebounceDelay
 		m.pendingStopTimers[sessionID] = time.AfterFunc(delay, func() {
@@ -238,8 +345,11 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 			cur.ToolName = ""
 			cur.UpdatedAt = time.Now().Unix()
 			m.sessions[sessionID] = cur
-			snap := m.snapshotLocked(time.Now())
+			nowDone := time.Now()
+			snap := m.snapshotLocked(nowDone)
 			m.persistLocked(snap)
+			m.lastPersistAt = nowDone
+			m.armInactivityTimerLocked(nowDone)
 			onChange := m.onChange
 			m.mu.Unlock()
 			if onChange != nil {
@@ -248,7 +358,11 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 		})
 	}
 	snap := m.snapshotLocked(now)
-	m.persistLocked(snap)
+	if isImmediateCompletion || m.lastPersistAt.IsZero() || now.Sub(m.lastPersistAt) >= aiHooksPersistThrottle {
+		m.persistLocked(snap)
+		m.lastPersistAt = now
+	}
+	m.armInactivityTimerLocked(now)
 	onChange := m.onChange
 	m.mu.Unlock()
 
@@ -264,6 +378,10 @@ func (m *aiHooksManager) clear() AIAgentHooksSnapshot {
 	for id, t := range m.pendingStopTimers {
 		t.Stop()
 		delete(m.pendingStopTimers, id)
+	}
+	if m.inactivityTimer != nil {
+		m.inactivityTimer.Stop()
+		m.inactivityTimer = nil
 	}
 	m.sessions = make(map[string]AIAgentHookSession)
 	snap := m.snapshotLocked(now)
@@ -313,7 +431,9 @@ func (m *aiHooksManager) handler() http.Handler {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		w.WriteHeader(http.StatusNoContent)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("{}"))
 	})
 	mux.HandleFunc("/hooks", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -375,6 +495,16 @@ func (a *App) initAIHooks() {
 		ctx = context.Background()
 	}
 	_ = mgr.start(ctx)
+	if home := getAgentHomeDir(); home != "" {
+		for _, spec := range getAIAgentSpecs() {
+			if spec.id == "antigravity" {
+				cfgPath := spec.configPath(home)
+				if isAgentConfigConnected(spec.id, cfgPath) {
+					_ = mergeVintaHookIntoConfig(spec.id, cfgPath, mgr.endpoint)
+				}
+			}
+		}
+	}
 }
 
 // GetAIAgentHooks returns the active loopback hook endpoint, hooks.json path, and tracked sessions.
@@ -404,18 +534,18 @@ func (a *App) GetHooksSetupSnippet(agent string) string {
 	case "antigravity":
 		startEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "SessionStart"), `"`, `\"`)
 		preInvEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "PreInvocation"), `"`, `\"`)
-		preEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "PreToolUse"), `"`, `\"`)
 		postEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "PostToolUse"), `"`, `\"`)
+		postInvEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "PostInvocation"), `"`, `\"`)
 		stopEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Antigravity", "Stop"), `"`, `\"`)
 		return fmt.Sprintf(`{
   "vinta-tracker": {
     "SessionStart": [{ "type": "command", "command": "%s" }],
     "PreInvocation": [{ "type": "command", "command": "%s" }],
-    "PreToolUse": [{ "matcher": ".*", "hooks": [{ "type": "command", "command": "%s" }] }],
-    "PostToolUse": [{ "matcher": ".*", "hooks": [{ "type": "command", "command": "%s" }] }],
+    "PostToolUse": [{ "matcher": "", "hooks": [{ "type": "command", "command": "%s" }] }],
+    "PostInvocation": [{ "type": "command", "command": "%s" }],
     "Stop": [{ "type": "command", "command": "%s" }]
   }
-}`, startEsc, preInvEsc, preEsc, postEsc, stopEsc)
+}`, startEsc, preInvEsc, postEsc, postInvEsc, stopEsc)
 	case "cursor":
 		return fmt.Sprintf(`{
   "version": 1,
@@ -560,7 +690,7 @@ func writeJSONObject(cfgPath string, root map[string]any) error {
 
 func agentHookCommand(endpoint, agentLabel, eventName string) string {
 	return fmt.Sprintf(
-		`curl.exe -s -m 1 -X POST "%s?agent=%s&event=%s" -H "Content-Type: application/json" --data-binary @- || exit 0`,
+		`curl.exe -s -m 1 -X POST "%s?agent=%s&event=%s" -H "Content-Type: application/json" --data-binary @- || echo {}`,
 		endpoint,
 		url.QueryEscape(agentLabel),
 		url.QueryEscape(eventName),
@@ -576,11 +706,11 @@ func mergeVintaHookIntoConfig(agentID, cfgPath, endpoint string) error {
 
 	if agentID == "antigravity" {
 		root["vinta-tracker"] = map[string]any{
-			"SessionStart":  []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "SessionStart")}},
-			"PreInvocation": []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PreInvocation")}},
-			"PreToolUse":    []any{map[string]any{"matcher": ".*", "hooks": []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PreToolUse")}}}},
-			"PostToolUse":   []any{map[string]any{"matcher": ".*", "hooks": []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PostToolUse")}}}},
-			"Stop":          []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "Stop")}},
+			"SessionStart":   []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "SessionStart")}},
+			"PreInvocation":  []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PreInvocation")}},
+			"PostToolUse":    []any{map[string]any{"matcher": "", "hooks": []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PostToolUse")}}}},
+			"PostInvocation": []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "PostInvocation")}},
+			"Stop":           []any{map[string]any{"type": "command", "command": agentHookCommand(endpoint, "Antigravity", "Stop")}},
 		}
 		return writeJSONObject(cfgPath, root)
 	}

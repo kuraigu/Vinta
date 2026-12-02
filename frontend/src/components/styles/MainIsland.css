@@ -364,6 +364,12 @@
   box-shadow: 0 1.5px 5px rgba(0, 0, 0, 0.22);
 }
 
+.island.is-hidden .content *,
+.island.is-hidden .content *::before,
+.island.is-hidden .content *::after {
+  animation: none !important;
+}
+
 .content {
   display: grid;
   place-items: center;
