@@ -6,7 +6,7 @@
   import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
-    minimal: { w: 230, h: 42, r: 16 },
+    minimal: { w: 330, h: 38, r: 16 },
     expanded: { w: ISLAND_WIDTH_TIERS.wide, h: 495, r: 28 },
     borderColor: 'var(--vinta-border)',
     glowColor: 'transparent'
@@ -16,12 +16,12 @@
 <script lang="ts">
   import { onMount, getContext } from 'svelte'
   import {
+    AlertCircle,
     Bell,
     Check,
     ChevronRight,
     Copy,
     Cpu,
-    ExternalLink,
     Flame,
     GitPullRequest,
     CircleDot,
@@ -33,8 +33,10 @@
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
+  import BentoGrid from '../components/BentoGrid.svelte'
   import BentoCard from '../components/BentoCard.svelte'
   import ScrollView from '../components/ScrollView.svelte'
+  import SettingSectionHeader from '../components/settings/SettingSectionHeader.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
   import HorizontalTabSelection, {
     type TabItem
@@ -42,20 +44,28 @@
   import { islandTooltip } from '../services/islandTooltip'
   import { swipe } from '../utils/useSwipe'
   import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
-  import BrandLogo from '../components/BrandLogo.svelte'
+  import BrandLogo, { type BrandLogoName } from '../components/BrandLogo.svelte'
   import { activeSettingsTabStore, tStore } from '../store'
   import {
     githubStatusStore,
     githubDashboardStore,
-    aiUsageStore,
+    aiAgentHooksStore,
+    aiAgentIntegrationsStore,
+    devHubActiveTabStore,
     initDevIntegrations,
     startGitHubDeviceAuth,
     completeGitHubDeviceAuth,
     cancelGitHubDeviceAuth,
     refreshGitHubDashboard,
-    refreshAIUsage
+    refreshAIAgentHooks,
+    clearAIAgentHooks,
+    connectAIAgent,
+    disconnectAIAgent
   } from '../stores/devIntegrationsStore'
-  import { OpenURL } from '../../bindings/Vinta/backend/app.js'
+  import {
+    GetHooksSetupSnippet,
+    OpenURL
+  } from '../../bindings/Vinta/backend/app.js'
 
   let { expanded = false }: { expanded?: boolean } = $props()
 
@@ -64,12 +74,12 @@
     | undefined
   >('navigate')
 
-  let activeTab = $state<'github' | 'ai'>('github')
   let ghSubTab = $state<'prs' | 'issues' | 'notifications'>('prs')
   let isRefreshing = $state(false)
   let isSigningIn = $state(false)
   let deviceUserCode = $state('')
   let copiedCode = $state(false)
+  let copiedHooksConfig = $state(false)
   let signInError = $state('')
   let signInAttempt = 0
   let ghGraphScrollEl = $state<HTMLDivElement | null>(null)
@@ -213,6 +223,8 @@
     }
   }
 
+  let busyAgentId = $state<string | null>(null)
+
   function openExternal(url: string) {
     if (!url) return
     if (typeof OpenURL === 'function') {
@@ -222,10 +234,107 @@
     }
   }
 
+  async function handleToggleAgent(agentId: string, connected: boolean) {
+    busyAgentId = agentId
+    if (connected) {
+      await disconnectAIAgent(agentId)
+    } else {
+      await connectAIAgent(agentId)
+    }
+    busyAgentId = null
+  }
+
   async function handleRefresh() {
     isRefreshing = true
-    await Promise.all([refreshGitHubDashboard(true), refreshAIUsage(true)])
+    await Promise.all([refreshGitHubDashboard(true), refreshAIAgentHooks()])
     isRefreshing = false
+  }
+
+  async function copyHooksConfig() {
+    if (typeof GetHooksSetupSnippet !== 'function') return
+    try {
+      const snippet = await GetHooksSetupSnippet('claude')
+      if (snippet) {
+        await navigator.clipboard.writeText(snippet)
+        copiedHooksConfig = true
+        setTimeout(() => {
+          copiedHooksConfig = false
+        }, 1500)
+      }
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }
+
+  const activeAgentSession = $derived.by(() => {
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    return sessions.find((s) => s.status !== 'completed') ?? null
+  })
+
+  let recentlyCompletedSession = $state<typeof activeAgentSession>(null)
+  let hadActiveAgent = false
+
+  $effect(function handleDevHubCompletionHold() {
+    if (activeAgentSession) {
+      hadActiveAgent = true
+      recentlyCompletedSession = null
+      return
+    }
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    if (hadActiveAgent && sessions.length > 0) {
+      hadActiveAgent = false
+      const latestCompleted =
+        sessions.find((s) => s.status === 'completed') ?? null
+      if (latestCompleted) {
+        recentlyCompletedSession = latestCompleted
+        const timer = setTimeout(() => {
+          recentlyCompletedSession = null
+        }, 12000)
+        return () => clearTimeout(timer)
+      }
+    }
+    if (sessions.length === 0) {
+      hadActiveAgent = false
+      recentlyCompletedSession = null
+    }
+  })
+
+  const pillSession = $derived(activeAgentSession ?? recentlyCompletedSession)
+
+  function getAgentLogoName(nameOrId: string): BrandLogoName {
+    const key = nameOrId.toLowerCase()
+    if (key.includes('claude')) return 'claude'
+    if (key.includes('codex') || key.includes('openai')) return 'codex'
+    if (key.includes('antigravity')) return 'antigravity'
+    if (key.includes('cursor')) return 'cursor'
+    if (key.includes('gemini') || key.includes('google')) return 'google'
+    return 'github'
+  }
+
+  function getSessionToolCount(sess: unknown): number {
+    return (sess as { toolCount?: number }).toolCount ?? 0
+  }
+
+  function formatHookAge(updatedAt: number): string {
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - updatedAt)
+    if (diff < 5) return $tStore('devhub.hooks_just_now')
+    if (diff < 60) {
+      return $tStore('devhub.hooks_secs_ago').replace('{count}', String(diff))
+    }
+    const mins = Math.floor(diff / 60)
+    if (mins < 60) {
+      return $tStore('devhub.hooks_mins_ago').replace('{count}', String(mins))
+    }
+    const hrs = Math.floor(mins / 60)
+    return $tStore('devhub.hooks_hours_ago').replace('{count}', String(hrs))
+  }
+
+  function formatHookStatus(status: string): string {
+    if (status === 'running_tool')
+      return $tStore('devhub.hooks_status_running_tool')
+    if (status === 'waiting') return $tStore('devhub.hooks_status_waiting')
+    if (status === 'completed') return $tStore('devhub.hooks_status_completed')
+    return $tStore('devhub.hooks_status_active')
   }
 
   async function handleQuickGitHubSignIn() {
@@ -267,9 +376,40 @@
 
 <IslandPage {expanded}>
   {#snippet minimal()}
-    <div class="devhub-minimal-pill">
-      <BrandLogo name="github" size={16} />
-      {#if $githubStatusStore.connected && $githubDashboardStore}
+    <div
+      class="devhub-minimal-pill"
+      class:has-agent={$devHubActiveTabStore === 'ai' && Boolean(pillSession)}
+    >
+      {#if $devHubActiveTabStore === 'ai'}
+        {#if pillSession}
+          <span class="devhub-min-left">
+            <BrandLogo name={getAgentLogoName(pillSession.agent)} size={16} />
+            <span class="devhub-min-agent">{pillSession.agent}</span>
+          </span>
+          <span
+            class="devhub-min-state"
+            class:waiting={pillSession.status === 'waiting'}
+            class:completed={pillSession.status === 'completed'}
+          >
+            {#if pillSession.status === 'waiting'}
+              <AlertCircle size={14} strokeWidth={2.2} />
+              <span>{formatHookStatus(pillSession.status)}</span>
+            {:else if pillSession.status === 'completed'}
+              <Check size={14} strokeWidth={2.2} />
+              <span>{formatHookStatus(pillSession.status)}</span>
+            {:else}
+              <span class="devhub-spinner" aria-hidden="true"></span>
+              <span class="devhub-min-tool">
+                {pillSession.toolName || formatHookStatus(pillSession.status)}
+              </span>
+            {/if}
+          </span>
+        {:else}
+          <Cpu size={14} />
+          <span class="devhub-min-label">{$tStore('devhub.tab_ai')}</span>
+        {/if}
+      {:else if $githubStatusStore.connected && $githubDashboardStore}
+        <BrandLogo name="github" size={16} />
         <span class="devhub-min-metric">
           <Flame size={12} />
           <span>{$githubDashboardStore.currentStreak}d</span>
@@ -288,6 +428,7 @@
           >
         {/if}
       {:else}
+        <BrandLogo name="github" size={16} />
         <span class="devhub-min-label">{$tStore('devhub.title')}</span>
       {/if}
     </div>
@@ -299,7 +440,7 @@
         {#snippet center()}
           <HorizontalTabSelection
             tabs={mainTabs}
-            bind:value={activeTab}
+            bind:value={$devHubActiveTabStore}
             ariaLabel={$tStore('devhub.title')}
           />
         {/snippet}
@@ -328,7 +469,7 @@
       </PageHeader>
 
       <ScrollView class="devhub-scroll">
-        {#if activeTab === 'github'}
+        {#if $devHubActiveTabStore === 'github'}
           {#if !$githubStatusStore.connected}
             <BentoCard variant="bento" class="devhub-empty-card">
               <article class="devhub-empty-article">
@@ -627,50 +768,180 @@
             </div>
           {/if}
         {:else}
-          <BentoCard variant="group" class="devhub-ai-list">
-            {#each $aiUsageStore as provider (provider.id)}
-              <div class="devhub-ai-row">
-                <div class="devhub-ai-left">
-                  <span
-                    class="devhub-ai-dot"
-                    class:connected={provider.configured}
-                    aria-hidden="true"
-                  ></span>
-                  <div class="devhub-ai-meta">
-                    <span class="devhub-ai-name">{provider.name}</span>
-                    <span class="devhub-ai-host">{provider.detail}</span>
-                  </div>
-                </div>
-                <div class="devhub-ai-right">
-                  <span
-                    class="devhub-ai-state"
-                    class:connected={provider.configured}
-                  >
-                    {provider.status}
-                  </span>
-                  {#if !provider.configured}
-                    <button
-                      type="button"
-                      class="devhub-ai-btn"
-                      onclick={openAccountSettings}
+          <div class="devhub-stack">
+            <section class="devhub-ai-section">
+              <div class="devhub-section-head">
+                <SettingSectionHeader
+                  title={$tStore('devhub.agents_section')}
+                />
+                <HeaderActionButton
+                  variant="pill"
+                  onclick={openAccountSettings}
+                >
+                  <span>{$tStore('settings.tabs.account')}</span>
+                </HeaderActionButton>
+              </div>
+
+              <BentoGrid
+                columns="repeat(2, minmax(0, 1fr))"
+                gap="8px"
+                height="auto"
+              >
+                {#each $aiAgentIntegrationsStore as agent (agent.id)}
+                  <BentoCard variant="bento" class="devhub-agent-tile">
+                    <div class="devhub-agent-tile-head">
+                      <span class="devhub-ai-brand">
+                        <BrandLogo
+                          name={getAgentLogoName(agent.id)}
+                          size={16}
+                        />
+                      </span>
+                      <div class="devhub-ai-meta">
+                        <span class="devhub-ai-name">{agent.name}</span>
+                        <span
+                          class="devhub-ai-host"
+                          class:connected={agent.connected}
+                        >
+                          {agent.connected
+                            ? $tStore('devhub.agents_connected')
+                            : agent.detected
+                              ? $tStore('devhub.agents_not_connected')
+                              : $tStore('devhub.agents_not_found')}
+                        </span>
+                      </div>
+                    </div>
+                    <HeaderActionButton
+                      variant="pill"
+                      state={agent.connected ? 'danger' : 'default'}
+                      disabled={busyAgentId === agent.id ||
+                        (!agent.detected && !agent.connected)}
+                      class="devhub-agent-action"
+                      onclick={() =>
+                        void handleToggleAgent(agent.id, agent.connected)}
                     >
-                      {$tStore('devhub.add_key')}
-                    </button>
+                      <span>
+                        {#if agent.connected}
+                          {$tStore('devhub.agents_disconnect')}
+                        {:else if !agent.detected}
+                          {$tStore('devhub.agents_not_found_short')}
+                        {:else}
+                          {$tStore('devhub.agents_connect')}
+                        {/if}
+                      </span>
+                    </HeaderActionButton>
+                  </BentoCard>
+                {/each}
+              </BentoGrid>
+            </section>
+
+            <section class="devhub-ai-section">
+              <div class="devhub-section-head">
+                <SettingSectionHeader title={$tStore('devhub.hooks_title')} />
+                <div class="devhub-hooks-actions">
+                  {#if ($aiAgentHooksStore?.sessions.length ?? 0) > 0}
+                    <HeaderActionButton
+                      variant="pill"
+                      state="danger"
+                      onclick={() => void clearAIAgentHooks()}
+                    >
+                      <span>{$tStore('devhub.hooks_clear')}</span>
+                    </HeaderActionButton>
                   {/if}
-                  <button
-                    type="button"
-                    class="devhub-ai-icon-btn"
-                    aria-label="{$tStore(
-                      'devhub.open_usage'
-                    )} ({provider.name})"
-                    onclick={() => openExternal(provider.dashboardUrl)}
-                  >
-                    <ExternalLink size={14} />
-                  </button>
+                  <HeaderActionButton variant="pill" onclick={copyHooksConfig}>
+                    {#if copiedHooksConfig}
+                      <Check size={12} />
+                      <span>{$tStore('devhub.hooks_copied')}</span>
+                    {:else}
+                      <Copy size={12} />
+                      <span>{$tStore('devhub.hooks_copy_config')}</span>
+                    {/if}
+                  </HeaderActionButton>
                 </div>
               </div>
-            {/each}
-          </BentoCard>
+
+              {#if ($aiAgentHooksStore?.sessions.length ?? 0) === 0}
+                <BentoCard variant="bento" class="devhub-hooks-empty-card">
+                  <p>{$tStore('devhub.hooks_empty')}</p>
+                  {#if $aiAgentHooksStore?.endpoint}
+                    <code class="devhub-hooks-endpoint">
+                      {$aiAgentHooksStore.endpoint}
+                    </code>
+                  {/if}
+                </BentoCard>
+              {:else}
+                <div class="devhub-hooks-list">
+                  {#each $aiAgentHooksStore?.sessions ?? [] as sess (sess.sessionId)}
+                    <BentoCard variant="bento" class="devhub-hook-row">
+                      <div class="devhub-hook-top">
+                        <div class="devhub-ai-left">
+                          <span class="devhub-ai-brand">
+                            <BrandLogo
+                              name={getAgentLogoName(sess.agent)}
+                              size={16}
+                            />
+                          </span>
+                          <span class="devhub-ai-name">{sess.agent}</span>
+                          <span class="devhub-ai-host">
+                            · {sess.workspace
+                              ? sess.workspace.split(/[/\\]/).pop()
+                              : sess.sessionId}
+                          </span>
+                        </div>
+                        <span
+                          class="devhub-hook-status"
+                          class:waiting={sess.status === 'waiting'}
+                          class:completed={sess.status === 'completed'}
+                          class:working={sess.status === 'active' ||
+                            sess.status === 'running_tool'}
+                        >
+                          {#if sess.status === 'waiting'}
+                            <AlertCircle size={14} strokeWidth={2.2} />
+                          {:else if sess.status === 'completed'}
+                            <Check size={14} strokeWidth={2.2} />
+                          {:else}
+                            <span class="devhub-spinner" aria-hidden="true"
+                            ></span>
+                          {/if}
+                          <span>{formatHookStatus(sess.status)}</span>
+                        </span>
+                      </div>
+                      {#if sess.toolName || getSessionToolCount(sess) > 0 || sess.updatedAt}
+                        <div class="devhub-hook-sub">
+                          {#if sess.toolName}
+                            <code class="devhub-hook-tool-chip"
+                              >{sess.toolName}</code
+                            >
+                          {/if}
+                          {#if getSessionToolCount(sess) > 0}
+                            <span class="devhub-ai-host">
+                              {sess.toolName ? '· ' : ''}{getSessionToolCount(
+                                sess
+                              ) === 1
+                                ? $tStore('devhub.hooks_tool_count_one')
+                                : $tStore('devhub.hooks_tools_count').replace(
+                                    '{count}',
+                                    String(getSessionToolCount(sess))
+                                  )}
+                            </span>
+                          {/if}
+                          {#if sess.updatedAt}
+                            <span class="devhub-ai-host">
+                              {sess.toolName || getSessionToolCount(sess) > 0
+                                ? '· '
+                                : ''}{formatHookAge(sess.updatedAt)}
+                            </span>
+                          {/if}
+                        </div>
+                      {/if}
+                      {#if sess.message}
+                        <p class="devhub-hook-message">{sess.message}</p>
+                      {/if}
+                    </BentoCard>
+                  {/each}
+                </div>
+              {/if}
+            </section>
+          </div>
         {/if}
       </ScrollView>
     </div>

@@ -11,20 +11,21 @@
     CloudDownload,
     CloudUpload,
     Copy,
-    KeyRound,
+    Cpu,
     LogOut,
     Terminal
   } from 'lucide-svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingItem from '../SettingItem.svelte'
   import BentoCard from '../../BentoCard.svelte'
-  import BrandLogo from '../../BrandLogo.svelte'
+  import BrandLogo, { type BrandLogoName } from '../../BrandLogo.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import { tStore } from '../../../store'
   import {
     googleAccountStore,
     githubStatusStore,
-    aiKeysStatusStore,
+    aiAgentHooksStore,
+    aiAgentIntegrationsStore,
     initDevIntegrations,
     signInGoogleAccount,
     signOutGoogleAccount,
@@ -34,8 +35,9 @@
     completeGitHubDeviceAuth,
     cancelGitHubDeviceAuth,
     disconnectGitHubAccount,
-    saveAIKey,
-    deleteAIKey
+    clearAIAgentHooks,
+    connectAIAgent,
+    disconnectAIAgent
   } from '../../../stores/devIntegrationsStore'
 
   let isGoogleBusy = $state(false)
@@ -51,13 +53,36 @@
   let includeGitHubNotifications = $state(true)
   let includeGitHubPrivateRepos = $state(false)
 
-  let claudeKeyInput = $state('')
-  let openaiKeyInput = $state('')
-  let aiKeyFeedback = $state('')
+  let agentActionError = $state('')
+  let busyAgentId = $state<string | null>(null)
 
   onMount(() => {
     void initDevIntegrations()
   })
+
+  async function handleToggleAgentHook(agentId: string, connected: boolean) {
+    busyAgentId = agentId
+    agentActionError = ''
+    const res = connected
+      ? await disconnectAIAgent(agentId)
+      : await connectAIAgent(agentId)
+    busyAgentId = null
+    if (!res.ok && res.error) {
+      agentActionError = res.error
+    }
+  }
+
+  function getAgentDescription(id: string, configPath: string): string {
+    const descKey =
+      id === 'claude'
+        ? 'devhub.agents_claude_desc'
+        : id === 'codex'
+          ? 'devhub.agents_codex_desc'
+          : id === 'antigravity'
+            ? 'devhub.agents_antigravity_desc'
+            : 'devhub.agents_cursor_desc'
+    return `${$tStore(descKey)} ${configPath}`
+  }
 
   function formatSyncTime(unixSec: number): string {
     if (!unixSec) return $tStore('account.never_synced')
@@ -150,17 +175,13 @@
     }
   }
 
-  async function handleSaveAIKey(provider: 'claude' | 'openai', value: string) {
-    if (!value.trim()) return
-    aiKeyFeedback = ''
-    const res = await saveAIKey(provider, value.trim())
-    if (res.ok) {
-      if (provider === 'claude') claudeKeyInput = ''
-      if (provider === 'openai') openaiKeyInput = ''
-      aiKeyFeedback = $tStore('account.key_saved')
-    } else if (res.error) {
-      aiKeyFeedback = res.error
-    }
+  function getAgentLogoName(id: string): BrandLogoName {
+    const key = id.toLowerCase()
+    if (key.includes('claude')) return 'claude'
+    if (key.includes('codex') || key.includes('openai')) return 'codex'
+    if (key.includes('antigravity')) return 'antigravity'
+    if (key.includes('cursor')) return 'cursor'
+    return 'github'
   }
 </script>
 
@@ -346,92 +367,60 @@
     {/if}
   </BentoCard>
 
-  <SettingSectionHeader title={$tStore('account.ai_keys_section')} />
-  <p class="account-section-note">{$tStore('account.ai_keys_desc')}</p>
+  <SettingSectionHeader title={$tStore('devhub.agents_section')} />
+  <p class="account-section-note">{$tStore('devhub.agents_desc')}</p>
 
   <BentoCard variant="group">
-    <SettingItem
-      label="Claude (Anthropic)"
-      description={$aiKeysStatusStore.hasClaude
-        ? $tStore('account.stored_dpapi')
-        : $tStore('account.not_set')}
-      icon={KeyRound}
-      flexCol={true}
-    >
-      <div class="account-inline-row">
-        <input
-          id="ai-key-claude"
-          type="password"
-          autocomplete="off"
-          spellcheck={false}
-          class="account-input"
-          placeholder="sk-ant-admin-... or sk-ant-..."
-          aria-label="Claude API Key"
-          bind:value={claudeKeyInput}
-        />
-        <button
-          type="button"
-          class="account-action-btn"
-          disabled={!claudeKeyInput.trim()}
-          onclick={() => void handleSaveAIKey('claude', claudeKeyInput)}
-        >
-          {$tStore('common.save')}
-        </button>
-        {#if $aiKeysStatusStore.hasClaude}
+    {#each $aiAgentIntegrationsStore as agent (agent.id)}
+      <SettingItem
+        label={agent.name}
+        description={getAgentDescription(agent.id, agent.configPath)}
+      >
+        {#snippet iconSlot()}
+          <BrandLogo name={getAgentLogoName(agent.id)} size={16} />
+        {/snippet}
+        <div class="account-agent-controls">
+          <button
+            type="button"
+            class="account-ghost-btn"
+            class:danger={agent.connected}
+            disabled={busyAgentId === agent.id ||
+              (!agent.detected && !agent.connected)}
+            onclick={() =>
+              void handleToggleAgentHook(agent.id, agent.connected)}
+          >
+            {#if agent.connected}
+              {$tStore('devhub.agents_disconnect')}
+            {:else if !agent.detected}
+              {$tStore('devhub.agents_not_found_short')}
+            {:else}
+              {$tStore('devhub.agents_connect')}
+            {/if}
+          </button>
+        </div>
+      </SettingItem>
+    {/each}
+
+    {#if ($aiAgentHooksStore?.sessions.length ?? 0) > 0}
+      <SettingItem label={$tStore('devhub.hooks_title')} icon={Cpu}>
+        <div class="account-agent-controls">
           <button
             type="button"
             class="account-ghost-btn danger"
-            onclick={() => void deleteAIKey('claude')}
+            onclick={() => void clearAIAgentHooks()}
           >
-            {$tStore('common.delete')}
+            {$tStore('devhub.hooks_clear')}
           </button>
-        {/if}
-      </div>
-    </SettingItem>
+        </div>
+      </SettingItem>
+    {/if}
 
-    <SettingItem
-      label="OpenAI"
-      description={$aiKeysStatusStore.hasOpenAI
-        ? $tStore('account.stored_dpapi')
-        : $tStore('account.not_set')}
-      icon={KeyRound}
-      flexCol={true}
-    >
-      <div class="account-inline-row">
-        <input
-          id="ai-key-openai"
-          type="password"
-          autocomplete="off"
-          spellcheck={false}
-          class="account-input"
-          placeholder="sk-admin-... or sk-..."
-          aria-label="OpenAI API Key"
-          bind:value={openaiKeyInput}
-        />
-        <button
-          type="button"
-          class="account-action-btn"
-          disabled={!openaiKeyInput.trim()}
-          onclick={() => void handleSaveAIKey('openai', openaiKeyInput)}
-        >
-          {$tStore('common.save')}
-        </button>
-        {#if $aiKeysStatusStore.hasOpenAI}
-          <button
-            type="button"
-            class="account-ghost-btn danger"
-            onclick={() => void deleteAIKey('openai')}
-          >
-            {$tStore('common.delete')}
-          </button>
-        {/if}
-      </div>
-    </SettingItem>
-
-    {#if aiKeyFeedback}
-      <p class="account-feedback">{aiKeyFeedback}</p>
+    {#if agentActionError}
+      <p class="account-error" role="alert">{agentActionError}</p>
     {/if}
   </BentoCard>
+  <p class="account-section-note">{$tStore('devhub.agents_footer_note')}</p>
+  <p class="account-section-note">{$tStore('devhub.agents_logo_disclaimer')}</p>
 </div>
 
 <style src="../../styles/settings/AccountTab.css"></style>

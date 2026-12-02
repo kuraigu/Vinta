@@ -130,6 +130,11 @@
   --glow-color: rgba(129, 140, 248, 0.45);
 }
 
+.app-tile.app-ai-usage .tile-icon-box {
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+  --glow-color: rgba(99, 102, 241, 0.45);
+}
+
 .app-tile.app-calculator .tile-icon-box {
   background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
   --glow-color: rgba(251, 146, 60, 0.45);

@@ -6,6 +6,138 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * AIAgentHookSession represents a single AI coding agent session tracked via hooks.json.
+ */
+export class AIAgentHookSession {
+    "sessionId": string;
+    "agent": string;
+    "status": string;
+    "toolName": string;
+    "toolCount": number;
+    "workspace": string;
+    "message": string;
+    "updatedAt": number;
+
+    /** Creates a new AIAgentHookSession instance. */
+    constructor($$source: Partial<AIAgentHookSession> = {}) {
+        if (!("sessionId" in $$source)) {
+            this["sessionId"] = "";
+        }
+        if (!("agent" in $$source)) {
+            this["agent"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("toolName" in $$source)) {
+            this["toolName"] = "";
+        }
+        if (!("toolCount" in $$source)) {
+            this["toolCount"] = 0;
+        }
+        if (!("workspace" in $$source)) {
+            this["workspace"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentHookSession instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentHookSession {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIAgentHookSession($$parsedSource as Partial<AIAgentHookSession>);
+    }
+}
+
+/**
+ * AIAgentHooksSnapshot holds the active loopback hook endpoint, file path, and tracked sessions.
+ */
+export class AIAgentHooksSnapshot {
+    "endpoint": string;
+    "hooksFilePath": string;
+    "sessions": AIAgentHookSession[];
+    "updatedAt": number;
+
+    /** Creates a new AIAgentHooksSnapshot instance. */
+    constructor($$source: Partial<AIAgentHooksSnapshot> = {}) {
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("hooksFilePath" in $$source)) {
+            this["hooksFilePath"] = "";
+        }
+        if (!("sessions" in $$source)) {
+            this["sessions"] = [];
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentHooksSnapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentHooksSnapshot {
+        const $$createField2_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("sessions" in $$parsedSource) {
+            $$parsedSource["sessions"] = $$createField2_0($$parsedSource["sessions"]);
+        }
+        return new AIAgentHooksSnapshot($$parsedSource as Partial<AIAgentHooksSnapshot>);
+    }
+}
+
+/**
+ * AIAgentIntegrationInfo describes an external AI coding agent's hook config status.
+ */
+export class AIAgentIntegrationInfo {
+    "id": string;
+    "name": string;
+    "configPath": string;
+    "detected": boolean;
+    "connected": boolean;
+
+    /** Creates a new AIAgentIntegrationInfo instance. */
+    constructor($$source: Partial<AIAgentIntegrationInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("configPath" in $$source)) {
+            this["configPath"] = "";
+        }
+        if (!("detected" in $$source)) {
+            this["detected"] = false;
+        }
+        if (!("connected" in $$source)) {
+            this["connected"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentIntegrationInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentIntegrationInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIAgentIntegrationInfo($$parsedSource as Partial<AIAgentIntegrationInfo>);
+    }
+}
+
+/**
  * AIKeysStatus exposes presence flags for DPAPI-stored AI provider keys without leaking secrets.
  */
 export class AIKeysStatus {
@@ -152,7 +284,7 @@ export class AnnouncementsPayload {
      * Creates a new AnnouncementsPayload instance from a string or object.
      */
     static createFrom($$source: any = {}): AnnouncementsPayload {
-        const $$createField0_0 = $$createType1;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -252,7 +384,7 @@ export class CloudSyncResult {
      * Creates a new CloudSyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): CloudSyncResult {
-        const $$createField1_0 = $$createType2;
+        const $$createField1_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
             $$parsedSource["files"] = $$createField1_0($$parsedSource["files"]);
@@ -344,8 +476,8 @@ export class DisplayLayout {
      * Creates a new DisplayLayout instance from a string or object.
      */
     static createFrom($$source: any = {}): DisplayLayout {
-        const $$createField5_0 = $$createType3;
-        const $$createField6_0 = $$createType4;
+        const $$createField5_0 = $$createType5;
+        const $$createField6_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("currentMonitor" in $$parsedSource) {
             $$parsedSource["currentMonitor"] = $$createField5_0($$parsedSource["currentMonitor"]);
@@ -472,10 +604,10 @@ export class GitHubDashboard {
      * Creates a new GitHubDashboard instance from a string or object.
      */
     static createFrom($$source: any = {}): GitHubDashboard {
-        const $$createField8_0 = $$createType6;
-        const $$createField9_0 = $$createType8;
-        const $$createField10_0 = $$createType8;
-        const $$createField11_0 = $$createType8;
+        const $$createField8_0 = $$createType8;
+        const $$createField9_0 = $$createType10;
+        const $$createField10_0 = $$createType10;
+        const $$createField11_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contributions" in $$parsedSource) {
             $$parsedSource["contributions"] = $$createField8_0($$parsedSource["contributions"]);
@@ -1020,7 +1152,7 @@ export class PublicHoliday {
      * Creates a new PublicHoliday instance from a string or object.
      */
     static createFrom($$source: any = {}): PublicHoliday {
-        const $$createField6_0 = $$createType2;
+        const $$createField6_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("types" in $$parsedSource) {
             $$parsedSource["types"] = $$createField6_0($$parsedSource["types"]);
@@ -1339,7 +1471,7 @@ export class ThemeInfo {
      * Creates a new ThemeInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): ThemeInfo {
-        const $$createField0_0 = $$createType9;
+        const $$createField0_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("manifest" in $$parsedSource) {
             $$parsedSource["manifest"] = $$createField0_0($$parsedSource["manifest"]);
@@ -1454,7 +1586,7 @@ export class UpdateCheckResult {
      * Creates a new UpdateCheckResult instance from a string or object.
      */
     static createFrom($$source: any = {}): UpdateCheckResult {
-        const $$createField4_0 = $$createType10;
+        const $$createField4_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("release" in $$parsedSource) {
             $$parsedSource["release"] = $$createField4_0($$parsedSource["release"]);
@@ -1508,8 +1640,8 @@ export class VintaThemeManifest {
      * Creates a new VintaThemeManifest instance from a string or object.
      */
     static createFrom($$source: any = {}): VintaThemeManifest {
-        const $$createField7_0 = $$createType2;
-        const $$createField11_0 = $$createType11;
+        const $$createField7_0 = $$createType4;
+        const $$createField11_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("extraStyles" in $$parsedSource) {
             $$parsedSource["extraStyles"] = $$createField7_0($$parsedSource["extraStyles"]);
@@ -1566,15 +1698,17 @@ export class WindowsAppItem {
 }
 
 // Private type creation functions
-const $$createType0 = AnnouncementItem.createFrom;
+const $$createType0 = AIAgentHookSession.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = MonitorInfo.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = GitHubContributionDay.createFrom;
+const $$createType2 = AnnouncementItem.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = MonitorInfo.createFrom;
 const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = GitHubItem.createFrom;
+const $$createType7 = GitHubContributionDay.createFrom;
 const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = VintaThemeManifest.createFrom;
-const $$createType10 = ReleaseInfo.createFrom;
-const $$createType11 = $Create.Map($Create.Any, $Create.Any);
+const $$createType9 = GitHubItem.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = VintaThemeManifest.createFrom;
+const $$createType12 = ReleaseInfo.createFrom;
+const $$createType13 = $Create.Map($Create.Any, $Create.Any);

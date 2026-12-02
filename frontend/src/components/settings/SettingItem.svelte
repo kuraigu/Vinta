@@ -16,6 +16,7 @@
     description?: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     icon?: ComponentType<any>
+    iconSlot?: Snippet
     badgeColor?: IconBadgeColor
     flexCol?: boolean
     badge?: string
@@ -30,6 +31,7 @@
     label,
     description,
     icon: IconComponent,
+    iconSlot,
     badgeColor = 'surface',
     flexCol = false,
     badge,
@@ -58,7 +60,13 @@
   {#snippet cardContent()}
     <BentoCard variant="setting" {flexCol} {disabled}>
       <div class="setting-label-group">
-        {#if IconComponent}
+        {#if iconSlot}
+          <div class="setting-icon-wrap">
+            <span class="setting-brand-badge">
+              {@render iconSlot()}
+            </span>
+          </div>
+        {:else if IconComponent}
           <div class="setting-icon-wrap">
             <IconBadge icon={IconComponent} color={badgeColor} size="md" />
           </div>
