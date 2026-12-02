@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import DrawerPanel from '../DrawerPanel.svelte'
+  import ScrollView from '../ScrollView.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import { timerAppStore, tStore, updateFocusSettings } from '../../store'
@@ -19,12 +20,12 @@
 
 {#if isOpen}
   <DrawerPanel
-    title="Focus Settings"
+    title="Pomodoro Settings"
     variant="overlay"
     closeTooltip="Close settings"
     {onClose}
   >
-    <div class="drawer-content">
+    <ScrollView class="drawer-content">
       <div class="focus-presets-row">
         <button
           class="focus-preset-chip"
@@ -68,7 +69,7 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Focus Length</span>
+        <span class="drawer-row-label">Pomodoro Length</span>
         <div class="drawer-stepper">
           <button
             class="stepper-btn"
@@ -203,15 +204,15 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Auto-start Focus</span>
+        <span class="drawer-row-label">Auto-start Pomodoro</span>
         <ToggleSwitch
           checked={$timerAppStore.focus.settings.autoStartFocus}
-          ariaLabel="Auto-start Focus"
+          ariaLabel="Auto-start Pomodoro"
           onchange={(checked) =>
             updateFocusSettings({ autoStartFocus: checked })}
         />
       </div>
-    </div>
+    </ScrollView>
   </DrawerPanel>
 {/if}
 

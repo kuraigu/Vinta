@@ -10,7 +10,6 @@
     ShieldCheck,
     GitBranch,
     Bug,
-    Globe,
     Lightbulb
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
@@ -101,19 +100,18 @@
     getDisplayBuild(appInfo.buildTime, appInfo.gitCommit)
   )
 
-  function getMaintainers() {
-    return contributors.filter(
-      (c) => c.role === 'Founder' || c.role === 'Maintainer'
-    )
-  }
-  let maintainers = $derived(getMaintainers())
+  let maintainers = $derived(
+    contributors.filter((c) => c.role === 'Founder' || c.role === 'Maintainer')
+  )
 
-  function getGeneralContributors() {
-    return contributors.filter(
-      (c) => c.role !== 'Founder' && c.role !== 'Maintainer'
+  let generalContributors = $derived(
+    contributors.filter(
+      (c) =>
+        c.role !== 'Founder' && c.role !== 'Maintainer' && c.role !== 'Tester'
     )
-  }
-  let generalContributors = $derived(getGeneralContributors())
+  )
+
+  let testers = $derived(contributors.filter((c) => c.role === 'Tester'))
 
   const openOverlay =
     getContext<
@@ -178,10 +176,7 @@
   </BentoCard>
 
   <!-- Project Links Bento -->
-  <SettingSectionHeader
-    title={$tStore('about.project_resources')}
-    icon={Globe}
-  />
+  <SettingSectionHeader title={$tStore('about.project_resources')} />
   <BentoCard variant="bento" class="about-links-card">
     <div class="about-links-stack">
       <SettingActionButton
@@ -212,9 +207,28 @@
     </div>
   </BentoCard>
 
-  <!-- Maintainers and Contributors -->
-  {#if maintainers.length > 0 || generalContributors.length > 0}
-    <SettingSectionHeader title={$tStore('about.project_credits')}>
+  <!-- Maintainers, Contributors, and Testers -->
+  {#snippet creditList(items: ContributorItem[])}
+    <BentoCard variant="group" class="contributors-card">
+      {#each items as c (c.handle)}
+        <a
+          href={c.url}
+          target="_blank"
+          rel="noreferrer"
+          class="contributor-row"
+        >
+          <div class="contributor-info">
+            <span class="contributor-name">{c.name}</span>
+            <span class="contributor-handle">@{c.handle}</span>
+          </div>
+          <ArrowUpRight size={14} class="contributor-ext-icon" />
+        </a>
+      {/each}
+    </BentoCard>
+  {/snippet}
+
+  {#if maintainers.length > 0}
+    <SettingSectionHeader title={$tStore('about.maintainers')}>
       {#snippet actions()}
         <a
           href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
@@ -227,28 +241,45 @@
         </a>
       {/snippet}
     </SettingSectionHeader>
+    {@render creditList(maintainers)}
+  {/if}
 
-    <BentoCard variant="group" class="contributors-card">
-      {#each [...maintainers, ...generalContributors] as c (c.handle)}
-        <a
-          href={c.url}
-          target="_blank"
-          rel="noreferrer"
-          class="contributor-row"
-        >
-          <div class="contributor-info">
-            <span class="contributor-name">{c.name}</span>
-            <span class="contributor-handle">@{c.handle}</span>
-          </div>
-          <span
-            class="role-badge"
-            class:maintainer={c.role === 'Founder' || c.role === 'Maintainer'}
+  {#if generalContributors.length > 0}
+    <SettingSectionHeader title={$tStore('about.contributors')}>
+      {#snippet actions()}
+        {#if maintainers.length === 0}
+          <a
+            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+            target="_blank"
+            rel="noreferrer"
+            class="contributor-full-link"
           >
-            {c.role}
-          </span>
-        </a>
-      {/each}
-    </BentoCard>
+            <span>{$tStore('about.view_full_roster')}</span>
+            <ArrowUpRight size={12} />
+          </a>
+        {/if}
+      {/snippet}
+    </SettingSectionHeader>
+    {@render creditList(generalContributors)}
+  {/if}
+
+  {#if testers.length > 0}
+    <SettingSectionHeader title={$tStore('about.testers')}>
+      {#snippet actions()}
+        {#if maintainers.length === 0 && generalContributors.length === 0}
+          <a
+            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+            target="_blank"
+            rel="noreferrer"
+            class="contributor-full-link"
+          >
+            <span>{$tStore('about.view_full_roster')}</span>
+            <ArrowUpRight size={12} />
+          </a>
+        {/if}
+      {/snippet}
+    </SettingSectionHeader>
+    {@render creditList(testers)}
   {/if}
 </div>
 

@@ -160,6 +160,20 @@
 </script>
 
 <div class="apps-modules-tab setting-group">
+  <BentoCard variant="group">
+    <SettingItem label={$tStore('settings.modules_reset_all')} icon={RotateCcw}>
+      <button
+        type="button"
+        class="reset-all-btn"
+        disabled={isAllDefault}
+        onclick={resetAllAppsAndWidgets}
+      >
+        <RotateCcw size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.reset')}</span>
+      </button>
+    </SettingItem>
+  </BentoCard>
+
   <SettingSectionHeader title={$tStore('settings.modules_home_widgets')}>
     {#snippet actions()}
       {#if !isHomeWidgetsDefault}
@@ -537,20 +551,6 @@
         onchange={() => toggleDockPinned('fileshelf')}
         ariaLabel={$tStore('settings.modules_pin_fileshelf')}
       />
-    </SettingItem>
-  </BentoCard>
-
-  <BentoCard variant="group">
-    <SettingItem label={$tStore('settings.modules_reset_all')} icon={RotateCcw}>
-      <button
-        type="button"
-        class="reset-all-btn"
-        disabled={isAllDefault}
-        onclick={resetAllAppsAndWidgets}
-      >
-        <RotateCcw size={12} strokeWidth={2.2} />
-        <span>{$tStore('common.reset')}</span>
-      </button>
     </SettingItem>
   </BentoCard>
 </div>

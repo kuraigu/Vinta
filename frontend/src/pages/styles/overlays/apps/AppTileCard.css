@@ -191,6 +191,11 @@
   --glow-color: rgba(244, 114, 182, 0.45);
 }
 
+.app-tile.app-pomodoro .tile-icon-box {
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+  --glow-color: rgba(251, 146, 60, 0.45);
+}
+
 .app-tile.app-updates .tile-icon-box {
   background: linear-gradient(135deg, #22d3ee 0%, #0891b2 100%);
   --glow-color: rgba(34, 211, 238, 0.45);

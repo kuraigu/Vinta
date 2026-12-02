@@ -48,6 +48,8 @@ func (a *App) RegisterNamedGlobalShortcut(name string, accelerator string) (bool
 		eventName = "hotkey-mode-switch"
 	case "desktop_apps":
 		eventName = "hotkey-desktop-apps"
+	case "apps_launcher":
+		eventName = "hotkey-apps-launcher"
 	default:
 		eventName = "hotkey-toggle-island"
 	}

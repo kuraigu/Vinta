@@ -112,25 +112,11 @@
 }
 
 :global(.options-scroll-container) {
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
   flex: 1;
   min-height: 0;
-}
-
-:global(.options-scroll-container::-webkit-scrollbar) {
-  width: 4px;
-}
-
-:global(.options-scroll-container::-webkit-scrollbar-track) {
-  background: transparent;
-}
-
-:global(.options-scroll-container::-webkit-scrollbar-thumb) {
-  background: var(--vinta-border);
-  border-radius: 4px;
 }
 
 :global(.no-options) {

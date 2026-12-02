@@ -283,23 +283,19 @@
 }
 
 .dial-progress.timer-stroke {
-  stroke: #38bdf8;
-  filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.55));
+  stroke: var(--vinta-accent-primary);
 }
 
 .dial-progress.phase-focus {
-  stroke: #fb923c;
-  filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.55));
+  stroke: var(--vinta-accent-warning);
 }
 
 .dial-progress.phase-shortBreak {
-  stroke: #34d399;
-  filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.55));
+  stroke: var(--vinta-accent-success);
 }
 
 .dial-progress.phase-longBreak {
-  stroke: #818cf8;
-  filter: drop-shadow(0 0 7px rgba(129, 140, 248, 0.55));
+  stroke: var(--vinta-accent-primary);
 }
 
 .dial-center-btn {
@@ -984,14 +980,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 12px;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: 12px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  margin-bottom: 6px;
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  margin-bottom: 8px;
+  transition: opacity 0.15s ease-out;
+}
+
+.alarm-item-card:hover {
+  background: var(--vinta-surface-elevated);
+  border-color: var(--vinta-contrast-hover);
 }
 
 .alarm-item-card.disabled {
@@ -1015,7 +1015,7 @@
   align-items: baseline;
   justify-content: flex-start;
   text-align: left;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -1023,9 +1023,9 @@
 
 .alarm-item-time {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   text-align: left;
   margin: 0;
   padding: 0;
@@ -1035,9 +1035,9 @@
 .alarm-repeat-badge {
   font-size: 10px;
   font-weight: 600;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.1);
-  padding: 1px 6px;
+  color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+  padding: 2px 6px;
   border-radius: 6px;
   flex-shrink: 0;
 }
@@ -1045,42 +1045,44 @@
 .alarm-days-circles {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 .alarm-day-circle {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  letter-spacing: -0.2px;
+  color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+  border: 1px solid var(--vinta-border-accent, var(--vinta-border));
 }
 
 .alarm-item-card.disabled .alarm-day-circle {
-  color: var(--vinta-text-muted, #888888);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--vinta-text-muted);
+  background: var(--vinta-item-bg);
+  border-color: var(--vinta-border);
 }
 
 .alarm-item-label {
   font-size: 11px;
   font-weight: 500;
-  color: var(--vinta-text-muted, #888888);
+  color: var(--vinta-text-muted);
   text-align: left;
   display: block;
   width: 100%;
   margin: 0;
   padding: 0;
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 button.alarm-item-info {
@@ -1187,13 +1189,13 @@ button.alarm-item-info:hover .alarm-item-time {
   color: var(--vinta-text-primary, #ffffff);
 }
 
-.drawer-content {
+:global(.drawer-content) {
   display: flex;
   flex-direction: column;
   gap: 10px;
   flex: 1;
-  overflow-y: auto;
-  padding-right: 2px;
+  min-height: 0;
+  padding-right: 4px;
 }
 
 .focus-presets-row {
