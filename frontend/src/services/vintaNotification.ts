@@ -10,7 +10,7 @@ import { Events } from '$lib/events'
 import appIcon from '@appicon'
 import {
   notifData,
-  dndStore,
+  effectiveDndStore,
   notifSoundStore,
   notifVolumeStore,
   suppressExternalNotifications,
@@ -83,7 +83,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     }
   }
 
-  if (playSound && get(notifSoundStore) && !get(dndStore)) {
+  if (playSound && get(notifSoundStore) && !get(effectiveDndStore)) {
     try {
       playNotifChime(get(notifVolumeStore))
     } catch {

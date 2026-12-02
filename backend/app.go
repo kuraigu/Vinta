@@ -33,6 +33,10 @@ type App struct {
 	activeWebAppID           string
 	keepWebAppsAwake         bool
 	aiHooks                  *aiHooksManager
+	winDndMu                 sync.Mutex
+	winDndWatching           bool
+	winDndStopCh             chan struct{}
+	winDndSubHandle          uintptr
 	icon                     []byte
 	pillW                    int
 	pillH                    int
@@ -281,6 +285,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			services.SetFrontendReady(true)
 		})
 		win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
+			a.stopWindowsDND()
 			services.SetFrontendReady(false)
 			services.StopServicesListener()
 		})

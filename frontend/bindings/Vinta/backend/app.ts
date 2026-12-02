@@ -713,6 +713,13 @@ export function IsTestMode(): $CancellablePromise<boolean> {
 }
 
 /**
+ * IsWindowsDNDActive reports whether Windows Do Not Disturb / Focus Assist is currently active.
+ */
+export function IsWindowsDNDActive(): $CancellablePromise<boolean> {
+    return $Call.ByID(1998491880);
+}
+
+/**
  * LaunchWindowsApp starts a discovered Start Menu shortcut or shell:AppsFolder target.
  */
 export function LaunchWindowsApp(target: string): $CancellablePromise<void> {
@@ -1129,6 +1136,14 @@ export function SetDragCapture(enable: boolean): $CancellablePromise<void> {
  */
 export function SetFloatingControlsBounds(width: number, height: number, radius: number, gap: number): $CancellablePromise<void> {
     return $Call.ByID(2706679968, width, height, radius, gap);
+}
+
+/**
+ * SetFollowWindowsDND enables or disables event-driven monitoring of Windows Do Not Disturb.
+ * When enabled, it immediately emits the current Windows DND state and listens for changes.
+ */
+export function SetFollowWindowsDND(enabled: boolean): $CancellablePromise<boolean> {
+    return $Call.ByID(2126924753, enabled);
 }
 
 /**

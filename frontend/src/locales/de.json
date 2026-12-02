@@ -422,6 +422,8 @@
     "weather_animations_desc": "Animate background weather effects and VintaBot",
     "notif_dnd_label": "Nicht stören",
     "notif_dnd_desc": "Pop-ups und Benachrichtigungstöne stummschalten",
+    "notif_follow_windows_dnd_label": "Follow Windows Do Not Disturb",
+    "notif_follow_windows_dnd_desc": "Automatically silence alerts when Windows Do Not Disturb or Focus Assist is active",
     "notif_satellite_label": "Schwebendes Banner",
     "notif_satellite_desc": "Kurzes Banner bei neuen Benachrichtigungen einblenden",
     "notif_minimal_style_label": "Minimal Pill Style",
