@@ -29,8 +29,10 @@ type App struct {
 	window                   *application.WebviewWindow
 	devWindow                *application.WebviewWindow
 	webAppMu                 sync.Mutex
-	webAppWindows            map[string]*application.WebviewWindow
+	webAppWindows            map[string]*webAppHost
 	activeWebAppID           string
+	keepWebAppsAwake         bool
+	aiHooks                  *aiHooksManager
 	icon                     []byte
 	pillW                    int
 	pillH                    int
@@ -163,6 +165,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 	}
 
 	disableProcessPowerThrottling()
+	a.initAIHooks()
 
 	smwVal, _, _ := user32.NewProc("GetSystemMetrics").Call(0)
 	smhVal, _, _ := user32.NewProc("GetSystemMetrics").Call(1)

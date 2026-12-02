@@ -62,7 +62,12 @@
 
   // Stores
   import { fileShelfStore } from './stores/fileShelf'
-  import { githubStatusStore } from './stores/devIntegrationsStore'
+  import {
+    aiAgentHooksStore,
+    devHubActiveTabStore,
+    githubStatusStore,
+    initAIAgentHooksListener
+  } from './stores/devIntegrationsStore'
   import {
     satellitesStore,
     getActiveSatelliteFootprint,
@@ -1319,42 +1324,114 @@
     }
   }
 
-  let availableMinimalModes = $derived.by((): NavHistoryItem[] => [
-    { page: HomePage, config: homeConfig },
+  const hasActiveAgentSession = $derived.by(() => {
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    return sessions.some((s) => s.status !== 'completed')
+  })
+
+  let hasRecentlyCompletedAgent = $state(false)
+  let hadActiveAgentForHold = false
+
+  $effect(function handleAIAgentCompletionHold() {
+    if (hasActiveAgentSession) {
+      hadActiveAgentForHold = true
+      hasRecentlyCompletedAgent = false
+      return
+    }
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    if (hadActiveAgentForHold && sessions.length > 0) {
+      hadActiveAgentForHold = false
+      hasRecentlyCompletedAgent = true
+      const timer = setTimeout(() => {
+        hasRecentlyCompletedAgent = false
+      }, 12000)
+      return () => clearTimeout(timer)
+    }
+    if (sessions.length === 0) {
+      hadActiveAgentForHold = false
+      hasRecentlyCompletedAgent = false
+    }
+  })
+
+  const hasLiveAgentSession = $derived(
+    hasActiveAgentSession || hasRecentlyCompletedAgent
+  )
+
+  type MinimalModeItem = NavHistoryItem & {
+    modeId: string
+    onSelect?: () => void
+  }
+
+  let availableMinimalModes = $derived.by((): MinimalModeItem[] => [
+    { modeId: 'home', page: HomePage, config: homeConfig },
     ...(isMediaActive && $pageVisibilityStore.media !== false
-      ? [{ page: MediaPage, config: mediaConfig }]
+      ? [{ modeId: 'media', page: MediaPage, config: mediaConfig }]
       : []),
     ...(isTimerActive && $pageVisibilityStore.timer !== false
-      ? [{ page: TimerPage, config: timerConfig }]
+      ? [{ modeId: 'timer', page: TimerPage, config: timerConfig }]
+      : []),
+    ...($pageVisibilityStore.devhub !== false && hasLiveAgentSession
+      ? [
+          {
+            modeId: 'devhub-ai',
+            page: DevHubPage,
+            config: devHubConfig,
+            onSelect: () => devHubActiveTabStore.set('ai')
+          }
+        ]
       : []),
     ...($pageVisibilityStore.devhub !== false && $githubStatusStore?.connected
-      ? [{ page: DevHubPage, config: devHubConfig }]
+      ? [
+          {
+            modeId: 'devhub-github',
+            page: DevHubPage,
+            config: devHubConfig,
+            onSelect: () => devHubActiveTabStore.set('github')
+          }
+        ]
       : [])
   ])
 
+  function isMinimalModeActive(mode: MinimalModeItem): boolean {
+    if (mode.page === DevHubPage) {
+      return (
+        activePage === DevHubPage &&
+        mode.modeId ===
+          ($devHubActiveTabStore === 'ai' ? 'devhub-ai' : 'devhub-github')
+      )
+    }
+    return mode.page === activePage
+  }
+
   let activeMinimalModeIndex = $derived.by(() => {
-    const idx = availableMinimalModes.findIndex((m) => m.page === activePage)
+    const idx = availableMinimalModes.findIndex(isMinimalModeActive)
     return idx === -1 ? 0 : idx
   })
 
   function selectMinimalMode(index: number): void {
     if (!$minimalPillNavStore) return
     const target = availableMinimalModes[index]
-    if (!target || target.page === activePage) return
-    navigateTo(target.page, target.config, false, true)
+    if (!target || isMinimalModeActive(target)) return
+    target.onSelect?.()
+    if (target.page !== activePage) {
+      navigateTo(target.page, target.config, false, true)
+    }
   }
 
   function cycleMinimalMode(direction: 1 | -1): void {
     if (!$minimalPillNavStore) return
     const modes = availableMinimalModes
     if (modes.length <= 1) return
-    const currentIdx = modes.findIndex((m) => m.page === activePage)
+    const currentIdx = modes.findIndex(isMinimalModeActive)
     const nextIdx =
       currentIdx === -1
         ? 0
         : (currentIdx + direction + modes.length) % modes.length
     const target = modes[nextIdx]
-    navigateTo(target.page, target.config, false, true)
+    target.onSelect?.()
+    if (target.page !== activePage) {
+      navigateTo(target.page, target.config, false, true)
+    }
   }
 
   function showWidget() {
@@ -1862,6 +1939,53 @@
     }
   })
 
+  let wasLiveAgent = false
+
+  $effect(function handleAIAgentMinimalNavigation() {
+    if (hasLiveAgentSession) {
+      if (!wasLiveAgent) {
+        wasLiveAgent = true
+        untrack(() => {
+          if (isHidden) showWidget()
+          if (
+            !expanded &&
+            activePage === HomePage &&
+            $pageVisibilityStore.devhub !== false
+          ) {
+            devHubActiveTabStore.set('ai')
+            navigateTo(DevHubPage, devHubConfig, false)
+          }
+        })
+      }
+    } else if (wasLiveAgent) {
+      wasLiveAgent = false
+      untrack(() => {
+        if (
+          !expanded &&
+          activePage === DevHubPage &&
+          $devHubActiveTabStore === 'ai'
+        ) {
+          const fallback = getFallbackPage()
+          navigateTo(fallback.page as Component, fallback.config, false)
+        }
+      })
+    }
+  })
+
+  $effect(function handleDisconnectedDevHubMinimal() {
+    if (
+      !expanded &&
+      activePage === DevHubPage &&
+      $devHubActiveTabStore === 'github' &&
+      !$githubStatusStore?.connected
+    ) {
+      untrack(() => {
+        const fallback = getFallbackPage()
+        navigateTo(fallback.page as Component, fallback.config, false)
+      })
+    }
+  })
+
   $effect(function syncOSBounds() {
     if (isGestureBusy()) return
     const target = getBoundsForState()
@@ -1912,6 +2036,7 @@
 
   // Mount & Window Lifecycle
   onMount(() => {
+    initAIAgentHooksListener()
     IsTestMode()
       .then((enabled) => {
         isTestMode = Boolean(enabled)

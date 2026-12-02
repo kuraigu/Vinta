@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
-	github.com/wailsapp/wails/v3 v3.2.0-nightly.20261103
+	github.com/wailsapp/wails/v3 v3.2.0-nightly.20261123
 	golang.org/x/sys v0.50.0
 )
 

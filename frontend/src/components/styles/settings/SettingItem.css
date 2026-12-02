@@ -32,6 +32,18 @@
   flex-shrink: 0;
 }
 
+.setting-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
+}
+
 :global(.vinta-bento-card.variant-setting:hover)
   :global(.vinta-icon-badge.color-surface) {
   border-color: var(--vinta-border);

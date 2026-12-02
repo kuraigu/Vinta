@@ -41,16 +41,19 @@
     OpenWebAppViewport,
     SyncWebAppViewportBounds,
     SetWebAppViewportVisible,
+    SetWebAppViewportTransientVisible,
     SetWebAppViewportZoom,
     ReloadWebAppViewport,
     CloseWebAppByID,
     CloseWebAppViewport,
+    ClearWebAppSiteData,
     OpenWebAppInExternalBrowser,
     FetchWebAppFavicon
   } from '../../bindings/Vinta/backend/app.js'
   import {
     activeOverlayStore,
     displayLayoutStore,
+    isIslandHiddenStore,
     isWebAppViewportOpenStore,
     tStore,
     webAppsStore,
@@ -78,9 +81,8 @@
     $webAppsStore.filter((a) => openWebAppIds.includes(a.id))
   )
 
-  let isViewportObscured = $derived(
-    modalOpen || (ctxOpen && ctxMode === 'tab') || $activeOverlayStore !== null
-  )
+  let isViewportObscured = $derived(modalOpen || $activeOverlayStore !== null)
+  let isTransientlyObscured = $derived(ctxOpen && ctxMode === 'tab')
 
   function getScreenBounds(el: HTMLElement) {
     const rect = el.getBoundingClientRect()
@@ -156,9 +158,16 @@
   }
 
   $effect(function syncOverlayViewportVisibility() {
-    if (!activeViewportId || !expanded || !activeWebApp) return
+    if (!activeViewportId || !expanded || $isIslandHiddenStore || !activeWebApp)
+      return
     if (isViewportObscured) {
       void SetWebAppViewportVisible(false)
+    } else if (isTransientlyObscured) {
+      if (typeof SetWebAppViewportTransientVisible === 'function') {
+        void SetWebAppViewportTransientVisible(false)
+      } else {
+        void SetWebAppViewportVisible(false)
+      }
     } else {
       void SetWebAppViewportVisible(true)
     }
@@ -177,7 +186,7 @@
   }
 
   $effect(function syncEmbeddedViewportEffect() {
-    if (!expanded) {
+    if (!expanded || $isIslandHiddenStore) {
       hideEmbeddedViewport()
       return
     }
@@ -228,13 +237,21 @@
           (rawEv as { dragging?: boolean })
         const dragging = Boolean(payload?.dragging)
         if (dragging) {
-          void SetWebAppViewportVisible(false)
+          if (typeof SetWebAppViewportTransientVisible === 'function') {
+            void SetWebAppViewportTransientVisible(false)
+          } else {
+            void SetWebAppViewportVisible(false)
+          }
         } else {
           requestAnimationFrame(() => {
             if (!activeViewportId || !viewportEl) return
             const b = getScreenBounds(viewportEl)
             void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h).then(() => {
-              if (!isViewportObscured) {
+              if (
+                !isViewportObscured &&
+                !isTransientlyObscured &&
+                !$isIslandHiddenStore
+              ) {
                 void SetWebAppViewportVisible(true)
               }
             })
@@ -340,7 +357,11 @@
     ctxCoords = { x: e.clientX, y: e.clientY }
     ctxOpen = true
     if (activeViewportId) {
-      void SetWebAppViewportVisible(false)
+      if (typeof SetWebAppViewportTransientVisible === 'function') {
+        void SetWebAppViewportTransientVisible(false)
+      } else {
+        void SetWebAppViewportVisible(false)
+      }
     }
   }
 
@@ -358,6 +379,11 @@
           label: $tStore('apps.web_edit'),
           icon: Pencil,
           action: () => openEditModal(target)
+        },
+        {
+          label: $tStore('apps.web_clear_data'),
+          icon: Trash2,
+          action: () => void ClearWebAppSiteData(target.id, target.url)
         },
         {
           label: '',
@@ -414,6 +440,11 @@
         label: $tStore('apps.web_edit'),
         icon: Pencil,
         action: () => openEditModal(target)
+      },
+      {
+        label: $tStore('apps.web_clear_data'),
+        icon: Trash2,
+        action: () => void ClearWebAppSiteData(target.id, target.url)
       },
       {
         label: $tStore('apps.web_remove'),

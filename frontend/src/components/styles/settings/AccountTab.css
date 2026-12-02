@@ -155,6 +155,25 @@
   white-space: nowrap;
 }
 
+.account-agent-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 116px;
+  flex-shrink: 0;
+}
+
+.account-agent-controls .account-ghost-btn {
+  width: 100%;
+  text-align: center;
+}
+
+.account-agent-controls .account-ghost-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .device-code-box {
   display: flex;
   align-items: center;
