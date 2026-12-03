@@ -1,11 +1,10 @@
 # Vinta
 
-[![Go Version](https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go)](https://go.dev/)
-[![Svelte Version](https://img.shields.io/badge/Svelte-v5-FF3E00?style=flat&logo=svelte)](https://svelte.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Wails Framework](https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails)](https://wails.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Go Version](https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go)](https://go.dev/) [![Svelte Version](https://img.shields.io/badge/Svelte-v5-FF3E00?style=flat&logo=svelte)](https://svelte.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/) [![Wails Framework](https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails)](https://wails.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+<p align="center">
+  <img src="./docs/images/Vinta%20Banner.svg" alt="Vinta" width="500" />
+</p>
 
 Vinta is an open-source, beautifully designed Adaptive Island widget built specifically for Windows PC. Floating effortlessly at the top of your screen, Vinta turns desktop notifications, live weather updates, system statistics, and everyday widgets into an intuitive and fluid interactive experience.
 
@@ -26,6 +25,38 @@ winget install FreeMatrixStudios.Vinta
 ```
 
 Browse previous releases, release notes, portable builds, and SHA-256 verification checksums on **[GitHub Releases](https://github.com/kuraigu/Vinta/releases)**.
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="./docs/images/PromoBanner1.png" alt="Vinta Docked and Undocked states" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner2.png" alt="Vinta Minimal Views" width="720" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner3.png" alt="Vinta Expanded Home Dashboard" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner4.png" alt="Vinta Apps Launcher, Settings, and Notifications" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner5.png" alt="Vinta Quick Notes, Calculator, and Calendar" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner6.png" alt="Vinta Developer Hub and AI Usage" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./docs/images/PromoBanner7.png" alt="Vinta Media Player and Web Apps" width="65%" />
+</p>
 
 ---
 
