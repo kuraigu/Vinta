@@ -1397,7 +1397,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 
 	go func() {
 		stopCtx := a.lifecycleContext()
-		ticker := time.NewTicker(600 * time.Millisecond)
+		ticker := time.NewTicker(2000 * time.Millisecond)
 		defer ticker.Stop()
 		for {
 			select {

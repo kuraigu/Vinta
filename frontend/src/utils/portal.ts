@@ -98,6 +98,32 @@ export function clampToBounds(
 }
 
 /**
+ * Computes scaled, bounds-clamped fixed coordinates for a floating popover
+ * anchored below (or flipped above) an anchor element.
+ */
+export function computeAnchoredPopoverPosition(
+  anchorEl: HTMLElement,
+  width: number,
+  height: number,
+  align: 'left' | 'right' = 'left',
+  gap: number = 4,
+  margin: number = 8
+): { x: number; y: number; scale: number } {
+  const rect = anchorEl.getBoundingClientRect()
+  const scale = getUiScale()
+  const popW = width * scale
+  const popH = height * scale
+  const bounds = getIslandOrViewportBounds(popW, popH)
+
+  const rawX = align === 'right' ? rect.right - popW : rect.left
+  const fitsBelow = rect.bottom + gap + popH <= bounds.bottom - margin
+  const rawY = fitsBelow ? rect.bottom + gap : rect.top - popH - gap
+
+  const clamped = clampToBounds(rawX, rawY, popW, popH, bounds, margin)
+  return { x: clamped.x, y: clamped.y, scale }
+}
+
+/**
  * Svelte action mounting a floating element directly on `document.body` (or `target`)
  * and cleaning it up on unmount with optional Win32 hit-test resynchronization.
  */

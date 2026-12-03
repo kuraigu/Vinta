@@ -23,8 +23,7 @@ import {
   alarmSoundPresetStore,
   alarmVolumeStore,
   alarmSnoozeMinutesStore,
-  alarmMaxRingSecondsStore,
-  pageVisibilityStore
+  alarmMaxRingSecondsStore
 } from './settings'
 
 export type TimerAppTab = 'timer' | 'stopwatch' | 'focus' | 'alarms'

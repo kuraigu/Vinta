@@ -30,13 +30,11 @@
     pinnedMediaSourceStore,
     isIslandHiddenStore,
     isMediaDrawerOpenStore,
-    tStore,
     type WidgetSizePreset
   } from '../store'
   import { untrack, onMount } from 'svelte'
   import { Events } from '$lib/events'
 
-  import { islandTooltip } from '../services/islandTooltip'
   import { resolveAppBrand, nativeIconsStore } from '../services/iconService'
   import { enhanceArtwork } from '../utils/imageUpscaler'
   import { getTrackTextureStyle } from './media/mediaHelpers'

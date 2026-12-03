@@ -33,22 +33,12 @@ type SettingsBackupInfo struct {
 
 // GetSettings reads settings.json from %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) GetSettings() (string, error) {
-	filePath := filepath.Join(GetAppDataDir(), "settings.json")
-	data, err := os.ReadFile(filePath)
-	if err != nil {
-		return "{}", nil
-	}
-	return string(data), nil
+	return readAppDataJSON("settings.json")
 }
 
 // SaveSettings writes settings.json to %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) SaveSettings(settingsJSON string) error {
-	dir := GetAppDataDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-	filePath := filepath.Join(dir, "settings.json")
-	return os.WriteFile(filePath, []byte(settingsJSON), 0644)
+	return writeAppDataJSON("settings.json", settingsJSON)
 }
 
 // ResetSettings creates a safety backup and deletes settings.json to restore factory configuration defaults.

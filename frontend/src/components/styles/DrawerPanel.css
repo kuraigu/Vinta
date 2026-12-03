@@ -127,7 +127,7 @@
     opacity 0.15s ease;
 }
 
-.vinta-drawer-close-btn svg {
+.vinta-drawer-close-btn :global(svg) {
   color: inherit;
   stroke: currentColor;
 }

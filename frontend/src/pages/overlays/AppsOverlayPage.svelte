@@ -7,7 +7,6 @@
   import { Events } from '$lib/events'
   import {
     Search,
-    Download,
     ArrowUpRight,
     AppWindow,
     Grid,
