@@ -273,8 +273,29 @@ jobs:
               $statusBadge = "![Status](https://img.shields.io/badge/status-stable-brightgreen)"
           }
 
+          $checksumBlock = ""
+          if (Test-Path "release-dist/SHA256SUMS.txt") {
+              $sumLine = Get-Content "release-dist/SHA256SUMS.txt" | Where-Object { $_ -match "Vinta-Setup-x64\.exe$" } | Select-Object -First 1
+              if ($sumLine) {
+                  $installerHash = ($sumLine -split '\s+')[0]
+                  $checksumBlock = @(
+                      "### Checksum (SHA-256)"
+                      ""
+                      "**``Vinta-Setup-x64.exe``**: ``$installerHash``"
+                      ""
+                      "Verify in PowerShell:"
+                      '```powershell'
+                      'Get-FileHash .\Vinta-Setup-x64.exe -Algorithm SHA256'
+                      '```'
+                  ) -join "`n"
+              }
+          }
+
           if ($customNotes) {
               $finalBody = "$versionBadge $statusBadge`n`n$customNotes"
+              if ($checksumBlock) {
+                  $finalBody = "$finalBody`n`n$checksumBlock"
+              }
               Set-Content -Path "release-notes.md" -Value $finalBody -Encoding utf8
               exit 0
           }
@@ -386,6 +407,11 @@ jobs:
           if ($changelogLine) {
               [void]$sb.AppendLine()
               [void]$sb.AppendLine($changelogLine)
+          }
+
+          if ($checksumBlock) {
+              [void]$sb.AppendLine()
+              [void]$sb.AppendLine($checksumBlock)
           }
 
           $finalBody = Format-ChangelogEntry $sb.ToString().Trim()
