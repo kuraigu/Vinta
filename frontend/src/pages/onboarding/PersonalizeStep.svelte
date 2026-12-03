@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Activity, Gauge, Power, Scale } from 'lucide-svelte'
+  import { onMount } from 'svelte'
+  import { Activity, Gauge, Palette, Power, Scale } from 'lucide-svelte'
   import { SetAutostart } from '../../../bindings/Vinta/backend/app.js'
   import {
     animScaleStore,
@@ -13,17 +14,55 @@
     themeStore,
     uiScaleStore
   } from '../../store'
+  import { BUILTIN_THEMES, listThemes } from '../../themes/engine'
+  import type { ThemeInfo } from '../../themes/types'
   import BentoCard from '../../components/BentoCard.svelte'
   import CustomSelect from '../../components/CustomSelect.svelte'
   import SegmentedControl from '../../components/SegmentedControl.svelte'
+  import SpotlightCarousel, {
+    type SpotlightItem
+  } from '../../components/SpotlightCarousel.svelte'
   import SettingItem from '../../components/settings/SettingItem.svelte'
   import ToggleSwitch from '../../components/ToggleSwitch.svelte'
 
-  const themes = [
-    { id: 'dark-gold', name: 'Dark Gold' },
-    { id: 'nord-frost', name: 'Nord Frost' },
-    { id: 'colorblind-safe', name: 'Colorblind Safe' }
-  ]
+  let themes = $state<ThemeInfo[]>(BUILTIN_THEMES)
+
+  let themeSlides: SpotlightItem[] = $derived(
+    themes.map((t) => ({
+      id: t.manifest.id,
+      title: t.manifest.name,
+      description: t.manifest.description || '',
+      iconType: 'component',
+      iconComponent: Palette,
+      badgeColor: t.manifest.accentColor || 'var(--vinta-accent-primary)',
+      badgeBg: t.manifest.accentColor
+        ? `color-mix(in srgb, ${t.manifest.accentColor} 18%, transparent)`
+        : 'var(--vinta-accent-muted)'
+    }))
+  )
+
+  let initialThemeIndex = $derived(
+    Math.max(
+      0,
+      themes.findIndex((t) => t.manifest.id === $themeStore)
+    )
+  )
+
+  function handleThemeSelect(item: SpotlightItem) {
+    if ($themeStore !== item.id) {
+      $themeStore = item.id
+    }
+  }
+
+  onMount(() => {
+    void listThemes()
+      .then((all) => {
+        if (all.length > 0) {
+          themes = all
+        }
+      })
+      .catch(() => {})
+  })
 
   let animPresetValue = $derived.by(() => {
     const val = $animScaleStore
@@ -140,18 +179,23 @@
   }
 </script>
 
-<div class="onboarding-theme-grid">
-  {#each themes as t (t.id)}
-    <button
-      type="button"
-      class="theme-preview-card"
-      class:active={$themeStore === t.id}
-      onclick={() => ($themeStore = t.id)}
-    >
-      <span class="theme-dot {t.id}"></span>
-      <span class="theme-name">{t.name}</span>
-    </button>
-  {/each}
+<div class="onboarding-theme-carousel">
+  <div class="onboarding-theme-header">
+    <span class="onboarding-theme-label">
+      {$tStore('appearance.theme_label')}
+    </span>
+    <span class="onboarding-theme-counter">
+      {initialThemeIndex + 1} / {themes.length}
+    </span>
+  </div>
+  <SpotlightCarousel
+    items={themeSlides}
+    initialIndex={initialThemeIndex}
+    selectedId={$themeStore}
+    showChevron={false}
+    onChange={handleThemeSelect}
+    onSelect={handleThemeSelect}
+  />
 </div>
 
 <BentoCard variant="group">

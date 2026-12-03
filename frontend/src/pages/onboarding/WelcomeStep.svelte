@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Layers, LayoutGrid, User } from 'lucide-svelte'
+  import { Globe, Layers, LayoutGrid, User } from 'lucide-svelte'
   import {
     availableLocalesStore,
     localeStore,
@@ -72,6 +72,12 @@
     badgeColor="emerald"
     label={$tStore('onboarding.welcome_dock_title')}
     description={$tStore('onboarding.welcome_dock_desc')}
+  />
+  <SettingItem
+    icon={Globe}
+    badgeColor="blue"
+    label={$tStore('onboarding.welcome_webapps_title')}
+    description={$tStore('onboarding.welcome_webapps_desc')}
   />
 </BentoCard>
 
