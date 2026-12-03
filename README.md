@@ -13,14 +13,19 @@ Vinta is an open-source, beautifully designed Adaptive Island widget built speci
 
 ## Download
 
-Download the latest build for Windows 10/11 (64-bit):
+Download the latest Windows 10/11 (64-bit) installer:
 
-| File                                                                       | Type      | Notes                                                              |
-| :------------------------------------------------------------------------- | :-------- | :----------------------------------------------------------------- |
-| **[Vinta-Setup.exe](https://github.com/kuraigu/Vinta/releases/latest)**    | Installer | Standard setup with Start Menu and desktop shortcuts (Recommended) |
-| **[Vinta-Portable.zip](https://github.com/kuraigu/Vinta/releases/latest)** | Portable  | Just unzip and run `Vinta.exe` from anywhere                       |
+[![Download Vinta](https://img.shields.io/github/v/release/kuraigu/Vinta?include_prereleases&label=Download&style=for-the-badge)](https://github.com/kuraigu/Vinta/releases/download/v0.8.0-alpha/Vinta-Setup-x64.exe)
 
-Browse previous releases, release notes, and SHA-256 integrity checksums on the official **[GitHub Releases](https://github.com/kuraigu/Vinta/releases)** page.
+### WinGet
+
+*Coming soon after pre-release:*
+
+```powershell
+winget install FreeMatrixStudios.Vinta
+```
+
+Browse previous releases, release notes, portable builds, and SHA-256 verification checksums on **[GitHub Releases](https://github.com/kuraigu/Vinta/releases)**.
 
 ---
 
@@ -34,16 +39,17 @@ Inspired by this heritage, Vinta brings that same fluid grace to your desktop in
 
 ## Features
 
-Vinta sits at the top edge of the screen and stays out of the way until needed. It slides horizontally with smooth inertia, switches compact modes via scroll wheel or swipe, and can hide completely along the top bezel during focused work.
+Vinta sits at the top edge of the screen and stays out of the way until needed. It slides horizontally with smooth inertia, switches compact modes via scroll wheel or swipe, can hide cleanly along the top bezel during focused work, or undock into a floating capsule you can drag anywhere on screen and snap back to the top edge.
 
 Inside the island:
 
 - **Media Player**: Automatically surfaces when supported media starts playing, with playback controls, source switching, and an audio mixer drawer.
+- **Web Apps**: Pin any website as a self-added Web App with an embedded multi-tab WebView2 viewport, isolated per-app storage, and automatic background suspension when hidden.
 - **Dual-Tab Launcher & File Shelf**: Launch installed desktop apps or stage files from different folders to drag out, copy, hash (SHA-256), or bundle into a ZIP.
 - **Productivity & Study**: Quick notes with checklists, spaced-repetition Flashcards, Daily Habits with break reminders, a scientific calculator, and a timer/focus/alarm suite.
 - **Calendar & Holidays**: Agenda view with search, source filters, public holidays, iCal feed subscriptions, meeting links, and optional Google Calendar sync.
-- **Developer Hub & Cloud Sync**: Optional GitHub integration (contribution heatmap, streak, pull requests, issues, notifications), DPAPI-encrypted AI provider key tracking, and optional Google/Firebase Cloud Sync.
-- **System & Notifications**: Live CPU/RAM/GPU Performance Monitor, incoming Windows toast notifications with app filters and privacy mode, live weather, and customizable themes and locales.
+- **Developer Hub & Cloud Sync**: Optional GitHub integration (contribution heatmap, streak, pull requests, issues, notifications), live AI agent usage hooks, DPAPI-encrypted AI provider key tracking, and optional Google/Firebase Cloud Sync.
+- **System & Notifications**: Live CPU/RAM/GPU Performance Monitor, incoming Windows toast notifications with app filters, privacy mode, and Follow Windows Do Not Disturb, live weather, and customizable themes and locales.
 
 > [!NOTE]
 > **PC Gaming Note:** Vinta works best with **Fullscreen** and **Borderless** window modes rather than **Exclusive Fullscreen**. If Vinta disappears when you launch a game, switching the game's display settings to **Fullscreen** or **Borderless** usually fixes it (though a few games block floating windows completely). On multi-monitor setups, if Vinta has to hide because a game doesn't support overlays, it will automatically move to your other display.
