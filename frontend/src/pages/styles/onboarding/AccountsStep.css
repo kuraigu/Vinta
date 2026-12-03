@@ -48,9 +48,11 @@
 .onboarding-account-ghost-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 96px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: var(--vinta-radius-button, 10px);
   border: 1px solid var(--vinta-border);
   background: transparent;
@@ -58,13 +60,25 @@
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  box-sizing: border-box;
   cursor: pointer;
   transition:
     transform 0.16s ease,
     opacity 0.16s ease;
 }
 
-.onboarding-account-ghost-btn.danger:hover {
+.onboarding-account-ghost-btn:hover:not(:disabled):not(.danger) {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border-light, var(--vinta-border));
+  color: var(--vinta-text-primary);
+}
+
+.onboarding-account-ghost-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.onboarding-account-ghost-btn.danger:hover:not(:disabled) {
   background: var(--vinta-accent-danger-hover-bg);
   border-color: var(--vinta-accent-danger);
   color: var(--vinta-accent-danger-hover-text);
@@ -93,7 +107,7 @@
 .onboarding-device-code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--vinta-accent-primary);
 }

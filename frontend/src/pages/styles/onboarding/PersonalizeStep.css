@@ -1,68 +1,26 @@
-.onboarding-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.theme-preview-card {
+.onboarding-theme-carousel {
+  width: 100%;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding-theme-header {
+  display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--vinta-radius-card, 14px);
-  background: var(--vinta-item-bg);
-  border: 1px solid var(--vinta-border);
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.onboarding-theme-label {
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--vinta-text-secondary);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    transform 0.16s ease,
-    opacity 0.16s ease;
 }
 
-.theme-preview-card:focus-visible {
-  outline: 2px solid var(--vinta-accent-primary);
-  outline-offset: 2px;
-}
-
-.theme-preview-card:hover {
-  background: var(--vinta-contrast-hover);
-  color: var(--vinta-text-primary);
-}
-
-.theme-preview-card.active {
-  background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
-  color: var(--vinta-text-primary);
-}
-
-.theme-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--vinta-border);
-  flex-shrink: 0;
-}
-
-.theme-dot.dark-gold {
-  background: var(--vinta-accent-warning);
-}
-
-.theme-dot.nord-frost {
-  background: var(--vinta-note-blue);
-}
-
-.theme-dot.colorblind-safe {
-  background: var(--vinta-accent-success);
-}
-
-.theme-name {
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.onboarding-theme-counter {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
 }

@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { Cloud, LogOut, Terminal } from 'lucide-svelte'
+  import { Cloud, Cpu, LogOut, Terminal } from 'lucide-svelte'
   import { tStore } from '../../store'
   import {
+    aiAgentIntegrationsStore,
     completeGitHubDeviceAuth,
+    connectAIAgent,
+    disconnectAIAgent,
     disconnectGitHubAccount,
     githubStatusStore,
     googleAccountStore,
@@ -11,7 +14,9 @@
     startGitHubDeviceAuth
   } from '../../stores/devIntegrationsStore'
   import BentoCard from '../../components/BentoCard.svelte'
-  import BrandLogo from '../../components/BrandLogo.svelte'
+  import BrandLogo, {
+    type BrandLogoName
+  } from '../../components/BrandLogo.svelte'
   import SettingItem from '../../components/settings/SettingItem.svelte'
 
   let isGoogleBusy = $state(false)
@@ -19,6 +24,28 @@
   let isGitHubBusy = $state(false)
   let githubUserCode = $state('')
   let githubError = $state('')
+  let busyAgentId = $state<string | null>(null)
+  let agentError = $state('')
+
+  function getAgentLogoName(id: string): BrandLogoName {
+    const key = id.toLowerCase()
+    if (key.includes('claude')) return 'claude'
+    if (key.includes('codex') || key.includes('openai')) return 'codex'
+    if (key.includes('antigravity')) return 'antigravity'
+    return 'cursor'
+  }
+
+  async function handleToggleAgentHook(agentId: string, connected: boolean) {
+    busyAgentId = agentId
+    agentError = ''
+    const res = connected
+      ? await disconnectAIAgent(agentId)
+      : await connectAIAgent(agentId)
+    busyAgentId = null
+    if (!res.ok && res.error) {
+      agentError = res.error
+    }
+  }
 
   async function handleGoogleSignIn() {
     isGoogleBusy = true
@@ -161,5 +188,44 @@
     </p>
   {/if}
 </BentoCard>
+
+{#if $aiAgentIntegrationsStore.length > 0}
+  <BentoCard variant="group">
+    <SettingItem
+      icon={Cpu}
+      badgeColor="amber"
+      label={$tStore('devhub.agents_section')}
+      description={$tStore('onboarding.accounts_agents_desc')}
+    />
+    {#each $aiAgentIntegrationsStore as agent (agent.id)}
+      <SettingItem label={agent.name}>
+        {#snippet iconSlot()}
+          <BrandLogo name={getAgentLogoName(agent.id)} size={16} />
+        {/snippet}
+        <button
+          type="button"
+          class="onboarding-account-ghost-btn"
+          class:danger={agent.connected}
+          disabled={busyAgentId === agent.id ||
+            (!agent.detected && !agent.connected)}
+          onclick={() => void handleToggleAgentHook(agent.id, agent.connected)}
+        >
+          {#if agent.connected}
+            {$tStore('devhub.agents_disconnect')}
+          {:else if !agent.detected}
+            {$tStore('devhub.agents_not_found_short')}
+          {:else}
+            {$tStore('devhub.agents_connect')}
+          {/if}
+        </button>
+      </SettingItem>
+    {/each}
+    {#if agentError}
+      <p class="onboarding-account-error" role="alert">
+        {agentError}
+      </p>
+    {/if}
+  </BentoCard>
+{/if}
 
 <style src="../styles/onboarding/AccountsStep.css"></style>

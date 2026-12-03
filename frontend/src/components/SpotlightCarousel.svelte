@@ -42,7 +42,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronRight, ChevronLeft } from 'lucide-svelte'
+  import { Check, ChevronRight, ChevronLeft } from 'lucide-svelte'
   import IconBadge from './IconBadge.svelte'
   import BakedCanvasLayer from './BakedCanvasLayer.svelte'
   import { swipe } from '../utils/useSwipe'
@@ -50,10 +50,20 @@
   interface Props {
     items: SpotlightItem[]
     initialIndex?: number
+    selectedId?: string
+    showChevron?: boolean
     onSelect?: (item: SpotlightItem, index: number) => void
+    onChange?: (item: SpotlightItem, index: number) => void
   }
 
-  let { items = [], initialIndex = 0, onSelect = undefined }: Props = $props()
+  let {
+    items = [],
+    initialIndex = 0,
+    selectedId = undefined,
+    showChevron = true,
+    onSelect = undefined,
+    onChange = undefined
+  }: Props = $props()
 
   function clampIndex(idx: number, len: number): number {
     if (len <= 0) return 0
@@ -100,7 +110,14 @@
   })
 
   function goToIndex(index: number) {
-    currentIndex = clampIndex(index, items.length)
+    const next = clampIndex(index, items.length)
+    if (next !== currentIndex) {
+      currentIndex = next
+      const item = items[next]
+      if (item && onChange) {
+        onChange(item, next)
+      }
+    }
   }
 
   function handlePrev(e?: MouseEvent) {
@@ -193,12 +210,13 @@
             type="button"
             class="spotlight-card"
             class:is-side={entry.delta !== 0}
+            class:is-selected={Boolean(selectedId) && item.id === selectedId}
             style="
               transform: translateX(calc({entry.delta * 100}% + {entry.delta *
               10}px + {dragOffset}px));
               transition: {isDragging
               ? 'none'
-              : 'transform 0.48s cubic-bezier(0.2, 1.15, 0.35, 1), background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease'};
+              : 'transform 0.48s cubic-bezier(0.2, 1.15, 0.35, 1), opacity 0.2s ease'};
             "
             onclick={() => handleSlideClick(item, entry.index)}
             aria-label="{item.title}: {item.description}"
@@ -249,12 +267,21 @@
               </div>
             </div>
 
-            <div
-              class="spotlight-chevron"
-              style="position: relative; z-index: 1;"
-            >
-              <ChevronRight size={16} strokeWidth={2.4} />
-            </div>
+            {#if selectedId && item.id === selectedId}
+              <div
+                class="spotlight-selected-check"
+                style="position: relative; z-index: 1;"
+              >
+                <Check size={14} strokeWidth={2.5} />
+              </div>
+            {:else if showChevron}
+              <div
+                class="spotlight-chevron"
+                style="position: relative; z-index: 1;"
+              >
+                <ChevronRight size={16} strokeWidth={2.4} />
+              </div>
+            {/if}
           </button>
         {/each}
       </div>
