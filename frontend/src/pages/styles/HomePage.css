@@ -111,7 +111,7 @@
 .hero-username {
   margin: 0;
   font-size: 1.95rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.035em;
   color: var(--vinta-text-primary);
   line-height: 1.1;
@@ -281,7 +281,6 @@
   outline: 2px solid var(--vinta-accent-primary);
   outline-offset: 2px;
 }
-
 
 .home-update-notes-link {
   display: inline-flex;

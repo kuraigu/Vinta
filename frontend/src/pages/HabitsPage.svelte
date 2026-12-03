@@ -37,6 +37,7 @@
   import ScrollView from '../components/ScrollView.svelte'
   import CustomSelect from '../components/CustomSelect.svelte'
   import CustomTimePicker from '../components/CustomTimePicker.svelte'
+  import ToggleSwitch from '../components/ToggleSwitch.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import {
     habitsStore,
@@ -47,6 +48,7 @@
     getHabitTodayCount,
     isHabitScheduledOnDate,
     initHabitsStore,
+    setHabitsEnabled,
     addHabit,
     updateHabit,
     deleteHabit,
@@ -410,10 +412,14 @@
     <div class="habits-minimal">
       <ListChecks size={14} />
       <span>
-        {$tStore('habits.minimal_progress', {
-          done: $habitsProgress.done,
-          total: $habitsProgress.total
-        })}
+        {#if $habitsStore.enabled}
+          {$tStore('habits.minimal_progress', {
+            done: $habitsProgress.done,
+            total: $habitsProgress.total
+          })}
+        {:else}
+          {$tStore('habits.paused')}
+        {/if}
       </span>
     </div>
   {/snippet}
@@ -422,9 +428,24 @@
     <div class="habits-page" data-vinta="habits-page">
       <PageHeader title={$tStore('habits.title')}>
         {#snippet actions()}
-          <span class="hb-progress-pill">
-            {$habitsProgress.done}/{$habitsProgress.total}
-          </span>
+          <div
+            class="hb-toggle-wrap"
+            use:islandTooltip={{
+              text: $tStore('habits.enabled_toggle'),
+              position: 'bottom'
+            }}
+          >
+            <ToggleSwitch
+              checked={$habitsStore.enabled}
+              ariaLabel={$tStore('habits.enabled_toggle')}
+              onchange={(checked) => setHabitsEnabled(checked)}
+            />
+          </div>
+          {#if $habitsStore.enabled}
+            <span class="hb-progress-pill">
+              {$habitsProgress.done}/{$habitsProgress.total}
+            </span>
+          {/if}
           <HeaderActionButton
             variant="pill"
             onclick={() => {
@@ -469,7 +490,7 @@
             <span>{$tStore('habits.empty')}</span>
           </BentoCard>
         {:else}
-          <div class="hb-list">
+          <div class="hb-list" class:is-paused={!$habitsStore.enabled}>
             {#each $habitsStore.habits as habit, idx (habit.id)}
               {@const isDone = habit.lastCompletedDate === today}
               {@const isEditing = editingId === habit.id}
@@ -521,13 +542,13 @@
                             {habit.streak}d
                           </span>
                         {/if}
-                        {#if habit.bestStreak > 1}
+                        {#if habit.bestStreak > habit.streak && habit.bestStreak > 1}
                           <span class="hb-inline-meta best">
                             <Trophy size={12} />
                             {habit.bestStreak}d
                           </span>
                         {/if}
-                        {#if hasReminder}
+                        {#if hasReminder && $habitsStore.enabled}
                           <span class="hb-inline-meta">
                             <Bell size={12} />
                             {isSnoozed
@@ -536,8 +557,6 @@
                           </span>
                         {:else if !isScheduledToday}
                           <span>{$tStore('habits.off_today')}</span>
-                        {:else if habit.streak === 0}
-                          {$tStore('habits.desc')}
                         {/if}
                       </span>
                       <div
@@ -558,7 +577,7 @@
                   </div>
 
                   <div class="hb-row-actions">
-                    {#if hasReminder && !isDone && isScheduledToday}
+                    {#if $habitsStore.enabled && hasReminder && !isDone && isScheduledToday}
                       <button
                         type="button"
                         class="hb-action-btn"

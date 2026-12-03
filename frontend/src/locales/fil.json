@@ -11,6 +11,7 @@
     "ok": "OK",
     "done": "Tapos na",
     "back": "Bumalik",
+    "previous": "Previous",
     "next": "Susunod",
     "skip": "Laktawan",
     "continue": "Ituloy",
@@ -766,12 +767,13 @@
     "repeat_not_supported": "Ulitin: Hindi suportado",
     "sources_title": "Pinagmulan ng Media",
     "sources_count": "Pinagmulan ng Media ({count})",
+    "playing": "Playing",
+    "pin_source": "I-pin ang {name} bilang pangunahing source",
+    "unpin_source": "I-unpin ang {name}",
     "audio_mixer": "Audio Mixer at Soundscapes",
     "mute": "I-mute",
     "unmute": "I-unmute",
     "pinned_source": "Naka-pin na Source: {name}",
-    "pin_source": "I-pin ang {name} bilang pangunahing source",
-    "unpin_source": "I-unpin ang {name}",
     "switch_to": "Lumipat sa {name}"
   },
   "notes": {
@@ -1147,6 +1149,8 @@
   "habits": {
     "title": "Daily Habits",
     "desc": "Micro-routines and break reminders",
+    "enabled_toggle": "Enable daily habit reminders",
+    "paused": "Habits off",
     "minimal_progress": "{done}/{total} today",
     "add_habit": "Add Habit",
     "title_placeholder": "Habit or reminder name...",
@@ -1180,6 +1184,22 @@
     "snooze_15m": "Snooze 15m",
     "snoozed_15m": "Snoozed 15m",
     "last_7_days": "Last 7 days completion"
+  },
+  "mixer": {
+    "title": "Audio Mixer",
+    "tab_apps": "Apps",
+    "tab_ambience": "Ambience",
+    "tab_devices": "Devices"
+  },
+  "picker": {
+    "pick_date": "Pick a date",
+    "pick_time": "Pick time",
+    "today": "Today",
+    "now": "Now",
+    "done": "Done",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "back_to_calendar": "Calendar"
   },
   "account": {
     "google_section": "Google Account & Cloud Sync",
