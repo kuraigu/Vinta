@@ -411,21 +411,55 @@ inline std::string StreamToBase64(winrt_storage::IRandomAccessStreamWithContentT
     if (!stream)
         return "";
     try {
-        uint64_t size = stream.Size();
-        if (size == 0 || size > 5 * 1024 * 1024)
+        constexpr uint64_t kMaxArtBytes = 5 * 1024 * 1024;
+        constexpr uint32_t kChunkBytes = 64 * 1024;
+
+        uint64_t size = 0;
+        try {
+            size = stream.Size();
+        } catch (...) {
+            size = 0;
+        }
+        if (size > kMaxArtBytes)
             return "";
 
         try {
             stream.Seek(0);
         } catch (...) {
         }
-        winrt_storage::Buffer buffer(static_cast<uint32_t>(size));
-        auto readOp =
-            stream.ReadAsync(buffer, static_cast<uint32_t>(size), winrt_storage::InputStreamOptions::None).get();
 
-        auto dataReader = winrt_storage::DataReader::FromBuffer(readOp);
-        std::vector<uint8_t> bytes(static_cast<size_t>(size));
-        dataReader.ReadBytes(bytes);
+        std::vector<uint8_t> bytes;
+        if (size > 0) {
+            bytes.reserve(static_cast<size_t>(size));
+        }
+
+        while (bytes.size() < kMaxArtBytes) {
+            uint32_t toRead = kChunkBytes;
+            if (size > 0) {
+                uint64_t remaining = (size > bytes.size()) ? (size - bytes.size()) : 0;
+                if (remaining == 0)
+                    break;
+                if (remaining < toRead)
+                    toRead = static_cast<uint32_t>(remaining);
+            }
+            if (bytes.size() + toRead > kMaxArtBytes) {
+                toRead = static_cast<uint32_t>(kMaxArtBytes - bytes.size());
+            }
+
+            winrt_storage::Buffer buffer(toRead);
+            auto readOp = stream.ReadAsync(buffer, toRead, winrt_storage::InputStreamOptions::None).get();
+            uint32_t readLen = readOp ? readOp.Length() : 0;
+            if (readLen == 0)
+                break;
+
+            auto dataReader = winrt_storage::DataReader::FromBuffer(readOp);
+            size_t prevSize = bytes.size();
+            bytes.resize(prevSize + readLen);
+            dataReader.ReadBytes(winrt::array_view<uint8_t>(bytes.data() + prevSize, readLen));
+        }
+
+        if (bytes.empty())
+            return "";
 
         std::string mime = Utf16ToUtf8(stream.ContentType().c_str());
         if (mime.empty() || mime == "application/octet-stream") {

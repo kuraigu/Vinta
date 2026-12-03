@@ -92,6 +92,7 @@ static std::mutex g_selectedSessionMutex;
 
 static std::atomic<uint64_t> g_artCorrectionGeneration{0};
 static std::atomic<uint64_t> g_activeWorkerGen{0};
+static std::atomic<bool> g_artWorkerActive{false};
 static std::chrono::steady_clock::time_point g_lastArtResyncTime{};
 static std::mutex g_artResyncMutex;
 static std::atomic<bool> g_mediaPropsDirty{false};
@@ -819,7 +820,7 @@ static void EmitMediaState(bool includeVolume) {
                 bool shouldResync = false;
                 {
                     std::lock_guard<std::mutex> resyncLock(g_artResyncMutex);
-                    if (std::chrono::duration_cast<std::chrono::seconds>(now - g_lastArtResyncTime).count() >= 10) {
+                    if (std::chrono::duration_cast<std::chrono::seconds>(now - g_lastArtResyncTime).count() >= 5) {
                         g_lastArtResyncTime = now;
                         shouldResync = true;
                     }
@@ -841,23 +842,33 @@ static void EmitMediaState(bool includeVolume) {
                 }
             }
 
+            if (propsDirty && albumArt.empty() && !trackKey.empty()) {
+                ++g_artCorrectionGeneration;
+            }
+
             uint64_t curGen = g_artCorrectionGeneration.load();
             bool needsWorker = (albumArt.empty() || albumArt.size() < 10000 || propsDirty) && !trackKey.empty();
-            if (needsWorker && g_activeWorkerGen.load() != curGen) {
+            bool workerRunningForGen =
+                g_artWorkerActive.load(std::memory_order_acquire) && g_activeWorkerGen.load() == curGen;
+            if (needsWorker && !workerRunningForGen) {
                 g_activeWorkerGen.store(curGen);
+                g_artWorkerActive.store(true, std::memory_order_release);
                 {
                     std::lock_guard<std::mutex> resyncLock(g_artResyncMutex);
                     g_lastArtResyncTime = now;
                 }
                 std::string currentDeliveredArt = albumArt;
+                std::string workerStaleArt = staleArt;
                 g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel);
-                std::thread([curGen, trackKey, currentDeliveredArt]() mutable {
+                std::thread([curGen, trackKey, currentDeliveredArt, workerStaleArt]() mutable {
                     ApartmentScope apt;
-                    const int delaysMs[] = {300, 600, 1000, 1500, 2200, 3200, 4500};
+                    const int delaysMs[] = {250, 500, 900, 1400, 2200, 3500, 5000, 7000};
+                    int elapsedMs = 0;
 
                     for (int delay : delaysMs) {
                         if (!SleepInterruptible(delay) || g_artCorrectionGeneration.load() != curGen)
                             break;
+                        elapsedMs += delay;
                         try {
                             winrt_media::GlobalSystemMediaTransportControlsSession curSession{nullptr};
                             {
@@ -877,7 +888,8 @@ static void EmitMediaState(bool includeVolume) {
                             if ((pTitle + "_" + pArtist) != trackKey)
                                 break;
 
-                            std::string newArt = TryExtractThumbnail(p, "", delay >= 500);
+                            bool allowSameAsPrev = (elapsedMs >= 1500);
+                            std::string newArt = TryExtractThumbnail(p, workerStaleArt, allowSameAsPrev);
                             if (!newArt.empty() && newArt != currentDeliveredArt) {
                                 bool changed = false;
                                 {
@@ -897,6 +909,9 @@ static void EmitMediaState(bool includeVolume) {
                             }
                         } catch (...) {
                         }
+                    }
+                    if (g_activeWorkerGen.load() == curGen) {
+                        g_artWorkerActive.store(false, std::memory_order_release);
                     }
                     g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
                 }).detach();
