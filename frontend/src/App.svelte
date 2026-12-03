@@ -10,7 +10,6 @@
   import {
     FocusWindow,
     IsTestMode,
-    SendMediaControl,
     RequestMediaUpdate,
     SetUIScale
   } from '../bindings/Vinta/backend/app.js'
@@ -61,7 +60,6 @@
   import { applyThemeToDOM } from './themes/engine'
 
   // Stores
-  import { fileShelfStore } from './stores/fileShelf'
   import {
     aiAgentHooksStore,
     devHubActiveTabStore,
@@ -103,7 +101,6 @@
     undockedPositionStore,
     isIslandHiddenStore,
     isWebAppViewportOpenStore,
-    notifSoundStore,
     glowIntensityStore,
     globalMediaStore,
     ISLAND_WIDTH_TIERS,

@@ -25,7 +25,6 @@
   import AppsOverlayPage from '../pages/overlays/AppsOverlayPage.svelte'
   import FeedbackOverlayPage from '../pages/overlays/FeedbackOverlayPage.svelte'
   import {
-    autoHideDisplayStore,
     type OverlayPageId,
     allowDragPositionStore,
     minimalPillNavStore,
@@ -40,7 +39,7 @@
     type IslandConfig
   } from '../store'
   import type { IslandGestureController } from '../services/islandGestures'
-  import { AppControls, type NavFn } from '../utils/navigation'
+  import type { NavFn } from '../utils/navigation'
   import PageDeck from './PageDeck.svelte'
 
   /**

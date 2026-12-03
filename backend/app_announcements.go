@@ -38,11 +38,7 @@ type AnnouncementsPayload struct {
 
 // resolveCacheDir returns and creates %APPDATA%/FreeMatrix Studios/Vinta/cache.
 func resolveCacheDir() (string, error) {
-	configDir, err := os.UserConfigDir()
-	if err != nil {
-		return "", fmt.Errorf("failed to locate user config directory: %w", err)
-	}
-	cacheDir := filepath.Join(configDir, "FreeMatrix Studios", "Vinta", "cache")
+	cacheDir := filepath.Join(GetAppDataDir(), "cache")
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create cache directory: %w", err)
 	}
@@ -89,8 +85,7 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Do(req)
+	resp, err := sharedAPIClient.Do(req)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		return a.bundledReleaseNotes(cleanVersion), nil
 	}
@@ -210,7 +205,7 @@ func (a *App) GetDeveloperAnnouncements() (AnnouncementsPayload, error) {
 		cacheFile = filepath.Join(cacheDir, "announcements.json")
 	}
 
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := sharedAPIClient
 	token := resolveUpdaterToken()
 
 	if token == "" {

@@ -9,12 +9,7 @@
   import { onMount, tick } from 'svelte'
   import { Clock, ChevronDown } from 'lucide-svelte'
   import { timeFormatStore, tStore } from '../store'
-  import {
-    portal,
-    getUiScale,
-    getIslandOrViewportBounds,
-    clampToBounds
-  } from '../utils/portal'
+  import { portal, computeAnchoredPopoverPosition } from '../utils/portal'
 
   let {
     value = $bindable('09:00'),
@@ -199,18 +194,7 @@
 
   function updatePopoverPosition(): void {
     if (!containerRef) return
-    const rect = containerRef.getBoundingClientRect()
-    const scale = getUiScale()
-    const popW = 192 * scale
-    const popH = 240 * scale
-    const bounds = getIslandOrViewportBounds(popW, popH)
-
-    const rawX = align === 'right' ? rect.right - popW : rect.left
-    const fitsBelow = rect.bottom + 4 + popH <= bounds.bottom - 8
-    const rawY = fitsBelow ? rect.bottom + 4 : rect.top - popH - 4
-
-    const clamped = clampToBounds(rawX, rawY, popW, popH, bounds, 8)
-    popoverPos = { x: clamped.x, y: clamped.y, scale }
+    popoverPos = computeAnchoredPopoverPosition(containerRef, 192, 240, align)
   }
 
   async function scrollActiveIntoView(): Promise<void> {

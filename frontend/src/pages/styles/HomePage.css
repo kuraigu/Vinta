@@ -47,14 +47,6 @@
   z-index: 0;
 }
 
-.page-title {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--vinta-text-secondary);
-  text-align: center;
-}
-
 :global(.scroll-view-host:has(.home-feed-scroll)),
 :global(.home-feed-scroll) {
   flex: 1;
@@ -144,24 +136,6 @@
 }
 
 .spotlight-card-feed,
-.notification-card-feed,
-.announcements-card-feed,
-.glance-card-feed,
-.calendar-card-feed {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.notification-card-feed:empty,
-.announcements-card-feed:empty {
-  display: none;
-}
-
-.calendar-card-feed {
-  height: auto;
-  border-radius: var(--vinta-radius-card, 14px);
-}
-
 /* Seamless Inner Cards inside Grouped Home Feed Containers */
 :global(.home-feed-group) :global(.vinta-bento-card),
 :global(.home-feed-group) :global(.calendar-card.home-agenda-only) {

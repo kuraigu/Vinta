@@ -5,14 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import {
-    Clock,
-    Globe,
-    Calendar,
-    CalendarX,
-    Trash2,
-    Check
-  } from 'lucide-svelte'
+  import { Clock, Globe, Calendar, CalendarX, Trash2 } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'

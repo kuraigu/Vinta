@@ -33,7 +33,6 @@
   import IconBadge from '../components/IconBadge.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
-  import { islandTooltip } from '../services/islandTooltip'
   import {
     wirelessDataStore,
     batteryDataStore,

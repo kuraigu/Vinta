@@ -32,9 +32,8 @@
 
 <script lang="ts">
   import { flip } from 'svelte/animate'
-  import { fly, fade, slide } from 'svelte/transition'
+  import { fade, slide } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { Events } from '$lib/events'
   import {
     Bell,
     BellOff,
@@ -56,10 +55,6 @@
     notificationPermissionDenied,
     dndStore,
     effectiveDndStore,
-    notifMinimalStyleStore,
-    privacyModeStore,
-    autoPrivacyModeStore,
-    screenShareDetectedStore,
     mutedNotifAppsStore,
     isIslandHiddenStore,
     tStore,
@@ -79,10 +74,6 @@
   import NotificationCard from './notification/NotificationCard.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import appIcon from '@appicon'
-  import {
-    FocusNotificationApp,
-    FocusWindow
-  } from '../../bindings/Vinta/backend/app.js'
 
   interface Props {
     expanded?: boolean

@@ -6,7 +6,6 @@
 <script lang="ts">
   import {
     Layout,
-    EyeOff,
     Home,
     Music,
     MousePointerClick,

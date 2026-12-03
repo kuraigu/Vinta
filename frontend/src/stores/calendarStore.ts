@@ -28,14 +28,13 @@ import {
 import { beginAuthSignIn, endAuthSignIn } from './ui'
 import {
   collectDueHabitReminders,
+  habitsStore,
   initHabitsStore
 } from './habitsStore'
 import {
   autoDiscardPastEventsStore,
   holidaySourceStore,
-  holidayCountryStore,
-  pageVisibilityStore,
-  homeWidgetsVisibilityStore
+  holidayCountryStore
 } from './settings'
 
 export interface CalendarEvent {
@@ -896,16 +895,29 @@ export function checkCalendarEventReminders(): void {
   }
 }
 
+function syncReminderWatcherState(): void {
+  const needsWatcher =
+    get(calendarStore).events.length > 0 || get(habitsStore).enabled
+  if (needsWatcher && !reminderWatcherInterval) {
+    checkCalendarEventReminders()
+    reminderWatcherInterval = setInterval(checkCalendarEventReminders, 15000)
+  } else if (!needsWatcher && reminderWatcherInterval) {
+    clearInterval(reminderWatcherInterval)
+    reminderWatcherInterval = null
+  }
+}
+
 /**
- * Starts the background periodic timer checking calendar events every 15 seconds.
+ * Starts reactive gating for the 15-second calendar/habit reminder watcher so
+ * it only ticks while calendar events exist or daily habits are enabled.
  */
 export function startCalendarReminderWatcher(): void {
-  if (reminderWatcherInterval) return
   void initHabitsStore()
-  checkCalendarEventReminders()
-  reminderWatcherInterval = setInterval(checkCalendarEventReminders, 15000)
+  syncReminderWatcherState()
 }
 
 if (typeof window !== 'undefined') {
+  calendarStore.subscribe(syncReminderWatcherState)
+  habitsStore.subscribe(syncReminderWatcherState)
   startCalendarReminderWatcher()
 }

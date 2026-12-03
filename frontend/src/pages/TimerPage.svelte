@@ -18,16 +18,12 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { Events } from '$lib/events'
   import {
     Hourglass,
     Clock,
     Flame,
     Bell,
-    Play,
-    Pause,
-    RotateCcw,
     SlidersHorizontal,
     Plus,
     X

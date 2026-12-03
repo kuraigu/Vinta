@@ -14,7 +14,7 @@
     announcementsUnreadStore,
     type AnnouncementItem
   } from '../services/announcementsService'
-  import { tStore, type IslandConfig, type OverlayPageId } from '../store'
+  import { tStore, type OverlayPageId } from '../store'
 
   let {
     onClick

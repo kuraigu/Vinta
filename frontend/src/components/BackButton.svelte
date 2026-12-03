@@ -7,7 +7,6 @@
   import { ArrowLeft } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { tStore } from '../store'
-  import type { IslandConfig } from '../store'
 
   interface Props {
     onback?: () => void

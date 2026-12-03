@@ -41,7 +41,6 @@
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
   import { buildTextEditMenuItems } from '../utils/textContextMenu'
-  import { islandTooltip } from '../services/islandTooltip'
   import { tStore, pinnedHomeNoteFileStore } from '../store'
   import { showUndoToast } from '../stores/undoToastStore'
   import { compareNotes } from './notes/notesUtils'

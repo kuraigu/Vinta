@@ -17,7 +17,7 @@
    * Windows Explorer or other apps, supporting batch removal and opening files in shell.
    */
 
-  import { onDestroy, onMount } from 'svelte'
+  import { onDestroy } from 'svelte'
   import { Events } from '$lib/events'
   import {
     CancelNativeFileDrag,

@@ -59,7 +59,7 @@ func getCredentialVaultPath() string {
 }
 
 func loadCredentialVaultLocked() (*credentialVault, error) {
-	raw, err := os.ReadFile(getCredentialVaultPath())
+	raw, err := readDPAPIFile(getCredentialVaultPath(), dpapiCredVaultHeader)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &credentialVault{}, nil
@@ -69,13 +69,6 @@ func loadCredentialVaultLocked() (*credentialVault, error) {
 	if len(raw) == 0 {
 		return &credentialVault{}, nil
 	}
-	if len(raw) >= len(dpapiCredVaultHeader) && string(raw[:len(dpapiCredVaultHeader)]) == string(dpapiCredVaultHeader) {
-		decrypted, decErr := decryptDPAPI(raw[len(dpapiCredVaultHeader):])
-		if decErr != nil {
-			return &credentialVault{}, decErr
-		}
-		raw = decrypted
-	}
 	var vault credentialVault
 	if err := json.Unmarshal(raw, &vault); err != nil {
 		return &credentialVault{}, err
@@ -84,20 +77,11 @@ func loadCredentialVaultLocked() (*credentialVault, error) {
 }
 
 func saveCredentialVaultLocked(vault *credentialVault) error {
-	dir := GetAppDataDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
 	plain, err := json.Marshal(vault)
 	if err != nil {
 		return err
 	}
-	encrypted, err := encryptDPAPI(plain)
-	if err != nil {
-		return err
-	}
-	out := append(append([]byte{}, dpapiCredVaultHeader...), encrypted...)
-	return os.WriteFile(getCredentialVaultPath(), out, 0600)
+	return writeDPAPIFile(getCredentialVaultPath(), dpapiCredVaultHeader, plain)
 }
 
 func readCredentialVault() (*credentialVault, error) {
