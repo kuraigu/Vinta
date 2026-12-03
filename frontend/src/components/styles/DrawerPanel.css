@@ -15,15 +15,15 @@
   min-height: 0;
   width: 100%;
   margin: 0;
-  gap: 4px;
-  padding: 6px 10px 8px 10px;
+  gap: 8px;
+  padding: 8px 12px 10px 12px;
   background: var(--vinta-surface-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--vinta-border);
   border-radius: var(--vinta-radius-card);
   box-shadow: var(--vinta-dock-popover-shadow);
-  animation: vintaDrawerFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vintaDrawerFadeIn 0.16s ease-out;
 }
 
 /* Overlay Variant (fullscreen sliding sheet inside an application page like Timer/Alarms) */
@@ -31,11 +31,11 @@
   position: absolute;
   inset: 0;
   background: var(--vinta-bg);
-  padding: var(--vinta-dock-clearance) 20px 14px 20px;
+  padding: var(--vinta-dock-clearance) 20px 16px 20px;
   justify-content: space-between;
   z-index: 50;
   border-radius: inherit;
-  animation: vintaDrawerSlideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: vintaDrawerSlideUp 0.18s ease-out;
 }
 
 @keyframes vintaDrawerFadeIn {
@@ -65,13 +65,13 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0 2px 6px 2px;
+  padding: 0 0 8px 0;
   border-bottom: 1px solid var(--vinta-border-light);
 }
 
 .vinta-drawer-panel.variant-overlay .vinta-drawer-header {
-  padding: 0 0 10px 0;
-  margin-bottom: 10px;
+  padding: 0 0 12px 0;
+  margin-bottom: 8px;
   border-bottom: none;
 }
 
@@ -79,31 +79,34 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-inline-size: 0;
 }
 
 .vinta-drawer-title {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--vinta-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vinta-drawer-panel.variant-overlay .vinta-drawer-title {
   font-size: 14px;
-  font-weight: 700;
-  text-transform: none;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--vinta-text-primary);
 }
 
 .vinta-drawer-tag {
-  font-size: 0.62rem;
-  font-weight: 700;
-  padding: 1px 6px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 6px;
   border-radius: var(--vinta-radius-pill);
   background: var(--vinta-surface-elevated);
   color: var(--vinta-primary);
+  white-space: nowrap;
 }
 
 .vinta-drawer-close-btn {
@@ -111,16 +114,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid var(--vinta-border-light);
   background: var(--vinta-item-bg);
   color: var(--vinta-text-secondary);
   cursor: pointer;
+  flex-shrink: 0;
   transition:
-    transform 0.18s ease,
-    opacity 0.18s ease;
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .vinta-drawer-close-btn svg {

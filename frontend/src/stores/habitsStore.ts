@@ -45,6 +45,7 @@ export interface HabitOptions {
 }
 
 export interface HabitsState {
+  enabled: boolean
   habits: HabitItem[]
   initialized: boolean
 }
@@ -224,6 +225,7 @@ function createStarterHabits(): HabitItem[] {
 }
 
 export const habitsStore = writable<HabitsState>({
+  enabled: false,
   habits: [],
   initialized: false
 })
@@ -243,7 +245,10 @@ function persistHabits(state: HabitsState): void {
   if (!state.initialized) return
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
-    const payload = JSON.stringify({ habits: state.habits })
+    const payload = JSON.stringify({
+      enabled: state.enabled,
+      habits: state.habits
+    })
     try {
       localStorage.setItem(STORAGE_FALLBACK_KEY, payload)
     } catch {
@@ -278,10 +283,17 @@ export async function initHabitsStore(): Promise<void> {
     }
   }
 
+  let enabled = false
   let habits: HabitItem[] = []
   if (raw && raw !== '{}') {
     try {
-      const parsed = JSON.parse(raw) as { habits?: Partial<HabitItem>[] }
+      const parsed = JSON.parse(raw) as {
+        enabled?: unknown
+        habits?: Partial<HabitItem>[]
+      }
+      if (parsed.enabled === true) {
+        enabled = true
+      }
       if (Array.isArray(parsed.habits)) {
         habits = parsed.habits
           .map(normalizeHabit)
@@ -296,9 +308,23 @@ export async function initHabitsStore(): Promise<void> {
     habits = createStarterHabits()
   }
 
-  const nextState: HabitsState = { habits, initialized: true }
+  const nextState: HabitsState = { enabled, habits, initialized: true }
   habitsStore.set(nextState)
   persistHabits(nextState)
+}
+
+/**
+ * Enables or disables daily habit reminders globally.
+ */
+export function setHabitsEnabled(enabled: boolean): void {
+  const now = Date.now()
+  updateAndPersist((prev) => ({
+    ...prev,
+    enabled,
+    habits: enabled
+      ? prev.habits.map((h) => ({ ...h, lastRemindedAt: now }))
+      : prev.habits
+  }))
 }
 
 function updateAndPersist(updater: (prev: HabitsState) => HabitsState): void {
@@ -513,7 +539,7 @@ export function toggleHabitToday(id: string): void {
  */
 export function collectDueHabitReminders(now = Date.now()): HabitItem[] {
   const state = get(habitsStore)
-  if (!state.initialized) return []
+  if (!state.initialized || !state.enabled) return []
   const nowDate = new Date(now)
   const today = getTodayDateKey(nowDate)
   const currentHHMM = `${String(nowDate.getHours()).padStart(2, '0')}:${String(

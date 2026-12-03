@@ -7,7 +7,7 @@
   import { Music2, Check, Pin } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { resolveAppBrand, nativeIconsStore } from '../services/iconService'
-  import { pinnedMediaSourceStore } from '../store'
+  import { pinnedMediaSourceStore, tStore } from '../store'
   import DrawerPanel from './DrawerPanel.svelte'
   import ScrollView from './ScrollView.svelte'
 
@@ -59,9 +59,9 @@
 </script>
 
 <DrawerPanel
-  title="Media Sources"
+  title={$tStore('media.sources_title')}
   tag={sessions.length}
-  closeTooltip="Close Sources"
+  closeTooltip={$tStore('common.close')}
   variant="embedded"
   {onClose}
 >
@@ -107,10 +107,10 @@
             {/if}
           </div>
           <div class="session-item-info">
-            <div class="session-item-title" title={s.title || sBrand.name}>
+            <div class="session-item-title">
               {s.title || sBrand.name}
             </div>
-            <div class="session-item-subtitle" title={s.artist || sBrand.name}>
+            <div class="session-item-subtitle">
               {s.artist || sBrand.name}
             </div>
           </div>
@@ -118,7 +118,10 @@
             {#if isSelected}
               <Check size={14} class="selected-check" />
             {:else if s.isPlaying}
-              <div class="live-playing-dot" use:islandTooltip={'Playing'}></div>
+              <div
+                class="live-playing-dot"
+                use:islandTooltip={$tStore('media.playing')}
+              ></div>
             {/if}
           </div>
           <button
@@ -128,14 +131,14 @@
             use:islandTooltip={{
               text:
                 $pinnedMediaSourceStore === s.sourceApp
-                  ? 'Pinned Source (Click to unpin)'
-                  : 'Pin this source',
+                  ? $tStore('media.unpin_source')
+                  : $tStore('media.pin_source'),
               position: 'top'
             }}
             onclick={(e) => handleTogglePin(s.sourceApp, e)}
             aria-label={$pinnedMediaSourceStore === s.sourceApp
-              ? 'Unpin source'
-              : 'Pin source'}
+              ? $tStore('media.unpin_source')
+              : $tStore('media.pin_source')}
           >
             <Pin size={12} />
           </button>

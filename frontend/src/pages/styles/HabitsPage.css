@@ -18,6 +18,11 @@
   user-select: none;
 }
 
+.hb-toggle-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
 .hb-progress-pill {
   font-size: 10.5px;
   font-weight: 700;
@@ -97,6 +102,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.hb-list.is-paused {
+  opacity: 0.55;
 }
 
 :global(.hb-bento-row) {
@@ -117,7 +127,7 @@
 .hb-row-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }

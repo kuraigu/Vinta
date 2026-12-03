@@ -152,7 +152,7 @@
 
 .note-card-pin-btn {
   position: absolute;
-  top: 12px;
+  top: 16px;
   right: 40px;
   width: 28px;
   height: 28px;
@@ -175,19 +175,22 @@
   opacity: 1;
   right: 8px;
   color: var(--vinta-note-band, var(--vinta-primary));
-  background: var(--vinta-contrast-bg);
-  border-color: var(--vinta-border);
+  background: transparent;
+  border-color: transparent;
 }
 
-.note-card:hover .note-card-pin-btn.is-pinned {
+.note-card:hover .note-card-pin-btn.is-pinned,
+.note-card:focus-within .note-card-pin-btn.is-pinned {
   transform: translateX(-32px);
 }
 
-.note-card:hover .note-card-pin-btn {
+.note-card:hover .note-card-pin-btn,
+.note-card:focus-within .note-card-pin-btn {
   opacity: 1;
 }
 
-.note-card-pin-btn:hover {
+.note-card-pin-btn:hover,
+.note-card-pin-btn:focus-visible {
   background: var(--vinta-contrast-hover);
   border-color: var(--vinta-border-light, var(--vinta-border));
   color: var(--vinta-text-primary);
@@ -195,7 +198,7 @@
 
 .note-card-delete-btn {
   position: absolute;
-  top: 12px;
+  top: 16px;
   right: 8px;
   width: 28px;
   height: 28px;
@@ -212,7 +215,8 @@
   z-index: 5;
 }
 
-.note-card:hover .note-card-delete-btn {
+.note-card:hover .note-card-delete-btn,
+.note-card:focus-within .note-card-delete-btn {
   opacity: 1;
 }
 
@@ -223,7 +227,7 @@
 }
 
 .note-card-body {
-  padding: 10px 12px 6px 12px;
+  padding: 12px 12px 6px 12px;
   flex: 1;
   min-height: 0;
   overflow: hidden;

@@ -7,6 +7,7 @@
   import type { Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
+  import { tStore } from '../store'
 
   interface Props {
     title: string
@@ -21,13 +22,24 @@
   let {
     title,
     tag,
-    closeTooltip = 'Close',
+    closeTooltip,
     variant = 'embedded',
     class: className = '',
     onClose,
     children
   }: Props = $props()
+
+  let effectiveCloseLabel = $derived(closeTooltip || $tStore('common.close'))
+
+  function handleWindowKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      onClose()
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <div
   class="vinta-drawer-panel variant-{variant} {className}"
@@ -44,8 +56,8 @@
     <button
       type="button"
       class="vinta-drawer-close-btn"
-      use:islandTooltip={{ text: closeTooltip, align: 'right' }}
-      aria-label={closeTooltip}
+      use:islandTooltip={{ text: effectiveCloseLabel, align: 'right' }}
+      aria-label={effectiveCloseLabel}
       onclick={(e) => {
         e.stopPropagation()
         onClose()

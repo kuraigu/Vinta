@@ -11,6 +11,7 @@
     "ok": "OK",
     "done": "Done",
     "back": "Back",
+    "previous": "Previous",
     "next": "Next",
     "skip": "Skip",
     "continue": "Continue",
@@ -766,6 +767,9 @@
     "repeat_not_supported": "Repeat: Not supported",
     "sources_title": "Media Sources",
     "sources_count": "Media Sources ({count})",
+    "playing": "Playing",
+    "pin_source": "Pin source",
+    "unpin_source": "Unpin source",
     "audio_mixer": "Audio Mixer & Soundscapes",
     "mute": "Mute",
     "unmute": "Unmute",
@@ -1147,6 +1151,8 @@
   "habits": {
     "title": "Daily Habits",
     "desc": "Micro-routines and break reminders",
+    "enabled_toggle": "Enable daily habit reminders",
+    "paused": "Habits off",
     "minimal_progress": "{done}/{total} today",
     "add_habit": "Add Habit",
     "title_placeholder": "Habit or reminder name...",
@@ -1159,8 +1165,8 @@
     "reminder_480m": "Every 8 hours",
     "reminder_custom": "Custom interval",
     "reminder_daily": "Daily at time",
-    "reminder_every": "Reminds every {mins} min",
-    "reminder_every_hours": "Reminds every {hours}h",
+    "reminder_every": "Every {mins}m",
+    "reminder_every_hours": "Every {hours}h",
     "reminder_at_time": "Daily at {time}",
     "unit_min": "min",
     "unit_hr": "hr",
@@ -1180,6 +1186,22 @@
     "snooze_15m": "Snooze 15m",
     "snoozed_15m": "Snoozed 15m",
     "last_7_days": "Last 7 days completion"
+  },
+  "mixer": {
+    "title": "Audio Mixer",
+    "tab_apps": "Apps",
+    "tab_ambience": "Ambience",
+    "tab_devices": "Devices"
+  },
+  "picker": {
+    "pick_date": "Pick a date",
+    "pick_time": "Pick time",
+    "today": "Today",
+    "now": "Now",
+    "done": "Done",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "back_to_calendar": "Calendar"
   },
   "account": {
     "google_section": "Google Account & Cloud Sync",

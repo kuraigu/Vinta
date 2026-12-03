@@ -26,7 +26,6 @@
     FolderPlus,
     Pencil,
     List,
-    Search,
     ArrowLeftRight,
     Download,
     Upload,
@@ -39,6 +38,7 @@
   import BentoCard from '../components/BentoCard.svelte'
   import IconBadge from '../components/IconBadge.svelte'
   import ScrollView from '../components/ScrollView.svelte'
+  import SearchInput from '../components/SearchInput.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
@@ -142,9 +142,6 @@
 
   const sessionTotal = $derived(
     Math.max(sessionBaselineTotal, sessionReviewed + studyQueue.length)
-  )
-  const sessionProgressRatio = $derived(
-    sessionTotal > 0 ? Math.min(1, sessionReviewed / sessionTotal) : 0
   )
 
   const promptFaceIsBack = $derived(reverseCards ? !flipped : flipped)
@@ -568,15 +565,13 @@
       <ScrollView class="fc-scroll-area">
         {#if showDeckPicker}
           <div class="fc-browse-wrap">
-            <div class="fc-search-row">
-              <Search size={14} />
-              <input
-                type="text"
-                class="fc-input"
-                placeholder={$tStore('flashcards.search_decks')}
-                bind:value={deckSearchQuery}
-              />
-            </div>
+            <SearchInput
+              bind:value={deckSearchQuery}
+              placeholder={$tStore('flashcards.search_decks')}
+              variant="rounded"
+              size="sm"
+              enableShortcut={false}
+            />
             <div class="fc-browse-list">
               {#each filteredDecks as deck (deck.id)}
                 {@const isSelected = activeDeck?.id === deck.id}
@@ -750,15 +745,13 @@
           </BentoCard>
         {:else if browseMode && activeDeck}
           <div class="fc-browse-wrap">
-            <div class="fc-search-row">
-              <Search size={14} />
-              <input
-                type="text"
-                class="fc-input"
-                placeholder={$tStore('flashcards.search_cards')}
-                bind:value={browseQuery}
-              />
-            </div>
+            <SearchInput
+              bind:value={browseQuery}
+              placeholder={$tStore('flashcards.search_cards')}
+              variant="rounded"
+              size="sm"
+              enableShortcut={false}
+            />
             {#if filteredBrowseCards.length === 0}
               <BentoCard variant="bento" class="fc-empty-card">
                 <span class="fc-empty-title">
@@ -806,7 +799,7 @@
                       <div class="fc-browse-actions">
                         <button
                           type="button"
-                          class="fc-card-delete"
+                          class="fc-row-action-btn"
                           use:islandTooltip={{
                             text: $tStore('common.edit'),
                             position: 'left'
@@ -818,7 +811,7 @@
                         </button>
                         <button
                           type="button"
-                          class="fc-card-delete"
+                          class="fc-row-action-btn danger"
                           use:islandTooltip={{
                             text: $tStore('flashcards.delete_card'),
                             position: 'left'
@@ -887,7 +880,7 @@
                   </span>
                   <button
                     type="button"
-                    class="fc-card-delete"
+                    class="fc-row-action-btn danger"
                     use:islandTooltip={{
                       text: $tStore('flashcards.delete_card'),
                       position: 'left'
@@ -902,13 +895,6 @@
                     <X size={14} />
                   </button>
                 </div>
-              </div>
-
-              <div class="fc-progress-track">
-                <div
-                  class="fc-progress-fill"
-                  style="transform: scaleX({sessionProgressRatio})"
-                ></div>
               </div>
 
               <button
@@ -936,7 +922,6 @@
                       class="fc-rate-btn again"
                       onclick={() => handleRate('again')}
                     >
-                      <kbd class="fc-kbd">1</kbd>
                       <span>{$tStore('flashcards.rate_again')}</span>
                       <span class="fc-interval-hint">
                         {getNextIntervalLabel(currentCard, 'again')}
@@ -947,7 +932,6 @@
                       class="fc-rate-btn good"
                       onclick={() => handleRate('good')}
                     >
-                      <kbd class="fc-kbd">2</kbd>
                       <span>{$tStore('flashcards.rate_good')}</span>
                       <span class="fc-interval-hint">
                         {getNextIntervalLabel(currentCard, 'good')}
@@ -958,7 +942,6 @@
                       class="fc-rate-btn easy"
                       onclick={() => handleRate('easy')}
                     >
-                      <kbd class="fc-kbd">3</kbd>
                       <span>{$tStore('flashcards.rate_easy')}</span>
                       <span class="fc-interval-hint">
                         {getNextIntervalLabel(currentCard, 'easy')}
@@ -971,9 +954,7 @@
                     class="fc-btn primary fc-show-btn"
                     onclick={() => (flipped = true)}
                   >
-                    <RotateCw size={12} />
                     <span>{$tStore('flashcards.show_answer')}</span>
-                    <kbd class="fc-kbd on-primary">Space</kbd>
                   </button>
                 {/if}
               </div>
