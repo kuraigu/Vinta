@@ -38,21 +38,24 @@ Browse previous releases, release notes, portable builds, and SHA-256 verificati
   <img src="./docs/images/PromoBanner2.png" alt="Vinta Minimal Views" width="720" />
 </p>
 
-<p align="center">
-  <img src="./docs/images/PromoBanner3.png" alt="Vinta Expanded Home Dashboard" width="100%" />
-</p>
-
-<p align="center">
-  <img src="./docs/images/PromoBanner4.png" alt="Vinta Apps Launcher, Settings, and Notifications" width="100%" />
-</p>
-
-<p align="center">
-  <img src="./docs/images/PromoBanner5.png" alt="Vinta Quick Notes, Calculator, and Calendar" width="100%" />
-</p>
-
-<p align="center">
-  <img src="./docs/images/PromoBanner6.png" alt="Vinta Developer Hub and AI Usage" width="100%" />
-</p>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="./docs/images/PromoBanner3.png" alt="Vinta Expanded Home Dashboard" width="100%" />
+    </td>
+    <td width="50%">
+      <img src="./docs/images/PromoBanner4.png" alt="Vinta Apps Launcher, Settings, and Notifications" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="./docs/images/PromoBanner5.png" alt="Vinta Quick Notes, Calculator, and Calendar" width="100%" />
+    </td>
+    <td width="50%">
+      <img src="./docs/images/PromoBanner6.png" alt="Vinta Developer Hub and AI Usage" width="100%" />
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   <img src="./docs/images/PromoBanner7.png" alt="Vinta Media Player and Web Apps" width="65%" />
