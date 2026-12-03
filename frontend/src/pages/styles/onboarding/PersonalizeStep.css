@@ -1,0 +1,26 @@
+.onboarding-theme-carousel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding-theme-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.onboarding-theme-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+}
+
+.onboarding-theme-counter {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
+}

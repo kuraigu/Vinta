@@ -60,6 +60,29 @@
   position: relative;
 }
 
+.dock-bezel-target {
+  position: absolute;
+  top: 0;
+  height: 5px;
+  border-radius: 0 0 9999px 9999px;
+  background: var(--vinta-accent-primary);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 2px 12px var(--vinta-accent-primary);
+  transition:
+    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.08s linear;
+}
+
+.dock-bezel-target.is-ready {
+  height: 7px;
+  opacity: 1;
+  box-shadow:
+    0 2px 18px var(--vinta-accent-primary),
+    0 0 6px var(--vinta-text-primary);
+}
+
 .island-wrapper {
   margin-top: 0px;
   position: relative;
@@ -68,6 +91,10 @@
   justify-content: center;
   pointer-events: none;
   contain: layout style;
+  /* Keeps the island on its own compositor layer so drag and glide only move a
+     cached texture. Do not remove or toggle it: dropping the layer forces a full
+     repaint (backdrop blur included) and spikes WebView2 CPU when movement ends. */
+  will-change: transform;
 }
 
 .island-scale-box {
@@ -88,4 +115,36 @@
   backdrop-filter: blur(12px);
   isolation: isolate;
   contain: layout style;
+}
+
+/* Pause backdrop blur while the island morphs width/height so Chromium does not
+   re-blur the transparent surface on every transition frame. */
+:global(.island.is-transitioning .vinta-glass),
+:global(.island.is-transitioning *) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Stop 60fps CSS animations (vinyl spin, marquee, pulses) from compositing while hidden. */
+:global(.island.is-hidden .content) {
+  visibility: hidden;
+}
+
+:global(.island.is-hidden *) {
+  animation-play-state: paused !important;
+}
+
+:global(svg) {
+  shape-rendering: geometricPrecision;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(*),
+  :global(*::before),
+  :global(*::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

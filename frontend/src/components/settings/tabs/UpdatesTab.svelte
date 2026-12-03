@@ -20,11 +20,10 @@
     Info
   } from 'lucide-svelte'
   import SettingItem from '../SettingItem.svelte'
-  import SettingBanner from '../SettingBanner.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
   import BentoCard from '../../BentoCard.svelte'
+  import MessageBoxOverlay from '../../MessageBoxOverlay.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
-  import CirclePattern from '../../patterns/CirclePattern.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
   import ReleaseNotesGlance from '../../ReleaseNotesGlance.svelte'
   import {
@@ -53,6 +52,7 @@
   let isDevBuild = $state(false)
   let isOfficialBuild = $state(true)
   let showDevSimulation = $state(false)
+  let showNonOfficialModal = $state(false)
 
   function formatBytes(bytes: number): string {
     if (bytes <= 0) return '0 B'
@@ -95,7 +95,10 @@
   $effect(enforceValidChannel)
 
   function handleCheckUpdates() {
-    if (!isOfficialBuild) return
+    if (!isOfficialBuild) {
+      showNonOfficialModal = true
+      return
+    }
     triggerUpdateCheck(true)
   }
 
@@ -120,6 +123,10 @@
         $updateInfoStore?.release?.htmlUrl ||
           'https://github.com/kuraigu/Vinta/releases'
       )
+      return
+    }
+    if (installerUrl.includes('mock.vinta.app')) {
+      triggerDevDownloadCycle(false)
       return
     }
     triggerDownload(installerUrl, checksumsUrl)
@@ -170,20 +177,11 @@
 </script>
 
 <div class="updates-container">
-  <!-- Non-Official Release Information Banner: placed at the very top of the Updates page -->
-  {#if !isOfficialBuild}
-    <SettingBanner
-      variant="amber"
-      icon={AlertCircle}
-      title={$tStore('settings.updates_nonofficial_title')}
-      description={$tStore('settings.updates_nonofficial_desc')}
-    />
-  {/if}
-
   <!-- Settings Group -->
   <div class="setting-group">
-    <SettingItem
-      label={$tStore('settings.updates_check_label')}
+    <BentoCard variant="group">
+      <SettingItem
+        label={$tStore('settings.updates_check_label')}
       description={!isOfficialBuild
         ? $tStore('settings.updates_check_disabled_desc')
         : $updateInfoStore?.status === 'error'
@@ -195,16 +193,15 @@
             : $tStore('settings.updates_check_new_desc')}
       icon={RefreshCw}
       flexCol={true}
-      disabled={!isOfficialBuild}
     >
       <SettingActionButton
         variant="default"
         fullWidth={true}
-        disabled={!isOfficialBuild || $updateCheckingStore}
+        disabled={$updateCheckingStore}
         onclick={handleCheckUpdates}
       >
         <RefreshCw
-          size={13}
+          size={14}
           strokeWidth={2}
           class={$updateCheckingStore ? 'spinning' : ''}
         />
@@ -216,60 +213,47 @@
       </SettingActionButton>
     </SettingItem>
 
-    <!-- Update Available & Download Card: directly below Check for Updates -->
+    <!-- Update Available & Download Card: standard Settings card -->
     {#if $updateInfoStore?.updateAvailable}
-      <BentoCard
-        variant="announcement"
-        color={$updateLifecycleStatusStore === 'ready' ? 'emerald' : 'blue'}
+      <SettingItem
+        label={`Vinta ${$updateInfoStore.latestVersion}`}
+        description={$updateLifecycleStatusStore === 'ready'
+          ? $tStore('settings.updates_ready_desc')
+          : $updateLifecycleStatusStore === 'verifying'
+            ? $tStore('settings.updates_verifying_desc')
+            : $updateLifecycleStatusStore === 'downloading'
+              ? $tStore('settings.updates_downloading_desc')
+              : $updateLifecycleStatusStore === 'paused'
+                ? $tStore('settings.updates_paused_desc')
+                : $tStore('settings.updates_available_desc')}
+        icon={$updateLifecycleStatusStore === 'ready'
+          ? CheckCircle2
+          : $updateLifecycleStatusStore === 'verifying'
+            ? ShieldCheck
+            : Info}
         flexCol={true}
-        class="update-card"
       >
-        <div class="update-card-pattern-wrap" aria-hidden="true">
-          <CirclePattern align="right" rows={10} cols={20} />
-        </div>
-
-        <div class="update-header">
-          <div class="update-badge-icon">
-            {#if $updateLifecycleStatusStore === 'ready'}
-              <CheckCircle2 size={16} />
-            {:else if $updateLifecycleStatusStore === 'verifying'}
-              <ShieldCheck size={16} class="spinning" />
-            {:else}
-              <Info size={16} />
-            {/if}
-          </div>
-          <div class="update-header-info">
-            <div class="update-title-row">
-              <span class="update-title"
-                >Vinta {$updateInfoStore.latestVersion}</span
-              >
-            </div>
-            <span class="update-sub">
-              {#if $updateLifecycleStatusStore === 'ready'}
-                {$tStore('settings.updates_ready_desc')}
-              {:else if $updateLifecycleStatusStore === 'verifying'}
-                {$tStore('settings.updates_verifying_desc')}
-              {:else if $updateLifecycleStatusStore === 'downloading'}
-                {$tStore('settings.updates_downloading_desc')}
-              {:else if $updateLifecycleStatusStore === 'paused'}
-                {$tStore('settings.updates_paused_desc')}
-              {:else}
-                {$tStore('settings.updates_available_desc')}
-              {/if}
-            </span>
-          </div>
-        </div>
+        <div class="update-card-body">
 
         <!-- Progress Bar & Download Stats -->
         {#if $updateLifecycleStatusStore === 'downloading' || $updateLifecycleStatusStore === 'paused' || $updateLifecycleStatusStore === 'verifying'}
           <div class="progress-section">
-            <div class="progress-bar-track">
+            <div
+              class="progress-bar-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={Math.round($downloadProgressStore.percentage)}
+            >
               <div
                 class="progress-bar-fill {$updateLifecycleStatusStore ===
                 'paused'
                   ? 'paused'
                   : ''}"
-                style="width: {$downloadProgressStore.percentage}%;"
+                style="transform: scaleX({Math.min(
+                  1,
+                  Math.max(0, $downloadProgressStore.percentage / 100)
+                )});"
               ></div>
             </div>
             <div class="progress-meta-row">
@@ -356,22 +340,28 @@
               variant="default"
               onclick={() => handleOpenURL($updateInfoStore.release.htmlUrl)}
             >
-              <ArrowUpRight size={13} strokeWidth={2} />
+              <ArrowUpRight size={14} strokeWidth={2} />
               <span>{$tStore('settings.updates_github')}</span>
             </SettingActionButton>
           {/if}
         </div>
 
         {#if $downloadProgressStore.error || ($updateInfoStore.status === 'error' && $updateInfoStore.message)}
-          <div class="update-error-banner">
+          <div class="update-error-banner" role="alert">
             <AlertCircle size={14} />
-            <span
-              >{$downloadProgressStore.error || $updateInfoStore.message}</span
-            >
+            <span>
+              {(
+                $downloadProgressStore.error ||
+                $updateInfoStore.message ||
+                ''
+              ).replace(/^RuntimeError:\s*/i, '')}
+            </span>
           </div>
         {/if}
-      </BentoCard>
+        </div>
+      </SettingItem>
     {/if}
+    </BentoCard>
 
     <!-- Current Installed Version Release Notes -->
     <ReleaseNotesGlance />
@@ -416,54 +406,71 @@
   <!-- Local Dev Simulation Controls (Strictly visible only during dev builds) -->
   {#if isDevBuild}
     <div class="setting-group">
-      <SettingItem
-        label={$tStore('settings.updates_dev_title')}
-        description={$tStore('settings.updates_dev_desc')}
-        icon={SlidersHorizontal}
-        flexCol={true}
-      >
-        <SettingActionButton
-          variant="default"
-          fullWidth={true}
-          onclick={() => (showDevSimulation = !showDevSimulation)}
+      <BentoCard variant="group">
+        <SettingItem
+          label={$tStore('settings.updates_dev_title')}
+          description={$tStore('settings.updates_dev_desc')}
+          icon={SlidersHorizontal}
+          flexCol={true}
         >
-          <span
-            >{showDevSimulation
-              ? $tStore('settings.updates_hide_controls')
-              : $tStore('settings.updates_show_controls')}</span
+          <SettingActionButton
+            variant="default"
+            fullWidth={true}
+            onclick={() => (showDevSimulation = !showDevSimulation)}
           >
-        </SettingActionButton>
-      </SettingItem>
+            <span
+              >{showDevSimulation
+                ? $tStore('settings.updates_hide_controls')
+                : $tStore('settings.updates_show_controls')}</span
+            >
+          </SettingActionButton>
+        </SettingItem>
 
-      {#if showDevSimulation}
-        <div class="devtest-sim-card">
-          <div class="devtest-sim-buttons">
-            <SettingActionButton
-              variant="default"
-              fullWidth={true}
-              onclick={() => triggerDevSimulation('v0.4.0-alpha')}
-            >
-              <span>{$tStore('settings.updates_sim_available')}</span>
-            </SettingActionButton>
-            <SettingActionButton
-              variant="default"
-              fullWidth={true}
-              onclick={() => triggerDevDownloadCycle(false)}
-            >
-              <span>{$tStore('settings.updates_sim_success')}</span>
-            </SettingActionButton>
-            <SettingActionButton
-              variant="default"
-              fullWidth={true}
-              onclick={() => triggerDevDownloadCycle(true)}
-            >
-              <span>{$tStore('settings.updates_sim_fail')}</span>
-            </SettingActionButton>
+        {#if showDevSimulation}
+          <div class="devtest-sim-card">
+            <div class="devtest-sim-buttons">
+              <SettingActionButton
+                variant="default"
+                fullWidth={true}
+                onclick={() => triggerDevSimulation('v0.4.0-alpha')}
+              >
+                <span>{$tStore('settings.updates_sim_available')}</span>
+              </SettingActionButton>
+              <SettingActionButton
+                variant="default"
+                fullWidth={true}
+                onclick={() => triggerDevDownloadCycle(false)}
+              >
+                <span>{$tStore('settings.updates_sim_success')}</span>
+              </SettingActionButton>
+              <SettingActionButton
+                variant="default"
+                fullWidth={true}
+                onclick={() => triggerDevDownloadCycle(true)}
+              >
+                <span>{$tStore('settings.updates_sim_fail')}</span>
+              </SettingActionButton>
+            </div>
           </div>
-        </div>
-      {/if}
+        {/if}
+      </BentoCard>
     </div>
   {/if}
+
+  <MessageBoxOverlay
+    isOpen={showNonOfficialModal}
+    title={$tStore('settings.updates_nonofficial_title')}
+    message={$tStore('settings.updates_nonofficial_desc')}
+    confirmLabel={$tStore('common.ok')}
+    cancelLabel={$tStore('common.close')}
+    icon={AlertCircle}
+    onConfirm={() => {
+      showNonOfficialModal = false
+    }}
+    onCancel={() => {
+      showNonOfficialModal = false
+    }}
+  />
 </div>
 
 <style src="../../styles/settings/UpdatesTab.css"></style>

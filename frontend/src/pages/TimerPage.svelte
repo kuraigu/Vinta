@@ -7,32 +7,29 @@
 <svelte:options />
 
 <script module lang="ts">
-  import type { IslandConfig } from '../store'
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 320, h: 42, r: 16 },
-    expanded: { w: 420, h: 405, r: 28 },
+    expanded: { w: ISLAND_WIDTH_TIERS.standard, h: 405, r: 28 },
     borderColor: 'var(--vinta-island-border-idle)',
     glowColor: 'var(--vinta-island-glow-idle)'
   }
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { Events } from '$lib/events'
   import {
     Hourglass,
     Clock,
     Flame,
     Bell,
-    Play,
-    Pause,
-    RotateCcw,
     SlidersHorizontal,
     Plus,
     X
   } from 'lucide-svelte'
-  import BackButton from '../components/BackButton.svelte'
+  import IslandPage from '../components/IslandPage.svelte'
+  import TimerMinimalView from './timer/TimerMinimalView.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import DotPattern from '../components/patterns/DotPattern.svelte'
   import HorizontalTabSelection, {
@@ -90,102 +87,16 @@
   }
   let is24H = $derived.by(computeIs24H)
 
-  const DAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  import {
+    formatDigitalTime,
+    formatStopwatchDigits,
+    formatAlarmDisplayTime,
+    formatTriggeredTime,
+    formatAlarmRepeatBadge as formatAlarmRepeat
+  } from './timer/timerFormatters'
 
-  /**
-   * Formats total seconds into standard digital timer format (MM:SS or HH:MM:SS).
-   *
-   * @param totalSecs - Total elapsed or remaining seconds.
-   * @returns Digital clock formatted string.
-   */
-  function formatDigitalTime(totalSecs: number): string {
-    const s = Math.max(0, totalSecs)
-    const hrs = Math.floor(s / 3600)
-    const mins = Math.floor((s % 3600) / 60)
-    const secs = s % 60
-
-    if (hrs > 0) {
-      return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-    }
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
-  /**
-   * Formats millisecond duration into stopwatch precision digits (MM:SS.ms).
-   *
-   * @param totalMs - Total stopwatch duration in milliseconds.
-   * @returns Stopwatch display string object with main and fractional components.
-   */
-  function formatStopwatchDigits(totalMs: number): {
-    main: string
-    frac: string
-  } {
-    const ms = Math.max(0, totalMs)
-    const totalSecs = Math.floor(ms / 1000)
-    const mins = Math.floor(totalSecs / 60)
-    const secs = totalSecs % 60
-    const hundredths = Math.floor((ms % 1000) / 10)
-
-    return {
-      main: `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`,
-      frac: `.${hundredths.toString().padStart(2, '0')}`
-    }
-  }
-
-  /**
-   * Formats alarm trigger time string into user-configured 12h or 24h clock format.
-   *
-   * @param timeStr - Raw time string (HH:MM).
-   * @param use24H - Whether 24-hour mode is enabled.
-   * @returns Formatted alarm time string.
-   */
-  function formatAlarmDisplayTime(timeStr: string, use24H: boolean): string {
-    if (!timeStr) return ''
-    const [hStr, mStr] = timeStr.split(':')
-    const h24 = parseInt(hStr, 10) || 0
-    const m = (mStr || '00').padStart(2, '0')
-
-    if (use24H) {
-      return `${h24.toString().padStart(2, '0')}:${m}`
-    }
-
-    const h12 = h24 % 12 || 12
-    const ampm = h24 >= 12 ? 'PM' : 'AM'
-    return `${h12}:${m} ${ampm}`
-  }
-
-  /**
-   * Formats the trigger timestamp of a ringing alarm.
-   *
-   * @param timestamp - Epoch timestamp in milliseconds.
-   * @param use24H - Whether 24-hour format is active.
-   * @returns Formatted time string.
-   */
-  function formatTriggeredTime(timestamp: number, use24H: boolean): string {
-    const d = new Date(timestamp)
-    const h24 = d.getHours()
-    const m = d.getMinutes().toString().padStart(2, '0')
-    if (use24H) {
-      return `${h24.toString().padStart(2, '0')}:${m}`
-    }
-    const h12 = h24 % 12 || 12
-    const ampm = h24 >= 12 ? 'PM' : 'AM'
-    return `${h12}:${m} ${ampm}`
-  }
-
-  /**
-   * Generates localized summary text for alarm recurrence schedules.
-   *
-   * @param alarm - Alarm record.
-   * @returns Formatted recurrence description.
-   */
   function formatAlarmRepeatBadge(alarm: AlarmItem): string {
-    if (alarm.repeat === 'once') return $tStore('timer.once')
-    if (alarm.repeat === 'daily') return $tStore('timer.every_day')
-    if (alarm.repeat === 'weekdays') return $tStore('timer.weekdays')
-    if (!alarm.days || alarm.days.length === 0) return $tStore('timer.custom')
-    if (alarm.days.length === 7) return $tStore('timer.every_day')
-    return alarm.days.map((d) => DAY_SHORT[d]).join(', ')
+    return formatAlarmRepeat(alarm, $tStore)
   }
 
   function computeActiveMinimalMode() {
@@ -404,259 +315,176 @@
   class:minimal-mode={!expanded}
   class:expanded-mode={expanded}
 >
-  {#if !expanded}
-    {#if $timerAppStore.ringingAlarm}
-      <div class="timer-minimal ringing-capsule">
-        <div class="minimal-ringing-pulse" aria-hidden="true"></div>
-
-        <div class="minimal-ringing-info">
-          <div class="ringing-bell-badge">
-            <Bell size={13} class="bell-shake" />
-          </div>
-          <div class="ringing-text-col">
-            <span class="ringing-alarm-name">
-              {$timerAppStore.ringingAlarm.label || 'Alarm Reminder'}
-            </span>
-            <span class="ringing-alarm-digits">
-              {formatAlarmDisplayTime($timerAppStore.ringingAlarm.time, is24H)}
-            </span>
-          </div>
-        </div>
-
-        <div class="minimal-actions">
-          <button
-            class="mini-btn ringing-snooze-btn"
-            onclick={(e: MouseEvent) => {
-              e.stopPropagation()
-              snoozeRingingAlarm()
-            }}
-            use:islandTooltip={'Snooze alarm'}
-            aria-label="Snooze alarm"
-          >
-            <Clock size={12} />
-          </button>
-          <button
-            class="mini-btn primary ringing-dismiss-btn"
-            onclick={(e: MouseEvent) => {
-              e.stopPropagation()
-              dismissRingingAlarm()
-            }}
-            use:islandTooltip={'Dismiss alarm'}
-            aria-label="Dismiss alarm"
-          >
-            <X size={13} />
-          </button>
-        </div>
-      </div>
-    {:else}
-      <div class="timer-minimal">
-        <div class="minimal-info-trigger">
-          <span class="minimal-mode-label">{minimalModeLabel}</span>
-
-          <div class="minimal-center-group">
-            <span class="minimal-digits">{minimalTimeDigits}</span>
-
-            {#if activeMinimalMode === 'focus'}
-              <div class="minimal-cycle-dots">
-                {#each Array($timerAppStore.focus.settings.longBreakInterval) as _, idx (idx)}
-                  <span
-                    class="cycle-dot"
-                    class:active={idx < $timerAppStore.focus.currentCycle}
-                  ></span>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        </div>
-
-        <div class="minimal-actions">
-          <button
-            class="mini-btn primary"
-            class:phase-focus={activeMinimalMode === 'focus' &&
-              $timerAppStore.focus.phase === 'focus'}
-            class:phase-break={activeMinimalMode === 'focus' &&
-              $timerAppStore.focus.phase !== 'focus'}
-            class:phase-stopwatch={activeMinimalMode === 'stopwatch'}
-            onclick={(e: MouseEvent) => {
-              e.stopPropagation()
-              handleMinimalToggle()
-            }}
-          >
-            {#if isMinimalActiveRunning}
-              <Pause size={13} />
-            {:else}
-              <Play size={13} />
-            {/if}
-          </button>
-
-          <button
-            class="mini-btn"
-            onclick={(e: MouseEvent) => {
-              e.stopPropagation()
-              handleMinimalReset()
-            }}
-          >
-            <RotateCcw size={12} />
-          </button>
-        </div>
-      </div>
-    {/if}
-  {:else}
-    <div class="timer-expanded">
-      <DotPattern
-        variant="corner-tr"
-        class="expanded-dots-bg {$timerAppStore.activeTab === 'timer'
-          ? 'mode-timer'
-          : $timerAppStore.activeTab === 'stopwatch'
-            ? 'mode-stopwatch'
-            : $timerAppStore.activeTab === 'focus' &&
-                $timerAppStore.focus.phase === 'focus'
-              ? 'mode-focus'
-              : $timerAppStore.activeTab === 'focus'
-                ? 'mode-break'
-                : ''}"
+  <IslandPage {expanded}>
+    {#snippet minimal()}
+      <TimerMinimalView
+        {is24H}
+        {activeMinimalMode}
+        {minimalModeLabel}
+        {minimalTimeDigits}
+        {isMinimalActiveRunning}
+        onMinimalToggle={handleMinimalToggle}
+        onMinimalReset={handleMinimalReset}
       />
+    {/snippet}
 
-      <PageHeader>
-        {#snippet center()}
-          <HorizontalTabSelection
-            tabs={timerTabs}
-            value={$timerAppStore.activeTab}
-            onchange={handleTabSelect}
-            ariaLabel={$tStore('timer.title')}
-          />
-        {/snippet}
+    {#snippet expandedContent()}
+      <div class="timer-expanded">
+        <DotPattern
+          variant="corner-tr"
+          class="expanded-dots-bg {$timerAppStore.activeTab === 'timer'
+            ? 'mode-timer'
+            : $timerAppStore.activeTab === 'stopwatch'
+              ? 'mode-stopwatch'
+              : $timerAppStore.activeTab === 'focus' &&
+                  $timerAppStore.focus.phase === 'focus'
+                ? 'mode-focus'
+                : $timerAppStore.activeTab === 'focus'
+                  ? 'mode-break'
+                  : ''}"
+        />
 
-        {#snippet actions()}
-          {#if $timerAppStore.activeTab === 'focus'}
-            <button
-              class="header-tool-btn"
-              class:active={isSettingsOpen}
-              onclick={() => {
-                isSettingsOpen = !isSettingsOpen
-              }}
-              use:islandTooltip={'Focus settings'}
-              aria-label="Focus settings"
-            >
-              <SlidersHorizontal size={14} />
-            </button>
-          {:else if $timerAppStore.activeTab === 'alarms'}
-            <button
-              class="header-tool-btn"
-              data-action="create-alarm"
-              class:active={isNewAlarmOpen}
-              onclick={() => {
-                if (isNewAlarmOpen) {
-                  cancelAlarmForm()
-                } else {
-                  openCreateAlarm()
-                }
-              }}
-              use:islandTooltip={$tStore('timer.new_alarm')}
-              aria-label={$tStore('timer.new_alarm')}
-            >
-              <Plus size={15} />
-            </button>
-          {:else}
-            <div class="header-spacer" aria-hidden="true"></div>
-          {/if}
-        {/snippet}
-      </PageHeader>
+        <PageHeader>
+          {#snippet center()}
+            <HorizontalTabSelection
+              tabs={timerTabs}
+              value={$timerAppStore.activeTab}
+              onchange={handleTabSelect}
+              ariaLabel={$tStore('timer.title')}
+            />
+          {/snippet}
 
-      {#if $timerAppStore.ringingAlarm}
-        <div class="expanded-ringing-banner">
-          <div class="ringing-banner-glow" aria-hidden="true"></div>
-          <div class="ringing-banner-left">
-            <div class="banner-bell-badge">
-              <Bell size={16} class="bell-shake" />
-            </div>
-            <div class="banner-info-group">
-              <div class="banner-title-row">
-                <span class="banner-alarm-title">
-                  {$timerAppStore.ringingAlarm.label || 'Alarm Reminder'}
-                </span>
-                <span class="banner-alarm-time">
-                  {formatAlarmDisplayTime(
+          {#snippet actions()}
+            {#if $timerAppStore.activeTab === 'focus'}
+              <button
+                class="header-tool-btn"
+                class:active={isSettingsOpen}
+                onclick={() => {
+                  isSettingsOpen = !isSettingsOpen
+                }}
+                use:islandTooltip={'Pomodoro settings'}
+                aria-label="Pomodoro settings"
+              >
+                <SlidersHorizontal size={14} />
+              </button>
+            {:else if $timerAppStore.activeTab === 'alarms'}
+              <button
+                class="header-tool-btn"
+                data-action="create-alarm"
+                class:active={isNewAlarmOpen}
+                onclick={() => {
+                  if (isNewAlarmOpen) {
+                    cancelAlarmForm()
+                  } else {
+                    openCreateAlarm()
+                  }
+                }}
+                use:islandTooltip={$tStore('timer.new_alarm')}
+                aria-label={$tStore('timer.new_alarm')}
+              >
+                <Plus size={16} />
+              </button>
+            {:else}
+              <div class="header-spacer" aria-hidden="true"></div>
+            {/if}
+          {/snippet}
+        </PageHeader>
+
+        {#if $timerAppStore.ringingAlarm}
+          <div class="expanded-ringing-banner">
+            <div class="ringing-banner-glow" aria-hidden="true"></div>
+            <div class="ringing-banner-left">
+              <div class="banner-bell-badge">
+                <Bell size={16} class="bell-shake" />
+              </div>
+              <div class="banner-info-group">
+                <div class="banner-title-row">
+                  <span class="banner-alarm-title">
+                    {$timerAppStore.ringingAlarm.label || 'Alarm Reminder'}
+                  </span>
+                  <span class="banner-alarm-time">
+                    {formatAlarmDisplayTime(
+                      $timerAppStore.ringingAlarm.time,
+                      is24H
+                    )}
+                  </span>
+                </div>
+                <span class="banner-alarm-meta">
+                  Scheduled for {formatAlarmDisplayTime(
                     $timerAppStore.ringingAlarm.time,
                     is24H
+                  )} (Triggered at {formatTriggeredTime(
+                    $timerAppStore.ringingAlarm.triggeredAt,
+                    is24H
+                  )}) • {formatAlarmRepeatBadge(
+                    $timerAppStore.ringingAlarm as unknown as AlarmItem
                   )}
                 </span>
               </div>
-              <span class="banner-alarm-meta">
-                Scheduled for {formatAlarmDisplayTime(
-                  $timerAppStore.ringingAlarm.time,
-                  is24H
-                )} (Triggered at {formatTriggeredTime(
-                  $timerAppStore.ringingAlarm.triggeredAt,
-                  is24H
-                )}) • {formatAlarmRepeatBadge(
-                  $timerAppStore.ringingAlarm as unknown as AlarmItem
-                )}
-              </span>
+            </div>
+
+            <div class="banner-actions">
+              <button
+                class="banner-action-btn snooze"
+                onclick={() => snoozeRingingAlarm()}
+              >
+                <Clock size={12} />
+                <span>{$tStore('timer.snooze')}</span>
+              </button>
+              <button
+                class="banner-action-btn stop"
+                onclick={dismissRingingAlarm}
+              >
+                <X size={12} />
+                <span>{$tStore('timer.dismiss')}</span>
+              </button>
             </div>
           </div>
+        {/if}
 
-          <div class="banner-actions">
-            <button
-              class="banner-action-btn snooze"
-              onclick={() => snoozeRingingAlarm()}
-            >
-              <Clock size={12} />
-              <span>{$tStore('timer.snooze')}</span>
-            </button>
-            <button
-              class="banner-action-btn stop"
-              onclick={dismissRingingAlarm}
-            >
-              <X size={12} />
-              <span>{$tStore('timer.dismiss')}</span>
-            </button>
+        {#key $timerAppStore.activeTab}
+          <div class="timer-tab-transition">
+            {#if $timerAppStore.activeTab === 'timer'}
+              <CountdownTab onOpenCustom={() => (isCustomDrawerOpen = true)} />
+            {:else if $timerAppStore.activeTab === 'stopwatch'}
+              <StopwatchTab />
+            {:else if $timerAppStore.activeTab === 'focus'}
+              <FocusTab />
+            {:else if $timerAppStore.activeTab === 'alarms'}
+              <AlarmsTab
+                {is24H}
+                onStartEdit={startEditAlarm}
+                onOpenCreate={openCreateAlarm}
+              />
+            {/if}
           </div>
-        </div>
-      {/if}
+        {/key}
 
-      {#key $timerAppStore.activeTab}
-        <div class="timer-tab-transition">
-          {#if $timerAppStore.activeTab === 'timer'}
-            <CountdownTab onOpenCustom={() => (isCustomDrawerOpen = true)} />
-          {:else if $timerAppStore.activeTab === 'stopwatch'}
-            <StopwatchTab />
-          {:else if $timerAppStore.activeTab === 'focus'}
-            <FocusTab />
-          {:else if $timerAppStore.activeTab === 'alarms'}
-            <AlarmsTab
-              {is24H}
-              onStartEdit={startEditAlarm}
-              onOpenCreate={openCreateAlarm}
-            />
-          {/if}
-        </div>
-      {/key}
+        <CustomTimerDrawer
+          isOpen={isCustomDrawerOpen}
+          initialTotalSeconds={$timerAppStore.timer.totalDurationSeconds}
+          onClose={() => (isCustomDrawerOpen = false)}
+          onApply={handleApplyCustomDuration}
+        />
 
-      <CustomTimerDrawer
-        isOpen={isCustomDrawerOpen}
-        initialTotalSeconds={$timerAppStore.timer.totalDurationSeconds}
-        onClose={() => (isCustomDrawerOpen = false)}
-        onApply={handleApplyCustomDuration}
-      />
+        <FocusSettingsDrawer
+          isOpen={isSettingsOpen}
+          onClose={() => (isSettingsOpen = false)}
+        />
 
-      <FocusSettingsDrawer
-        isOpen={isSettingsOpen}
-        onClose={() => (isSettingsOpen = false)}
-      />
-
-      <AlarmEditorDrawer
-        isOpen={isNewAlarmOpen}
-        isEditing={Boolean(editingAlarmId)}
-        initialTime={editingAlarm?.time || defaultCreateTime || '16:00'}
-        initialLabel={editingAlarm?.label || ''}
-        initialRepeat={editingAlarm?.repeat || 'once'}
-        initialDays={editingAlarm?.days || [1, 2, 3, 4, 5]}
-        onSave={handleSaveAlarm}
-        onCancel={cancelAlarmForm}
-      />
-    </div>
-  {/if}
+        <AlarmEditorDrawer
+          isOpen={isNewAlarmOpen}
+          isEditing={Boolean(editingAlarmId)}
+          initialTime={editingAlarm?.time || defaultCreateTime || '16:00'}
+          initialLabel={editingAlarm?.label || ''}
+          initialRepeat={editingAlarm?.repeat || 'once'}
+          initialDays={editingAlarm?.days || [1, 2, 3, 4, 5]}
+          onSave={handleSaveAlarm}
+          onCancel={cancelAlarmForm}
+        />
+      </div>
+    {/snippet}
+  </IslandPage>
 </div>
 
 <style src="./styles/TimerPage.css"></style>

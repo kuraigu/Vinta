@@ -35,6 +35,8 @@ export const MAX_NOTIFICATIONS = 999
 export const notifData = writable<AppNotification[]>([])
 export const notificationPermissionDenied = writable<boolean>(false)
 export const suppressExternalNotifications = writable<boolean>(false)
+export const screenShareDetectedStore = writable<boolean>(false)
+export const windowsDndActiveStore = writable<boolean>(false)
 
 /**
  * Optional simulated clock override for promotional showcases and automated scenes.
@@ -228,6 +230,10 @@ export const defaultDisplayLayout: DisplayLayout = {
     top: 0,
     width: 1920,
     height: 1080,
+    workLeft: 0,
+    workTop: 0,
+    workWidth: 1920,
+    workHeight: 1080,
     isPrimary: true,
     isPortrait: false,
     dpiScale: 1.0

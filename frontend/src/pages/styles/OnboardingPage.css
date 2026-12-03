@@ -82,7 +82,7 @@
 .pane-title {
   margin: 0;
   font-size: 1.04rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--vinta-text-primary);
   line-height: 1.2;
@@ -108,8 +108,13 @@
   background: var(--vinta-contrast-hover);
   cursor: pointer;
   transition:
-    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.2s ease;
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+}
+
+.step-progress-pill:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 2px;
 }
 
 .step-progress-pill.completed {
@@ -129,6 +134,7 @@
   justify-content: flex-start;
   gap: 8px;
   overflow: hidden;
+  view-transition-name: onboarding-step;
 }
 
 :global(.onboarding-scroll) {
@@ -144,19 +150,93 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: vintaOnboardingStepFadeIn
-    calc(0.28s * max(0.01, var(--vinta-anim-scale, 1)))
-    cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes vintaOnboardingStepFadeIn {
+@supports not (view-transition-name: onboarding-step) {
+  @media (prefers-reduced-motion: no-preference) {
+    .onboarding-step-transition[data-direction='forward'] {
+      animation: vintaOnboardingStepFromRight
+        calc(0.24s * max(0.01, var(--vinta-anim-scale, 1)))
+        cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .onboarding-step-transition[data-direction='backward'] {
+      animation: vintaOnboardingStepFromLeft
+        calc(0.24s * max(0.01, var(--vinta-anim-scale, 1)))
+        cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+}
+
+:global(::view-transition-group(onboarding-step)) {
+  animation-duration: calc(0.24s * max(0.01, var(--vinta-anim-scale, 1)));
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: clip;
+}
+
+:global(
+  html:active-view-transition-type(forward)::view-transition-old(
+      onboarding-step
+    )
+) {
+  animation-name: vintaOnboardingStepToLeft;
+}
+
+:global(
+  html:active-view-transition-type(forward)::view-transition-new(
+      onboarding-step
+    )
+) {
+  animation-name: vintaOnboardingStepFromRight;
+}
+
+:global(
+  html:active-view-transition-type(backward)::view-transition-old(
+      onboarding-step
+    )
+) {
+  animation-name: vintaOnboardingStepToRight;
+}
+
+:global(
+  html:active-view-transition-type(backward)::view-transition-new(
+      onboarding-step
+    )
+) {
+  animation-name: vintaOnboardingStepFromLeft;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(::view-transition-group(onboarding-step)) {
+    animation: none !important;
+  }
+}
+
+@keyframes vintaOnboardingStepToLeft {
+  to {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+@keyframes vintaOnboardingStepFromRight {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(18px);
   }
+}
+
+@keyframes vintaOnboardingStepToRight {
   to {
-    opacity: 1;
-    transform: translateY(0);
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes vintaOnboardingStepFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
   }
 }
 
@@ -168,165 +248,6 @@
 ) {
   padding: 10px 12px;
   gap: 8px;
-}
-
-.kbd-pill {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--vinta-contrast-bg);
-  border: 1px solid var(--vinta-border);
-  color: var(--vinta-text-primary);
-  white-space: nowrap;
-}
-
-/* Step 1 Input Cards (Strictly Left-Aligned) */
-.onboarding-inputs-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-}
-
-:global(.vinta-bento-card.onboarding-field-card) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 10px 12px;
-  text-align: left;
-}
-
-.field-card-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--vinta-text-secondary);
-  text-align: left;
-}
-
-.onboarding-input-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--vinta-radius-button, 10px);
-  background: var(--vinta-contrast-bg);
-  border: 1px solid var(--vinta-border);
-  transition: border-color 0.16s ease;
-}
-
-.onboarding-input-wrapper:focus-within {
-  border-color: var(--vinta-accent-primary);
-}
-
-.onboarding-input-wrapper :global(.input-leading-icon) {
-  color: var(--vinta-text-muted);
-  flex-shrink: 0;
-}
-
-.onboarding-name-field {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--vinta-text-primary);
-  font-size: 0.76rem;
-  font-weight: 600;
-  font-family: inherit;
-  text-align: left;
-}
-
-/* Step 5 Compact Hotkey Grid */
-.onboarding-hotkey-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-:global(.vinta-bento-card.hotkey-chip-card) {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 11px;
-  text-align: left;
-}
-
-.hotkey-chip-label {
-  font-size: 0.71rem;
-  font-weight: 700;
-  color: var(--vinta-text-primary);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-/* Step 6 Personalize Theme Selector (Left-Aligned Horizontal Cards) */
-.onboarding-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.theme-preview-card {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--vinta-radius-card, 14px);
-  background: var(--vinta-item-bg);
-  border: 1px solid var(--vinta-border);
-  color: var(--vinta-text-secondary);
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.theme-preview-card:hover {
-  background: var(--vinta-contrast-hover);
-  color: var(--vinta-text-primary);
-}
-
-.theme-preview-card.active {
-  background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
-  color: var(--vinta-text-primary);
-}
-
-.theme-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--vinta-border);
-  flex-shrink: 0;
-}
-
-.theme-dot.dark-gold {
-  background: #f59e0b;
-}
-
-.theme-dot.nord-frost {
-  background: #88c0d0;
-}
-
-.theme-dot.colorblind-safe {
-  background: #009e73;
-}
-
-.theme-name {
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Footer Navigation Controls */
@@ -349,7 +270,6 @@
   font-weight: 600;
   color: var(--vinta-text-muted);
   cursor: pointer;
-  transition: color 0.15s ease;
 }
 
 .onboarding-skip-link:hover {
@@ -373,7 +293,9 @@
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease;
 }
 
 .onboarding-nav-btn.secondary {

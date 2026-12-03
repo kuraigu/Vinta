@@ -6,7 +6,9 @@
 <script lang="ts">
   import {
     Layout,
-    EyeOff,
+    Home,
+    Music,
+    MousePointerClick,
     Timer,
     MousePointer,
     RotateCcw,
@@ -18,6 +20,7 @@
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
   import SettingItem from '../SettingItem.svelte'
+  import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingSlider from '../SettingSlider.svelte'
   import SettingActionButton, {
     type SettingButtonStatus
@@ -27,11 +30,15 @@
   import {
     homeAutoHideStore,
     mediaAutoHideStore,
+    clickOutsideMinimizeStore,
+    resumeBannerEnabledStore,
     autoHideDelayStore,
+    feedbackTimeoutSecStore,
     autoHideDisplayStore,
     wakeMethodStore,
     hiddenPillOffsetXStore,
     allowDragPositionStore,
+    minimalPillNavStore,
     displayLayoutStore,
     autoHideBorderlessStore,
     fullscreenBehaviorStore,
@@ -87,7 +94,7 @@
   <BentoCard variant="group">
     <SettingItem
       label={$tStore('settings.autohide_home_label')}
-      icon={EyeOff}
+      icon={Home}
       isDefault={$homeAutoHideStore === homeAutoHideStore.defaultValue}
       onReset={() => homeAutoHideStore.reset()}
     >
@@ -99,13 +106,41 @@
 
     <SettingItem
       label={$tStore('settings.autohide_media_label')}
-      icon={EyeOff}
+      icon={Music}
       isDefault={$mediaAutoHideStore === mediaAutoHideStore.defaultValue}
       onReset={() => mediaAutoHideStore.reset()}
     >
       <ToggleSwitch
         bind:checked={$mediaAutoHideStore}
         ariaLabel={$tStore('settings.autohide_media_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.click_outside_minimize_label')}
+      description={$tStore('settings.click_outside_minimize_desc')}
+      icon={MousePointerClick}
+      isDefault={$clickOutsideMinimizeStore ===
+        clickOutsideMinimizeStore.defaultValue}
+      onReset={() => clickOutsideMinimizeStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$clickOutsideMinimizeStore}
+        ariaLabel={$tStore('settings.click_outside_minimize_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.resume_banner_label')}
+      description={$tStore('settings.resume_banner_desc')}
+      icon={RotateCcw}
+      isDefault={$resumeBannerEnabledStore ===
+        resumeBannerEnabledStore.defaultValue}
+      onReset={() => resumeBannerEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$resumeBannerEnabledStore}
+        ariaLabel={$tStore('settings.resume_banner_label')}
       />
     </SettingItem>
 
@@ -128,6 +163,25 @@
     </SettingItem>
 
     <SettingItem
+      label={$tStore('settings.feedback_timeout_label')}
+      description={$tStore('settings.feedback_timeout_desc')}
+      icon={Timer}
+      flexCol={true}
+      isDefault={$feedbackTimeoutSecStore ===
+        feedbackTimeoutSecStore.defaultValue}
+      onReset={() => feedbackTimeoutSecStore.reset()}
+    >
+      <SettingSlider
+        min={1}
+        max={10}
+        step={0.5}
+        unit="s"
+        defaultValue={feedbackTimeoutSecStore.defaultValue}
+        bind:value={$feedbackTimeoutSecStore}
+      />
+    </SettingItem>
+
+    <SettingItem
       label={$tStore('settings.collapsed_pill_label')}
       description={$tStore('settings.collapsed_pill_desc')}
       icon={Layout}
@@ -141,6 +195,18 @@
         defaultValue={autoHideDisplayStore.defaultValue}
         fullWidth={true}
         direction="auto"
+      />
+    </SettingItem>
+    <SettingItem
+      label={$tStore('settings.minimal_pill_nav_label')}
+      description={$tStore('settings.minimal_pill_nav_desc')}
+      icon={Layout}
+      isDefault={$minimalPillNavStore === minimalPillNavStore.defaultValue}
+      onReset={() => minimalPillNavStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$minimalPillNavStore}
+        ariaLabel={$tStore('settings.minimal_pill_nav_label')}
       />
     </SettingItem>
   </BentoCard>
@@ -187,16 +253,14 @@
         fullWidth={true}
         onclick={handleResetOffset}
       >
-        <RotateCcw size={13} />
+        <RotateCcw size={14} />
         <span>{$tStore('settings.center_island_btn')}</span>
       </SettingActionButton>
     </SettingItem>
   </BentoCard>
 
   {#if $displayLayoutStore.monitors && $displayLayoutStore.monitors.length > 1}
-    <div class="setting-section-header">
-      <span>{$tStore('settings.section_display')}</span>
-    </div>
+    <SettingSectionHeader title={$tStore('settings.section_display')} />
 
     <BentoCard variant="group">
       <SettingItem
@@ -225,9 +289,7 @@
     </BentoCard>
   {/if}
 
-  <div class="setting-section-header">
-    <span>{$tStore('settings.section_fullscreen')}</span>
-  </div>
+  <SettingSectionHeader title={$tStore('settings.section_fullscreen')} />
 
   <BentoCard variant="group">
     <SettingItem

@@ -5,7 +5,6 @@
   tactile button clicking sequences, and Promise-chained event synchronization.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { fade, scale } from 'svelte/transition'
   import { Events } from '$lib/events'
   import {

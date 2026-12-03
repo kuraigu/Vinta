@@ -1,16 +1,20 @@
 <!--
   @component MainIsland
-  @description Core dynamic island capsule. Handles expansion and collapse animations,
+  @description Core adaptive island capsule. Handles expansion and collapse animations,
   drag-to-reposition mechanics, island auto-hide timers, backdrop blur effects, and
   switching between the compact glance view and expanded full application pages.
 -->
 <script lang="ts">
   import { getContext, onMount, type Component } from 'svelte'
-  import { fade } from 'svelte/transition'
   import { Events } from '$lib/events'
-  import Clock from './Clock.svelte'
   import Dock from './Dock.svelte'
   import FileDropIndicator from './FileDropIndicator.svelte'
+  import IslandHiddenPill from './island/IslandHiddenPill.svelte'
+  import IslandContextMenu from './island/IslandContextMenu.svelte'
+  import UndoToast from './UndoToast.svelte'
+  import ResumeBanner from './ResumeBanner.svelte'
+  import { buildIslandContextMenuItems } from './island/islandContextMenu'
+  import { createIslandFileDropController } from './island/islandFileDrop'
   import HomePage from '../pages/HomePage.svelte'
   import MediaPage from '../pages/MediaPage.svelte'
   import TimerPage from '../pages/TimerPage.svelte'
@@ -19,17 +23,24 @@
   } from '../pages/FileShelfPage.svelte'
   import NotificationsOverlayPage from '../pages/overlays/NotificationsOverlayPage.svelte'
   import AppsOverlayPage from '../pages/overlays/AppsOverlayPage.svelte'
+  import FeedbackOverlayPage from '../pages/overlays/FeedbackOverlayPage.svelte'
   import {
-    autoHideDisplayStore,
     type OverlayPageId,
     allowDragPositionStore,
+    minimalPillNavStore,
     autoHideDelayStore,
+    dndStore,
+    effectiveDndStore,
+    privacyModeStore,
     pageVisibilityStore,
     animScaleStore,
+    tStore,
+    ISLAND_WIDTH_TIERS,
     type IslandConfig
   } from '../store'
   import type { IslandGestureController } from '../services/islandGestures'
   import type { NavFn } from '../utils/navigation'
+  import PageDeck from './PageDeck.svelte'
 
   /**
    * Component properties for MainIsland.
@@ -38,6 +49,8 @@
     activePage: Component | null
     expanded?: boolean
     isHidden?: boolean
+    isUndocked?: boolean
+    isDockSettling?: boolean
     isQuitting?: boolean
     isTransitionGlow?: boolean
     isBlinking?: boolean
@@ -61,13 +74,19 @@
     gestures: IslandGestureController
     virtualMinOffset?: number
     virtualMaxOffset?: number
+    virtualMaxY?: number
     monitorSnapOffsets?: number[]
     currentLiveOffsetX?: number
+    currentLiveOffsetY?: number
     wasExpandedBeforeHide?: boolean
     islandNode?: HTMLDivElement
     onStartDragRunway?: () => void
-    onUpdateOffset?: (offset: number) => void
-    onGlideStep?: (liveOffset: number) => void
+    onUpdatePosition?: (offsetX: number, offsetY: number) => void
+    onGlideStep?: (liveX: number, liveY: number) => void
+    onUndockDrag?: () => void
+    onUndockPull?: (progress: number) => void
+    onToggleDock?: () => void
+    onNudgePosition?: (dx: number, dy: number) => void
     onStartInertia?: (
       startOffset: number,
       targetOffset: number,
@@ -79,14 +98,27 @@
     onHideWidget?: () => void
     onMouseEnter?: () => void
     onMouseLeave?: () => void
+    onWindowBlur?: () => void
     onRecoverBounds?: () => void
     onAnimationDone?: () => void
+    onCycleMinimalMode?: (direction: 1 | -1) => void
+    minimalModesCount?: number
+    activeMinimalModeIndex?: number
+    onSelectMinimalMode?: (index: number) => void
+    canGoBack?: boolean
+    backTargetId?: string | null
+    resumeBannerTargetId?: string | null
+    onGoBack?: () => void
+    onResumeTarget?: () => void
+    onDismissResumeBanner?: () => void
   }
 
   let {
     activePage,
     expanded = false,
     isHidden = false,
+    isUndocked = false,
+    isDockSettling = false,
     isQuitting = false,
     isTransitionGlow = false,
     isBlinking = false,
@@ -110,13 +142,19 @@
     gestures,
     virtualMinOffset = -960,
     virtualMaxOffset = 960,
+    virtualMaxY = 900,
     monitorSnapOffsets = [0],
     currentLiveOffsetX = 0,
+    currentLiveOffsetY = 0,
     wasExpandedBeforeHide = false,
     islandNode = $bindable(),
     onStartDragRunway,
-    onUpdateOffset,
+    onUpdatePosition,
     onGlideStep,
+    onUndockDrag,
+    onUndockPull,
+    onToggleDock,
+    onNudgePosition,
     onStartInertia,
     onFinishDrag,
     onExpand,
@@ -124,26 +162,61 @@
     onHideWidget,
     onMouseEnter,
     onMouseLeave,
+    onWindowBlur,
     onRecoverBounds,
-    onAnimationDone
+    onAnimationDone,
+    onCycleMinimalMode,
+    minimalModesCount = 1,
+    activeMinimalModeIndex = 0,
+    onSelectMinimalMode,
+    canGoBack = false,
+    backTargetId = null,
+    resumeBannerTargetId = null,
+    onGoBack,
+    onResumeTarget,
+    onDismissResumeBanner
   }: Props = $props()
 
   let isMorphing = $state(false)
   let morphTimer: ReturnType<typeof setTimeout> | null = null
+  let isHiddenNudging = $state(false)
   let prevExpandedState = $state(false)
   let prevHiddenState = $state(false)
+  let prevActivePage = $state<unknown>(undefined)
+  let prevMinimalW = $state<number | undefined>(undefined)
+  let prevExpandedH = $state<number | undefined>(undefined)
 
   $effect(function trackIslandMorphState() {
-    if (expanded !== prevExpandedState || isHidden !== prevHiddenState) {
-      prevExpandedState = expanded
-      prevHiddenState = isHidden
+    const targetMinimalW = expanded ? undefined : currentMinimalW
+    const targetExpandedH = expanded
+      ? (currentExpandedH ?? islandConfig.expanded.h)
+      : undefined
+    const initialized = prevActivePage !== undefined
+    const changed =
+      expanded !== prevExpandedState ||
+      isHidden !== prevHiddenState ||
+      (initialized &&
+        (activePage !== prevActivePage ||
+          targetMinimalW !== prevMinimalW ||
+          targetExpandedH !== prevExpandedH))
+
+    prevExpandedState = expanded
+    prevHiddenState = isHidden
+    prevActivePage = activePage
+    prevMinimalW = targetMinimalW
+    prevExpandedH = targetExpandedH
+
+    if (changed) {
       const scale = $animScaleStore
+      if (morphTimer) {
+        clearTimeout(morphTimer)
+        morphTimer = null
+      }
       if (scale <= 0) {
         isMorphing = false
         return
       }
       isMorphing = true
-      if (morphTimer) clearTimeout(morphTimer)
       morphTimer = setTimeout(
         () => {
           isMorphing = false
@@ -153,6 +226,42 @@
       )
     }
   })
+
+  $effect(function runHiddenArrowNudgeEffect() {
+    if (!isHidden || $animScaleStore <= 0) {
+      isHiddenNudging = false
+      return
+    }
+    let resetTimer: ReturnType<typeof setTimeout> | null = null
+    const initialTimer = setTimeout(() => {
+      isHiddenNudging = true
+      resetTimer = setTimeout(() => {
+        isHiddenNudging = false
+      }, 550)
+    }, 900)
+    return () => {
+      clearTimeout(initialTimer)
+      if (resetTimer) clearTimeout(resetTimer)
+      isHiddenNudging = false
+    }
+  })
+
+  let targetViewW = $derived(
+    Math.min(
+      expanded
+        ? activeOverlay !== null
+          ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
+          : islandConfig.expanded.w
+        : currentMinimalW,
+      activeMonitorWidth ? activeMonitorWidth - 24 : 1920
+    )
+  )
+
+  let targetViewH = $derived(
+    expanded
+      ? (currentExpandedH ?? islandConfig.expanded.h)
+      : islandConfig.minimal.h
+  )
 
   function handleTransitionEnd(e: TransitionEvent): void {
     if (e.target !== islandNode) return
@@ -174,17 +283,76 @@
     }
   }
 
+  let lastMinimalWheelSwitchAt = 0
+  let minimalSwipeStart: { x: number; y: number } | null = null
+  let suppressNextSwipeClick = false
+
+  function handleMinimalWheel(e: WheelEvent) {
+    if (
+      !$minimalPillNavStore ||
+      expanded ||
+      isHidden ||
+      gestures.isDragging ||
+      gestures.isInertia ||
+      activeOverlay !== null
+    ) {
+      return
+    }
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+    if (Math.abs(delta) < 4) return
+    e.preventDefault()
+    const now = Date.now()
+    if (now - lastMinimalWheelSwitchAt < 220) return
+    lastMinimalWheelSwitchAt = now
+    onCycleMinimalMode?.(delta > 0 ? 1 : -1)
+  }
+
   function handlePointerDown(e: PointerEvent) {
     if (gestures.isInertia) {
       gestures.interruptInertia()
       onFinishDrag?.()
     }
 
-    if (!gestures.canInitiateDrag(e, $allowDragPositionStore, expanded)) return
+    if (!gestures.canInitiateDrag(e, $allowDragPositionStore, expanded)) {
+      if (
+        $minimalPillNavStore &&
+        !expanded &&
+        !isHidden &&
+        activeOverlay === null &&
+        e.button === 0
+      ) {
+        minimalSwipeStart = { x: e.clientX, y: e.clientY }
+        const onSwipeEnd = (ev: PointerEvent) => {
+          window.removeEventListener('pointerup', onSwipeEnd)
+          window.removeEventListener('pointercancel', onSwipeCancel)
+          if (!minimalSwipeStart) return
+          const dx = ev.clientX - minimalSwipeStart.x
+          const dy = ev.clientY - minimalSwipeStart.y
+          minimalSwipeStart = null
+          if (Math.abs(dx) >= 32 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            suppressNextSwipeClick = true
+            setTimeout(() => {
+              suppressNextSwipeClick = false
+            }, 150)
+            onCycleMinimalMode?.(dx < 0 ? 1 : -1)
+          }
+        }
+        const onSwipeCancel = () => {
+          minimalSwipeStart = null
+          window.removeEventListener('pointerup', onSwipeEnd)
+          window.removeEventListener('pointercancel', onSwipeCancel)
+        }
+        window.addEventListener('pointerup', onSwipeEnd)
+        window.addEventListener('pointercancel', onSwipeCancel)
+      }
+      return
+    }
 
     gestures.startDrag(
       e,
       currentLiveOffsetX,
+      currentLiveOffsetY,
+      isUndocked,
       () => onStartDragRunway?.(),
       () => onFinishDrag?.()
     )
@@ -210,9 +378,12 @@
       e,
       virtualMinOffset,
       virtualMaxOffset,
+      virtualMaxY,
       monitorSnapOffsets,
-      (nextOffset) => onUpdateOffset?.(nextOffset),
-      (upEv) => handlePointerUp(upEv)
+      (nextX, nextY) => onUpdatePosition?.(nextX, nextY),
+      (upEv) => handlePointerUp(upEv),
+      () => onUndockDrag?.(),
+      (progress) => onUndockPull?.(progress)
     )
   }
 
@@ -226,15 +397,26 @@
     gestures.handlePointerUp(
       e,
       currentLiveOffsetX,
+      currentLiveOffsetY,
       virtualMinOffset,
       virtualMaxOffset,
+      virtualMaxY,
       monitorSnapOffsets,
-      (nextOffset) => onUpdateOffset?.(nextOffset),
+      (nextX, nextY) => onUpdatePosition?.(nextX, nextY),
       () => onFinishDrag?.(),
       (start, target, vel) => onStartInertia?.(start, target, vel),
-      (live) => onGlideStep?.(live)
+      (liveX, liveY) => onGlideStep?.(liveX, liveY)
     )
   }
+
+  let islandCtxOpen = $state(false)
+  let islandCtxCoords = $state({ x: 0, y: 0 })
+
+  $effect(function closeContextMenuOnExpand() {
+    if (expanded && islandCtxOpen) {
+      islandCtxOpen = false
+    }
+  })
 
   function handleContextMenu(e: MouseEvent) {
     if (gestures.isDragging || gestures.isInertia) {
@@ -250,15 +432,38 @@
 
     e.preventDefault()
     e.stopPropagation()
-    if (isHidden) {
-      onShowWidget?.()
-    } else {
-      onHideWidget?.()
+    onMouseEnter?.()
+    const rect = islandNode?.getBoundingClientRect()
+    const minY = rect ? Math.round(rect.bottom + 8) : e.clientY
+    islandCtxCoords = {
+      x: e.clientX,
+      y: Math.max(e.clientY, minY)
     }
+    islandCtxOpen = true
+  }
+
+  function getIslandContextMenuItems() {
+    return buildIslandContextMenuItems({
+      isHidden,
+      isUndocked,
+      isDnd: $effectiveDndStore,
+      isPrivacy: $privacyModeStore,
+      currentLiveOffsetX,
+      t: $tStore,
+      onShowWidget,
+      onExpand,
+      onHideWidget,
+      onToggleDock,
+      onToggleDnd: () => dndStore.update((v) => !v),
+      onTogglePrivacy: () => privacyModeStore.update((v) => !v),
+      openOverlay,
+      navigate
+    })
   }
 
   function handleIslandClick(e: MouseEvent) {
-    if (gestures.dragMovedDistance > 4) {
+    if (gestures.dragMovedDistance > 4 || suppressNextSwipeClick) {
+      suppressNextSwipeClick = false
       e.preventDefault()
       e.stopPropagation()
       return
@@ -272,87 +477,75 @@
     }
   }
 
+  let moveAnnouncement = $state('')
+  let moveAnnouncementTimer: ReturnType<typeof setTimeout> | null = null
+
+  function announceMove(text: string) {
+    moveAnnouncement = text
+    if (moveAnnouncementTimer) clearTimeout(moveAnnouncementTimer)
+    moveAnnouncementTimer = setTimeout(() => {
+      moveAnnouncement = ''
+      moveAnnouncementTimer = null
+    }, 1000)
+  }
+
   function handleDragHandleDblClick(e: MouseEvent) {
     e.stopPropagation()
-    onRecoverBounds?.()
+    if (isUndocked) {
+      onToggleDock?.()
+    } else {
+      onRecoverBounds?.()
+    }
+  }
+
+  function handleDragHandleKeyDown(e: KeyboardEvent) {
+    const step = 15
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      onNudgePosition?.(-step, 0)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      onNudgePosition?.(step, 0)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowUp' && isUndocked) {
+      e.preventDefault()
+      onNudgePosition?.(0, -step)
+      announceMove($tStore('context_menu.moved_announcement'))
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      onNudgePosition?.(0, step)
+      announceMove($tStore('context_menu.moved_announcement'))
+    }
   }
 
   const navigate = getContext<NavFn | undefined>('navigate')
+  const openOverlay =
+    getContext<(overlay: OverlayPageId) => void>('openOverlay')
 
-  const FILE_HOLD_DURATION_MS = 950
   let isHoldingFilesOverIsland = $state(false)
   let fileHoldProgress = $state(0)
-  let fileHoldInterval: ReturnType<typeof setInterval> | null = null
-  let fileHoldStartTime = 0
-  let lastFileDragOverTime = 0
 
-  function stopFileHoldTimer(): void {
-    if (fileHoldInterval) {
-      clearInterval(fileHoldInterval)
-      fileHoldInterval = null
+  const {
+    stopFileHoldTimer,
+    handleIslandDragEnter,
+    handleIslandDragOver,
+    handleIslandDragLeave,
+    handleIslandDrop
+  } = createIslandFileDropController({
+    isFileShelfEnabled: () => $pageVisibilityStore.fileshelf !== false,
+    isHidden: () => isHidden,
+    isOnFileShelfExpanded: () => expanded && activePage === FileShelfPage,
+    getIslandNode: () => islandNode,
+    onMouseEnter: () => onMouseEnter?.(),
+    onMouseLeave: () => onMouseLeave?.(),
+    onShowWidget: () => onShowWidget?.(),
+    onOpenFileShelf: () => navigate?.(FileShelfPage, fileShelfConfig, true),
+    onStateChange: (active, progress) => {
+      isHoldingFilesOverIsland = active
+      fileHoldProgress = progress
     }
-    isHoldingFilesOverIsland = false
-    fileHoldProgress = 0
-    fileHoldStartTime = 0
-    lastFileDragOverTime = 0
-  }
-
-  function startOrRefreshFileHoldTimer(): void {
-    if ($pageVisibilityStore.fileshelf === false) return
-    onMouseEnter?.()
-    if (isHidden) {
-      onShowWidget?.()
-    }
-    if (expanded && activePage === FileShelfPage) {
-      stopFileHoldTimer()
-      return
-    }
-
-    lastFileDragOverTime = Date.now()
-    if (fileHoldInterval) return
-
-    fileHoldStartTime = Date.now()
-    isHoldingFilesOverIsland = true
-    fileHoldProgress = 5
-
-    fileHoldInterval = setInterval(() => {
-      const now = Date.now()
-      if (now - lastFileDragOverTime > 240) {
-        stopFileHoldTimer()
-        return
-      }
-      const elapsed = now - fileHoldStartTime
-      const pct = Math.min(100, (elapsed / FILE_HOLD_DURATION_MS) * 100)
-      fileHoldProgress = pct
-      if (elapsed >= FILE_HOLD_DURATION_MS) {
-        stopFileHoldTimer()
-        navigate?.(FileShelfPage, fileShelfConfig, true)
-      }
-    }, 40)
-  }
-
-  function handleIslandDragEnter(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    startOrRefreshFileHoldTimer()
-  }
-
-  function handleIslandDragOver(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    startOrRefreshFileHoldTimer()
-  }
-
-  function handleIslandDragLeave(e: DragEvent): void {
-    if (!e.dataTransfer?.types?.includes('Files')) return
-    const nextTarget = e.relatedTarget as Node | null
-    if (!nextTarget || !islandNode?.contains(nextTarget)) {
-      stopFileHoldTimer()
-      onMouseLeave?.()
-    }
-  }
-
-  function handleIslandDrop(): void {
-    stopFileHoldTimer()
-  }
+  })
 
   onMount(() => {
     const handleDocumentPointerLeave = (e: PointerEvent) => {
@@ -362,9 +555,14 @@
     }
 
     const handleWindowBlur = () => {
+      islandCtxOpen = false
+      const wasHoldingFiles = isHoldingFilesOverIsland
       stopFileHoldTimer()
       if (onMouseLeave) {
         onMouseLeave()
+      }
+      if (!wasHoldingFiles) {
+        onWindowBlur?.()
       }
     }
 
@@ -403,7 +601,9 @@
   bind:this={islandNode}
   data-vinta="main-island"
   data-file-drop-target
-  class="island {expanded ? 'expanded' : ''} {isTransitionGlow
+  class="island {expanded ? 'expanded' : ''} {isUndocked
+    ? 'is-undocked'
+    : ''} {isDockSettling ? 'is-dock-settling' : ''} {isTransitionGlow
     ? 'is-transition-glow'
     : ''} {isMorphing ? 'is-transitioning' : ''} {isHidden
     ? 'is-hidden'
@@ -411,6 +611,7 @@
   onmouseenter={onMouseEnter}
   onmouseleave={onMouseLeave}
   onpointerdown={handlePointerDown}
+  onwheel={handleMinimalWheel}
   oncontextmenu={handleContextMenu}
   onclick={handleIslandClick}
   ondragenter={handleIslandDragEnter}
@@ -422,27 +623,18 @@
   style="
     opacity: {isQuitting ? 0 : activeOpacity};
     filter: {isQuitting ? 'blur(12px)' : 'none'};
-    width: {isHidden
-    ? hiddenBounds.w
-    : Math.min(
-        expanded
-          ? activeOverlay !== null
-            ? Math.max(islandConfig.expanded.w, 460)
-            : islandConfig.expanded.w
-          : currentMinimalW,
-        activeMonitorWidth ? activeMonitorWidth - 24 : 1920
-      )}px;
-    height: {isHidden
-    ? hiddenBounds.h
-    : expanded
-      ? (currentExpandedH ?? islandConfig.expanded.h)
-      : islandConfig.minimal.h}px;
+    width: {isHidden ? hiddenBounds.w : targetViewW}px;
+    height: {isHidden ? hiddenBounds.h : targetViewH}px;
+    --island-target-w: {targetViewW}px;
+    --island-target-h: {targetViewH}px;
     --island-r: {isHidden
     ? hiddenBounds.r
     : expanded
       ? islandConfig.expanded.r
       : islandConfig.minimal.r}px;
-    border-radius: 0 0 var(--island-r) var(--island-r);
+    border-radius: {isUndocked
+    ? 'var(--island-r)'
+    : '0 0 var(--island-r) var(--island-r)'};
     --island-border-color: {isHidden
     ? 'var(--vinta-border)'
     : islandConfig.borderColor || 'var(--vinta-island-border-idle)'};
@@ -454,7 +646,7 @@
     --island-hidden-glow: {islandConfig.glowColor &&
   islandConfig.glowColor !== 'transparent'
     ? islandConfig.glowColor
-    : 'rgba(255, 255, 255, 0.6)'};
+    : 'var(--vinta-island-glow-idle)'};
     --island-glow-opacity: {glowOpacity};
     --island-anim: {islandAnim};
   "
@@ -466,82 +658,62 @@
   />
 
   {#if isHidden}
-    {#if $autoHideDisplayStore === 'clock'}
-      <div
-        class="hidden-widget-pill"
-        transition:fade={{
-          duration: Math.round(140 * $animScaleStore),
-          delay: wasExpandedBeforeHide ? Math.round(180 * $animScaleStore) : 0
-        }}
-      >
-        <Clock expanded={false} />
-        <div class="hidden-dash-mini"></div>
-      </div>
-    {:else}
-      <div
-        class="hidden-dash"
-        transition:fade={{
-          duration: Math.round(140 * $animScaleStore),
-          delay: wasExpandedBeforeHide ? Math.round(180 * $animScaleStore) : 0
-        }}
-      ></div>
-    {/if}
+    <IslandHiddenPill {wasExpandedBeforeHide} {isHiddenNudging} />
   {/if}
 
   {#if !isHidden && expanded && $allowDragPositionStore}
-    <div
+    <button
+      type="button"
       class="island-drag-handle"
-      aria-label="Drag to reposition (or Alt + Drag)"
+      aria-label={$tStore('context_menu.drag_handle_label')}
       ondblclick={handleDragHandleDblClick}
+      onkeydown={handleDragHandleKeyDown}
     >
       <div class="drag-pill-bar"></div>
-    </div>
+    </button>
   {/if}
+  <div class="visually-hidden" aria-live="polite">{moveAnnouncement}</div>
 
   <div
     class="content"
-    style="opacity: {isHidden || isBlinking ? 0 : 1}; pointer-events: {isHidden
+    style="opacity: {isHidden ? 0 : 1}; pointer-events: {isHidden
       ? 'none'
-      : 'auto'}; transition: opacity {isBlinking
-      ? '0s'
-      : 'calc(0.42s * var(--vinta-anim-scale, 1)) cubic-bezier(0.18, 0.9, 0.32, 1)'};"
+      : 'auto'}; transition: opacity calc(0.42s * var(--vinta-anim-scale, 1)) cubic-bezier(0.18, 0.9, 0.32, 1);"
   >
     {#if !isPageDormant}
-      {#key activePage}
-        {@const ActivePage = activePage}
-        <div
-          class="view"
-          style="width: {Math.min(
-            expanded
-              ? activeOverlay !== null
-                ? Math.max(islandConfig.expanded.w, 460)
-                : islandConfig.expanded.w
-              : currentMinimalW,
-            activeMonitorWidth ? activeMonitorWidth - 24 : 1920
-          )}px; height: {expanded
-            ? (currentExpandedH ?? islandConfig.expanded.h)
-            : islandConfig.minimal.h}px;"
-        >
-          {#if ActivePage}
-            <ActivePage {expanded} />
-          {/if}
-        </div>
-      {/key}
+      <div
+        class="view"
+        style="width: {targetViewW}px; height: {targetViewH}px; opacity: {isBlinking
+          ? 0
+          : 1}; transition: opacity {isBlinking
+          ? '0s'
+          : 'calc(0.42s * var(--vinta-anim-scale, 1)) cubic-bezier(0.18, 0.9, 0.32, 1)'};"
+      >
+        <PageDeck activePage={activePage ?? undefined} {expanded} />
+      </div>
     {/if}
 
     {#if expanded && !isPageDormant && activeOverlay === 'notifications'}
       <NotificationsOverlayPage onClose={onCloseOverlay} />
     {:else if expanded && !isPageDormant && activeOverlay === 'apps'}
       <AppsOverlayPage onClose={onCloseOverlay} />
+    {:else if expanded && !isPageDormant && activeOverlay === 'feedback'}
+      <FeedbackOverlayPage onClose={onCloseOverlay} />
     {/if}
 
-    {#if expanded && isDockVisible}
+    {#if !isPageDormant}
       <div
         class="dock-overlay-wrapper"
-        in:fade={{ duration: Math.round(260 * $animScaleStore) }}
-        out:fade={{ duration: Math.round(140 * $animScaleStore) }}
+        class:is-visible={expanded && isDockVisible}
+        aria-hidden={!(expanded && isDockVisible)}
       >
-        <Dock {activePage} {islandConfig} />
+        <Dock
+          {activePage}
+          {islandConfig}
+          {canGoBack}
+          {backTargetId}
+          {onGoBack}
+        />
       </div>
     {/if}
   </div>
@@ -556,9 +728,53 @@
     {/key}
   {/if}
 
+  {#if !expanded && !isHidden && $minimalPillNavStore && minimalModesCount > 1 && activeOverlay === null}
+    <div
+      class="minimal-pill-dots"
+      role="tablist"
+      aria-label={$tStore('settings.minimal_pill_nav_label')}
+    >
+      {#each Array.from({ length: minimalModesCount }, (_, idx) => idx) as idx (idx)}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={idx === activeMinimalModeIndex}
+          aria-label="Minimal view {idx + 1}"
+          class="minimal-pill-dot"
+          class:active={idx === activeMinimalModeIndex}
+          onclick={(e) => {
+            e.stopPropagation()
+            onSelectMinimalMode?.(idx)
+          }}
+        ></button>
+      {/each}
+    </div>
+  {/if}
+
   {#if isTransitionGlow}
     <div class="transition-glow-ring" aria-hidden="true"></div>
   {/if}
+
+  {#if expanded && !isHidden}
+    <UndoToast />
+    {#if activeOverlay === null && onResumeTarget && onDismissResumeBanner}
+      <ResumeBanner
+        targetId={resumeBannerTargetId}
+        onResume={onResumeTarget}
+        onDismiss={onDismissResumeBanner}
+      />
+    {/if}
+  {/if}
 </div>
+
+<IslandContextMenu
+  open={islandCtxOpen && !expanded}
+  x={islandCtxCoords.x}
+  y={islandCtxCoords.y}
+  items={getIslandContextMenuItems()}
+  onClose={() => {
+    islandCtxOpen = false
+  }}
+/>
 
 <style src="./styles/MainIsland.css"></style>

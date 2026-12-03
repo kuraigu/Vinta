@@ -7,7 +7,7 @@
   import type { Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import './styles/EditorModal.css'
+  import { tStore } from '../store'
 
   interface Props {
     isOpen: boolean
@@ -36,6 +36,7 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
+    if (!isOpen) return
     if (e.key === 'Escape') {
       onClose()
     }
@@ -65,10 +66,10 @@
           type="button"
           class="vinta-modal-close-btn"
           onclick={onClose}
-          use:islandTooltip={'Close'}
-          aria-label="Close dialog"
+          use:islandTooltip={$tStore('common.close')}
+          aria-label={$tStore('common.close')}
         >
-          <X size={15} />
+          <X size={16} />
         </button>
       </header>
 
@@ -86,3 +87,5 @@
     </div>
   </div>
 {/if}
+
+<style src="./styles/EditorModal.css"></style>

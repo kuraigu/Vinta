@@ -9,44 +9,62 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// GetCalendarData reads calendar.json from %APPDATA%/FreeMatrix Studios/Vinta.
-func (a *App) GetCalendarData() (string, error) {
-	filePath := filepath.Join(GetAppDataDir(), "calendar.json")
+func readAppDataJSON(filename string) (string, error) {
+	filePath := filepath.Join(GetAppDataDir(), filename)
 	data, err := os.ReadFile(filePath)
 	if err != nil {
 		return "{}", nil
 	}
 	return string(data), nil
+}
+
+func writeAppDataJSON(filename string, content string) error {
+	dir := GetAppDataDir()
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	filePath := filepath.Join(dir, filename)
+	return os.WriteFile(filePath, []byte(content), 0644)
+}
+
+// GetCalendarData reads calendar.json from %APPDATA%/FreeMatrix Studios/Vinta.
+func (a *App) GetCalendarData() (string, error) {
+	return readAppDataJSON("calendar.json")
 }
 
 // SaveCalendarData writes calendar.json to %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) SaveCalendarData(calendarJSON string) error {
-	dir := GetAppDataDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-	filePath := filepath.Join(dir, "calendar.json")
-	return os.WriteFile(filePath, []byte(calendarJSON), 0644)
+	return writeAppDataJSON("calendar.json", calendarJSON)
 }
 
 // GetTimerData reads timer.json from %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) GetTimerData() (string, error) {
-	filePath := filepath.Join(GetAppDataDir(), "timer.json")
-	data, err := os.ReadFile(filePath)
-	if err != nil {
-		return "{}", nil
-	}
-	return string(data), nil
+	return readAppDataJSON("timer.json")
 }
 
 // SaveTimerData writes timer.json to %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) SaveTimerData(timerJSON string) error {
-	dir := GetAppDataDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-	filePath := filepath.Join(dir, "timer.json")
-	return os.WriteFile(filePath, []byte(timerJSON), 0644)
+	return writeAppDataJSON("timer.json", timerJSON)
+}
+
+// GetFlashcardsData reads flashcards.json from %APPDATA%/FreeMatrix Studios/Vinta.
+func (a *App) GetFlashcardsData() (string, error) {
+	return readAppDataJSON("flashcards.json")
+}
+
+// SaveFlashcardsData writes flashcards.json to %APPDATA%/FreeMatrix Studios/Vinta.
+func (a *App) SaveFlashcardsData(flashcardsJSON string) error {
+	return writeAppDataJSON("flashcards.json", flashcardsJSON)
+}
+
+// GetHabitsData reads habits.json from %APPDATA%/FreeMatrix Studios/Vinta.
+func (a *App) GetHabitsData() (string, error) {
+	return readAppDataJSON("habits.json")
+}
+
+// SaveHabitsData writes habits.json to %APPDATA%/FreeMatrix Studios/Vinta.
+func (a *App) SaveHabitsData(habitsJSON string) error {
+	return writeAppDataJSON("habits.json", habitsJSON)
 }
 
 var dpapiNotificationHeader = []byte("VNDP")
@@ -99,41 +117,43 @@ func decryptDPAPI(ciphertext []byte) ([]byte, error) {
 	return result, nil
 }
 
+func readDPAPIFile(filePath string, header []byte) ([]byte, error) {
+	data, err := os.ReadFile(filePath)
+	if err != nil || len(data) == 0 {
+		return nil, err
+	}
+	if len(data) >= len(header) && string(data[:len(header)]) == string(header) {
+		return decryptDPAPI(data[len(header):])
+	}
+	return data, nil
+}
+
+func writeDPAPIFile(filePath string, header []byte, plaintext []byte) error {
+	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+		return err
+	}
+	encrypted, err := encryptDPAPI(plaintext)
+	if err != nil {
+		return err
+	}
+	payload := make([]byte, 0, len(header)+len(encrypted))
+	payload = append(payload, header...)
+	payload = append(payload, encrypted...)
+	return os.WriteFile(filePath, payload, 0600)
+}
+
 // GetNotifications reads notifications.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.
 func (a *App) GetNotifications() (string, error) {
 	filePath := filepath.Join(GetAppDataDir(), "notifications.json")
-	data, err := os.ReadFile(filePath)
+	data, err := readDPAPIFile(filePath, dpapiNotificationHeader)
 	if err != nil || len(data) == 0 {
 		return "[]", nil
 	}
-
-	if len(data) >= len(dpapiNotificationHeader) && string(data[:len(dpapiNotificationHeader)]) == string(dpapiNotificationHeader) {
-		decrypted, err := decryptDPAPI(data[len(dpapiNotificationHeader):])
-		if err != nil {
-			return "[]", nil
-		}
-		return string(decrypted), nil
-	}
-
 	return string(data), nil
 }
 
 // SaveNotifications encrypts and writes notifications.json to %APPDATA%/FreeMatrix Studios/Vinta using Windows DPAPI.
 func (a *App) SaveNotifications(notificationsJSON string) error {
-	dir := GetAppDataDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
-	}
-
-	encrypted, err := encryptDPAPI([]byte(notificationsJSON))
-	if err != nil {
-		return err
-	}
-
-	payload := make([]byte, 0, len(dpapiNotificationHeader)+len(encrypted))
-	payload = append(payload, dpapiNotificationHeader...)
-	payload = append(payload, encrypted...)
-
-	filePath := filepath.Join(dir, "notifications.json")
-	return os.WriteFile(filePath, payload, 0600)
+	filePath := filepath.Join(GetAppDataDir(), "notifications.json")
+	return writeDPAPIFile(filePath, dpapiNotificationHeader, []byte(notificationsJSON))
 }

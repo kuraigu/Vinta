@@ -1,0 +1,10 @@
+/* Paper Dark — Notes Page Override */
+[data-vinta='notes-page'] .note-card {
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-image: radial-gradient(
+    rgba(244, 244, 245, 0.05) 1px,
+    transparent 1px
+  );
+  background-size: 12px 12px;
+}

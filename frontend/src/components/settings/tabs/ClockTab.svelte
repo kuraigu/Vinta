@@ -5,14 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import {
-    Clock,
-    Globe,
-    Calendar,
-    CalendarX,
-    Trash2,
-    Check
-  } from 'lucide-svelte'
+  import { Clock, Globe, Calendar, CalendarX, Trash2 } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
@@ -200,7 +193,7 @@
         fullWidth={true}
         onclick={handleClearPast}
       >
-        <Trash2 size={13} />
+        <Trash2 size={14} />
         <span>{$tStore('settings.clock_clear_past_label')}</span>
       </SettingActionButton>
     </SettingItem>

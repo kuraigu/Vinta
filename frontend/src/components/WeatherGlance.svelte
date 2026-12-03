@@ -4,17 +4,23 @@
 -->
 <script lang="ts">
   import { onMount, getContext } from 'svelte'
+  import { get } from 'svelte/store'
   import { MapPin } from 'lucide-svelte'
   import {
     weatherLocationStore,
     weatherUnitStore,
+    weatherAnimationsStore,
     simulateOfflineStore,
     simulateWeatherStore,
+    pageVisibilityStore,
     tStore,
     type IslandConfig
   } from '../store'
   import {
     fetchWeatherData,
+    getCachedWeatherData,
+    getWeatherCacheKey,
+    subscribeWeatherCache,
     convertTemp,
     getWmoConditionKey,
     type WeatherData
@@ -36,16 +42,23 @@
     salutation = '',
     userName = '',
     timeText = '',
-    amPmText = ''
+    amPmText = '',
+    paused = false
   }: {
     salutation?: string
     userName?: string
     timeText?: string
     amPmText?: string
+    paused?: boolean
   } = $props()
 
-  let weather = $state<WeatherData | null>(null)
-  let _loading = $state<boolean>(true)
+  const initialLoc = get(weatherLocationStore)
+  const initialMock = get(simulateWeatherStore)
+  const initialCache =
+    initialMock ?? getCachedWeatherData(initialLoc.lat, initialLoc.lon, true)
+
+  let weather = $state<WeatherData | null>(initialCache)
+  let _loading = $state<boolean>(!initialCache)
   let _error = $state<boolean>(false)
   let lastFetchKey = ''
 
@@ -101,10 +114,21 @@
       }
     })
 
+    const unsubCache = subscribeWeatherCache((cacheKey, data) => {
+      if (get(simulateWeatherStore) || get(simulateOfflineStore)) return
+      const loc = get(weatherLocationStore)
+      if (cacheKey === getWeatherCacheKey(loc.lat, loc.lon)) {
+        weather = { ...data, location: loc.name, isOffline: false }
+        _loading = false
+        _error = false
+      }
+    })
+
     return () => {
       unsubLoc()
       unsubOff()
       unsubMock()
+      unsubCache()
     }
   })
 
@@ -121,7 +145,10 @@
   }
   let unitLetter = $derived.by(computeUnitLetter)
 
+  let isWeatherEnabled = $derived($pageVisibilityStore.weather !== false)
+
   function openWeatherPage() {
+    if (!isWeatherEnabled) return
     if (navigate) {
       navigate(WeatherPage, weatherPageConfig, true)
     }
@@ -172,7 +199,11 @@
 </script>
 
 <div class="weather-glance-hero {illustrationType}">
-  <WeatherAtmosphere condition={illustrationType} seamless={true} />
+  <WeatherAtmosphere
+    condition={illustrationType}
+    seamless={true}
+    paused={paused || !$weatherAnimationsStore}
+  />
 
   <div class="home-hero-layout">
     <div class="home-hero-left">
@@ -194,7 +225,7 @@
         </div>
         <div class="hero-banner-loc-row">
           {#if $weatherLocationStore.name || shortCityName}
-            <MapPin size={10} class="loc-pin" />
+            <MapPin size={12} class="loc-pin" />
           {/if}
           <span>{$weatherLocationStore.name || shortCityName || '\u00A0'}</span>
         </div>
@@ -212,24 +243,32 @@
 
     <div class="home-hero-art">
       <div class="weather-art-wrap">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
           class="weather-art-link"
+          class:is-disabled={!isWeatherEnabled}
           data-weather-mascot
-          role="button"
-          tabindex="0"
-          aria-label="Open weather page"
+          role={isWeatherEnabled ? 'button' : undefined}
+          tabindex={isWeatherEnabled ? 0 : undefined}
+          aria-label={isWeatherEnabled ? 'Open weather page' : undefined}
           onclick={(e) => {
+            if (!isWeatherEnabled) return
             e.stopPropagation()
             openWeatherPage()
           }}
           onkeydown={(e) => {
+            if (!isWeatherEnabled) return
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
               openWeatherPage()
             }
           }}
         >
-          <WeatherArt type={illustrationType} variant="hero" />
+          <WeatherArt
+            type={illustrationType}
+            variant="hero"
+            paused={paused || !$weatherAnimationsStore}
+          />
         </div>
       </div>
     </div>

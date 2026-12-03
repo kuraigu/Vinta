@@ -1,7 +1,9 @@
 <script module lang="ts">
-  export const config = {
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
+
+  export const config: IslandConfig = {
     minimal: { w: 368, h: 44, r: 16 },
-    expanded: { w: 400, h: 225, r: 28 },
+    expanded: { w: ISLAND_WIDTH_TIERS.media, h: 225, r: 28 },
     borderColor: 'var(--vinta-island-border-media)',
     glowColor: 'var(--vinta-island-glow-media)'
   }
@@ -11,10 +13,10 @@
   /**
    * @fileoverview Page container hosting the full-page Media Player and Soundscapes view.
    *
-   * Sets up island sizing and mounts the comprehensive MediaWidget component.
+   * Sets up island sizing and mounts the comprehensive MediaPlayer component.
    */
 
-  import MediaWidget from '../components/MediaWidget.svelte'
+  import MediaPlayer from '../components/MediaPlayer.svelte'
 
   let { expanded = false }: { expanded?: boolean } = $props()
 </script>
@@ -25,7 +27,7 @@
   class:expanded
   class:minimal={!expanded}
 >
-  <MediaWidget {expanded} />
+  <MediaPlayer {expanded} />
 </div>
 
 <style src="./styles/MediaPage.css"></style>

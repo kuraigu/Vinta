@@ -1,10 +1,31 @@
-.tabs-nav {
+.tabs-nav-wrap {
+  position: relative;
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tabs-measure-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  height: 0;
+  overflow: hidden;
+}
+
+.tabs-nav {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   min-height: 32px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
   background: var(--vinta-contrast-bg);
   border: 1px solid var(--vinta-border);
   padding: 2px 3px;
@@ -14,11 +35,48 @@
   box-sizing: border-box;
 }
 
-.tabs-nav::-webkit-scrollbar {
-  display: none;
+.tab-indicator {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 1px;
+  height: 26px;
+  transform-origin: left center;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-contrast-hover);
+  box-shadow:
+    inset 0 1px 0 var(--vinta-border-light),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+  will-change: transform, opacity;
+}
+
+.tab-indicator.visible {
+  opacity: 1;
+}
+
+.tabs-nav.variant-primary .tab-indicator,
+.tabs-nav.variant-accent .tab-indicator {
+  background: var(--vinta-accent-primary);
+}
+
+.tabs-nav.variant-amber .tab-indicator {
+  background: var(--vinta-accent-warning);
+}
+
+.tabs-nav.variant-emerald .tab-indicator {
+  background: var(--vinta-accent-success);
 }
 
 .tab-btn {
+  position: relative;
+  z-index: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -29,50 +87,160 @@
   border: none;
   background: transparent;
   color: var(--vinta-text-muted);
+  font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.15s ease-out,
+    opacity 0.15s ease-out;
   outline: none;
   white-space: nowrap;
   user-select: none;
   box-sizing: border-box;
 }
 
+.tab-overflow-btn {
+  width: 28px;
+  padding: 0;
+}
+
+.tab-overflow-btn.active {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.tabs-nav.variant-primary .tab-overflow-btn.active,
+.tabs-nav.variant-accent .tab-overflow-btn.active {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.tabs-nav.variant-amber .tab-overflow-btn.active {
+  background: var(--vinta-accent-warning);
+  color: var(--vinta-text-on-accent);
+}
+
+.tabs-nav.variant-emerald .tab-overflow-btn.active {
+  background: var(--vinta-accent-success);
+  color: var(--vinta-text-on-accent);
+}
+
+.tab-btn:hover:not(.active) {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-hover);
+  border-radius: var(--vinta-radius-pill, 9999px);
+}
+
 .tab-btn:hover {
   color: var(--vinta-text-primary);
 }
 
+.tab-btn:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
 .tab-btn.active {
+  color: var(--vinta-text-primary);
+}
+
+.tabs-nav.variant-primary .tab-btn.active,
+.tabs-nav.variant-amber .tab-btn.active,
+.tabs-nav.variant-emerald .tab-btn.active,
+.tabs-nav.variant-accent .tab-btn.active {
+  color: var(--vinta-text-on-accent);
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tab-btn.active .tab-badge {
+  background: var(--vinta-contrast-bg);
+  color: currentColor;
+}
+
+:global(.tab-overflow-menu) {
+  min-width: 156px;
+  max-width: 220px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--vinta-dock-popover-bg);
+  border: 1px solid var(--vinta-border);
+  box-shadow: var(--vinta-dock-popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+:global(.tab-overflow-item) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+:global(.tab-overflow-item:hover) {
   background: var(--vinta-contrast-hover);
   color: var(--vinta-text-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-.tabs-nav.variant-primary .tab-btn.active {
-  background: var(--vinta-accent-primary);
-  color: var(--vinta-text-on-accent);
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+:global(.tab-overflow-item.active) {
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
 }
 
-.tabs-nav.variant-amber .tab-btn.active {
-  background: var(--vinta-accent-warning);
-  color: var(--vinta-text-on-accent);
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+:global(.tab-overflow-item-left) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tabs-nav.variant-emerald .tab-btn.active {
-  background: var(--vinta-accent-success);
-  color: var(--vinta-text-on-accent);
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+@media (forced-colors: active) {
+  .tab-indicator {
+    display: none;
+  }
+
+  .tab-btn[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 1px;
+    border-block-end: 2px solid Highlight;
+  }
 }
 
-.tabs-nav.variant-accent .tab-btn.active {
-  background: var(--vinta-accent-primary);
-  color: var(--vinta-text-on-accent);
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+@media (prefers-reduced-motion: reduce) {
+  .tab-indicator,
+  .tab-btn {
+    transition: none;
+  }
 }

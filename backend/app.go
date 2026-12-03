@@ -23,9 +23,20 @@ var screenWidth, screenHeight int
 // App represents the primary application orchestrator and Wails v3 service bridge.
 type App struct {
 	ctx                      context.Context
+	stopCtx                  context.Context
+	stopCancel               context.CancelFunc
 	wailsApp                 *application.App
 	window                   *application.WebviewWindow
 	devWindow                *application.WebviewWindow
+	webAppMu                 sync.Mutex
+	webAppWindows            map[string]*webAppHost
+	activeWebAppID           string
+	keepWebAppsAwake         bool
+	aiHooks                  *aiHooksManager
+	winDndMu                 sync.Mutex
+	winDndWatching           bool
+	winDndStopCh             chan struct{}
+	winDndSubHandle          uintptr
 	icon                     []byte
 	pillW                    int
 	pillH                    int
@@ -62,8 +73,21 @@ type App struct {
 	pillHitMu                sync.RWMutex
 	pillHitRects             []pillHitBounds
 	hitRectsVersion          uint64
+	rawInputRegistered       bool
+	hitTestSignal            chan struct{}
+	hitTestEvalMu            sync.Mutex
+	hitTestMissStart         time.Time
+	hitTestForceOutStart     time.Time
+	hitTestWasButtonDown     bool
+	hitTestLastRectsVer      uint64
+	hitTestRectsScratch      []pillHitBounds
+	hitTestHiddenHitStart    time.Time
+	hitTestHiddenLastPt      point32
+	hitTestHiddenInit        bool
+	hitTestHiddenMoved       bool
 	uiScale                  float64
 	overlayHeight            int
+	undockedMode             bool
 	isForceInteractive       bool
 	// Tracks whether WS_EX_TRANSPARENT is currently cleared on the overlay HWND so mouse
 	// events go to WebView2 instead of clicking through to desktop windows behind Vinta.
@@ -89,7 +113,11 @@ func NewApp(icon []byte) *App {
 	screenWidth = sw
 	screenHeight = sh
 
+	stopCtx, stopCancel := context.WithCancel(context.Background())
+
 	return &App{
+		stopCtx:                stopCtx,
+		stopCancel:             stopCancel,
 		icon:                   icon,
 		pillW:                  340,
 		pillH:                  34,
@@ -100,6 +128,7 @@ func NewApp(icon []byte) *App {
 		relocateOnFullscreen:   true,
 		returnOnFullscreenExit: false,
 		tooltips:               make(map[string]TooltipBounds),
+		hitTestSignal:          make(chan struct{}, 1),
 		themeService:           NewThemeService(),
 	}
 }
@@ -128,6 +157,11 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 				}
 			}
 		})
+		wailsApp.Event.On("devtest:open-devtools", func(_ *application.CustomEvent) {
+			if a.IsTestMode() && a.window != nil {
+				a.window.OpenDevTools()
+			}
+		})
 	}
 
 	if procTimeBeginPeriod.Find() == nil {
@@ -135,6 +169,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 	}
 
 	disableProcessPowerThrottling()
+	a.initAIHooks()
 
 	smwVal, _, _ := user32.NewProc("GetSystemMetrics").Call(0)
 	smhVal, _, _ := user32.NewProc("GetSystemMetrics").Call(1)
@@ -250,6 +285,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			services.SetFrontendReady(true)
 		})
 		win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
+			a.stopWindowsDND()
 			services.SetFrontendReady(false)
 			services.StopServicesListener()
 		})
@@ -304,6 +340,8 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		toggleHk := "Alt+Shift+V"
 		quickNotesHk := "Alt+Shift+N"
 		modeSwitchHk := "Alt+Shift+D"
+		desktopAppsHk := "Alt+Shift+A"
+		appsLauncherHk := "Alt+Shift+K"
 
 		if settingsJSON, err := a.GetSettings(); err == nil && settingsJSON != "" && settingsJSON != "{}" {
 			var m map[string]any
@@ -317,18 +355,26 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 				if hk, ok := m["vinta_hotkey_mode_switch"].(string); ok && strings.TrimSpace(hk) != "" {
 					modeSwitchHk = strings.TrimSpace(hk)
 				}
+				if hk, ok := m["vinta_hotkey_desktop_apps"].(string); ok && strings.TrimSpace(hk) != "" {
+					desktopAppsHk = strings.TrimSpace(hk)
+				}
+				if hk, ok := m["vinta_hotkey_apps_launcher"].(string); ok && strings.TrimSpace(hk) != "" {
+					appsLauncherHk = strings.TrimSpace(hk)
+				}
 			}
 		}
 		_, _ = a.RegisterNamedGlobalShortcut("toggle", toggleHk)
 		_, _ = a.RegisterNamedGlobalShortcut("quick_notes", quickNotesHk)
 		_, _ = a.RegisterNamedGlobalShortcut("mode_switch", modeSwitchHk)
+		_, _ = a.RegisterNamedGlobalShortcut("desktop_apps", desktopAppsHk)
+		_, _ = a.RegisterNamedGlobalShortcut("apps_launcher", appsLauncherHk)
 	}()
 
 	if wailsApp != nil {
 		systray := wailsApp.SystemTray.New()
 		systray.SetIcon(a.icon)
 		systray.SetDarkModeIcon(a.icon)
-		systray.SetTooltip("Vinta Dynamic Island")
+		systray.SetTooltip("Vinta Adaptive Island")
 		systray.OnClick(func() {
 			if app := application.Get(); app != nil {
 				app.Event.Emit("show-pill")
@@ -357,7 +403,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 				app.Event.Emit("toggle-theme")
 			}
 		})
-		menu.Add("Run Onboarding").OnClick(func(_ *application.Context) {
+		menu.Add("Show Tutorial").OnClick(func(_ *application.Context) {
 			if app := application.Get(); app != nil {
 				app.Event.Emit("open-onboarding")
 			}
@@ -379,10 +425,25 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 // Startup satisfies legacy startup calls if invoked.
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+	go func() {
+		time.Sleep(2 * time.Second)
+		_, _ = a.GetInstalledWindowsApps(false)
+	}()
 }
 
 // Shutdown stops native background listeners.
+func (a *App) lifecycleContext() context.Context {
+	if a.stopCtx != nil {
+		return a.stopCtx
+	}
+	return context.Background()
+}
+
+// Shutdown cancels background goroutines and stops native service listeners on exit.
 func (a *App) Shutdown(_ context.Context) {
+	if a.stopCancel != nil {
+		a.stopCancel()
+	}
 	services.StopServicesListener()
 }
 
@@ -393,6 +454,9 @@ func (a *App) SetDevWindow(win *application.WebviewWindow) {
 
 // Quit terminates the application and all child windows.
 func (a *App) Quit() {
+	if a.stopCancel != nil {
+		a.stopCancel()
+	}
 	services.StopServicesListener()
 
 	go func() {

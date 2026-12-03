@@ -9,6 +9,10 @@
   cursor: pointer;
 }
 
+:global(.system-stats-glance-card.is-disabled) {
+  cursor: default;
+}
+
 .glance-header {
   display: flex;
   align-items: center;
@@ -48,8 +52,7 @@
   flex-shrink: 0;
   transition:
     transform 0.15s ease,
-    opacity 0.15s ease,
-    color 0.15s ease;
+    opacity 0.15s ease;
 }
 
 :global(.system-stats-glance-card:hover) :global(.glance-nav-chevron) {
@@ -98,19 +101,18 @@
   fill: none;
   stroke-width: 5;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ring-progress.cpu {
-  stroke: var(--vinta-accent-danger, #d55e00);
+  stroke: var(--vinta-accent-danger);
 }
 
 .ring-progress.ram {
-  stroke: var(--vinta-primary, #56b4e9);
+  stroke: var(--vinta-primary);
 }
 
 .ring-progress.gpu {
-  stroke: var(--vinta-accent-purple, #cc79a7);
+  stroke: var(--vinta-accent-purple);
 }
 
 .ring-label {

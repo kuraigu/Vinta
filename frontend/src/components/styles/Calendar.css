@@ -18,7 +18,7 @@
 .minimal-date {
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--vinta-text-muted, rgba(255, 255, 255, 0.7));
+  color: var(--vinta-text-muted);
 }
 
 .minimal-calendar-pill {
@@ -37,9 +37,10 @@
   gap: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--vinta-accent-primary, #38bdf8);
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: var(--vinta-accent-primary);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 12%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--vinta-accent-primary) 25%, transparent);
   padding: 2px 7px;
   border-radius: 6px;
   white-space: nowrap;
@@ -51,7 +52,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: var(--vinta-text-secondary, rgba(255, 255, 255, 0.7));
+  color: var(--vinta-text-secondary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -69,34 +70,34 @@
 .pill-time-tag {
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--vinta-text-muted, rgba(255, 255, 255, 0.5));
+  color: var(--vinta-text-muted);
 }
 
 .pill-title-tag {
   font-weight: 500;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* Category Colors */
 .indigo {
-  background-color: #818cf8;
+  background-color: var(--vinta-accent-purple);
 }
 .emerald {
-  background-color: #34d399;
+  background-color: var(--vinta-accent-success);
 }
 .amber {
-  background-color: #fbbf24;
+  background-color: var(--vinta-accent-warning);
 }
 .purple {
-  background-color: #c084fc;
+  background-color: var(--vinta-accent-purple);
 }
 .rose {
-  background-color: #fb7185;
+  background-color: var(--vinta-accent-danger);
 }
 .sky {
-  background-color: #38bdf8;
+  background-color: var(--vinta-accent-primary);
 }
 
 /* ============================================================================
@@ -201,28 +202,6 @@
   }
 }
 
-.grid-section {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* ============================================================================
-   MONTH NAVIGATION & STEPPER
-   ============================================================================ */
-.month-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
-  gap: 8px;
-  flex-wrap: nowrap;
-}
-
 .month-nav-left {
   display: flex;
   align-items: center;
@@ -252,18 +231,18 @@
 }
 
 .header-month-name {
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-weight: 700;
 }
 
 .header-year-num {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   font-weight: 500;
   margin-left: 1px;
 }
 
 :global(.header-chevron) {
-  color: #6b7280;
+  color: var(--vinta-text-muted);
   margin-left: 2px;
   transition: transform 0.2s ease;
 }
@@ -280,23 +259,25 @@
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
-  color: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
   border: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
 }
 
 .today-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #ffffff);
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
 }
 
 .month-stepper-pills {
   display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--vinta-contrast-bg);
   border-radius: 9999px;
   padding: 2px;
   gap: 2px;
@@ -308,195 +289,20 @@
   border-radius: 50%;
   background: transparent;
   border: none;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .icon-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-.go-to-calendar-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  color: var(--vinta-text-primary, #ffffff);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.go-to-calendar-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  transform: translateY(-0.5px);
-}
-
-/* ============================================================================
-   WEEKDAYS & DAYS GRID
-   ============================================================================ */
-.weekdays-row {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  margin-bottom: 2px;
-}
-
-.weekday-cell {
-  font-size: 11px;
-  font-weight: 500;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  padding: 2px 0;
-}
-
-.days-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  row-gap: 2px;
-}
-
-.day-cell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: 0 auto;
-  border-radius: 9px;
-  background: transparent;
-  border: none;
-  color: var(--vinta-text-primary, #ffffff);
-  font-size: 0.8rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  padding: 0;
-  box-sizing: border-box;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
-}
-
-.calendar-card.variant-page .day-cell {
-  width: 32px;
-  height: 32px;
-  font-size: 0.82rem;
-  border-radius: 9px;
-}
-
-.calendar-card.variant-page .weekday-cell {
-  font-size: 11px;
-  padding: 2px 0;
-}
-
-.day-cell.empty {
-  cursor: default;
-  pointer-events: none;
-  background: transparent !important;
-}
-
-.day-cell:hover:not(.empty):not(.selected) {
-  background: var(--vinta-accent-muted);
-  color: var(--vinta-accent-primary, #ffffff);
-}
-
-.day-cell.today:not(.selected) {
-  border: solid 1px var(--vinta-accent-primary);
-  /* I added opacity to minimize the jitters caused by Webview 2 in 1px borders 
-  - Innoh Reloza (DippedInSoju) */
-  border-color: color-mix(
-    in srgb,
-    var(--vinta-accent-primary) 50%,
-    transparent
-  );
-  color: var(--vinta-accent-primary, #ffffff);
-  font-weight: 600;
-}
-
-.day-cell.selected {
-  background: linear-gradient(
-    135deg,
-    var(--vinta-accent-primary, #38bdf8),
-    var(--vinta-accent-hover, #0ea5e9)
-  ) !important;
-  color: var(--vinta-text-on-accent, #ffffff);
-  font-weight: 700;
-  box-shadow: 0 4px 14px var(--vinta-accent-muted, rgba(14, 165, 233, 0.4));
-}
-
-.day-num {
-  line-height: 1;
-}
-
-/* Mini dots in day cell */
-.day-dot-indicator-tray {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 2.5px;
-}
-
-.mini-day-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--vinta-accent-primary, #38bdf8);
-}
-
-.mini-day-dot.indigo {
-  background: #818cf8;
-}
-.mini-day-dot.emerald {
-  background: #34d399;
-}
-.mini-day-dot.amber {
-  background: #fbbf24;
-}
-.mini-day-dot.purple {
-  background: #c084fc;
-}
-.mini-day-dot.rose {
-  background: #fb7185;
-}
-.mini-day-dot.sky {
-  background: var(--vinta-accent-primary, #38bdf8);
-}
-
-/* ============================================================================
-   DAY-LEVEL AGENDA TRAY (Shared between Home and Calendar Tab)
-   ============================================================================ */
-.calendar-agenda-tray {
-  margin-top: 6px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 94px;
-  box-sizing: border-box;
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-tray-header {
@@ -512,11 +318,11 @@
   gap: 5px;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-tray-subtitle {
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   font-weight: 500;
   font-size: 0.7rem;
   margin-left: 2px;
@@ -528,28 +334,6 @@
   gap: 5px;
 }
 
-.tray-agenda-jump-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.08));
-  border: none;
-  color: var(--vinta-text-secondary, #cbd5e1);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tray-agenda-jump-btn:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.14));
-  color: #ffffff;
-}
-
 .tray-add-btn {
   display: inline-flex;
   align-items: center;
@@ -558,19 +342,21 @@
   height: 26px;
   padding: 0 11px;
   border-radius: 9999px;
-  background: var(--vinta-accent-muted, rgba(56, 189, 248, 0.14));
+  background: var(--vinta-accent-muted);
   border: none;
-  color: var(--vinta-accent-primary, #38bdf8);
+  color: var(--vinta-accent-primary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .tray-add-btn:hover {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-text-on-accent, #000000);
-  box-shadow: 0 2px 8px var(--vinta-accent-muted, rgba(14, 165, 233, 0.35));
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+  box-shadow: 0 2px 8px var(--vinta-accent-muted);
 }
 
 .tray-add-btn.compact {
@@ -583,44 +369,6 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-}
-
-/* ============================================================================
-   YEAR / DECADE PICKER GRIDS
-   ============================================================================ */
-.months-grid,
-.years-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-  padding: 10px 0;
-}
-
-.grid-picker-cell {
-  padding: 8px 4px;
-  border-radius: 8px;
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--vinta-text-primary, #ffffff);
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.15s ease;
-}
-
-.grid-picker-cell:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.grid-picker-cell.today {
-  border-color: var(--vinta-accent-primary, #38bdf8);
-  color: var(--vinta-accent-primary, #38bdf8);
-}
-
-.grid-picker-cell.selected {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: #ffffff;
 }
 
 /* ============================================================================
@@ -640,17 +388,37 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   width: 100%;
   margin-bottom: 2px;
   flex-shrink: 0;
 }
 
+.holidays-tab-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+}
+
+.holidays-count-pill {
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+}
+
 .agenda-filter-row {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--vinta-contrast-bg);
   border: none;
   border-radius: 99px;
   padding: 3px;
@@ -665,26 +433,30 @@
   font-weight: 600;
   background: transparent;
   border: none;
-  color: var(--vinta-text-secondary, #9ca3af);
+  color: var(--vinta-text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .agenda-filter-pill:hover {
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .agenda-filter-pill.active {
-  background: var(--vinta-accent-primary, #38bdf8);
-  color: #ffffff;
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
   font-weight: 700;
 }
 
 .agenda-toolbar-actions {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .agenda-clear-past-btn {
@@ -693,19 +465,22 @@
   gap: 5px;
   padding: 6px 12px;
   border-radius: 9px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-muted, #9ca3af);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-muted);
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .agenda-clear-past-btn:hover {
-  background: var(--vinta-accent-danger-hover-bg, rgba(239, 68, 68, 0.15));
-  color: var(--vinta-accent-danger, #ef4444);
-  border-color: var(--vinta-accent-danger, #ef4444);
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
 }
 
 .agenda-primary-add-btn {
@@ -714,13 +489,16 @@
   gap: 5px;
   padding: 6px 14px;
   border-radius: 9px;
-  background: var(--vinta-accent-primary, #38bdf8);
+  background: var(--vinta-accent-primary);
   border: none;
   color: var(--vinta-text-on-accent);
   font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .agenda-primary-add-btn:hover {
@@ -731,8 +509,47 @@
 .agenda-stream-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
+}
+
+.agenda-search-row {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.agenda-month-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agenda-month-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px;
+  background: var(--vinta-bg);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+.agenda-month-count {
+  padding: 1px 6px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+}
+
+.agenda-item-wrap.is-past {
+  opacity: 0.6;
 }
 
 .agenda-empty-state {
@@ -742,7 +559,7 @@
   justify-content: center;
   padding: 30px 10px;
   gap: 8px;
-  color: var(--vinta-text-muted, #9ca3af);
+  color: var(--vinta-text-muted);
   font-size: 12px;
 }
 
@@ -752,7 +569,7 @@
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--vinta-scrim) 60%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;
@@ -763,156 +580,211 @@
   box-sizing: border-box;
 }
 
-:global(.modal-form-scroll) {
-  flex: 1;
-  overflow-y: auto;
-  max-height: 220px;
+.agenda-source-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.modal-form {
-  padding: 12px 16px;
+.agenda-source-pill {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agenda-source-pill.active {
+  background: var(--vinta-accent-muted);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-accent-primary);
+}
+
+:global(.sources-scroll-area) {
+  flex: 1;
+  min-height: 0;
+}
+
+.calendar-container :global(.vinta-drawer-panel.variant-overlay) {
+  padding: 4px 6px 6px 6px;
+}
+
+.sources-drawer-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-sizing: border-box;
+  padding: 2px 0;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+:global(.sources-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px;
+  padding: 12px !important;
 }
 
-.form-label-row {
+.sources-heading-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
-.form-label {
+.sources-heading {
+  margin: 0;
   font-size: 11px;
   font-weight: 600;
-  color: var(--vinta-text-secondary, #cbd5e1);
+  color: var(--vinta-text-muted);
 }
 
-.char-count {
-  font-size: 10px;
-  color: var(--vinta-text-muted, #9ca3af);
+.sources-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vinta-accent-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
 }
 
-.form-input {
-  width: 100%;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-primary, #ffffff);
-  font-size: 12px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-}
-
-.form-input:focus {
-  border-color: var(--vinta-accent-primary, #38bdf8);
-}
-
-.form-textarea {
-  resize: vertical;
-  min-height: 48px;
-  font-family: inherit;
-}
-
-.form-row.time-pickers-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.color-pills-row {
+.sources-row,
+.sources-btn-row {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
 }
 
-.color-pill-btn {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid transparent;
+.sources-feed-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sources-input {
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-primary);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.sources-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-surface-card);
+  color: var(--vinta-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.color-pill-btn.active {
-  border-color: #ffffff;
-  transform: scale(1.15);
+.sources-btn.primary {
+  background: var(--vinta-accent-primary);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
 }
 
-.modal-footer {
+.sources-btn.danger {
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
+}
+
+.sources-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sources-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--vinta-accent-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sources-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sources-feed-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  border-top: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
-}
-
-.modal-footer-right {
-  display: flex;
-  align-items: center;
   gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-surface-card);
 }
 
-.modal-btn-cancel {
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: transparent;
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.12));
-  color: var(--vinta-text-secondary, #cbd5e1);
-  font-size: 11.5px;
+.sources-feed-name {
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.modal-btn-cancel:hover {
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.08));
-  color: var(--vinta-text-primary, #ffffff);
-}
-
-.modal-btn-submit {
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: var(--vinta-accent-primary, #38bdf8);
+.sources-icon-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   border: none;
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 700;
+  background: transparent;
+  color: var(--vinta-text-muted);
   cursor: pointer;
 }
 
-.modal-btn-submit:hover:not(:disabled) {
-  filter: brightness(1.1);
+.sources-icon-del:hover {
+  color: var(--vinta-accent-danger);
 }
 
-.modal-btn-submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.modal-btn-delete {
+.sources-toggle-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
 }
 
-.modal-btn-delete:hover {
-  background: rgba(239, 68, 68, 0.25);
+.sources-toggle-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vinta-text-primary);
+}
+
+.sources-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sources-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
 }

@@ -32,10 +32,22 @@
   flex-shrink: 0;
 }
 
+.setting-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
+}
+
 :global(.vinta-bento-card.variant-setting:hover)
   :global(.vinta-icon-badge.color-surface) {
   border-color: var(--vinta-border);
-  background: var(--vinta-hover, rgba(255, 255, 255, 0.1));
+  background: var(--vinta-hover);
 }
 
 .setting-text-col {
@@ -68,6 +80,8 @@
   background: var(--vinta-accent-muted);
   color: var(--vinta-accent-primary);
   border: 1px solid var(--vinta-border-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .setting-reset-btn {
@@ -83,12 +97,14 @@
   color: var(--vinta-text-muted);
   cursor: pointer;
   opacity: 0.72;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .setting-reset-btn:hover {
   opacity: 1;
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-contrast-hover);
   color: var(--vinta-accent-primary);
 }
 
@@ -110,4 +126,40 @@
 
 :global(.vinta-bento-card.variant-setting.flex-col) .setting-control {
   max-width: 100%;
+}
+
+.setting-item-wrap > :global(.vinta-bento-card) {
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  margin: 0 !important;
+}
+
+.setting-nested-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 14px 10px 16px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--vinta-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--vinta-contrast-bg);
+}
+
+.setting-nested-group :global(.setting-nested-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.setting-nested-group :global(.setting-nested-label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vinta-text-secondary);
 }

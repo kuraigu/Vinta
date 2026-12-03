@@ -320,3 +320,9 @@ Section "uninstall"
     DeleteRegKey HKLM "Software\${INFO_COMPANYNAME}\${INFO_PRODUCTNAME}"
     DeleteRegKey /ifempty HKLM "Software\${INFO_COMPANYNAME}"
 SectionEnd
+
+Function .onInstSuccess
+    ${If} ${Silent}
+        Exec '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
+    ${EndIf}
+FunctionEnd

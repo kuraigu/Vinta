@@ -1,0 +1,262 @@
+/* ============================================================================
+   CustomTimePicker Stylesheet
+   Clean 2-column (Hours / 5-min steps) popover with direct HH:MM typing
+   ============================================================================ */
+
+.custom-time-picker {
+  position: relative;
+  width: 100%;
+  user-select: none;
+}
+
+.time-trigger-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+  border-radius: var(--vinta-radius-button, 10px);
+  color: var(--vinta-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.time-trigger-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border-light, var(--vinta-border));
+}
+
+.time-trigger-btn.open,
+.time-trigger-btn:focus-visible {
+  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-contrast-hover);
+  outline: none;
+}
+
+.trigger-label-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+:global(.time-trigger-icon) {
+  color: var(--vinta-accent-primary);
+  flex-shrink: 0;
+}
+
+.trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(.time-chevron-icon) {
+  color: var(--vinta-text-secondary);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+:global(.time-chevron-icon.rotate) {
+  transform: rotate(180deg);
+}
+
+/* Portal Floating Popover */
+:global(.vinta-time-popover) {
+  position: fixed;
+  width: 192px;
+  z-index: 9999;
+  background: var(--vinta-dock-popover-bg, var(--vinta-bg));
+  border: 1px solid var(--vinta-border);
+  border-radius: var(--vinta-radius-card, 14px);
+  box-shadow: var(--vinta-dock-popover-shadow);
+  padding: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+  animation: vintaTimePopoverIn 0.14s ease-out;
+}
+
+@keyframes vintaTimePopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+:global(.vinta-time-popover .time-input-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+:global(.vinta-time-popover .time-digits) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+:global(.vinta-time-popover .digit-box) {
+  width: 24px;
+  height: 22px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  outline: none;
+  color: var(--vinta-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  margin: 0;
+  appearance: textfield;
+}
+
+:global(.vinta-time-popover .digit-box:focus) {
+  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-contrast-hover);
+}
+
+:global(.vinta-time-popover .digit-colon) {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+:global(.vinta-time-popover .ampm-toggle) {
+  display: inline-flex;
+  background: var(--vinta-item-bg, transparent);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+:global(.vinta-time-popover .ampm-btn) {
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+  padding: 2px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:global(.vinta-time-popover .ampm-btn:hover) {
+  color: var(--vinta-text-primary);
+}
+
+:global(.vinta-time-popover .ampm-btn.active) {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+:global(.vinta-time-popover .time-columns) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 152px;
+}
+
+:global(.vinta-time-popover .time-col) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--vinta-item-bg, transparent);
+}
+
+:global(.vinta-time-popover .time-col::-webkit-scrollbar) {
+  display: none;
+}
+
+:global(.vinta-time-popover .time-cell) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0;
+}
+
+:global(.vinta-time-popover .time-cell:hover) {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+:global(.vinta-time-popover .time-cell.active) {
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-weight: 600;
+}
+
+:global(.vinta-time-popover .popover-footer) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--vinta-border-light, var(--vinta-border));
+}
+
+:global(.vinta-time-popover .popover-act-btn) {
+  font-size: 11px;
+  font-weight: 600;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+}
+
+:global(.vinta-time-popover .popover-act-btn.now) {
+  background: transparent;
+  color: var(--vinta-text-secondary);
+}
+
+:global(.vinta-time-popover .popover-act-btn.now:hover) {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+:global(.vinta-time-popover .popover-act-btn.done) {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+:global(.vinta-time-popover .popover-act-btn.done:hover) {
+  opacity: 0.9;
+}

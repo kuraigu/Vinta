@@ -7,20 +7,21 @@
   align-items: center;
   gap: 8px;
   background: var(--vinta-contrast-bg);
+  background-clip: padding-box;
   border: 1px solid var(--vinta-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  padding: 0 11px;
+  padding: 0 12px;
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease,
-    box-shadow 0.18s ease;
 }
 
 .vinta-search-input.variant-pill {
-  border-radius: var(--vinta-radius-pill, 9999px);
+  border-radius: 16px;
+}
+
+.vinta-search-input.variant-pill.size-sm {
+  border-radius: 14px;
 }
 
 .vinta-search-input.variant-rounded {
@@ -40,13 +41,13 @@
 .vinta-search-input:focus-within {
   border-color: var(--vinta-accent-primary, rgba(255, 255, 255, 0.28));
   background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 0 0 2px var(--vinta-accent-muted, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--vinta-accent-primary) 35%, transparent);
 }
 
 :global(.vinta-search-icon) {
   color: var(--vinta-text-muted);
   flex-shrink: 0;
-  transition: color 0.16s ease;
 }
 
 .vinta-search-input:focus-within :global(.vinta-search-icon) {
@@ -86,9 +87,6 @@
   color: var(--vinta-text-muted);
   cursor: pointer;
   border-radius: 50%;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
   flex-shrink: 0;
 }
 

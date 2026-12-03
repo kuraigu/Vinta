@@ -9,9 +9,6 @@
   border-radius: var(--vinta-radius-card, 14px);
   transition:
     opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.15s ease;
   user-select: none;
   -webkit-user-select: none;
@@ -28,7 +25,7 @@
 
 .vinta-bento-card.variant-bento:hover {
   background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.055));
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--vinta-border);
 }
 
 /* Setting Item Variant */
@@ -43,7 +40,7 @@
 }
 
 .vinta-bento-card.variant-setting:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--vinta-border);
   background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.055));
 }
 
@@ -86,7 +83,7 @@
 .vinta-bento-card.variant-group
   > :global(*)
   > :global(.vinta-bento-card.variant-setting:hover) {
-  background: rgba(255, 255, 255, 0.025) !important;
+  background: var(--vinta-hover) !important;
 }
 
 /* Announcement / Hero Variant */

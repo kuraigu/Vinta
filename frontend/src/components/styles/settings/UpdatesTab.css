@@ -4,12 +4,6 @@
   gap: 12px;
 }
 
-.setting-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* Update Available Master Card (BentoCard announcement) */
 :global(.update-card) {
   position: relative;
@@ -19,15 +13,6 @@
   text-align: left;
 }
 
-.update-card-pattern-wrap {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.28;
-  z-index: 0;
-}
-
-.update-header,
 .progress-section,
 .update-actions-row,
 .update-error-banner {
@@ -35,67 +20,11 @@
   z-index: 1;
 }
 
-.update-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-
-.update-badge-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.update-header-info {
+.update-card-body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
+  gap: 10px;
   width: 100%;
-}
-
-.update-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
-  gap: 8px;
-  width: 100%;
-}
-
-.update-title {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.01em;
-  text-align: left;
-  margin: 0;
-  padding: 0;
-}
-
-.update-sub {
-  display: block;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.86);
-  line-height: 1.4;
-  text-align: left;
-  width: 100%;
-  margin: 0;
-  padding: 0;
 }
 
 /* Progress Bar & Download Section */
@@ -108,21 +37,22 @@
 .progress-bar-track {
   width: 100%;
   height: 6px;
-  background: rgba(0, 0, 0, 0.2);
+  background: color-mix(in srgb, var(--vinta-scrim) 20%, transparent);
   border-radius: 3px;
   overflow: hidden;
 }
 
 .progress-bar-fill {
+  width: 100%;
   height: 100%;
-  background: #ffffff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+  background: var(--vinta-accent-primary);
   border-radius: 3px;
-  transition: width 0.15s ease-out;
+  transform-origin: left center;
+  transition: transform 0.15s ease-out;
 }
 
 .progress-bar-fill.paused {
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--vinta-text-primary) 60%, transparent);
 }
 
 .progress-meta-row {
@@ -130,7 +60,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.9);
+  color: color-mix(in srgb, var(--vinta-text-primary) 90%, transparent);
 }
 
 .progress-text {
@@ -139,7 +69,7 @@
 
 .progress-percent {
   font-weight: 700;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
 }
 
 /* Actions Row */
@@ -153,23 +83,13 @@
 }
 
 .update-actions-row > :global(*) {
-  flex: 1;
-  min-width: 110px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 
 .update-actions-row :global(.setting-btn) {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.update-actions-row :global(.setting-btn:hover:not(:disabled)) {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff;
+  width: 100%;
+  min-inline-size: 0;
 }
 
 .update-error-banner {
@@ -177,18 +97,19 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: var(--vinta-accent-danger-hover-bg);
+  border: 1px solid
+    color-mix(in srgb, var(--vinta-accent-danger) 35%, transparent);
   border-radius: 8px;
   font-size: 11px;
-  color: #ffffff;
+  color: var(--vinta-accent-danger);
 }
 
 /* DevTest Simulation Card */
 .devtest-sim-card {
   padding: 10px 12px;
-  background: var(--vinta-surface-1, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border);
   border-radius: 10px;
 }
 

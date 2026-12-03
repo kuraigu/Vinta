@@ -23,6 +23,18 @@ export interface LocaleOption {
   isCustom?: boolean
 }
 
+export interface LocaleMetadata {
+  authors: string[]
+  lastUpdated: string
+  version: number
+  baseVersion: number
+  isVersionBehind: boolean
+  translatedCount: number
+  totalCount: number
+  untranslatedCount: number
+  coveragePct: number
+}
+
 /** Standard embedded locale metadata */
 export const BUILTIN_LOCALES: LocaleOption[] = [
   { id: 'en', name: 'English (US)', flag: 'en' },
@@ -114,66 +126,70 @@ function interpolate(
 }
 
 /**
+ * Looks up a translation key through the full fallback chain:
+ * custom drop-in -> embedded locale -> regional base language -> embedded English -> raw key.
+ */
+function lookupTranslation(
+  locale: string,
+  customCatalogs: Record<string, TranslationCatalog>,
+  key: string,
+  params?: Record<string, string | number>
+): string {
+  const activeLocale = locale || 'en'
+  const normalizedKey = activeLocale.toLowerCase()
+
+  const customCatalog =
+    customCatalogs[activeLocale] || customCatalogs[normalizedKey]
+  const embeddedCatalog =
+    embeddedCatalogs[activeLocale] || embeddedCatalogs[normalizedKey]
+
+  let result =
+    resolvePath(customCatalog, key) ?? resolvePath(embeddedCatalog, key)
+
+  // Fall back to regional base language (e.g. es-419 -> es/es-ES) before English.
+  if (!result && normalizedKey.includes('-')) {
+    const baseLang = normalizedKey.split('-')[0]
+    if (baseLang && baseLang !== 'en') {
+      const baseCatalog = customCatalogs[baseLang] || embeddedCatalogs[baseLang]
+      result = resolvePath(baseCatalog, key)
+    }
+  }
+
+  if (!result && normalizedKey !== 'en') {
+    result = resolvePath(embeddedCatalogs.en, key)
+  }
+
+  return interpolate(result ?? key, params)
+}
+
+/**
  * Synchronous lookup function using the currently active locale.
  *
  * @param key - Translation key in dot notation (e.g. 'common.save').
  * @param params - Optional token interpolation values.
- * @returns Translated string with English fallback.
+ * @returns Translated string with regional and English fallbacks.
  */
 export function t(
   key: string,
   params?: Record<string, string | number>
 ): string {
-  const currentLocale = get(localeStore) || 'en'
-  const customCatalogs = get(customCatalogsStore)
-  const normalizedKey = currentLocale.toLowerCase()
-
-  // 1. Try active locale (custom drop-in takes precedence, then embedded)
-  const activeCatalog =
-    customCatalogs[currentLocale] ||
-    customCatalogs[normalizedKey] ||
-    embeddedCatalogs[currentLocale] ||
-    embeddedCatalogs[normalizedKey]
-  let result = resolvePath(activeCatalog, key)
-
-  // 2. Fall back to embedded English
-  if (!result && currentLocale !== 'en') {
-    result = resolvePath(embeddedCatalogs.en, key)
-  }
-
-  // 3. Fall back to the raw key if untranslated
-  if (!result) {
-    result = key
-  }
-
-  return interpolate(result, params)
+  return lookupTranslation(
+    get(localeStore) || 'en',
+    get(customCatalogsStore),
+    key,
+    params
+  )
 }
 
 /**
- * Reactive Svelte translation store: `$t('common.save')`.
+ * Reactive Svelte translation store: `$tStore('common.save')`.
  * Re-evaluates automatically when the language is changed or custom translations reload.
  */
 export const tStore = derived(
   [localeStore, customCatalogsStore],
   ([$locale, $customCatalogs]) => {
-    return (key: string, params?: Record<string, string | number>): string => {
-      const activeLocale = $locale || 'en'
-      const normalizedKey = activeLocale.toLowerCase()
-      const activeCatalog =
-        $customCatalogs[activeLocale] ||
-        $customCatalogs[normalizedKey] ||
-        embeddedCatalogs[activeLocale] ||
-        embeddedCatalogs[normalizedKey]
-      let res = resolvePath(activeCatalog, key)
-
-      if (!res && activeLocale !== 'en') {
-        res = resolvePath(embeddedCatalogs.en, key)
-      }
-      if (!res) {
-        res = key
-      }
-      return interpolate(res, params)
-    }
+    return (key: string, params?: Record<string, string | number>): string =>
+      lookupTranslation($locale || 'en', $customCatalogs, key, params)
   }
 )
 
@@ -220,6 +236,106 @@ export async function openTranslationsFolder(): Promise<void> {
   }
 }
 
+function computeCatalogCoverage(
+  localeId: string,
+  catalog: TranslationCatalog | undefined
+): { translatedCount: number; totalCount: number } {
+  let totalCount = 0
+  let translatedCount = 0
+  const isEnglish = localeId.toLowerCase().startsWith('en')
+
+  function walk(baseNode: unknown, targetNode: unknown) {
+    if (!baseNode || typeof baseNode !== 'object' || Array.isArray(baseNode)) {
+      return
+    }
+    for (const [k, baseVal] of Object.entries(baseNode)) {
+      if (k === '@metadata') continue
+      const targetVal =
+        targetNode &&
+        typeof targetNode === 'object' &&
+        !Array.isArray(targetNode)
+          ? (targetNode as Record<string, unknown>)[k]
+          : undefined
+
+      if (baseVal && typeof baseVal === 'object' && !Array.isArray(baseVal)) {
+        walk(baseVal, targetVal)
+      } else if (typeof baseVal === 'string') {
+        totalCount++
+        if (typeof targetVal === 'string' && targetVal.trim() !== '') {
+          const looksUntranslated =
+            !isEnglish && targetVal === baseVal && /[a-zA-Z]{2,}/.test(baseVal)
+          if (!looksUntranslated) {
+            translatedCount++
+          }
+        }
+      }
+    }
+  }
+
+  walk(enCatalog, catalog)
+  return { translatedCount, totalCount }
+}
+
+/**
+ * Returns @metadata (authors, last-updated, version) and translation coverage for a given locale ID.
+ */
+export function getLocaleMetadata(
+  localeId: string,
+  customCatalogs: Record<string, TranslationCatalog> = get(customCatalogsStore)
+): LocaleMetadata | null {
+  const normalized = localeId.toLowerCase()
+  const catalog =
+    customCatalogs[localeId] ||
+    customCatalogs[normalized] ||
+    embeddedCatalogs[localeId] ||
+    embeddedCatalogs[normalized]
+  if (!catalog) return null
+
+  const meta =
+    catalog['@metadata'] && typeof catalog['@metadata'] === 'object'
+      ? catalog['@metadata']
+      : {}
+  const baseMeta = (enCatalog as TranslationCatalog)['@metadata']
+  const baseVersion =
+    typeof baseMeta?.version === 'number' && Number.isFinite(baseMeta.version)
+      ? baseMeta.version
+      : 1
+  const version =
+    typeof meta.version === 'number' && Number.isFinite(meta.version)
+      ? meta.version
+      : 0
+
+  const authors = Array.isArray(meta.authors)
+    ? meta.authors.filter(
+        (a: unknown): a is string =>
+          typeof a === 'string' && a.trim().length > 0
+      )
+    : []
+  const lastUpdated =
+    typeof meta['last-updated'] === 'string' ? meta['last-updated'] : ''
+
+  const { translatedCount, totalCount } = computeCatalogCoverage(
+    localeId,
+    catalog
+  )
+  const untranslatedCount = Math.max(0, totalCount - translatedCount)
+  const coveragePct =
+    totalCount > 0 ? Math.round((translatedCount / totalCount) * 100) : 100
+  const isVersionBehind = normalized !== 'en' && version < baseVersion
+
+  return {
+    authors,
+    lastUpdated,
+    version,
+    baseVersion,
+    isVersionBehind,
+    translatedCount,
+    totalCount,
+    untranslatedCount,
+    coveragePct
+  }
+}
+
 /**
  * Detects the user's preferred language from host system environment.
  */
@@ -228,12 +344,16 @@ export function detectSystemLocale(): string {
     return 'en'
   }
 
-  const raw = navigator.language.toLowerCase()
-  const code = raw.split(/[-_]/)[0]
-
+  const raw = navigator.language.toLowerCase().replace(/_/g, '-')
   const available = get(availableLocalesStore)
-  const match = available.find((l) => l.id.toLowerCase() === code)
-  return match ? match.id : 'en'
+
+  const exact = available.find((l) => l.id.toLowerCase() === raw)
+  if (exact) return exact.id
+
+  const base = raw.split('-')[0]
+  if (base === 'tl') return 'fil'
+  const baseMatch = available.find((l) => l.id.toLowerCase() === base)
+  return baseMatch ? baseMatch.id : 'en'
 }
 
 // Automatically load custom drop-in translations on client startup

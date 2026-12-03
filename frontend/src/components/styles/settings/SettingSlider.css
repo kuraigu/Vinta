@@ -19,7 +19,7 @@
   width: 2px;
   height: 10px;
   border-radius: 1px;
-  background: var(--vinta-text-muted, rgba(255, 255, 255, 0.35));
+  background: var(--vinta-text-muted);
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 0;
@@ -31,7 +31,7 @@
   z-index: 1;
   width: 100%;
   min-width: 0;
-  accent-color: var(--vinta-accent-primary, var(--vinta-primary, #38bdf8));
+  accent-color: var(--vinta-accent-primary, var(--vinta-primary));
   height: 4px;
   border-radius: 2px;
   cursor: pointer;

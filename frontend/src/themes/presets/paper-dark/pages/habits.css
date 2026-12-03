@@ -1,0 +1,9 @@
+/* Paper Dark — Habits Page Override */
+[data-vinta='habits-page'] .hb-bento-row {
+  border-radius: 8px;
+}
+
+[data-vinta='habits-page'] .hb-bento-row.is-done {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.5);
+}

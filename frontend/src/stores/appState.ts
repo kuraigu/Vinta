@@ -114,6 +114,7 @@ export const downloadProgressStore = writable<DownloadProgress>({
 
 export const updateLifecycleStatusStore =
   writable<UpdateLifecycleState>('idle')
+export const updatePromptVisibleStore = writable<boolean>(false)
 
 /**
  * Initiates an update check.
@@ -239,8 +240,18 @@ export async function triggerCancelDownload(): Promise<void> {
  * Applies the validated update and restarts the application.
  */
 export async function triggerApplyUpdate(): Promise<void> {
-  if (typeof ApplyUpdate === 'function') {
-    await ApplyUpdate()
+  try {
+    if (typeof ApplyUpdate === 'function') {
+      await ApplyUpdate()
+    }
+  } catch (err) {
+    const msg = String(err).replace(/^RuntimeError:\s*/i, '')
+    downloadProgressStore.update((p) => ({
+      ...p,
+      status: 'error',
+      error: msg
+    }))
+    updateLifecycleStatusStore.set('error')
   }
 }
 

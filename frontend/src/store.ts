@@ -5,8 +5,17 @@
  * so components can import common stores from a single place.
  */
 
+import { derived } from 'svelte/store'
+import { dndStore, followWindowsDndStore } from './stores/settings'
+import { windowsDndActiveStore } from './stores/system'
+
 export * from './stores/settings'
 export * from './stores/system'
+
+export const effectiveDndStore = derived(
+  [dndStore, followWindowsDndStore, windowsDndActiveStore],
+  ([$dnd, $follow, $winDnd]) => $dnd || ($follow && $winDnd)
+)
 export * from './stores/appState'
 export * from './stores/ui'
 export * from './stores/timerApp'

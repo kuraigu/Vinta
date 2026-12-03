@@ -6,6 +6,210 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * AIAgentHookSession represents a single AI coding agent session tracked via hooks.json.
+ */
+export class AIAgentHookSession {
+    "sessionId": string;
+    "agent": string;
+    "status": string;
+    "toolName": string;
+    "toolCount": number;
+    "workspace": string;
+    "message": string;
+    "updatedAt": number;
+
+    /** Creates a new AIAgentHookSession instance. */
+    constructor($$source: Partial<AIAgentHookSession> = {}) {
+        if (!("sessionId" in $$source)) {
+            this["sessionId"] = "";
+        }
+        if (!("agent" in $$source)) {
+            this["agent"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("toolName" in $$source)) {
+            this["toolName"] = "";
+        }
+        if (!("toolCount" in $$source)) {
+            this["toolCount"] = 0;
+        }
+        if (!("workspace" in $$source)) {
+            this["workspace"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentHookSession instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentHookSession {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIAgentHookSession($$parsedSource as Partial<AIAgentHookSession>);
+    }
+}
+
+/**
+ * AIAgentHooksSnapshot holds the active loopback hook endpoint, file path, and tracked sessions.
+ */
+export class AIAgentHooksSnapshot {
+    "endpoint": string;
+    "hooksFilePath": string;
+    "sessions": AIAgentHookSession[];
+    "updatedAt": number;
+
+    /** Creates a new AIAgentHooksSnapshot instance. */
+    constructor($$source: Partial<AIAgentHooksSnapshot> = {}) {
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("hooksFilePath" in $$source)) {
+            this["hooksFilePath"] = "";
+        }
+        if (!("sessions" in $$source)) {
+            this["sessions"] = [];
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentHooksSnapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentHooksSnapshot {
+        const $$createField2_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("sessions" in $$parsedSource) {
+            $$parsedSource["sessions"] = $$createField2_0($$parsedSource["sessions"]);
+        }
+        return new AIAgentHooksSnapshot($$parsedSource as Partial<AIAgentHooksSnapshot>);
+    }
+}
+
+/**
+ * AIAgentIntegrationInfo describes an external AI coding agent's hook config status.
+ */
+export class AIAgentIntegrationInfo {
+    "id": string;
+    "name": string;
+    "configPath": string;
+    "detected": boolean;
+    "connected": boolean;
+
+    /** Creates a new AIAgentIntegrationInfo instance. */
+    constructor($$source: Partial<AIAgentIntegrationInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("configPath" in $$source)) {
+            this["configPath"] = "";
+        }
+        if (!("detected" in $$source)) {
+            this["detected"] = false;
+        }
+        if (!("connected" in $$source)) {
+            this["connected"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIAgentIntegrationInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIAgentIntegrationInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIAgentIntegrationInfo($$parsedSource as Partial<AIAgentIntegrationInfo>);
+    }
+}
+
+/**
+ * AIKeysStatus exposes presence flags for DPAPI-stored AI provider keys without leaking secrets.
+ */
+export class AIKeysStatus {
+    "hasClaude": boolean;
+    "hasOpenAI": boolean;
+
+    /** Creates a new AIKeysStatus instance. */
+    constructor($$source: Partial<AIKeysStatus> = {}) {
+        if (!("hasClaude" in $$source)) {
+            this["hasClaude"] = false;
+        }
+        if (!("hasOpenAI" in $$source)) {
+            this["hasOpenAI"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIKeysStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIKeysStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIKeysStatus($$parsedSource as Partial<AIKeysStatus>);
+    }
+}
+
+/**
+ * AIProviderUsage reports configuration and health status for an AI coding/model provider.
+ */
+export class AIProviderUsage {
+    "id": string;
+    "name": string;
+    "configured": boolean;
+    "status": string;
+    "detail": string;
+    "dashboardUrl": string;
+
+    /** Creates a new AIProviderUsage instance. */
+    constructor($$source: Partial<AIProviderUsage> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("configured" in $$source)) {
+            this["configured"] = false;
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+        if (!("dashboardUrl" in $$source)) {
+            this["dashboardUrl"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AIProviderUsage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AIProviderUsage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AIProviderUsage($$parsedSource as Partial<AIProviderUsage>);
+    }
+}
+
+/**
  * AnnouncementItem represents a developer announcement or major release highlight.
  */
 export class AnnouncementItem {
@@ -80,7 +284,7 @@ export class AnnouncementsPayload {
      * Creates a new AnnouncementsPayload instance from a string or object.
      */
     static createFrom($$source: any = {}): AnnouncementsPayload {
-        const $$createField0_0 = $$createType1;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -150,6 +354,42 @@ export class AppInfo {
     static createFrom($$source: any = {}): AppInfo {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new AppInfo($$parsedSource as Partial<AppInfo>);
+    }
+}
+
+/**
+ * CloudSyncResult reports the outcome of a Firestore push or pull operation.
+ */
+export class CloudSyncResult {
+    "syncedAt": number;
+    "files": string[];
+    "message": string;
+
+    /** Creates a new CloudSyncResult instance. */
+    constructor($$source: Partial<CloudSyncResult> = {}) {
+        if (!("syncedAt" in $$source)) {
+            this["syncedAt"] = 0;
+        }
+        if (!("files" in $$source)) {
+            this["files"] = [];
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CloudSyncResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CloudSyncResult {
+        const $$createField1_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField1_0($$parsedSource["files"]);
+        }
+        return new CloudSyncResult($$parsedSource as Partial<CloudSyncResult>);
     }
 }
 
@@ -236,8 +476,8 @@ export class DisplayLayout {
      * Creates a new DisplayLayout instance from a string or object.
      */
     static createFrom($$source: any = {}): DisplayLayout {
-        const $$createField5_0 = $$createType2;
-        const $$createField6_0 = $$createType3;
+        const $$createField5_0 = $$createType5;
+        const $$createField6_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("currentMonitor" in $$parsedSource) {
             $$parsedSource["currentMonitor"] = $$createField5_0($$parsedSource["currentMonitor"]);
@@ -246,6 +486,418 @@ export class DisplayLayout {
             $$parsedSource["monitors"] = $$createField6_0($$parsedSource["monitors"]);
         }
         return new DisplayLayout($$parsedSource as Partial<DisplayLayout>);
+    }
+}
+
+/**
+ * GitHubContributionDay represents a single day cell in the contribution heatmap.
+ */
+export class GitHubContributionDay {
+    "date": string;
+    "count": number;
+    "level": number;
+
+    /** Creates a new GitHubContributionDay instance. */
+    constructor($$source: Partial<GitHubContributionDay> = {}) {
+        if (!("date" in $$source)) {
+            this["date"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+        if (!("level" in $$source)) {
+            this["level"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubContributionDay instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GitHubContributionDay {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitHubContributionDay($$parsedSource as Partial<GitHubContributionDay>);
+    }
+}
+
+/**
+ * GitHubDashboard aggregates developer activity for the Developer Hub page and minimal pill.
+ */
+export class GitHubDashboard {
+    "username": string;
+    "avatarUrl": string;
+    "currentStreak": number;
+    "todayCount": number;
+    "totalRecent": number;
+    "unreadCount": number;
+    "openPRCount": number;
+    "assignedIssueCount": number;
+    "contributions": GitHubContributionDay[];
+    "notifications": GitHubItem[];
+    "pullRequests": GitHubItem[];
+    "assignedIssues": GitHubItem[];
+    "fetchedAt": number;
+    "isStale": boolean;
+    "staleReason": string;
+    "hasNotificationsScope": boolean;
+    "hasRepoScope": boolean;
+
+    /** Creates a new GitHubDashboard instance. */
+    constructor($$source: Partial<GitHubDashboard> = {}) {
+        if (!("username" in $$source)) {
+            this["username"] = "";
+        }
+        if (!("avatarUrl" in $$source)) {
+            this["avatarUrl"] = "";
+        }
+        if (!("currentStreak" in $$source)) {
+            this["currentStreak"] = 0;
+        }
+        if (!("todayCount" in $$source)) {
+            this["todayCount"] = 0;
+        }
+        if (!("totalRecent" in $$source)) {
+            this["totalRecent"] = 0;
+        }
+        if (!("unreadCount" in $$source)) {
+            this["unreadCount"] = 0;
+        }
+        if (!("openPRCount" in $$source)) {
+            this["openPRCount"] = 0;
+        }
+        if (!("assignedIssueCount" in $$source)) {
+            this["assignedIssueCount"] = 0;
+        }
+        if (!("contributions" in $$source)) {
+            this["contributions"] = [];
+        }
+        if (!("notifications" in $$source)) {
+            this["notifications"] = [];
+        }
+        if (!("pullRequests" in $$source)) {
+            this["pullRequests"] = [];
+        }
+        if (!("assignedIssues" in $$source)) {
+            this["assignedIssues"] = [];
+        }
+        if (!("fetchedAt" in $$source)) {
+            this["fetchedAt"] = 0;
+        }
+        if (!("isStale" in $$source)) {
+            this["isStale"] = false;
+        }
+        if (!("staleReason" in $$source)) {
+            this["staleReason"] = "";
+        }
+        if (!("hasNotificationsScope" in $$source)) {
+            this["hasNotificationsScope"] = false;
+        }
+        if (!("hasRepoScope" in $$source)) {
+            this["hasRepoScope"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubDashboard instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GitHubDashboard {
+        const $$createField8_0 = $$createType8;
+        const $$createField9_0 = $$createType10;
+        const $$createField10_0 = $$createType10;
+        const $$createField11_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("contributions" in $$parsedSource) {
+            $$parsedSource["contributions"] = $$createField8_0($$parsedSource["contributions"]);
+        }
+        if ("notifications" in $$parsedSource) {
+            $$parsedSource["notifications"] = $$createField9_0($$parsedSource["notifications"]);
+        }
+        if ("pullRequests" in $$parsedSource) {
+            $$parsedSource["pullRequests"] = $$createField10_0($$parsedSource["pullRequests"]);
+        }
+        if ("assignedIssues" in $$parsedSource) {
+            $$parsedSource["assignedIssues"] = $$createField11_0($$parsedSource["assignedIssues"]);
+        }
+        return new GitHubDashboard($$parsedSource as Partial<GitHubDashboard>);
+    }
+}
+
+/**
+ * GitHubDeviceCodeInfo contains the user code and verification URL for GitHub OAuth Device Flow.
+ */
+export class GitHubDeviceCodeInfo {
+    "deviceCode": string;
+    "userCode": string;
+    "verificationUri": string;
+    "expiresIn": number;
+    "interval": number;
+
+    /** Creates a new GitHubDeviceCodeInfo instance. */
+    constructor($$source: Partial<GitHubDeviceCodeInfo> = {}) {
+        if (!("deviceCode" in $$source)) {
+            this["deviceCode"] = "";
+        }
+        if (!("userCode" in $$source)) {
+            this["userCode"] = "";
+        }
+        if (!("verificationUri" in $$source)) {
+            this["verificationUri"] = "";
+        }
+        if (!("expiresIn" in $$source)) {
+            this["expiresIn"] = 0;
+        }
+        if (!("interval" in $$source)) {
+            this["interval"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubDeviceCodeInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GitHubDeviceCodeInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitHubDeviceCodeInfo($$parsedSource as Partial<GitHubDeviceCodeInfo>);
+    }
+}
+
+/**
+ * GitHubItem represents a GitHub PR, issue, or notification item.
+ */
+export class GitHubItem {
+    "id": string;
+    "title": string;
+    "repo": string;
+    "url": string;
+    "kind": string;
+    "updatedAt": string;
+    "state": string;
+
+    /** Creates a new GitHubItem instance. */
+    constructor($$source: Partial<GitHubItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("repo" in $$source)) {
+            this["repo"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GitHubItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitHubItem($$parsedSource as Partial<GitHubItem>);
+    }
+}
+
+/**
+ * GitHubStatus reports the current GitHub authentication state.
+ */
+export class GitHubStatus {
+    "connected": boolean;
+    "username": string;
+    "avatarUrl": string;
+    "hasOAuthClientId": boolean;
+
+    /** Creates a new GitHubStatus instance. */
+    constructor($$source: Partial<GitHubStatus> = {}) {
+        if (!("connected" in $$source)) {
+            this["connected"] = false;
+        }
+        if (!("username" in $$source)) {
+            this["username"] = "";
+        }
+        if (!("avatarUrl" in $$source)) {
+            this["avatarUrl"] = "";
+        }
+        if (!("hasOAuthClientId" in $$source)) {
+            this["hasOAuthClientId"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GitHubStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitHubStatus($$parsedSource as Partial<GitHubStatus>);
+    }
+}
+
+/**
+ * GoogleAccountStatus reports the active Google Sign-In and Firebase Cloud Sync state.
+ */
+export class GoogleAccountStatus {
+    "connected": boolean;
+    "email": string;
+    "name": string;
+    "picture": string;
+    "hasGoogleClientId": boolean;
+    "firebaseEnabled": boolean;
+    "cloudSyncReady": boolean;
+    "lastCloudSyncAt": number;
+
+    /** Creates a new GoogleAccountStatus instance. */
+    constructor($$source: Partial<GoogleAccountStatus> = {}) {
+        if (!("connected" in $$source)) {
+            this["connected"] = false;
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("picture" in $$source)) {
+            this["picture"] = "";
+        }
+        if (!("hasGoogleClientId" in $$source)) {
+            this["hasGoogleClientId"] = false;
+        }
+        if (!("firebaseEnabled" in $$source)) {
+            this["firebaseEnabled"] = false;
+        }
+        if (!("cloudSyncReady" in $$source)) {
+            this["cloudSyncReady"] = false;
+        }
+        if (!("lastCloudSyncAt" in $$source)) {
+            this["lastCloudSyncAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GoogleAccountStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GoogleAccountStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GoogleAccountStatus($$parsedSource as Partial<GoogleAccountStatus>);
+    }
+}
+
+/**
+ * GoogleCalendarEventDTO represents a normalized event fetched from Google Calendar API v3.
+ */
+export class GoogleCalendarEventDTO {
+    "id": string;
+    "title": string;
+    "description": string;
+    "date": string;
+    "startTime": string;
+    "endTime": string;
+    "isAllDay": boolean;
+    "location": string;
+    "hangoutLink": string;
+    "isHoliday": boolean;
+    "calendarId": string;
+
+    /** Creates a new GoogleCalendarEventDTO instance. */
+    constructor($$source: Partial<GoogleCalendarEventDTO> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("date" in $$source)) {
+            this["date"] = "";
+        }
+        if (!("startTime" in $$source)) {
+            this["startTime"] = "";
+        }
+        if (!("endTime" in $$source)) {
+            this["endTime"] = "";
+        }
+        if (!("isAllDay" in $$source)) {
+            this["isAllDay"] = false;
+        }
+        if (!("location" in $$source)) {
+            this["location"] = "";
+        }
+        if (!("hangoutLink" in $$source)) {
+            this["hangoutLink"] = "";
+        }
+        if (!("isHoliday" in $$source)) {
+            this["isHoliday"] = false;
+        }
+        if (!("calendarId" in $$source)) {
+            this["calendarId"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GoogleCalendarEventDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GoogleCalendarEventDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GoogleCalendarEventDTO($$parsedSource as Partial<GoogleCalendarEventDTO>);
+    }
+}
+
+/**
+ * GoogleCalendarStatus describes the current Google Calendar OAuth connection state.
+ */
+export class GoogleCalendarStatus {
+    "connected": boolean;
+    "email": string;
+    "hasClientId": boolean;
+    "lastSyncedAt": number;
+
+    /** Creates a new GoogleCalendarStatus instance. */
+    constructor($$source: Partial<GoogleCalendarStatus> = {}) {
+        if (!("connected" in $$source)) {
+            this["connected"] = false;
+        }
+        if (!("email" in $$source)) {
+            this["email"] = "";
+        }
+        if (!("hasClientId" in $$source)) {
+            this["hasClientId"] = false;
+        }
+        if (!("lastSyncedAt" in $$source)) {
+            this["lastSyncedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GoogleCalendarStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GoogleCalendarStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GoogleCalendarStatus($$parsedSource as Partial<GoogleCalendarStatus>);
     }
 }
 
@@ -286,7 +938,67 @@ export class HitRect {
 }
 
 /**
- * MonitorInfo holds physical display bounds, orientation flags, and Windows DPI scale.
+ * HolidayCountry describes a supported country in the Nager.Date public holidays API.
+ */
+export class HolidayCountry {
+    "countryCode": string;
+    "name": string;
+
+    /** Creates a new HolidayCountry instance. */
+    constructor($$source: Partial<HolidayCountry> = {}) {
+        if (!("countryCode" in $$source)) {
+            this["countryCode"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HolidayCountry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HolidayCountry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new HolidayCountry($$parsedSource as Partial<HolidayCountry>);
+    }
+}
+
+/**
+ * IntegrationCapabilities reports which optional OAuth and cloud backends are configured.
+ */
+export class IntegrationCapabilities {
+    "hasGoogleOAuth": boolean;
+    "hasFirebase": boolean;
+    "hasGitHubOAuth": boolean;
+
+    /** Creates a new IntegrationCapabilities instance. */
+    constructor($$source: Partial<IntegrationCapabilities> = {}) {
+        if (!("hasGoogleOAuth" in $$source)) {
+            this["hasGoogleOAuth"] = false;
+        }
+        if (!("hasFirebase" in $$source)) {
+            this["hasFirebase"] = false;
+        }
+        if (!("hasGitHubOAuth" in $$source)) {
+            this["hasGitHubOAuth"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new IntegrationCapabilities instance from a string or object.
+     */
+    static createFrom($$source: any = {}): IntegrationCapabilities {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new IntegrationCapabilities($$parsedSource as Partial<IntegrationCapabilities>);
+    }
+}
+
+/**
+ * MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
  */
 export class MonitorInfo {
     "id": number;
@@ -295,6 +1007,10 @@ export class MonitorInfo {
     "top": number;
     "width": number;
     "height": number;
+    "workLeft": number;
+    "workTop": number;
+    "workWidth": number;
+    "workHeight": number;
     "isPrimary": boolean;
     "isPortrait": boolean;
     "dpiScale": number;
@@ -318,6 +1034,18 @@ export class MonitorInfo {
         }
         if (!("height" in $$source)) {
             this["height"] = 0;
+        }
+        if (!("workLeft" in $$source)) {
+            this["workLeft"] = 0;
+        }
+        if (!("workTop" in $$source)) {
+            this["workTop"] = 0;
+        }
+        if (!("workWidth" in $$source)) {
+            this["workWidth"] = 0;
+        }
+        if (!("workHeight" in $$source)) {
+            this["workHeight"] = 0;
         }
         if (!("isPrimary" in $$source)) {
             this["isPrimary"] = false;
@@ -378,6 +1106,58 @@ export class NoteFileInfo {
     static createFrom($$source: any = {}): NoteFileInfo {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new NoteFileInfo($$parsedSource as Partial<NoteFileInfo>);
+    }
+}
+
+/**
+ * PublicHoliday represents a single public holiday entry from Nager.Date.
+ */
+export class PublicHoliday {
+    "date": string;
+    "localName": string;
+    "name": string;
+    "countryCode": string;
+    "fixed": boolean;
+    "global": boolean;
+    "types": string[];
+
+    /** Creates a new PublicHoliday instance. */
+    constructor($$source: Partial<PublicHoliday> = {}) {
+        if (!("date" in $$source)) {
+            this["date"] = "";
+        }
+        if (!("localName" in $$source)) {
+            this["localName"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("countryCode" in $$source)) {
+            this["countryCode"] = "";
+        }
+        if (!("fixed" in $$source)) {
+            this["fixed"] = false;
+        }
+        if (!("global" in $$source)) {
+            this["global"] = false;
+        }
+        if (!("types" in $$source)) {
+            this["types"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PublicHoliday instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PublicHoliday {
+        const $$createField6_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("types" in $$parsedSource) {
+            $$parsedSource["types"] = $$createField6_0($$parsedSource["types"]);
+        }
+        return new PublicHoliday($$parsedSource as Partial<PublicHoliday>);
     }
 }
 
@@ -516,6 +1296,38 @@ export class SatelliteBounds {
     static createFrom($$source: any = {}): SatelliteBounds {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new SatelliteBounds($$parsedSource as Partial<SatelliteBounds>);
+    }
+}
+
+/**
+ * SettingsBackupInfo describes a rotating local settings snapshot on disk.
+ */
+export class SettingsBackupInfo {
+    "filename": string;
+    "createdAt": string;
+    "sizeBytes": number;
+
+    /** Creates a new SettingsBackupInfo instance. */
+    constructor($$source: Partial<SettingsBackupInfo> = {}) {
+        if (!("filename" in $$source)) {
+            this["filename"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = "";
+        }
+        if (!("sizeBytes" in $$source)) {
+            this["sizeBytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SettingsBackupInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SettingsBackupInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SettingsBackupInfo($$parsedSource as Partial<SettingsBackupInfo>);
     }
 }
 
@@ -659,7 +1471,7 @@ export class ThemeInfo {
      * Creates a new ThemeInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): ThemeInfo {
-        const $$createField0_0 = $$createType4;
+        const $$createField0_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("manifest" in $$parsedSource) {
             $$parsedSource["manifest"] = $$createField0_0($$parsedSource["manifest"]);
@@ -774,7 +1586,7 @@ export class UpdateCheckResult {
      * Creates a new UpdateCheckResult instance from a string or object.
      */
     static createFrom($$source: any = {}): UpdateCheckResult {
-        const $$createField4_0 = $$createType5;
+        const $$createField4_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("release" in $$parsedSource) {
             $$parsedSource["release"] = $$createField4_0($$parsedSource["release"]);
@@ -794,6 +1606,7 @@ export class VintaThemeManifest {
     "version": string;
     "description"?: string;
     "entry": string;
+    "extraStyles"?: string[];
     "preview"?: string;
     "accentColor"?: string;
     "mode"?: string;
@@ -827,20 +1640,75 @@ export class VintaThemeManifest {
      * Creates a new VintaThemeManifest instance from a string or object.
      */
     static createFrom($$source: any = {}): VintaThemeManifest {
-        const $$createField10_0 = $$createType6;
+        const $$createField7_0 = $$createType4;
+        const $$createField11_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("extraStyles" in $$parsedSource) {
+            $$parsedSource["extraStyles"] = $$createField7_0($$parsedSource["extraStyles"]);
+        }
         if ("meta" in $$parsedSource) {
-            $$parsedSource["meta"] = $$createField10_0($$parsedSource["meta"]);
+            $$parsedSource["meta"] = $$createField11_0($$parsedSource["meta"]);
         }
         return new VintaThemeManifest($$parsedSource as Partial<VintaThemeManifest>);
     }
 }
 
+/**
+ * WindowsAppItem describes a discovered Start Menu shortcut or UWP application.
+ */
+export class WindowsAppItem {
+    "id": string;
+    "name": string;
+    "target": string;
+    "appId": string;
+    "sourceApp": string;
+    "kind": string;
+
+    /** Creates a new WindowsAppItem instance. */
+    constructor($$source: Partial<WindowsAppItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("appId" in $$source)) {
+            this["appId"] = "";
+        }
+        if (!("sourceApp" in $$source)) {
+            this["sourceApp"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WindowsAppItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WindowsAppItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WindowsAppItem($$parsedSource as Partial<WindowsAppItem>);
+    }
+}
+
 // Private type creation functions
-const $$createType0 = AnnouncementItem.createFrom;
+const $$createType0 = AIAgentHookSession.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = MonitorInfo.createFrom;
+const $$createType2 = AnnouncementItem.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = VintaThemeManifest.createFrom;
-const $$createType5 = ReleaseInfo.createFrom;
-const $$createType6 = $Create.Map($Create.Any, $Create.Any);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = MonitorInfo.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = GitHubContributionDay.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = GitHubItem.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = VintaThemeManifest.createFrom;
+const $$createType12 = ReleaseInfo.createFrom;
+const $$createType13 = $Create.Map($Create.Any, $Create.Any);

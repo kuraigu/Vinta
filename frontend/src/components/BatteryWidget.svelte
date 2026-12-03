@@ -60,7 +60,8 @@
 >
   <div
     class="battery-pill-fill"
-    style="width: {fillPercentage}%; background: {batteryFillColor}; border-radius: {fillPercentage >=
+    style="transform: scaleX({fillPercentage /
+      100}); background: {batteryFillColor}; border-radius: {fillPercentage >=
     92
       ? '9999px'
       : '9999px 0 0 9999px'};"
@@ -68,11 +69,14 @@
 
   <div class="battery-pill-content">
     {#if !battery.hasBattery}
+      <!-- vinta-ignore icon-size -->
       <Plug size={8.5} strokeWidth={2.8} class="battery-plug-icon" />
     {:else}
       {#if battery.isCharging}
+        <!-- vinta-ignore icon-size -->
         <Zap size={8} strokeWidth={3.2} class="battery-status-icon" />
       {:else if battery.batterySaver}
+        <!-- vinta-ignore icon-size -->
         <Leaf size={8} strokeWidth={3.2} class="battery-status-icon" />
       {/if}
       <span class="battery-percent-num">{battery.percentage}</span>
@@ -109,10 +113,10 @@
     left: 0;
     top: 0;
     bottom: 0;
+    width: 100%;
     opacity: 1;
-    transition:
-      width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-      background-color 0.3s ease;
+    transform-origin: left center;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .battery-pill-content {

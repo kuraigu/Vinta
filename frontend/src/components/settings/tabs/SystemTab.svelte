@@ -10,9 +10,11 @@
     Cpu,
     Database,
     RotateCcw,
-    Check,
+    RotateCw,
+    History,
     Download,
-    Upload
+    Upload,
+    Globe
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -23,21 +25,108 @@
   import {
     autostartStore,
     hardwareAccelStore,
+    keepBackgroundWebAppsAwakeStore,
     tStore,
     notifData,
+    syncSettingsToDisk,
     exportSettingsToFile,
-    importSettingsFromFile
+    importSettingsFromFile,
+    restoreLatestSettingsBackup
   } from '../../../store'
+  import type { SettingsBackupInfo } from '../../../../bindings/Vinta/backend/models.js'
   import {
     GetAutostart,
     SetAutostart,
-    SetHardwareAcceleration,
+    GetBootHardwareAcceleration,
+    RestartApp,
     GetCacheSize,
     ClearCache,
-    ResetSettings
+    GetWebAppDataSize,
+    ClearWebAppData,
+    ResetSettings,
+    GetSettingsBackups
   } from '../../../../bindings/Vinta/backend/app.js'
 
+  let bootHwAccel = $state<boolean | null>(null)
+  let detectedRenderer = $state('')
+  let needsHwAccelRestart = $derived(
+    bootHwAccel !== null && $hardwareAccelStore !== bootHwAccel
+  )
+  let hardwareAccelDescription = $derived.by(() => {
+    if (needsHwAccelRestart) {
+      return $tStore('settings.hardware_accel_restart_desc')
+    }
+    if (bootHwAccel === false) {
+      return $tStore('settings.hardware_accel_software_desc')
+    }
+    if (bootHwAccel === true) {
+      return $tStore('settings.hardware_accel_active_desc', {
+        renderer: detectedRenderer || 'GPU'
+      })
+    }
+    return undefined
+  })
+  let isRestarting = $state(false)
+
+  let latestBackup = $state<SettingsBackupInfo | null>(null)
+  let restoreStatus = $state<SettingButtonStatus>('idle')
+  let restoreStatusMsg = $state('')
+  let restoreTimer: ReturnType<typeof setTimeout> | null = null
+
+  /**
+   * Queries WebGL debug renderer metadata to verify whether GPU or software rasterization is active.
+   */
+  function detectActiveRenderer(): string {
+    try {
+      const canvas = document.createElement('canvas')
+      const gl =
+        canvas.getContext('webgl2') ||
+        canvas.getContext('webgl') ||
+        canvas.getContext('experimental-webgl')
+      if (
+        !gl ||
+        !(
+          gl instanceof WebGLRenderingContext ||
+          gl instanceof WebGL2RenderingContext
+        )
+      ) {
+        return ''
+      }
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
+      const raw = debugInfo
+        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
+        : String(gl.getParameter(gl.RENDERER) || '')
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+
+      if (!raw) return ''
+      const angleMatch = raw.match(/^ANGLE\s*\([^,]+,\s*([^,(]+)/i)
+      const cleaned = (angleMatch ? angleMatch[1] : raw)
+        .replace(/^ANGLE\s*\(/i, '')
+        .replace(/\s+Direct3D.*$/i, '')
+        .replace(/\)$/, '')
+        .trim()
+      return cleaned.length > 40 ? `${cleaned.slice(0, 37)}...` : cleaned
+    } catch {
+      return ''
+    }
+  }
+
+  /**
+   * Loads available automatic rotating settings snapshots from disk.
+   */
+  async function refreshBackups() {
+    if (typeof GetSettingsBackups !== 'function') return
+    try {
+      const list = await GetSettingsBackups()
+      latestBackup = Array.isArray(list) && list.length > 0 ? list[0] : null
+    } catch {
+      latestBackup = null
+    }
+  }
+
   onMount(async () => {
+    detectedRenderer = detectActiveRenderer()
+
     if (typeof GetAutostart === 'function') {
       try {
         const osEnabled = await GetAutostart()
@@ -48,7 +137,33 @@
         // Ignore if backend binding is unavailable
       }
     }
+
+    if (typeof GetBootHardwareAcceleration === 'function') {
+      try {
+        const activeAtBoot = await GetBootHardwareAcceleration()
+        if (typeof activeAtBoot === 'boolean') {
+          bootHwAccel = activeAtBoot
+        }
+      } catch {
+        // Ignore if backend binding is unavailable
+      }
+    }
+
+    await refreshBackups()
   })
+
+  /**
+   * Flushes pending settings to disk and relaunches Vinta to apply boot-time graphics flags.
+   */
+  async function handleRestartApp() {
+    isRestarting = true
+    await syncSettingsToDisk(true)
+    try {
+      await RestartApp()
+    } catch {
+      isRestarting = false
+    }
+  }
 
   /**
    * Updates Windows autostart registration and reverts the store if the registry write fails.
@@ -66,14 +181,40 @@
     }
   }
 
-  function handleHardwareAccelEffect() {
-    SetHardwareAcceleration($hardwareAccelStore).catch(() => {})
-  }
-  $effect(handleHardwareAccelEffect)
-
   let cacheStatus = $state<SettingButtonStatus>('idle')
   let clearTimer: ReturnType<typeof setTimeout> | null = null
   let cacheSizeStr = $state('0 B')
+  let webAppDataSizeStr = $state('0 B')
+  let webAppDataStatus = $state<SettingButtonStatus>('idle')
+  let webAppClearTimer: ReturnType<typeof setTimeout> | null = null
+
+  async function calculateWebAppDataSize() {
+    try {
+      const bytes = await GetWebAppDataSize()
+      webAppDataSizeStr = formatBytes(typeof bytes === 'number' ? bytes : 0)
+    } catch {
+      webAppDataSizeStr = '0 B'
+    }
+  }
+
+  async function handleClearWebAppData() {
+    webAppDataStatus = 'loading'
+    try {
+      await ClearWebAppData()
+      webAppDataStatus = 'success'
+      await calculateWebAppDataSize()
+      if (webAppClearTimer) clearTimeout(webAppClearTimer)
+      webAppClearTimer = setTimeout(() => {
+        webAppDataStatus = 'idle'
+      }, 2000)
+    } catch {
+      webAppDataStatus = 'error'
+      if (webAppClearTimer) clearTimeout(webAppClearTimer)
+      webAppClearTimer = setTimeout(() => {
+        webAppDataStatus = 'idle'
+      }, 2000)
+    }
+  }
 
   const SETTINGS_KEYS = new Set([
     'vinta_theme',
@@ -86,18 +227,31 @@
     'vinta_home_autohide',
     'vinta_media_autohide',
     'vinta_autohide_delay',
+    'vinta_holiday_source',
+    'vinta_holiday_country',
+    'vinta_minimal_pill_nav',
     'vinta_autohide_display',
     'vinta_hidden_pill_position',
     'vinta_wakemethod',
     'vinta_allow_drag_position',
     'vinta_autohide_borderless',
+    'vinta_feedback_timeout_sec',
     'vinta_global_hotkey',
     'vinta_hotkey_quick_notes',
     'vinta_hotkey_mode_switch',
+    'vinta_hotkey_apps_launcher',
+    'vinta_hotkey_desktop_apps',
     'vinta_pinned_media_source',
+    'vinta_pinned_home_note',
     'vinta_dnd',
     'vinta_notif_autowake',
     'vinta_notif_satellite_enabled',
+    'vinta_notif_minimal_style',
+    'vinta_privacy_mode',
+    'vinta_auto_privacy_mode',
+    'vinta_muted_notif_apps',
+    'vinta_launcher_usage',
+    'vinta_launcher_pinned',
     'vinta_media_autowake',
     'vinta_notif_sound',
     'vinta_notif_volume',
@@ -106,7 +260,9 @@
     'vinta_date_format',
     'vinta_weather_location',
     'vinta_weather_unit',
+    'vinta_weather_animations',
     'vinta_home_widgets_visibility',
+    'vinta_home_widgets_order',
     'vinta_home_widget_sizes',
     'vinta_home_widget_menu_enabled',
     'vinta_page_visibility',
@@ -174,6 +330,7 @@
 
   function handleCalculateCacheSizeEffect() {
     void calculateCacheSize()
+    void calculateWebAppDataSize()
   }
   $effect(handleCalculateCacheSizeEffect)
 
@@ -232,6 +389,7 @@
       if (res.success) {
         importStatus = 'success'
         importStatusMsg = `Imported ${res.count ?? 0} settings successfully`
+        await refreshBackups()
         if (importTimer) clearTimeout(importTimer)
         importTimer = setTimeout(() => {
           importStatus = 'idle'
@@ -250,6 +408,35 @@
       }
     } catch {
       importStatus = 'error'
+    }
+  }
+
+  /**
+   * Restores settings from the most recent automatic rotating backup snapshot.
+   */
+  async function handleRestoreBackup() {
+    restoreStatus = 'loading'
+    try {
+      const res = await restoreLatestSettingsBackup()
+      if (res.success) {
+        restoreStatus = 'success'
+        restoreStatusMsg = ''
+        await refreshBackups()
+        if (restoreTimer) clearTimeout(restoreTimer)
+        restoreTimer = setTimeout(() => {
+          restoreStatus = 'idle'
+        }, 3000)
+      } else {
+        restoreStatus = 'error'
+        restoreStatusMsg = res.error || ''
+        if (restoreTimer) clearTimeout(restoreTimer)
+        restoreTimer = setTimeout(() => {
+          restoreStatus = 'idle'
+          restoreStatusMsg = ''
+        }, 4000)
+      }
+    } catch {
+      restoreStatus = 'error'
     }
   }
 
@@ -285,6 +472,7 @@
 
     <SettingItem
       label={$tStore('settings.hardware_accel_label')}
+      description={hardwareAccelDescription}
       icon={Cpu}
       isDefault={$hardwareAccelStore === hardwareAccelStore.defaultValue}
       onReset={() => hardwareAccelStore.reset()}
@@ -294,6 +482,20 @@
         ariaLabel={$tStore('settings.hardware_accel_label')}
       />
     </SettingItem>
+
+    {#if needsHwAccelRestart}
+      <div class="hw-restart-row">
+        <SettingActionButton
+          variant="default"
+          disabled={isRestarting}
+          fullWidth={true}
+          onclick={handleRestartApp}
+        >
+          <RotateCw size={14} />
+          {$tStore('settings.hardware_accel_restart_btn')}
+        </SettingActionButton>
+      </div>
+    {/if}
   </BentoCard>
 
   <BentoCard variant="group">
@@ -315,6 +517,36 @@
     </SettingItem>
 
     <SettingItem
+      label={$tStore('settings.webapp_data_label')}
+      description={$tStore('settings.webapp_data_desc', {
+        size: webAppDataSizeStr
+      })}
+      icon={Globe}
+      flexCol={true}
+    >
+      <SettingActionButton
+        variant="default"
+        status={webAppDataStatus}
+        successLabel={$tStore('settings.webapp_data_cleared')}
+        fullWidth={true}
+        onclick={handleClearWebAppData}
+      >
+        {$tStore('settings.webapp_data_clear_btn')}
+      </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.webapp_keep_awake_label')}
+      description={$tStore('settings.webapp_keep_awake_desc')}
+      icon={Globe}
+    >
+      <ToggleSwitch
+        bind:checked={$keepBackgroundWebAppsAwakeStore}
+        ariaLabel={$tStore('settings.webapp_keep_awake_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
       label={$tStore('settings.export_label')}
       description={$tStore('settings.export_desc')}
       icon={Download}
@@ -327,7 +559,7 @@
         fullWidth={true}
         onclick={handleExportSettings}
       >
-        <Download size={13} />
+        <Download size={14} />
         {$tStore('settings.export_btn')}
       </SettingActionButton>
     </SettingItem>
@@ -345,8 +577,32 @@
         fullWidth={true}
         onclick={handleImportSettings}
       >
-        <Upload size={13} />
+        <Upload size={14} />
         {$tStore('settings.import_btn')}
+      </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.backup_restore_label')}
+      description={restoreStatusMsg ||
+        (latestBackup
+          ? $tStore('settings.backup_restore_desc', {
+              date: latestBackup.createdAt
+            })
+          : $tStore('settings.backup_restore_empty_desc'))}
+      icon={History}
+      flexCol={true}
+    >
+      <SettingActionButton
+        variant="default"
+        status={restoreStatus}
+        successLabel={$tStore('settings.backup_restore_success')}
+        disabled={!latestBackup}
+        fullWidth={true}
+        onclick={handleRestoreBackup}
+      >
+        <History size={14} />
+        {$tStore('settings.backup_restore_btn')}
       </SettingActionButton>
     </SettingItem>
   </BentoCard>

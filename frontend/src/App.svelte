@@ -9,10 +9,7 @@
   import { get } from 'svelte/store'
   import {
     FocusWindow,
-    Quit,
-    GetDisplayLayout,
-    SendMediaControl,
-    SaveNotifications,
+    IsTestMode,
     RequestMediaUpdate,
     SetUIScale
   } from '../bindings/Vinta/backend/app.js'
@@ -28,59 +25,47 @@
   } from './components/Notification.svelte'
   import HomePage, { config as homeConfig } from './pages/HomePage.svelte'
   import MediaPage, { config as mediaConfig } from './pages/MediaPage.svelte'
-  import NotesPage, { config as notesConfig } from './pages/NotesPage.svelte'
-  import SettingsPage, {
-    config as settingsConfig
-  } from './pages/SettingsPage.svelte'
-  import CalculatorPage, {
-    config as calcConfig
-  } from './pages/CalculatorPage.svelte'
   import TimerPage, { config as timerConfig } from './pages/TimerPage.svelte'
-  import CalendarPage, {
-    config as calendarConfig
-  } from './pages/CalendarPage.svelte'
-  import WeatherPage, {
-    config as weatherConfig
-  } from './pages/WeatherPage.svelte'
-  import FileShelfPage, {
-    config as fileShelfConfig
-  } from './pages/FileShelfPage.svelte'
+  import DevHubPage, { config as devHubConfig } from './pages/DevHubPage.svelte'
+  import FileShelfPage from './pages/FileShelfPage.svelte'
+  import WebAppPage from './pages/WebAppPage.svelte'
   import OnboardingPage, {
     config as onboardingConfig
   } from './pages/OnboardingPage.svelte'
+  import {
+    PAGE_MAPPINGS,
+    PAGE_ID_BY_COMPONENT,
+    PAGE_VISIBILITY_KEY_BY_COMPONENT
+  } from './controllers/pageRegistry'
+  import { mountIslandLifecycle } from './controllers/islandLifecycle'
+  import { createNotificationPopupController } from './controllers/notificationPopup'
+  import { registerDevTestBridge } from './controllers/devTestBridge'
 
   // Components & Overlays
   import MainIsland from './components/MainIsland.svelte'
   import ControlsSatellite from './components/ControlsSatellite.svelte'
   import NotificationSatellite from './components/NotificationSatellite.svelte'
   import CustomTooltip from './components/CustomTooltip.svelte'
-  import VirtualCursor from './devtest/VirtualCursor.svelte'
 
   // Services & Utils
-  import { getFallbackPage } from './utils/navigation'
-  import { initIslandEvents } from './services/islandEvents'
+  import { AppControls, getFallbackPage } from './utils/navigation'
   import { WindowBoundsManager } from './services/windowBounds'
   import {
     IslandGestureController,
     computeAllowedOffsets,
+    computeAllowedYRange,
     computeMonitorSnapOffsets,
     getMonitorForOffset
   } from './services/islandGestures'
-  import {
-    playNotifChime,
-    startAlarmRingingChime,
-    stopAlarmRingingChime
-  } from './services/audioService'
-  import { applyThemeToDOM, refreshStylesheetsAndTheme } from './themes/engine'
+  import { applyThemeToDOM } from './themes/engine'
 
   // Stores
-  import { fileShelfStore, clearFileShelf } from './stores/fileShelf'
   import {
-    addAlarm,
-    cleanShowcaseAlarms,
-    dismissRingingAlarm
-  } from './stores/timerApp'
-  import { calendarStore } from './stores/calendarStore'
+    aiAgentHooksStore,
+    devHubActiveTabStore,
+    githubStatusStore,
+    initAIAgentHooksListener
+  } from './stores/devIntegrationsStore'
   import {
     satellitesStore,
     getActiveSatelliteFootprint,
@@ -89,8 +74,8 @@
   import { hideTooltip, setCachedUiScale } from './stores/tooltip'
   import {
     debugBoundsOverlay,
-    debugLogs,
-    debugClassInspector
+    debugClassInspector,
+    debugHitRects
   } from './devtest/debugConfig'
   import {
     themeStore,
@@ -112,13 +97,17 @@
     hiddenPillOffsetXStore,
     hiddenPillPositionStore,
     type HiddenPillPosition,
+    isUndockedStore,
+    undockedPositionStore,
     isIslandHiddenStore,
-    notifSoundStore,
-    notifVolumeStore,
+    isWebAppViewportOpenStore,
     glowIntensityStore,
     globalMediaStore,
+    ISLAND_WIDTH_TIERS,
     type IslandConfig,
     homeWidgetsVisibilityStore,
+    pageVisibilityStore,
+    minimalPillNavStore,
     hasCompletedOnboardingStore,
     syncSettingsToDisk,
     homeMeasuredHeightStore,
@@ -127,67 +116,31 @@
     notifData,
     updateInfoStore,
     batteryDataStore,
-    wirelessDataStore,
-    weatherLocationStore,
-    weatherUnitStore,
-    timezoneStore,
-    simulateOfflineStore,
-    simulateWeatherStore,
-    isSimulatingBatteryStore,
-    isSimulatingWirelessStore,
     devPinnedStore,
     activePageIdStore,
     activeOverlayStore,
+    appsOverlayTabStore,
+    clickOutsideMinimizeStore,
+    resumeBannerEnabledStore,
+    overlayPinnedStore,
+    overlayPinOverrideStore,
+    authSignInActiveStore,
     notificationsOverlayTabStore,
+    feedbackOverlayKindStore,
     type OverlayPageId,
+    type AppsOverlayTab,
     type NotificationsOverlayTab,
+    type FeedbackOverlayKind,
     isMediaDrawerOpenStore,
     timerAppStore,
     isAnyTimerRunning,
-    type BatteryData,
-    type WirelessData,
-    type WeatherLocation,
-    type TemperatureUnit,
-    displayLayoutStore,
-    alarmVolumeStore,
-    alarmSoundPresetStore,
-    simulatedClockStore
+    displayLayoutStore
   } from './store'
 
   // Subsystem Managers & Static Maps
   const bounds = new WindowBoundsManager()
   const gestures = new IslandGestureController()
   const HOVER_GRACE_MS = 250
-
-  const PAGE_MAPPINGS: Record<
-    string,
-    { page: Component; config: IslandConfig }
-  > = {
-    home: { page: HomePage, config: homeConfig },
-    media: { page: MediaPage, config: mediaConfig },
-    notifications: { page: Notification, config: notifConfig },
-    notes: { page: NotesPage, config: notesConfig },
-    settings: { page: SettingsPage, config: settingsConfig },
-    calculator: { page: CalculatorPage, config: calcConfig },
-    timer: { page: TimerPage, config: timerConfig },
-    calendar: { page: CalendarPage, config: calendarConfig },
-    weather: { page: WeatherPage, config: weatherConfig },
-    fileshelf: { page: FileShelfPage, config: fileShelfConfig }
-  }
-
-  const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
-    [HomePage, 'home'],
-    [MediaPage, 'media'],
-    [Notification, 'notifications'],
-    [NotesPage, 'notes'],
-    [SettingsPage, 'settings'],
-    [CalculatorPage, 'calculator'],
-    [TimerPage, 'timer'],
-    [CalendarPage, 'calendar'],
-    [WeatherPage, 'weather'],
-    [FileShelfPage, 'fileshelf'],
-    [OnboardingPage, 'onboarding']
-  ])
 
   // DOM References
   let islandContainerNode = $state<HTMLDivElement | null>(null)
@@ -228,6 +181,21 @@
 
   let wasExpandedBeforeHide = $state(false)
   let wasHiddenBeforeNotif = $state(false)
+  let hideReason = $state<'manual' | 'auto' | null>(null)
+  let lastWorkspaceBeforeHide = $state<{
+    page: Component
+    config: IslandConfig
+    expanded: boolean
+  } | null>(null)
+  let lastPageBeforeMinimize = $state<{
+    page: Component
+    config: IslandConfig
+  } | null>(null)
+  let resumeBannerTarget = $state<{
+    page: Component
+    config: IslandConfig
+    id: string
+  } | null>(null)
   let previousExpanded: boolean | undefined = undefined
 
   // Timers
@@ -240,7 +208,8 @@
     page: Component
     config: IslandConfig
   }
-  let navHistory: NavHistoryItem[] = []
+  let navHistory = $state<NavHistoryItem[]>([])
+  let navForwardHistory: NavHistoryItem[] = []
 
   // Memoized booleans so 1-second timer ticks don't re-trigger auto-hide or MainIsland effects
   let isTimerActive = $derived(isAnyTimerRunning($timerAppStore))
@@ -269,6 +238,10 @@
       top: 0,
       width: 1920,
       height: 1080,
+      workLeft: 0,
+      workTop: 0,
+      workWidth: 1920,
+      workHeight: 1080,
       isPrimary: true,
       isPortrait: false,
       dpiScale: 1.0
@@ -277,8 +250,16 @@
   })
 
   let currentLiveOffsetX = $state(0)
+  let currentLiveOffsetY = $state(0)
+  let liveGlideOffsetX: number | null = null
+  let liveGlideOffsetY: number | null = null
+  let isDockSettling = $state(false)
+  let isDockSnapReady = $state(false)
+  let isDockNearTop = $state(false)
+  let dockSettleTimeout: number | undefined
   let isDisplayLayoutReady = $state(false)
   let lastSyncedAlignment: HiddenPillPosition | null = null
+  let hasRestoredUndockedPos = false
   let extraDropdownW = $state(0)
   let extraDropdownH = $state(0)
 
@@ -309,6 +290,10 @@
         top: 0,
         width: 1920,
         height: 1080,
+        workLeft: 0,
+        workTop: 0,
+        workWidth: 1920,
+        workHeight: 1080,
         isPrimary: true,
         isPortrait: false,
         dpiScale: 1.0
@@ -350,7 +335,7 @@
   let hiddenBounds = $derived(
     $autoHideDisplayStore === 'clock'
       ? { w: 128, h: 28, r: 14 }
-      : { w: 112, h: 12, r: 6 }
+      : { w: 112, h: 13, r: 6.5 }
   )
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
@@ -408,7 +393,7 @@
       : Math.min(
           expanded
             ? $activeOverlayStore !== null
-              ? Math.max(islandConfig.expanded.w, 440)
+              ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
               : islandConfig.expanded.w
             : currentMinimalW,
           activeMonitor.width ? activeMonitor.width - 24 : 1920
@@ -416,6 +401,33 @@
   )
 
   let scaledIslandW = $derived(currentIslandW * effectiveUiScale)
+  let scaledIslandH = $derived(
+    (expanded ? currentExpandedH : islandConfig.minimal.h) * effectiveUiScale
+  )
+
+  let virtualMaxY = $derived.by(() =>
+    Math.max(
+      0,
+      Math.floor(
+        displayLayout.virtualHeight / getWindowDpr() - scaledIslandH - 12
+      )
+    )
+  )
+
+  let allowedYRange = $derived.by(() =>
+    computeAllowedYRange(scaledIslandH, activeMonitor, getWindowDpr())
+  )
+
+  let clampedOffsetY = $derived.by(() => {
+    if (!$isUndockedStore) return 0
+    if (gestures.isDragging || gestures.isInertia) {
+      return currentLiveOffsetY
+    }
+    return Math.max(
+      allowedYRange.min,
+      Math.min(allowedYRange.max, currentLiveOffsetY)
+    )
+  })
 
   let virtualMinOffset = $derived.by(() => {
     const halfW = scaledIslandW / 2
@@ -464,7 +476,7 @@
   )
 
   let clampedOffsetX = $derived.by(() => {
-    if (Math.abs(currentLiveOffsetX) < 3) return 0
+    if (!$isUndockedStore && Math.abs(currentLiveOffsetX) < 3) return 0
     if (gestures.isDragging || gestures.isInertia) {
       return currentLiveOffsetX
     }
@@ -500,6 +512,7 @@
   }
 
   bounds.getLiveOffset = () => clampedOffsetX
+  bounds.getLiveOffsetY = () => clampedOffsetY
   bounds.getIsDragging = isGestureBusy
 
   /**
@@ -625,7 +638,7 @@
 
     const baseW =
       !isHid && isExp && $activeOverlayStore !== null
-        ? Math.max(rawBaseW, 460)
+        ? Math.max(rawBaseW, ISLAND_WIDTH_TIERS.standard)
         : rawBaseW
 
     const rawBaseH = isHid
@@ -652,7 +665,7 @@
 
     const baseH =
       !isHid && isExp && $activeOverlayStore !== null
-        ? Math.max(rawBaseH, 410)
+        ? Math.max(rawBaseH, 380)
         : rawBaseH
 
     const maxMonW = activeMonitor?.width ? activeMonitor.width - 24 : 1920
@@ -716,11 +729,93 @@
     }, 150)
   }
 
+  function triggerDockSettle() {
+    clearTimeout(dockSettleTimeout)
+    isDockSettling = true
+    dockSettleTimeout = window.setTimeout(() => {
+      isDockSettling = false
+      if ($isWebAppViewportOpenStore && !gestures.isDragging) {
+        Events.Emit('vinta:webapp-drag-state', { dragging: false })
+      }
+    }, scaleAnimMs(500))
+    triggerGlow()
+  }
+
+  function undockIsland(initialY?: number) {
+    if (isHidden) {
+      showWidget()
+    }
+    clearTimeout(hideTimeout)
+    isTimeoutActive = false
+    if ($isWebAppViewportOpenStore) {
+      Events.Emit('vinta:webapp-drag-state', { dragging: true })
+    }
+    $isUndockedStore = true
+    const targetY =
+      initialY ?? Math.max(allowedYRange.min, $undockedPositionStore.y || 24)
+    currentLiveOffsetY = Math.max(
+      allowedYRange.min,
+      Math.min(allowedYRange.max, targetY)
+    )
+    $undockedPositionStore = { x: clampedOffsetX, y: currentLiveOffsetY }
+    islandAnim = formatIslandAnim(0.45)
+    triggerDockSettle()
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(500), false)
+  }
+
+  function dockIsland(animate: boolean = true) {
+    if (animate && $isWebAppViewportOpenStore) {
+      Events.Emit('vinta:webapp-drag-state', { dragging: true })
+    }
+    $isUndockedStore = false
+    currentLiveOffsetY = 0
+    islandAnim = animate ? formatIslandAnim(0.45) : '0s linear'
+    triggerDockSettle()
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(480), false)
+    if (!animate && $isWebAppViewportOpenStore) {
+      requestAnimationFrame(() => {
+        Events.Emit('vinta:webapp-sync-bounds')
+      })
+    }
+    resetHideTimer()
+  }
+
+  function toggleDock() {
+    if ($isUndockedStore) {
+      dockIsland(true)
+    } else {
+      undockIsland()
+    }
+  }
+
+  function nudgeIslandPosition(dx: number, dy: number) {
+    if (!$isUndockedStore && dy > 0) {
+      undockIsland(Math.max(allowedYRange.min, dy))
+      return
+    }
+    const nextX = Math.max(
+      allowedOffsets.min,
+      Math.min(allowedOffsets.max, currentLiveOffsetX + dx)
+    )
+    currentLiveOffsetX = nextX
+    $hiddenPillOffsetXStore = nextX
+    if ($isUndockedStore) {
+      const nextY = Math.max(
+        allowedYRange.min,
+        Math.min(allowedYRange.max, currentLiveOffsetY + dy)
+      )
+      currentLiveOffsetY = nextY
+      $undockedPositionStore = { x: nextX, y: nextY }
+    }
+    bounds.syncBounds(getBoundsForState(), nextX, islandNode, false, isHidden)
+  }
+
   function resetHideTimer() {
     clearTimeout(hideTimeout)
     isTimeoutActive = false
 
     if (
+      $isUndockedStore ||
       $devPinnedStore ||
       isHovering ||
       isSatelliteHovering ||
@@ -738,7 +833,7 @@
       if (activePage === Notification) {
         if (wasHiddenBeforeNotif) {
           wasHiddenBeforeNotif = false
-          hideWidget()
+          hideWidget('auto')
         } else {
           const fallback = getFallbackPage()
           navigateTo(fallback.page as Component, fallback.config, false)
@@ -749,13 +844,170 @@
       } else if (activePage === MediaPage && !isMediaActive) {
         navigateTo(HomePage, homeConfig, false)
       } else {
-        hideWidget()
+        hideWidget('auto')
       }
     }, delaySeconds * 1000)
   }
 
+  let clickOutsideBlurTimeout: number | undefined
+  let collapseOnOverlayClose = false
+
+  function clearClickOutsideBlur() {
+    if (clickOutsideBlurTimeout !== undefined) {
+      clearTimeout(clickOutsideBlurTimeout)
+      clickOutsideBlurTimeout = undefined
+    }
+  }
+
+  function hasProtectedInteractionOpen(): boolean {
+    if (typeof document === 'undefined') return false
+    return Boolean(
+      document.querySelector(
+        '.ctx-menu, .context-menu, .editor-modal, .drawer-panel, .vinta-drawer-panel, [role="menu"]'
+      )
+    )
+  }
+
+  function collapseForOutsideClick() {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement
+    ) {
+      document.activeElement.blur()
+    }
+    if ($activeOverlayStore !== null) {
+      activeOverlayStore.set(null)
+    }
+    collapseOnOverlayClose = false
+    if (
+      expanded &&
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== Notification &&
+      activePage !== OnboardingPage
+    ) {
+      lastPageBeforeMinimize = {
+        page: activePage,
+        config: islandConfig
+      }
+    }
+    AppControls.doMinimize(navigateTo, undefined, activePage)
+  }
+
+  function handleOutsideClick() {
+    clearClickOutsideBlur()
+    if (
+      !expanded ||
+      isHidden ||
+      isQuitting ||
+      !$clickOutsideMinimizeStore ||
+      $overlayPinnedStore ||
+      $devPinnedStore ||
+      hasProtectedInteractionOpen()
+    ) {
+      return
+    }
+    collapseForOutsideClick()
+  }
+
+  function handleWindowBlur() {
+    clearClickOutsideBlur()
+    clearHoverGrace()
+    isHovering = false
+    isSatelliteHovering = false
+    if (
+      !expanded ||
+      isHidden ||
+      isQuitting ||
+      !$clickOutsideMinimizeStore ||
+      $overlayPinnedStore ||
+      $devPinnedStore ||
+      hasProtectedInteractionOpen()
+    ) {
+      return
+    }
+
+    clickOutsideBlurTimeout = window.setTimeout(() => {
+      clickOutsideBlurTimeout = undefined
+      if (
+        !expanded ||
+        isHidden ||
+        isQuitting ||
+        !$clickOutsideMinimizeStore ||
+        $overlayPinnedStore ||
+        $devPinnedStore ||
+        isHovering ||
+        isSatelliteHovering ||
+        document.hasFocus() ||
+        hasProtectedInteractionOpen()
+      ) {
+        return
+      }
+      collapseForOutsideClick()
+    }, 120)
+  }
+
+  let currentPinScope = $derived(
+    $activeOverlayStore !== null
+      ? `overlay:${$activeOverlayStore}`
+      : `page:${$activePageIdStore}`
+  )
+  let authPinScope: string | null = null
+
+  /**
+   * Computes and applies per-page and per-condition pin state:
+   * - Manual pin/unpin applies strictly to the active page or overlay and persists
+   *   across page navigation and minimize/expand cycles until explicitly unpinned.
+   * - File Shelf auto-pins while expanded for drag-and-drop.
+   * - External browser sign-in flows temporarily pin the originating page until done.
+   */
+  $effect(function syncOverlayPinState() {
+    const scope = currentPinScope
+    const authActive = $authSignInActiveStore
+    const overrides = $overlayPinOverrideStore
+
+    if (!expanded) {
+      if (!authActive) {
+        authPinScope = null
+      }
+      if (get(overlayPinnedStore)) {
+        overlayPinnedStore.set(false)
+      }
+      return
+    }
+
+    if (authActive && authPinScope === null) {
+      authPinScope = scope
+    } else if (!authActive && authPinScope !== null) {
+      authPinScope = null
+    }
+
+    const isShelfAutoPin =
+      activePage === FileShelfPage &&
+      $activeOverlayStore === null &&
+      $clickOutsideMinimizeStore
+    const isWebAppAutoPin =
+      activePage === WebAppPage &&
+      $activeOverlayStore === null &&
+      $clickOutsideMinimizeStore
+    const isAuthAutoPin = authActive && authPinScope === scope
+
+    const hasScopedOverride = Object.prototype.hasOwnProperty.call(
+      overrides,
+      scope
+    )
+    const nextPinned =
+      isAuthAutoPin ||
+      (hasScopedOverride ? overrides[scope] : isShelfAutoPin || isWebAppAutoPin)
+
+    if (get(overlayPinnedStore) !== nextPinned) {
+      overlayPinnedStore.set(nextPinned)
+    }
+  })
+
   function handleMouseEnter() {
     clearHoverGrace()
+    clearClickOutsideBlur()
     isHovering = true
     isSatelliteHovering = false
     clearTimeout(hideTimeout)
@@ -778,6 +1030,7 @@
 
   function handleSatelliteMouseEnter() {
     clearHoverGrace()
+    clearClickOutsideBlur()
     isSatelliteHovering = true
     isHovering = false
     clearTimeout(hideTimeout)
@@ -792,11 +1045,14 @@
     }, HOVER_GRACE_MS)
   }
 
-  let collapseOnOverlayClose = false
-
   function openOverlay(
     overlay: OverlayPageId,
-    options?: { tab?: NotificationsOverlayTab; collapseOnClose?: boolean }
+    options?: {
+      tab?: NotificationsOverlayTab
+      appsTab?: AppsOverlayTab
+      feedbackKind?: FeedbackOverlayKind
+      collapseOnClose?: boolean
+    }
   ) {
     if (!overlay) {
       closeOverlay()
@@ -804,6 +1060,12 @@
     }
     if (options?.tab) {
       $notificationsOverlayTabStore = options.tab
+    }
+    if (options?.appsTab) {
+      $appsOverlayTabStore = options.appsTab
+    }
+    if (options?.feedbackKind) {
+      $feedbackOverlayKindStore = options.feedbackKind
     }
     collapseOnOverlayClose = Boolean(options?.collapseOnClose)
     if (activePage === Notification) {
@@ -832,7 +1094,9 @@
     }
     bounds.currentOSBounds = { ...nextBounds }
     islandAnim = formatIslandAnim(0.65)
-    bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false)
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false, () =>
+      recoverBoundsIfIdle()
+    )
     triggerGlow()
   }
 
@@ -870,6 +1134,10 @@
     expand: boolean = false,
     isBackNav: boolean = false
   ) {
+    const visKey = PAGE_VISIBILITY_KEY_BY_COMPONENT.get(page)
+    if (visKey && $pageVisibilityStore[visKey] === false) {
+      return
+    }
     if (expand && page === Notification) {
       if ($activeOverlayStore === 'notifications') {
         closeOverlay()
@@ -907,6 +1175,7 @@
       if (navHistory.length > 20) {
         navHistory.shift()
       }
+      navForwardHistory = []
     }
 
     gestures.finishSettling()
@@ -928,8 +1197,38 @@
       isHidden = false
       bounds.notifyHidden(false)
     }
-    if (activePage !== page && expanded === expand) {
+    if (activePage !== page && expanded === expand && page !== Notification) {
       triggerBlink()
+    }
+    const expandedChanged = expanded !== expand
+    if (expand) {
+      lastPageBeforeMinimize = null
+    }
+    if (
+      $resumeBannerEnabledStore &&
+      expanded &&
+      !expand &&
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== OnboardingPage &&
+      page !== activePage
+    ) {
+      const prevId = PAGE_ID_BY_COMPONENT.get(activePage as Component)
+      if (prevId && PAGE_MAPPINGS[prevId]) {
+        resumeBannerTarget = {
+          page: activePage as Component,
+          config: PAGE_MAPPINGS[prevId].config,
+          id: prevId
+        }
+      }
+    } else if (
+      (resumeBannerTarget && page === resumeBannerTarget.page) ||
+      (expanded &&
+        expand &&
+        resumeBannerTarget &&
+        page !== resumeBannerTarget.page)
+    ) {
+      resumeBannerTarget = null
     }
     islandAnim = formatIslandAnim(expand ? 0.65 : 0.48)
     activePage = page
@@ -955,28 +1254,33 @@
     // Update currentOSBounds before startTrackingTransition so the transition union rect
     // expands immediately instead of leaving a click-through deadzone during the morph.
     bounds.currentOSBounds = { ...nextBounds }
-    bounds.syncPillBounds(islandNode, false, true)
-    bounds.startTrackingTransition(
-      islandNode,
-      scaleAnimMs(expand ? 660 : 500),
-      false,
-      () => {
-        if (!isGestureBusy()) {
-          bounds.recoverRestingBounds(
-            getBoundsForState(),
-            clampedOffsetX,
-            islandNode,
-            isHidden
-          )
-          bounds.syncPillBounds(islandNode, isHidden, true)
+    if (!expandedChanged) {
+      bounds.syncPillBounds(islandNode, false, true)
+      requestAnimationFrame(() => {
+        bounds.syncPillBounds(islandNode, isHidden, true)
+      })
+      bounds.startTrackingTransition(
+        islandNode,
+        scaleAnimMs(expand ? 660 : 500),
+        false,
+        () => {
+          if (!isGestureBusy()) {
+            bounds.recoverRestingBounds(
+              getBoundsForState(),
+              clampedOffsetX,
+              islandNode,
+              isHidden
+            )
+            bounds.syncPillBounds(islandNode, isHidden, true)
+          }
+          Events.Emit('vinta:state-change', {
+            expanded: expand,
+            isHidden,
+            page: pageId
+          })
         }
-        Events.Emit('vinta:state-change', {
-          expanded: expand,
-          isHidden,
-          page: pageId
-        })
-      }
-    )
+      )
+    }
 
     triggerGlow()
   }
@@ -985,11 +1289,149 @@
     while (navHistory.length > 0) {
       const prev = navHistory.pop()
       if (prev && prev.page !== activePage) {
+        if (activePage) {
+          navForwardHistory.push({
+            page: activePage as Component,
+            config: islandConfig
+          })
+          if (navForwardHistory.length > 20) {
+            navForwardHistory.shift()
+          }
+        }
         navigateTo(prev.page, prev.config, true, true)
         return
       }
     }
     openOverlay('apps')
+  }
+
+  function goForward(): void {
+    while (navForwardHistory.length > 0) {
+      const next = navForwardHistory.pop()
+      if (next && next.page !== activePage) {
+        if (activePage) {
+          navHistory.push({
+            page: activePage as Component,
+            config: islandConfig
+          })
+          if (navHistory.length > 20) {
+            navHistory.shift()
+          }
+        }
+        navigateTo(next.page, next.config, true, true)
+        return
+      }
+    }
+  }
+
+  const hasActiveAgentSession = $derived.by(() => {
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    return sessions.some((s) => s.status !== 'completed')
+  })
+
+  let hasRecentlyCompletedAgent = $state(false)
+  let hadActiveAgentForHold = false
+
+  $effect(function handleAIAgentCompletionHold() {
+    if (hasActiveAgentSession) {
+      hadActiveAgentForHold = true
+      hasRecentlyCompletedAgent = false
+      return
+    }
+    const sessions = $aiAgentHooksStore?.sessions ?? []
+    if (hadActiveAgentForHold && sessions.length > 0) {
+      hadActiveAgentForHold = false
+      hasRecentlyCompletedAgent = true
+      const timer = setTimeout(() => {
+        hasRecentlyCompletedAgent = false
+      }, 12000)
+      return () => clearTimeout(timer)
+    }
+    if (sessions.length === 0) {
+      hadActiveAgentForHold = false
+      hasRecentlyCompletedAgent = false
+    }
+  })
+
+  const hasLiveAgentSession = $derived(
+    hasActiveAgentSession || hasRecentlyCompletedAgent
+  )
+
+  type MinimalModeItem = NavHistoryItem & {
+    modeId: string
+    onSelect?: () => void
+  }
+
+  let availableMinimalModes = $derived.by((): MinimalModeItem[] => [
+    { modeId: 'home', page: HomePage, config: homeConfig },
+    ...(isMediaActive && $pageVisibilityStore.media !== false
+      ? [{ modeId: 'media', page: MediaPage, config: mediaConfig }]
+      : []),
+    ...(isTimerActive && $pageVisibilityStore.timer !== false
+      ? [{ modeId: 'timer', page: TimerPage, config: timerConfig }]
+      : []),
+    ...($pageVisibilityStore.devhub !== false && hasLiveAgentSession
+      ? [
+          {
+            modeId: 'devhub-ai',
+            page: DevHubPage,
+            config: devHubConfig,
+            onSelect: () => devHubActiveTabStore.set('ai')
+          }
+        ]
+      : []),
+    ...($pageVisibilityStore.devhub !== false && $githubStatusStore?.connected
+      ? [
+          {
+            modeId: 'devhub-github',
+            page: DevHubPage,
+            config: devHubConfig,
+            onSelect: () => devHubActiveTabStore.set('github')
+          }
+        ]
+      : [])
+  ])
+
+  function isMinimalModeActive(mode: MinimalModeItem): boolean {
+    if (mode.page === DevHubPage) {
+      return (
+        activePage === DevHubPage &&
+        mode.modeId ===
+          ($devHubActiveTabStore === 'ai' ? 'devhub-ai' : 'devhub-github')
+      )
+    }
+    return mode.page === activePage
+  }
+
+  let activeMinimalModeIndex = $derived.by(() => {
+    const idx = availableMinimalModes.findIndex(isMinimalModeActive)
+    return idx === -1 ? 0 : idx
+  })
+
+  function selectMinimalMode(index: number): void {
+    if (!$minimalPillNavStore) return
+    const target = availableMinimalModes[index]
+    if (!target || isMinimalModeActive(target)) return
+    target.onSelect?.()
+    if (target.page !== activePage) {
+      navigateTo(target.page, target.config, false, true)
+    }
+  }
+
+  function cycleMinimalMode(direction: 1 | -1): void {
+    if (!$minimalPillNavStore) return
+    const modes = availableMinimalModes
+    if (modes.length <= 1) return
+    const currentIdx = modes.findIndex(isMinimalModeActive)
+    const nextIdx =
+      currentIdx === -1
+        ? 0
+        : (currentIdx + direction + modes.length) % modes.length
+    const target = modes[nextIdx]
+    target.onSelect?.()
+    if (target.page !== activePage) {
+      navigateTo(target.page, target.config, false, true)
+    }
   }
 
   function showWidget() {
@@ -1007,19 +1449,37 @@
       RequestMediaUpdate().catch(() => {})
     }
     finishDragGesture()
-    const restoreExpanded =
-      wasExpandedBeforeHide &&
-      (!$hasCompletedOnboardingStore || activePage === OnboardingPage)
-    wasExpandedBeforeHide = false
-    expanded = restoreExpanded
-
     const fallback = getFallbackPage()
-    if (activePage !== fallback.page) {
+    const hasPriorityFallback =
+      !$hasCompletedOnboardingStore || fallback.page !== HomePage
+
+    const shouldRestoreManualWorkspace =
+      !wasHiddenBeforeNotif &&
+      hideReason === 'manual' &&
+      lastWorkspaceBeforeHide !== null &&
+      !hasPriorityFallback
+
+    const restoreExpanded = shouldRestoreManualWorkspace
+      ? lastWorkspaceBeforeHide!.expanded
+      : wasExpandedBeforeHide &&
+        (!$hasCompletedOnboardingStore || activePage === OnboardingPage)
+
+    if (shouldRestoreManualWorkspace && lastWorkspaceBeforeHide) {
+      activePage = lastWorkspaceBeforeHide.page
+      islandConfig = lastWorkspaceBeforeHide.config
+      $activePageIdStore =
+        PAGE_ID_BY_COMPONENT.get(lastWorkspaceBeforeHide.page) ?? 'home'
+    } else if (activePage !== fallback.page) {
       activePage = fallback.page as Component
       islandConfig = fallback.config
       $activePageIdStore =
         PAGE_ID_BY_COMPONENT.get(fallback.page as Component) ?? 'home'
     }
+
+    wasExpandedBeforeHide = false
+    hideReason = null
+    lastWorkspaceBeforeHide = null
+    expanded = restoreExpanded
 
     islandAnim = formatIslandAnim(0.65)
     isHidden = false
@@ -1037,8 +1497,8 @@
     resetHideTimer()
   }
 
-  function hideWidget() {
-    if (isHidden) {
+  function hideWidget(reason: 'manual' | 'auto' = 'manual') {
+    if (isHidden || $isUndockedStore) {
       return
     }
     wasHiddenBeforeNotif = false
@@ -1047,6 +1507,17 @@
     isTimeoutActive = false
     isHovering = false
     finishDragGesture()
+
+    hideReason = reason
+    if (reason === 'manual' && activePage !== Notification) {
+      lastWorkspaceBeforeHide = {
+        page: activePage,
+        config: islandConfig,
+        expanded
+      }
+    } else {
+      lastWorkspaceBeforeHide = null
+    }
 
     wasExpandedBeforeHide = expanded
     const duration = wasExpandedBeforeHide ? 560 : 440
@@ -1084,7 +1555,25 @@
     )
   }
 
+  function clearDragVisualFlags() {
+    isDockSnapReady = false
+    isDockNearTop = false
+    if (!islandNode) return
+    islandNode.classList.remove('is-undock-pulling', 'is-dock-snap-ready')
+    islandNode.style.removeProperty('--undock-pull')
+    islandNode.style.removeProperty('transform')
+  }
+
   function finishDragGesture() {
+    clearDragVisualFlags()
+    if (liveGlideOffsetX !== null) {
+      currentLiveOffsetX = liveGlideOffsetX
+      liveGlideOffsetX = null
+    }
+    if (liveGlideOffsetY !== null) {
+      currentLiveOffsetY = liveGlideOffsetY
+      liveGlideOffsetY = null
+    }
     const wasInRunway = isGestureBusy()
     gestures.finishDrag(undefined, () => {
       const baseCenter = displayLayout.virtualLeft + displayLayout.primaryCenter
@@ -1108,8 +1597,26 @@
         monAllowed.min,
         Math.min(monAllowed.max, currentLiveOffsetX)
       )
+      let restingY = 0
+      let deltaY = 0
+      if ($isUndockedStore) {
+        if (currentLiveOffsetY <= 4) {
+          $isUndockedStore = false
+          currentLiveOffsetY = 0
+          triggerDockSettle()
+        } else {
+          const monYRange = computeAllowedYRange(scaledIslandH, targetMon, dpr)
+          restingY = Math.max(
+            monYRange.min,
+            Math.min(monYRange.max, currentLiveOffsetY)
+          )
+          deltaY = Math.abs(restingY - currentLiveOffsetY)
+          currentLiveOffsetY = restingY
+          $undockedPositionStore = { x: resting, y: restingY }
+        }
+      }
       const delta = Math.abs(resting - currentLiveOffsetX)
-      const needsSettle = delta > 2
+      const needsSettle = delta > 2 || deltaY > 2
       currentLiveOffsetX = resting
       $hiddenPillOffsetXStore = resting
       if (displayLayout.currentMonitor?.id !== targetMon.id) {
@@ -1124,9 +1631,15 @@
 
       if (wasInRunway) {
         if (!needsSettle) {
+          if (islandWrapperNode) {
+            islandWrapperNode.style.transform = `translate3d(${resting}px, ${restingY}px, 0)`
+          }
           gestures.finishSettling()
           bounds.cancelPendingTransition()
           bounds.recoverRestingBounds(target, resting, islandNode, isHidden)
+          if ($isWebAppViewportOpenStore) {
+            Events.Emit('vinta:webapp-drag-state', { dragging: false })
+          }
         } else {
           gestures.isSettling = true
           gestures.isTrackRegionActive = true
@@ -1138,11 +1651,20 @@
             () => {
               gestures.finishSettling()
               bounds.recoverRestingBounds(target, resting, islandNode, isHidden)
+              if ($isWebAppViewportOpenStore) {
+                Events.Emit('vinta:webapp-drag-state', { dragging: false })
+              }
             }
           )
         }
       } else {
         bounds.syncBounds(target, resting, islandNode, false, isHidden)
+        requestAnimationFrame(() =>
+          bounds.syncPillBounds(islandNode, isHidden, true)
+        )
+        if ($isWebAppViewportOpenStore) {
+          Events.Emit('vinta:webapp-drag-state', { dragging: false })
+        }
       }
     })
   }
@@ -1155,6 +1677,12 @@
         tab: 'notifications',
         collapseOnClose: true
       })
+      return
+    }
+    if (lastPageBeforeMinimize) {
+      const target = lastPageBeforeMinimize
+      lastPageBeforeMinimize = null
+      navigateTo(target.page, target.config, true)
       return
     }
     if (isHidden) {
@@ -1185,25 +1713,26 @@
         islandNode,
         isHidden
       )
-    }
-  }
-
-  /**
-   * Hides the minimized notification banner back to the fallback page (or hidden pill).
-   */
-  function foldMinimizedNotification() {
-    clearTimeout(hideTimeout)
-    isTimeoutActive = false
-    if (activePage === Notification && !expanded) {
-      if (wasHiddenBeforeNotif) {
-        wasHiddenBeforeNotif = false
-        hideWidget()
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, false)
+      if ($isWebAppViewportOpenStore) {
+        Events.Emit('vinta:webapp-sync-bounds')
       }
     }
   }
+
+  const { foldMinimizedNotification } = createNotificationPopupController({
+    getActivePage: () => activePage,
+    getExpanded: () => expanded,
+    getWasHiddenBeforeNotif: () => wasHiddenBeforeNotif,
+    setWasHiddenBeforeNotif: (val) => {
+      wasHiddenBeforeNotif = val
+    },
+    clearHideTimeout: () => {
+      clearTimeout(hideTimeout)
+      isTimeoutActive = false
+    },
+    hideWidget,
+    navigateTo
+  })
 
   setContext('navigate', navigateTo)
   setContext('goBack', goBack)
@@ -1217,6 +1746,11 @@
     const enabled = $debugBoundsOverlay
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('debug-bounds-overlay', enabled)
+    }
+    if (enabled) {
+      bounds.syncPillBounds(islandNode, isHidden, true)
+    } else {
+      debugHitRects.set([])
     }
   })
 
@@ -1338,6 +1872,35 @@
 
   $effect(function handleSavedAlignmentSync() {
     if (!isDisplayLayoutReady) return
+    if ($isUndockedStore && !hasRestoredUndockedPos) {
+      hasRestoredUndockedPos = true
+      const saved = $undockedPositionStore
+      const baseCenter = displayLayout.virtualLeft + displayLayout.primaryCenter
+      const dpr = getWindowDpr()
+      const targetMon =
+        getMonitorForOffset(saved.x, displayLayout.monitors, baseCenter, dpr) ||
+        activeMonitor
+      const monAllowed = computeAllowedOffsets(
+        scaledIslandW,
+        targetMon,
+        baseCenter,
+        activeLeftSatelliteFootprint,
+        activeRightSatelliteFootprint,
+        dpr
+      )
+      const monYRange = computeAllowedYRange(scaledIslandH, targetMon, dpr)
+      currentLiveOffsetX = Math.max(
+        monAllowed.min,
+        Math.min(monAllowed.max, saved.x)
+      )
+      $hiddenPillOffsetXStore = currentLiveOffsetX
+      currentLiveOffsetY = Math.max(
+        monYRange.min,
+        Math.min(monYRange.max, saved.y || 24)
+      )
+      lastSyncedAlignment = $hiddenPillPositionStore
+      return
+    }
     const align = $hiddenPillPositionStore
     if (lastSyncedAlignment === null) {
       lastSyncedAlignment = align
@@ -1373,6 +1936,53 @@
         const fallback = getFallbackPage()
         navigateTo(fallback.page as Component, fallback.config, false)
       }
+    }
+  })
+
+  let wasLiveAgent = false
+
+  $effect(function handleAIAgentMinimalNavigation() {
+    if (hasLiveAgentSession) {
+      if (!wasLiveAgent) {
+        wasLiveAgent = true
+        untrack(() => {
+          if (isHidden) showWidget()
+          if (
+            !expanded &&
+            activePage === HomePage &&
+            $pageVisibilityStore.devhub !== false
+          ) {
+            devHubActiveTabStore.set('ai')
+            navigateTo(DevHubPage, devHubConfig, false)
+          }
+        })
+      }
+    } else if (wasLiveAgent) {
+      wasLiveAgent = false
+      untrack(() => {
+        if (
+          !expanded &&
+          activePage === DevHubPage &&
+          $devHubActiveTabStore === 'ai'
+        ) {
+          const fallback = getFallbackPage()
+          navigateTo(fallback.page as Component, fallback.config, false)
+        }
+      })
+    }
+  })
+
+  $effect(function handleDisconnectedDevHubMinimal() {
+    if (
+      !expanded &&
+      activePage === DevHubPage &&
+      $devHubActiveTabStore === 'github' &&
+      !$githubStatusStore?.connected
+    ) {
+      untrack(() => {
+        const fallback = getFallbackPage()
+        navigateTo(fallback.page as Component, fallback.config, false)
+      })
     }
   })
 
@@ -1415,572 +2025,82 @@
     }
   })
 
-  // Wails Event Subscriptions (Top-Level for Auto-Unsubscribe)
-  function unwrapEventData<T = any>(ev: { data?: unknown } | any): T {
-    const raw =
-      ev?.data !== undefined
-        ? Array.isArray(ev.data)
-          ? ev.data[0]
-          : ev.data
-        : ev
-    return (Array.isArray(raw) ? raw[0] : (raw?.data ?? raw)) as T
-  }
-
-  // DevTest: Navigation, Theme & Debug Overlays
-  Events.On('devtest-navigate', (ev) => {
-    const data = unwrapEventData<{ mode?: string; expand?: boolean }>(ev)
-    if (!data?.mode) return
-
-    const expand = Boolean(data.expand)
-    if (
-      !expand &&
-      (data.mode === 'fileshelf' ||
-        data.mode === 'notes' ||
-        data.mode === 'apps' ||
-        data.mode === 'settings')
-    ) {
-      const fallback = getFallbackPage()
-      $devPinnedStore = false
-      navigateTo(fallback.page as Component, fallback.config, false)
-      return
-    }
-
-    if (data.mode === 'apps' && expand) {
-      $hasCompletedOnboardingStore = true
-      hasCompletedOnboardingStore.set(true)
-      $devPinnedStore = true
-      openOverlay('apps')
-      return
-    }
-
-    const match = PAGE_MAPPINGS[data.mode]
-    if (match) {
-      $hasCompletedOnboardingStore = true
-      hasCompletedOnboardingStore.set(true)
-      $devPinnedStore = true
-      navigateTo(match.page, match.config, expand)
-    }
+  // DevTest Bridge
+  registerDevTestBridge({
+    navigateTo,
+    openOverlay,
+    getExpanded: () => expanded
   })
 
-  Events.On('devtest-pin', (ev) => {
-    const data = unwrapEventData<{ pinned?: boolean }>(ev)
-    if (typeof data?.pinned === 'boolean') {
-      $devPinnedStore = data.pinned
-    }
-  })
-
-  Events.On('devtest-theme', (ev) => {
-    const data = ev?.data as { theme?: string }
-    if (data?.theme) {
-      $themeStore = data.theme
-    }
-  })
-
-  Events.On('devtest-reload-css', async (ev) => {
-    const data = ev?.data as {
-      theme?: string
-      mode?: string
-      expand?: boolean
-      pinned?: boolean
-    }
-    const targetTheme = data?.theme || $themeStore || 'dark-gold'
-    await refreshStylesheetsAndTheme(targetTheme)
-    try {
-      sessionStorage.setItem(
-        'vinta_devtest_reload_state',
-        JSON.stringify({
-          mode: data?.mode || $activePageIdStore || 'home',
-          expand: typeof data?.expand === 'boolean' ? data.expand : expanded,
-          pinned:
-            typeof data?.pinned === 'boolean' ? data.pinned : $devPinnedStore
-        })
-      )
-    } catch {}
-    window.location.reload()
-  })
-
-  Events.On('devtest-bounds-overlay', (ev) => {
-    const data = ev?.data as { show?: boolean }
-    if (typeof data?.show === 'boolean') {
-      $debugBoundsOverlay = data.show
-      document.body.classList.toggle('debug-bounds-overlay', data.show)
-    }
-  })
-
-  Events.On('devtest-logs', (ev) => {
-    const data = ev?.data as { enabled?: boolean }
-    if (typeof data?.enabled === 'boolean') {
-      $debugLogs = data.enabled
-    }
-  })
-
-  Events.On('devtest-class-inspector', (ev) => {
-    const data = ev?.data as { enabled?: boolean }
-    if (typeof data?.enabled === 'boolean') {
-      $debugClassInspector = data.enabled
-    }
-  })
-
-  // DevTest: Hardware, Weather & Clock Simulation
-  Events.On('devtest-battery', (ev) => {
-    const data = ev?.data as { isSimulating?: boolean; data?: BatteryData }
-    if (typeof data?.isSimulating === 'boolean') {
-      isSimulatingBatteryStore.set(data.isSimulating)
-      if (data.data) batteryDataStore.set(data.data)
-    }
-  })
-
-  Events.On('devtest-wireless', (ev) => {
-    const data = ev?.data as { isSimulating?: boolean; data?: WirelessData }
-    if (typeof data?.isSimulating === 'boolean') {
-      isSimulatingWirelessStore.set(data.isSimulating)
-      if (data.data) wirelessDataStore.set(data.data)
-    }
-  })
-
-  Events.On('devtest-weather', (ev) => {
-    const data = ev?.data as {
-      location?: WeatherLocation
-      unit?: TemperatureUnit
-      timezone?: string
-      simulateOffline?: boolean
-    }
-    if (data?.location) weatherLocationStore.set(data.location)
-    if (data?.unit) weatherUnitStore.set(data.unit)
-    if (data?.timezone) timezoneStore.set(data.timezone)
-    if (typeof data?.simulateOffline === 'boolean') {
-      simulateOfflineStore.set(data.simulateOffline)
-    }
-  })
-
-  Events.On('devtest-weather-mock', (ev) => {
-    const data = ev?.data as { mock?: any }
-    simulateWeatherStore.set(data?.mock ?? null)
-  })
-
-  Events.On('devtest-clock', (ev) => {
-    const data = unwrapEventData<{ time?: number | string }>(ev)
-    if (data?.time) {
-      const d = new Date(data.time)
-      if (!isNaN(d.getTime())) {
-        simulatedClockStore.set(d)
-        return
-      }
-    }
-    simulatedClockStore.set(null)
-  })
-
-  // DevTest: Media, Timer, FileShelf & Notifications
-  Events.On('devtest-trigger-ringing-alarm', (ev) => {
-    const data = unwrapEventData<{ label?: string; time?: string }>(ev)
-    try {
-      SendMediaControl('pause')
-    } catch {}
-    globalMediaStore.update((m) => ({ ...m, isPlaying: false }))
-    timerAppStore.update((s) => ({
-      ...s,
-      ringingAlarm: {
-        id: 'showcase-alarm',
-        alarmId: 'mock_alarm_1',
-        label: data?.label || '16:00 Launch Review',
-        time: data?.time || '16:00',
-        days: [],
-        repeat: 'once',
-        triggeredAt: Date.now()
-      }
-    }))
-    startAlarmRingingChime(get(alarmVolumeStore), get(alarmSoundPresetStore))
-  })
-
-  Events.On('devtest-dismiss-alarm', () => {
-    stopAlarmRingingChime()
-    dismissRingingAlarm()
-  })
-
-  Events.On('devtest-timer-state', (ev) => {
-    const data = unwrapEventData<any>(ev) || {}
-    if (data.activeTab) {
-      timerAppStore.update((s) => ({ ...s, activeTab: data.activeTab }))
-    }
-    if (data.newAlarm) {
-      addAlarm(
-        data.newAlarm.time,
-        data.newAlarm.label,
-        data.newAlarm.repeat || 'once',
-        data.newAlarm.days || []
-      )
-    }
-  })
-
-  Events.On('devtest-media-state', (ev) => {
-    const data = unwrapEventData<any>(ev) || {}
-    globalMediaStore.update((m) => ({ ...m, ...data }))
-  })
-
-  Events.On('devtest-mock-fileshelf', (ev) => {
-    const data = unwrapEventData<{ singleFile?: boolean }>(ev) || {}
-    const now = Date.now()
-    const pdfItem = {
-      path: 'C:\\Projects\\proposal_final.pdf',
-      name: 'proposal_final.pdf',
-      size: 2450000,
-      extension: 'pdf',
-      isDir: false,
-      category: 'document' as const,
-      addedAt: now
-    }
-    const items = data.singleFile
-      ? [pdfItem]
-      : [
-          pdfItem,
-          {
-            path: 'C:\\Projects\\hero_render_4k.png',
-            name: 'hero_render_4k.png',
-            size: 8900000,
-            extension: 'png',
-            isDir: false,
-            category: 'image' as const,
-            addedAt: now
-          }
-        ]
-    fileShelfStore.update((s) => ({ ...s, items }))
-  })
-
-  Events.On('devtest-clear-fileshelf', () => {
-    clearFileShelf()
-  })
-
-  Events.On('devtest-file-drop-hold', (ev) => {
-    const data = ev?.data as { active?: boolean; progress?: number }
-    Events.Emit('devtest:file-hold', data)
-  })
-
-  Events.On('devtest-clear-notifications', () => {
-    notifData.set([])
-    try {
-      localStorage.removeItem('vinta_notifications')
-    } catch {}
-    if (typeof SaveNotifications === 'function') {
-      SaveNotifications('[]').catch(() => {})
-    }
-  })
-
-  Events.On('devtest-cleanup', () => {
-    simulatedClockStore.set(null)
-    cleanShowcaseAlarms()
-    calendarStore.update((s) => ({
-      ...s,
-      events: s.events.filter(
-        (e) =>
-          !e.title.toLowerCase().includes('showcase') &&
-          !e.title.toLowerCase().includes('launch') &&
-          !e.title.toLowerCase().includes('vinta') &&
-          !e.title.toLowerCase().includes('demo')
-      )
-    }))
-    timerAppStore.update((s) => ({
-      ...s,
-      ringingAlarm: null,
-      focus: {
-        ...s.focus,
-        isRunning: false,
-        timeRemaining: 0
-      }
-    }))
-    fileShelfStore.update((s) => ({ ...s, items: [] }))
-    try {
-      localStorage.removeItem('vinta_file_shelf_paths')
-    } catch {}
-    notifData.set([])
-    try {
-      localStorage.removeItem('vinta_notifications')
-    } catch {}
-    if (typeof SaveNotifications === 'function') {
-      SaveNotifications('[]').catch(() => {})
-    }
-    stopAlarmRingingChime()
-  })
+  let isTestMode = $state(false)
 
   // Mount & Window Lifecycle
   onMount(() => {
-    const disableGlobalContextMenu = (e: MouseEvent) => e.preventDefault()
-    const disableDefaultBrowserDrag = (e: DragEvent) => {
-      const target = e.target as HTMLElement | null
-      if (!target || target.closest('[draggable="true"]')) return
-      if (
-        target.tagName === 'IMG' ||
-        target.tagName === 'SVG' ||
-        target.tagName === 'A' ||
-        target.closest('img, svg, a')
-      ) {
-        e.preventDefault()
-      }
-    }
-    const disableMiddleClickScroll = (e: MouseEvent) => {
-      if (e.button !== 1) return
-      const target = e.target as HTMLElement | null
-      if (target?.closest('[data-allow-middle-scroll]')) return
-      e.preventDefault()
-    }
-    const disableBrowserShortcuts = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
-      const target = e.target as HTMLElement | null
-      if (target?.closest('[data-allow-browser-shortcut]')) return
-      const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
-      if (
-        e.key === 'F5' ||
-        e.key === 'F3' ||
-        (mod &&
-          (key === 'p' ||
-            key === 's' ||
-            key === 'u' ||
-            key === 'r' ||
-            key === 'g' ||
-            key === '=' ||
-            key === '+' ||
-            key === '-' ||
-            key === '0'))
-      ) {
-        e.preventDefault()
-      }
-    }
-    window.addEventListener('contextmenu', disableGlobalContextMenu)
-    window.addEventListener('dragstart', disableDefaultBrowserDrag, true)
-    window.addEventListener('mousedown', disableMiddleClickScroll, true)
-    window.addEventListener('keydown', disableBrowserShortcuts)
-
-    $hiddenPillOffsetXStore = 0
-    currentLiveOffsetX = 0
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const b = getBoundsForState()
-        bounds.syncBounds(b, 0, islandNode, false, isHidden)
-        bounds.syncPillBounds(islandNode, isHidden, true)
+    initAIAgentHooksListener()
+    IsTestMode()
+      .then((enabled) => {
+        isTestMode = Boolean(enabled)
       })
-    })
-
-    const initSyncTimer1 = window.setTimeout(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-      resyncAllSatellites()
-    }, 120)
-
-    const initSyncTimer2 = window.setTimeout(() => {
-      bounds.syncPillBounds(islandNode, isHidden, true)
-      resyncAllSatellites()
-    }, 320)
-
-    const handleOverlayChange = (ev: unknown) => {
-      const detail = unwrapEventData<
-        | { open: boolean; x?: number; y?: number; w?: number; h?: number }
-        | undefined
-      >(ev)
-      if (!detail?.open) {
-        extraDropdownH = 0
-        extraDropdownW = 0
-        return
-      }
-      const { x = 0, y = 0, w = 0, h = 0 } = detail
-      const margin = 8
-      extraDropdownW = Math.max(0, x + w - window.innerWidth + margin)
-      extraDropdownH = Math.max(0, y + h - window.innerHeight + margin)
-    }
-
-    const handleQuit = () => {
-      if (isQuitting) return
-      isQuitting = true
-      if ($notifSoundStore) {
-        playNotifChime($notifVolumeStore * 0.4)
-      }
-      window.setTimeout(() => {
-        Quit().catch(() => {})
-      }, 120)
-    }
-
-    const handleResyncBounds = () => {
-      bounds.syncPillBounds(islandNode, isHidden)
-      resyncAllSatellites()
-    }
-
-    const handleApplyAlignment = (ev: unknown) => {
-      const data = unwrapEventData<{
-        alignment?: HiddenPillPosition
-        monitorId?: number | string
-        animate?: boolean
-      }>(ev)
-      const alignment = data?.alignment || $hiddenPillPositionStore || 'center'
-      const targetMon =
-        data?.monitorId !== undefined
-          ? displayLayout.monitors?.find(
-              (m) => String(m.id) === String(data.monitorId)
-            ) || activeMonitor
-          : activeMonitor
-      applyAlignment(alignment, targetMon, data?.animate !== false)
-    }
-
-    const handleSwitchMonitor = (ev: unknown) => {
-      const data = unwrapEventData<{
-        monitorId?: number | string
-        alignment?: HiddenPillPosition
-      }>(ev)
-      if (data?.monitorId === undefined) return
-      const targetMon = displayLayout.monitors?.find(
-        (m) => String(m.id) === String(data.monitorId)
-      )
-      if (!targetMon) return
-      const alignment = data.alignment || $hiddenPillPositionStore || 'center'
-      applyAlignment(alignment, targetMon, true)
-    }
-
-    const refreshDisplay = async () => {
-      try {
-        const layout = await GetDisplayLayout()
-        if (layout && layout.virtualWidth > 0) {
-          displayLayout = layout
-          $displayLayoutStore = layout
-          isDisplayLayoutReady = true
-          const clamped = Math.max(
-            allowedOffsets.min,
-            Math.min(allowedOffsets.max, currentLiveOffsetX)
-          )
-          if (clamped !== currentLiveOffsetX) {
-            currentLiveOffsetX = clamped
-            $hiddenPillOffsetXStore = clamped
-          }
-          bounds.syncBounds(
-            getBoundsForState(),
-            currentLiveOffsetX,
-            islandNode,
-            false,
-            isHidden
-          )
-          resyncAllSatellites()
-        }
-      } catch {}
-    }
-    refreshDisplay()
-
-    const handleResize = () => {
-      if (typeof window !== 'undefined' && window.devicePixelRatio > 0) {
-        cachedWindowDpr = window.devicePixelRatio
-      }
-      refreshDisplay()
-      bounds.syncPillBounds(islandNode, isHidden)
-      resyncAllSatellites()
-    }
-
-    const handleGlobalDragFailsafe = (e?: Event) => {
-      if (e?.type === 'blur') {
-        if (
-          typeof document !== 'undefined' &&
-          !document.hidden &&
-          document.hasFocus()
-        ) {
-          return
-        }
-        if (gestures.isDragging) finishDragGesture()
-        return
-      }
-      if (e?.type === 'pointercancel') {
-        if (e instanceof PointerEvent && e.buttons === 1) return
-        if (gestures.isDragging) finishDragGesture()
-        return
-      }
-      if (gestures.isDragging) finishDragGesture()
-    }
-
-    const handleWindowKeydownFailsafe = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return
-      if (e.key === 'Escape') {
-        if (gestures.isDragging || gestures.isInertia) {
-          finishDragGesture()
-          return
-        }
-        if ($activeOverlayStore !== null) {
-          closeOverlay()
-          return
-        }
-        if (expanded && !isHidden) {
-          const fallback = getFallbackPage()
-          if (activePage !== fallback.page) {
-            navigateTo(fallback.page as Component, fallback.config, true)
-          } else {
-            expanded = false
-            const nextBounds = getBoundsForState(islandConfig, false, false)
-            const targetOffset = calculateTargetOffsetForWidth(
-              nextBounds.w,
-              currentLiveOffsetX
-            )
-            if (targetOffset !== currentLiveOffsetX) {
-              currentLiveOffsetX = targetOffset
-              $hiddenPillOffsetXStore = targetOffset
-            }
-            bounds.syncBounds(
-              nextBounds,
-              targetOffset,
-              islandNode,
-              false,
-              false
-            )
-            resetHideTimer()
-          }
-        }
-      }
-    }
-
-    const handleWindowFocus = () => {
-      recoverBoundsIfIdle()
-    }
-
-    const handleHotkeyToggle = () => {
-      if (!$hasCompletedOnboardingStore || activePage === OnboardingPage) {
-        if (isHidden) {
-          showWidget()
-        } else {
-          hideWidget()
-        }
-        return
-      }
-      if (expanded && !isHidden) {
-        const fallback = getFallbackPage()
-        if (activePage !== fallback.page) {
-          activePage = fallback.page as Component
-          islandConfig = fallback.config
-          $activePageIdStore = fallback.page === HomePage ? 'home' : 'media'
-        }
-        hideWidget()
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, true)
-      }
-    }
-
-    const handleQuickNotesHotkey = () => {
-      if (!$hasCompletedOnboardingStore || activePage === OnboardingPage) {
-        return
-      }
-      if (activePage === NotesPage && expanded && !isHidden) {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, false)
-      } else {
-        navigateTo(NotesPage, notesConfig, true)
-      }
-    }
-
-    const handleModeSwitchHotkey = () => {
-      if (isHidden) {
-        showWidget()
-        return
-      }
-      if (expanded) {
+      .catch(() => {})
+    return mountIslandLifecycle({
+      bounds,
+      gestures,
+      getIslandNode: () => islandNode,
+      getBoundsForState: () => getBoundsForState(),
+      getActivePage: () => activePage,
+      setActivePage: (page, cfg) => {
+        activePage = page
+        islandConfig = cfg
+      },
+      getExpanded: () => expanded,
+      setExpanded: (val) => {
+        expanded = val
+      },
+      getIsHidden: () => isHidden,
+      getIsPageDormant: () => isPageDormant,
+      getIsQuitting: () => isQuitting,
+      setIsQuitting: (val) => {
+        isQuitting = val
+      },
+      getDisplayLayout: () => displayLayout,
+      setDisplayLayout: (layout) => {
+        displayLayout = layout
+      },
+      setIsDisplayLayoutReady: (ready) => {
+        isDisplayLayoutReady = ready
+      },
+      getActiveMonitor: () => activeMonitor,
+      getAllowedOffsets: () => allowedOffsets,
+      getCurrentLiveOffsetX: () => currentLiveOffsetX,
+      setCurrentLiveOffsetX: (offset) => {
+        currentLiveOffsetX = offset
+      },
+      setExtraDropdownSize: (w, h) => {
+        extraDropdownW = w
+        extraDropdownH = h
+      },
+      setCachedWindowDpr: (dpr) => {
+        cachedWindowDpr = dpr
+      },
+      getWindowDpr,
+      incrementHideTrigger: () => {
+        hideTrigger++
+      },
+      setWasHiddenBeforeNotif: (val) => {
+        wasHiddenBeforeNotif = val
+      },
+      isGestureBusy,
+      finishDragGesture,
+      applyAlignment,
+      showWidget,
+      hideWidget,
+      navigateTo,
+      openOverlay,
+      closeOverlay,
+      goBack,
+      goForward,
+      collapseMinimal: () => {
         expanded = false
-        const fallback = getFallbackPage()
-        if (activePage !== fallback.page) {
-          activePage = fallback.page as Component
-          islandConfig = fallback.config
-          $activePageIdStore =
-            PAGE_ID_BY_COMPONENT.get(fallback.page as Component) ?? 'home'
-        }
         const nextBounds = getBoundsForState(islandConfig, false, false)
         const targetOffset = calculateTargetOffsetForWidth(
           nextBounds.w,
@@ -1992,150 +2112,31 @@
         }
         bounds.syncBounds(nextBounds, targetOffset, islandNode, false, false)
         resetHideTimer()
-      } else {
-        const fallback = getFallbackPage()
-        navigateTo(fallback.page as Component, fallback.config, true)
-      }
-    }
-
-    const unsubOverlay = Events.OnGlobal('vinta:overlay', handleOverlayChange)
-    const unsubQuit = Events.OnGlobal('vinta:quit', handleQuit)
-    const unsubResyncBounds = Events.OnGlobal(
-      'vinta:resync-bounds',
-      handleResyncBounds
-    )
-    const unsubApplyAlignment = Events.OnGlobal(
-      'vinta:apply-alignment',
-      handleApplyAlignment
-    )
-    const unsubSwitchMonitor = Events.OnGlobal(
-      'vinta:switch-monitor',
-      handleSwitchMonitor
-    )
-    window.addEventListener('resize', handleResize)
-    window.addEventListener('blur', handleGlobalDragFailsafe)
-    window.addEventListener('pointercancel', handleGlobalDragFailsafe)
-    window.addEventListener('keydown', handleWindowKeydownFailsafe)
-    window.addEventListener('focus', handleWindowFocus)
-
-    const stopIdleReconciler = bounds.startIdleReconciler(
-      () => islandNode,
-      () => getBoundsForState(),
-      () => isHidden
-    )
-
-    // Event-driven working-set trim via $lib/events instead of a periodic polling watchdog.
-    const unsubStateTrim = Events.OnGlobal('vinta:state-change', () => {
-      if (expanded && !isHidden) {
-        bounds.cancelScheduledTrimMemory()
-      } else {
-        bounds.scheduleTrimMemory(isHidden ? 800 : 900)
-      }
-    })
-
-    const cleanupEvents = initIslandEvents({
-      showWidget,
-      hideWidget,
-      navigateTo,
+      },
+      syncMinimalBounds: () => {
+        const nextBounds = getBoundsForState(islandConfig, false, false)
+        const targetOffset = calculateTargetOffsetForWidth(
+          nextBounds.w,
+          currentLiveOffsetX
+        )
+        if (targetOffset !== currentLiveOffsetX) {
+          currentLiveOffsetX = targetOffset
+          $hiddenPillOffsetXStore = targetOffset
+        }
+        bounds.syncBounds(nextBounds, targetOffset, islandNode, false, false)
+        resetHideTimer()
+      },
       triggerGlow,
-      getIsHidden: () => isHidden,
-      getIsExpanded: () => expanded,
-      getActivePage: () => activePage,
-      getIsPageDormant: () => isPageDormant,
-      onHideTrigger: () => {
-        hideTrigger++
-      },
-      onMonitorChanged: (mon) => {
-        displayLayout = {
-          ...displayLayout,
-          currentMonitor: mon
-        }
-      },
-      onRefreshDisplay: refreshDisplay,
-      onRelocateOffset: (offset) => {
-        currentLiveOffsetX = offset
-        $hiddenPillOffsetXStore = offset
-        const baseCenter =
-          displayLayout.virtualLeft + displayLayout.primaryCenter
-        const targetMon = getMonitorForOffset(
-          offset,
-          displayLayout.monitors,
-          baseCenter,
-          getWindowDpr()
-        )
-        if (targetMon && displayLayout.currentMonitor?.id !== targetMon.id) {
-          displayLayout = {
-            ...displayLayout,
-            currentMonitor: targetMon
-          }
-          $displayLayoutStore = displayLayout
-        }
-        bounds.syncBounds(
-          getBoundsForState(),
-          offset,
-          islandNode,
-          false,
-          isHidden
-        )
-        bounds.startLiveTracking(islandNode, 400)
-      },
-      onNotificationWake: () => {
-        wasHiddenBeforeNotif = isHidden
-      },
-      onHotkeyToggle: handleHotkeyToggle,
-      onQuickNotesHotkey: handleQuickNotesHotkey,
-      onModeSwitchHotkey: handleModeSwitchHotkey
-    })
-
-    try {
-      const savedDevReload = sessionStorage.getItem(
-        'vinta_devtest_reload_state'
-      )
-      if (savedDevReload) {
-        sessionStorage.removeItem('vinta_devtest_reload_state')
-        const parsed = JSON.parse(savedDevReload) as {
-          mode?: string
-          expand?: boolean
-          pinned?: boolean
-        }
-        if (typeof parsed.pinned === 'boolean') {
-          $devPinnedStore = parsed.pinned
-        }
-        if (parsed.mode && PAGE_MAPPINGS[parsed.mode]) {
-          const match = PAGE_MAPPINGS[parsed.mode]
-          navigateTo(match.page, match.config, Boolean(parsed.expand))
-        }
+      handleOutsideClick,
+      collapseForOutsideClick,
+      recoverBoundsIfIdle,
+      clearTimersOnUnmount: () => {
+        clearHoverGrace()
+        clearTimeout(glowTimeout)
+        clearTimeout(hideTimeout)
+        clearClickOutsideBlur()
       }
-    } catch {}
-
-    return () => {
-      clearTimeout(initSyncTimer1)
-      clearTimeout(initSyncTimer2)
-      stopIdleReconciler()
-      unsubStateTrim()
-      finishDragGesture()
-      cleanupEvents()
-      bounds.cleanup()
-      gestures.cleanup()
-      simulatedClockStore.set(null)
-      clearHoverGrace()
-      clearTimeout(glowTimeout)
-      clearTimeout(hideTimeout)
-      window.removeEventListener('contextmenu', disableGlobalContextMenu)
-      window.removeEventListener('dragstart', disableDefaultBrowserDrag, true)
-      window.removeEventListener('mousedown', disableMiddleClickScroll, true)
-      window.removeEventListener('keydown', disableBrowserShortcuts)
-      unsubOverlay()
-      unsubQuit()
-      unsubResyncBounds()
-      unsubApplyAlignment()
-      unsubSwitchMonitor()
-      window.removeEventListener('resize', handleResize)
-      window.removeEventListener('blur', handleGlobalDragFailsafe)
-      window.removeEventListener('pointercancel', handleGlobalDragFailsafe)
-      window.removeEventListener('keydown', handleWindowKeydownFailsafe)
-      window.removeEventListener('focus', handleWindowFocus)
-    }
+    })
   })
 </script>
 
@@ -2155,12 +2156,20 @@
   onpointerdown={() => {
     FocusWindow().catch(() => {})
   }}
-  style="position: absolute; left: {displayLayout.primaryCenter /
-    getWindowDpr()}px; top: {Math.max(
-    0,
-    (activeMonitor.top - displayLayout.virtualTop) / getWindowDpr()
+  style="position: absolute; left: {Math.round(
+    displayLayout.primaryCenter / getWindowDpr()
+  )}px; top: {Math.round(
+    Math.max(0, (activeMonitor.top - displayLayout.virtualTop) / getWindowDpr())
   )}px; transform: translateX(-50%);"
 >
+  {#if $isUndockedStore && isDockNearTop}
+    <div
+      class="dock-bezel-target"
+      class:is-ready={isDockSnapReady}
+      style="width: {currentIslandW}px; transform: translateX({clampedOffsetX}px);"
+      aria-hidden="true"
+    ></div>
+  {/if}
   <div
     bind:this={islandWrapperNode}
     class="island-wrapper"
@@ -2176,7 +2185,7 @@
     }}
     style="
       pointer-events: {isQuitting ? 'none' : 'auto'};
-      transform: translateX({clampedOffsetX}px);
+      transform: translate3d({clampedOffsetX}px, {clampedOffsetY}px, 0);
       transition: {gestures.isDragging || gestures.isInertia
       ? 'none'
       : islandAnim};
@@ -2188,6 +2197,8 @@
         {activePage}
         {expanded}
         {isHidden}
+        isUndocked={$isUndockedStore}
+        {isDockSettling}
         {isQuitting}
         {isTransitionGlow}
         {isBlinking}
@@ -2211,40 +2222,110 @@
         {gestures}
         {virtualMinOffset}
         {virtualMaxOffset}
+        {virtualMaxY}
         {monitorSnapOffsets}
         {currentLiveOffsetX}
+        {currentLiveOffsetY}
         {wasExpandedBeforeHide}
         onStartDragRunway={() => {
           const { h, r } = getBoundsForState()
           bounds.currentOSBounds = { w: -1, h: Math.max(h, 200), r }
-          bounds.captureDragBaseline(islandNode, currentLiveOffsetX)
+          bounds.captureDragBaseline(
+            islandNode,
+            currentLiveOffsetX,
+            currentLiveOffsetY
+          )
+          if ($isWebAppViewportOpenStore) {
+            Events.Emit('vinta:webapp-drag-state', { dragging: true })
+          }
         }}
         onStartInertia={(start, target) => {
           bounds.syncGlideCorridor(islandNode, isHidden, start, target)
         }}
-        onGlideStep={(live) => {
-          currentLiveOffsetX = live
-          // Apply transform directly during drag/glide to avoid Svelte microtask frame jitter.
+        onGlideStep={(liveX, liveY) => {
+          liveGlideOffsetX = liveX
+          liveGlideOffsetY = liveY
+          // Apply transform directly during glide to avoid Svelte reactive updates every frame.
           if (islandWrapperNode) {
-            islandWrapperNode.style.transform = `translateX(${live}px)`
+            islandWrapperNode.style.transform = `translate3d(${liveX}px, ${liveY}px, 0)`
           }
-          bounds.syncDragOffset(live)
+          bounds.syncDragOffset(liveX, liveY)
         }}
-        onUpdateOffset={(next) => {
-          currentLiveOffsetX = next
+        onUpdatePosition={(nextX, nextY) => {
+          liveGlideOffsetX = null
+          liveGlideOffsetY = null
+          currentLiveOffsetX = nextX
+          currentLiveOffsetY = nextY
           if (islandWrapperNode) {
-            islandWrapperNode.style.transform = `translateX(${next}px)`
+            islandWrapperNode.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`
           }
-          bounds.syncDragOffset(next)
+          if ($isUndockedStore) {
+            isDockNearTop = nextY <= 40
+            isDockSnapReady = nextY <= 4
+            if (islandNode) {
+              islandNode.classList.toggle('is-dock-snap-ready', isDockSnapReady)
+            }
+          }
+          if (gestures.isDragging || gestures.isInertia) {
+            bounds.syncDragOffset(nextX, nextY)
+          }
         }}
+        onUndockDrag={() => {
+          clearDragVisualFlags()
+          if (!$isUndockedStore) {
+            if (isHidden) {
+              showWidget()
+            }
+            $isUndockedStore = true
+            clearTimeout(hideTimeout)
+            isTimeoutActive = false
+            triggerDockSettle()
+          }
+        }}
+        onUndockPull={(progress) => {
+          if (!islandNode) return
+          if (progress > 0) {
+            const rubber = Math.pow(progress, 0.75)
+            islandNode.classList.add('is-undock-pulling')
+            islandNode.style.setProperty('--undock-pull', rubber.toFixed(3))
+            islandNode.style.transform = `translateY(${(rubber * 18).toFixed(1)}px) scaleY(${(1 + rubber * 0.22).toFixed(3)}) scaleX(${(1 - rubber * 0.06).toFixed(3)})`
+          } else {
+            islandNode.classList.remove('is-undock-pulling')
+            islandNode.style.removeProperty('--undock-pull')
+            islandNode.style.removeProperty('transform')
+          }
+        }}
+        onToggleDock={toggleDock}
+        onNudgePosition={nudgeIslandPosition}
         onFinishDrag={finishDragGesture}
         onExpand={handleExpand}
         onShowWidget={showWidget}
         onHideWidget={hideWidget}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onWindowBlur={handleWindowBlur}
         onRecoverBounds={recoverBoundsIfIdle}
         onAnimationDone={recoverBoundsIfIdle}
+        onCycleMinimalMode={cycleMinimalMode}
+        minimalModesCount={availableMinimalModes.length}
+        {activeMinimalModeIndex}
+        onSelectMinimalMode={selectMinimalMode}
+        canGoBack={navHistory.length > 0}
+        backTargetId={navHistory.length > 0
+          ? (PAGE_ID_BY_COMPONENT.get(navHistory[navHistory.length - 1].page) ??
+            null)
+          : null}
+        resumeBannerTargetId={resumeBannerTarget?.id ?? null}
+        onGoBack={goBack}
+        onResumeTarget={() => {
+          if (!resumeBannerTarget) return
+          const target = resumeBannerTarget
+          resumeBannerTarget = null
+          navigateTo(target.page, target.config, true)
+        }}
+        onDismissResumeBanner={() => {
+          resumeBannerTarget = null
+        }}
       />
 
       {#if !isQuitting && !isHidden}
@@ -2259,6 +2340,8 @@
             getWindowDpr()}
           activeMonitorWidth={activeMonitor.width / getWindowDpr()}
           islandWidth={currentIslandW}
+          {expanded}
+          minimalHeight={islandConfig.minimal.h}
           uiScale={effectiveUiScale}
         />
         <ControlsSatellite
@@ -2282,16 +2365,34 @@
 </div>
 
 <CustomTooltip />
+{#if $debugBoundsOverlay}
+  <div class="debug-bounds-layer" aria-hidden="true">
+    {#each $debugHitRects as r, i (i)}
+      {@const dpr = getWindowDpr()}
+      <div
+        class="debug-hit-rect"
+        style="left: {r.left / dpr}px; top: {r.top / dpr}px; width: {r.width /
+          dpr}px; height: {r.height / dpr}px;"
+      >
+        <span class="debug-hit-label">HIT {r.width}×{r.height}</span>
+      </div>
+    {/each}
+  </div>
+{/if}
 {#if $debugClassInspector}
   {#await import('./devtest/ClassInspectorOverlay.svelte') then { default: ClassInspectorOverlay }}
     <ClassInspectorOverlay />
   {/await}
 {/if}
-<VirtualCursor
-  primaryCenter={displayLayout.primaryCenter}
-  {clampedOffsetX}
-  monitorTop={Math.max(0, activeMonitor.top - displayLayout.virtualTop)}
-  monitorWidth={activeMonitor.width}
-/>
+{#if isTestMode}
+  {#await import('./devtest/VirtualCursor.svelte') then { default: VirtualCursor }}
+    <VirtualCursor
+      primaryCenter={displayLayout.primaryCenter}
+      {clampedOffsetX}
+      monitorTop={Math.max(0, activeMonitor.top - displayLayout.virtualTop)}
+      monitorWidth={activeMonitor.width}
+    />
+  {/await}
+{/if}
 
 <style src="./App.css"></style>

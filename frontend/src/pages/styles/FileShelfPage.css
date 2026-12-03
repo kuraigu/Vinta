@@ -37,9 +37,6 @@
   border: 1px dashed var(--vinta-accent-primary);
   border-radius: var(--vinta-radius-pill);
   padding: 0 12px;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
 }
 
 .shelf-inline-bar.is-dragging-banner.is-cancel-hover {
@@ -96,10 +93,6 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
 }
 
 .select-toggle-pill:hover {
@@ -149,8 +142,6 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
     opacity 0.15s ease,
     transform 0.15s ease;
 }
@@ -189,11 +180,7 @@
   color: var(--vinta-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .inline-icon-btn:hover:not(:disabled) {
@@ -340,10 +327,7 @@
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
-  transition:
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .shelf-tile:hover .tile-stage {
@@ -448,9 +432,7 @@
   pointer-events: none;
   transition:
     opacity 0.15s ease,
-    transform 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.15s ease;
   z-index: 2;
 }
 
@@ -481,14 +463,14 @@
 
 .tile-remove-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 17px;
-  height: 17px;
+  top: -5px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--vinta-surface-elevated);
-  border: 1px solid var(--vinta-border);
-  color: var(--vinta-text-secondary);
+  background: var(--vinta-dock-popover-bg);
+  border: 1px solid var(--vinta-accent-danger);
+  color: var(--vinta-accent-danger);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -497,12 +479,10 @@
   opacity: 0;
   transform: scale(0.85);
   pointer-events: auto;
+  z-index: 2;
   transition:
     opacity 0.15s ease,
-    transform 0.15s ease,
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.15s ease;
 }
 
 .shelf-tile:hover .tile-remove-badge {
@@ -511,9 +491,9 @@
 }
 
 .tile-remove-badge:hover {
-  background: var(--vinta-accent-danger-hover-bg);
+  background: var(--vinta-accent-danger);
   border-color: var(--vinta-accent-danger);
-  color: var(--vinta-accent-danger-hover-text);
+  color: #ffffff;
 }
 
 .tile-name {
@@ -590,11 +570,7 @@
   color: var(--vinta-text-secondary);
   cursor: pointer;
   padding: 0;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .header-icon-btn:hover {
@@ -611,4 +587,127 @@
 
 .header-icon-btn:active {
   transform: scale(0.95);
+}
+
+/* Clipboard Quick-Stack */
+.shelf-tabs-bar {
+  padding: 2px 4px 4px;
+  flex-shrink: 0;
+}
+
+.snippets-stack-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 10px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.snippet-composer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.snippet-draft-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-surface-card);
+  color: var(--vinta-text-primary);
+  font-family: var(--vinta-font-family);
+  font-size: 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.snippet-draft-input:focus {
+  border-color: var(--vinta-accent-primary);
+}
+
+.snippet-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-bg);
+  color: var(--vinta-text-secondary);
+  font-family: var(--vinta-font-family);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.snippet-action-btn:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.snippet-action-btn:active {
+  transform: scale(0.96);
+}
+
+.snippet-action-btn.is-copied {
+  color: var(--vinta-accent-success);
+  border-color: var(--vinta-accent-success);
+}
+
+.snippet-action-btn.danger-btn:hover {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+  border-color: var(--vinta-accent-danger);
+}
+
+.snippets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.snippet-row-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--vinta-radius-card);
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border-light);
+  min-inline-size: 0;
+}
+
+.snippet-preview-text {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: var(--vinta-font-family);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snippet-copy-status {
+  font-family: var(--vinta-font-family);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vinta-accent-success);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.snippet-copy-status.visible {
+  opacity: 1;
 }

@@ -20,6 +20,7 @@
     resetFocus,
     skipFocusSession,
     setFocusPhase,
+    tStore,
     type FocusPhase
   } from '../../store'
   import {
@@ -62,11 +63,13 @@
   let soundscape = $derived($soundscapeStore)
 
   function computeActiveSoundscapeLabel() {
-    if (!soundscape.isPlaying || soundscape.preset === 'none') return 'Ambience'
-    if (soundscape.preset === 'rain') return 'Rain'
-    if (soundscape.preset === 'brown') return 'Brown'
-    if (soundscape.preset === 'static') return 'Static'
-    return 'Ambience'
+    if (!soundscape.isPlaying || soundscape.preset === 'none') {
+      return $tStore('timer.ambience_label')
+    }
+    if (soundscape.preset === 'rain') return $tStore('timer.ambience_rain')
+    if (soundscape.preset === 'brown') return $tStore('timer.ambience_brown')
+    if (soundscape.preset === 'static') return $tStore('timer.ambience_static')
+    return $tStore('timer.ambience_label')
   }
   let activeSoundscapeLabel = $derived.by(computeActiveSoundscapeLabel)
 
@@ -107,8 +110,10 @@
         onclick={handleSoundscapeChipClick}
         use:islandTooltip={{
           text: soundscape.isPlaying
-            ? `Ambience: ${activeSoundscapeLabel} (Click to switch/stop)`
-            : 'Focus soundscape: Click to play offline ambience'
+            ? $tStore('timer.ambience_tooltip_active', {
+                label: activeSoundscapeLabel
+              })
+            : $tStore('timer.ambience_tooltip_idle')
         }}
         aria-label="Focus soundscape preset"
       >
@@ -158,7 +163,7 @@
         class:active={$timerAppStore.focus.phase === 'focus'}
         class:phase-focus={$timerAppStore.focus.phase === 'focus'}
         onclick={() => handleFocusPhaseChange('focus')}
-        use:islandTooltip={'Focus session'}>Focus</button
+        use:islandTooltip={'Pomodoro session'}>Pomodoro</button
       >
 
       <button
@@ -184,7 +189,7 @@
         onclick={resetFocus}
         use:islandTooltip={'Reset session'}
       >
-        <RotateCcw size={15} />
+        <RotateCcw size={16} />
       </button>
 
       <button
@@ -207,10 +212,10 @@
         onclick={skipFocusSession}
         use:islandTooltip={'Next cycle'}
       >
-        <SkipForward size={15} />
+        <SkipForward size={16} />
       </button>
     </div>
   </div>
 </div>
 
-<style src="../../pages/styles/TimerPage.css"></style>
+

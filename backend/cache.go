@@ -30,7 +30,7 @@ func downloadFile(url, targetPath string) error {
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
 		return err
 	}
-	resp, err := http.Get(url)
+	resp, err := sharedAPIClient.Get(url)
 	if err != nil {
 		return err
 	}

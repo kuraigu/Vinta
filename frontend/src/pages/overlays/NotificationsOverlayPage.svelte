@@ -24,12 +24,14 @@
   import ScrollView from '../../components/ScrollView.svelte'
   import MarkdownViewer from '../../components/MarkdownViewer.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
+  import appIcon from '@appicon'
   import {
     getCachedAnnouncements,
     getDeveloperAnnouncements,
-    getReleaseNotes,
+    getReleaseNotesSeries,
     markAnnouncementsRead,
-    type AnnouncementItem
+    type AnnouncementItem,
+    type ReleaseNotesEntry
   } from '../../services/announcementsService'
   import {
     notifData,
@@ -39,6 +41,7 @@
     tStore,
     type NotificationsOverlayTab
   } from '../../store'
+  import { nativeIconsStore, parseAumid } from '../../services/iconService'
 
   interface Props {
     onClose: () => void
@@ -46,16 +49,85 @@
 
   let { onClose }: Props = $props()
 
+  const MAX_ANNOUNCEMENTS = 10
+
   const cached = getCachedAnnouncements()
   let announcements = $state<AnnouncementItem[]>(cached?.items || [])
+  let visibleAnnouncements = $derived(announcements.slice(0, MAX_ANNOUNCEMENTS))
   let hasUnread = $state<boolean>(cached?.hasUnread || false)
   let isLoadingAnnouncements = $state<boolean>(!cached)
-  let releaseNotes = $state<string>('')
+  let releaseNotesSeries = $state<ReleaseNotesEntry[]>([])
   let isLoadingNotes = $state<boolean>(true)
   let loadedExtraTabs = false
   let failedAvatars = new SvelteSet<string>()
   let isConfirmingClear = $state(false)
   let clearConfirmTimeout: number | undefined
+  let selectedAppFilter = $state<string | null>(null)
+  let failedFilterIcons = new SvelteSet<string>()
+  let filterBarEl = $state<HTMLDivElement | null>(null)
+
+  const isImageSrc = (src: string | undefined): src is string =>
+    Boolean(
+      src &&
+      (src.startsWith('data:image/') ||
+        src.startsWith('http://') ||
+        src.startsWith('https://') ||
+        src.startsWith('/') ||
+        src.startsWith('blob:'))
+    )
+
+  const getNotifAppKey = (n: { aumid?: string; appName?: string }) =>
+    (n.aumid || n.appName || 'other').trim().toLowerCase()
+
+  const appFilterEntries = $derived.by(() => {
+    const map: Record<string, { key: string; label: string; icon: string }> = {}
+    for (const n of $notifData) {
+      const key = getNotifAppKey(n)
+      if (!map[key]) {
+        const parsed = n.aumid ? parseAumid(n.aumid) : null
+        const label =
+          n.appName || parsed?.displayName || $tStore('notification.title')
+        const isVinta =
+          (n.aumid || '').toLowerCase().includes('freematrixstudios.vinta') ||
+          (n.appName || '').toLowerCase().startsWith('vinta')
+        const rawIcon = isVinta
+          ? appIcon
+          : [
+              n.appLogo,
+              n.icon,
+              n.aumid ? $nativeIconsStore[n.aumid] : '',
+              n.appName ? $nativeIconsStore[n.appName] : ''
+            ].find((c) => isImageSrc(c)) || ''
+        map[key] = { key, label, icon: rawIcon }
+      }
+    }
+    return Object.values(map)
+  })
+
+  function handleFilterBarWheel(e: WheelEvent) {
+    if (!filterBarEl || filterBarEl.scrollWidth <= filterBarEl.clientWidth) {
+      return
+    }
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault()
+      filterBarEl.scrollLeft += e.deltaY
+    }
+  }
+
+  const filteredNotifications = $derived(
+    selectedAppFilter
+      ? $notifData.filter((n) => getNotifAppKey(n) === selectedAppFilter)
+      : $notifData
+  )
+
+  $effect(function resetEmptyAppFilter() {
+    if (
+      selectedAppFilter &&
+      !appFilterEntries.some((entry) => entry.key === selectedAppFilter)
+    ) {
+      selectedAppFilter = null
+    }
+  })
 
   function handleClearAll() {
     if ($notifData.length <= 2 || isConfirmingClear) {
@@ -119,7 +191,7 @@
   async function loadReleaseNotes() {
     isLoadingNotes = true
     const version = $appInfoStore?.version || '0.1.0'
-    releaseNotes = await getReleaseNotes(version)
+    releaseNotesSeries = await getReleaseNotesSeries(version)
     isLoadingNotes = false
   }
 
@@ -179,11 +251,11 @@
       >
         {#if $dndStore}
           <div class="dnd-zzz-icon">
-            <Bell size={15} />
+            <Bell size={16} />
             <span class="zzz-badge">z<sup>Z</sup></span>
           </div>
         {:else}
-          <Bell size={15} />
+          <Bell size={16} />
         {/if}
       </button>
       {#if $notifData.length > 0}
@@ -200,7 +272,7 @@
           }}
           aria-label={$tStore('notification.clear_aria')}
         >
-          <Trash2 size={15} />
+          <Trash2 size={16} />
           {#if isConfirmingClear}
             <span>{$tStore('notification.confirm_clear')}</span>
           {/if}
@@ -217,7 +289,7 @@
         }}
         aria-label={$tStore('announcements.mark_all_read')}
       >
-        <CheckCheck size={15} />
+        <CheckCheck size={16} />
       </button>
     {/if}
   {/snippet}
@@ -226,10 +298,53 @@
     {#key $notificationsOverlayTabStore}
       <div class="notif-overlay-tab-pane">
         {#if $notificationsOverlayTabStore === 'notifications'}
+          {#if appFilterEntries.length > 0}
+            <div
+              bind:this={filterBarEl}
+              class="app-filter-bar"
+              role="tablist"
+              aria-label={$tStore('notification.filter_all')}
+              onwheel={handleFilterBarWheel}
+            >
+              <button
+                type="button"
+                class="app-filter-pill app-filter-all"
+                class:is-active={selectedAppFilter === null}
+                onclick={() => (selectedAppFilter = null)}
+              >
+                <span>{$tStore('notification.filter_all')}</span>
+              </button>
+              {#each appFilterEntries as entry (entry.key)}
+                <button
+                  type="button"
+                  class="app-filter-pill app-filter-circle"
+                  class:is-active={selectedAppFilter === entry.key}
+                  use:islandTooltip={{ text: entry.label, position: 'bottom' }}
+                  aria-label={entry.label}
+                  onclick={() =>
+                    (selectedAppFilter =
+                      selectedAppFilter === entry.key ? null : entry.key)}
+                >
+                  {#if isImageSrc(entry.icon) && !failedFilterIcons.has(entry.icon)}
+                    <img
+                      src={entry.icon}
+                      alt=""
+                      class="app-filter-icon"
+                      onerror={() => {
+                        if (entry.icon) failedFilterIcons.add(entry.icon)
+                      }}
+                    />
+                  {:else}
+                    <Bell size={16} />
+                  {/if}
+                </button>
+              {/each}
+            </div>
+          {/if}
           <Notification
             expanded={true}
             inOverlay={true}
-            notifications={$notifData}
+            notifications={filteredNotifications}
           />
         {:else if $notificationsOverlayTabStore === 'announcements'}
           <ScrollView class="notif-overlay-scroll">
@@ -245,7 +360,7 @@
               />
             {:else}
               <div class="overlay-feed-list">
-                {#each announcements as item (item.id)}
+                {#each visibleAnnouncements as item (item.id)}
                   <BentoCard
                     variant="bento"
                     class="overlay-feed-card {item.isUnread ? 'is-unread' : ''}"
@@ -265,7 +380,7 @@
                             />
                           {:else}
                             <div class="author-avatar-fallback">
-                              <User size={11} />
+                              <User size={12} />
                             </div>
                           {/if}
                         </div>
@@ -302,7 +417,7 @@
                         class="card-item-link"
                       >
                         <span>{$tStore('announcements.view_github')}</span>
-                        <ArrowUpRight size={11} />
+                        <ArrowUpRight size={12} />
                       </a>
                     {/if}
                   </BentoCard>
@@ -318,28 +433,30 @@
               </div>
             {:else}
               <div class="overlay-feed-list">
-                <BentoCard variant="bento" class="overlay-feed-card">
-                  <div class="feed-card-top">
-                    <div class="overlay-version-pill">
-                      <ScrollText size={11} />
-                      <span>{formatVersion($appInfoStore?.version)}</span>
+                {#each releaseNotesSeries as entry, idx (entry.version)}
+                  <BentoCard variant="bento" class="overlay-feed-card">
+                    <div class="feed-card-top">
+                      <div class="overlay-version-pill">
+                        <ScrollText size={12} />
+                        <span>{formatVersion(entry.version)}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="feed-card-markdown">
-                    <MarkdownViewer content={releaseNotes} />
-                  </div>
-                  {#if $appInfoStore?.repoUrl}
-                    <a
-                      href="{$appInfoStore.repoUrl}/releases"
-                      target="_blank"
-                      rel="noreferrer"
-                      class="card-item-link"
-                    >
-                      <span>{$tStore('release_notes.view_all_github')}</span>
-                      <ArrowUpRight size={12} />
-                    </a>
-                  {/if}
-                </BentoCard>
+                    <div class="feed-card-markdown">
+                      <MarkdownViewer content={entry.body} />
+                    </div>
+                    {#if idx === releaseNotesSeries.length - 1 && $appInfoStore?.repoUrl}
+                      <a
+                        href="{$appInfoStore.repoUrl}/releases"
+                        target="_blank"
+                        rel="noreferrer"
+                        class="card-item-link"
+                      >
+                        <span>{$tStore('release_notes.view_all_github')}</span>
+                        <ArrowUpRight size={12} />
+                      </a>
+                    {/if}
+                  </BentoCard>
+                {/each}
               </div>
             {/if}
           </ScrollView>

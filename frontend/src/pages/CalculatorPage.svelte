@@ -1,9 +1,9 @@
 <script lang="ts" module>
-  import type { IslandConfig } from '../store'
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 220, h: 36, r: 16 },
-    expanded: { w: 340, h: 434, r: 28 }
+    expanded: { w: ISLAND_WIDTH_TIERS.compact, h: 434, r: 28 }
   }
 </script>
 
@@ -17,11 +17,14 @@
 
   import { Delete } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { tStore } from '../store'
+  import { activeOverlayStore, tStore } from '../store'
+  import { isEditableEventTarget } from '../utils/keyboardGuard'
   import {
     evaluateExpression,
     isCalculationError
   } from '../utils/calculatorEngine'
+
+  let { expanded = false }: { expanded?: boolean } = $props()
 
   let expression = $state('0')
   let historyFormula = $state('')
@@ -327,6 +330,8 @@
      */
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented) return
+      if (!expanded || $activeOverlayStore !== null) return
+      if (isEditableEventTarget(e.target)) return
 
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault()
@@ -429,7 +434,7 @@
       onclick={handleBackspace}
       use:islandTooltip={$tStore('calculator.backspace')}
     >
-      <Delete size={17} />
+      <Delete size={16} />
     </button>
 
     <!-- Row 2: Math functions & Divide -->

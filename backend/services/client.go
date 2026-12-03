@@ -412,6 +412,14 @@ func SetAppHidden(hidden bool) {
 	}
 }
 
+// IsAppHidden reports whether Vinta is currently hidden.
+func IsAppHidden() bool {
+	hiddenMu.RLock()
+	hidden := isAppHidden
+	hiddenMu.RUnlock()
+	return hidden
+}
+
 // ResetMediaArtCacheState flushes in-memory media artwork deduplication state.
 func ResetMediaArtCacheState() {
 	mediaMu.Lock()
@@ -588,9 +596,9 @@ func onNativeAudioPeak(peakBits uintptr) uintptr {
 	}
 
 	hiddenMu.RLock()
-	hidden := isAppHidden
+	appHidden := isAppHidden
 	hiddenMu.RUnlock()
-	if hidden {
+	if appHidden {
 		return 0
 	}
 
@@ -598,7 +606,7 @@ func onNativeAudioPeak(peakBits uintptr) uintptr {
 
 	peakMu.Lock()
 	now := time.Now()
-	if peak > 0 && now.Sub(lastAudioPeakTime) < 33*time.Millisecond {
+	if peak > 0 && now.Sub(lastAudioPeakTime) < 80*time.Millisecond {
 		peakMu.Unlock()
 		return 0
 	}

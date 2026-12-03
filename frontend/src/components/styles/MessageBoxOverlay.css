@@ -1,0 +1,189 @@
+.messagebox-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: inherit;
+  background: var(--vinta-scrim);
+  animation: messagebox-fade-in 0.16s ease-out;
+}
+
+.messagebox-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--vinta-radius-card);
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border);
+  box-shadow: var(--vinta-dock-popover-shadow);
+  animation: messagebox-pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.messagebox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.messagebox-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.messagebox-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-primary);
+}
+
+.messagebox-icon.variant-accent {
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
+.messagebox-icon.variant-danger {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger);
+}
+
+.messagebox-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.messagebox-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.messagebox-close-btn:hover {
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+}
+
+.messagebox-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.messagebox-message {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--vinta-text-secondary);
+}
+
+.messagebox-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.messagebox-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.messagebox-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.messagebox-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.messagebox-btn.secondary {
+  background: var(--vinta-item-bg);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-secondary);
+}
+
+.messagebox-btn.secondary:hover:not(:disabled) {
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+}
+
+.messagebox-btn.primary.variant-accent,
+.messagebox-btn.primary.variant-default {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.messagebox-btn.primary.variant-danger {
+  background: var(--vinta-accent-danger);
+  color: var(--vinta-text-on-accent);
+}
+
+@keyframes messagebox-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes messagebox-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .messagebox-backdrop,
+  .messagebox-card {
+    animation: none;
+  }
+}

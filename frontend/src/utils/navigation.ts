@@ -6,6 +6,7 @@
  */
 
 import { Events } from '$lib/events'
+import { syncSettingsToDisk } from '../store'
 import HomePage, { config as homeConfig } from '../pages/HomePage.svelte'
 import SettingsPage, {
   config as settingsConfig
@@ -25,6 +26,7 @@ import CalendarPage, {
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
+import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import PerformancePage, {
   config as performanceConfig
 } from '../pages/PerformancePage.svelte'
@@ -135,6 +137,11 @@ export const AppControls = {
     navigate(FileShelfPage, fileShelfConfig, true)
   },
 
+  goWebApps: (navigate: NavFn, e?: Event) => {
+    if (e) e.stopPropagation()
+    navigate(WebAppPage, webAppConfig, true)
+  },
+
   goPerformance: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
     navigate(PerformancePage, performanceConfig, true)
@@ -190,6 +197,7 @@ export const AppControls = {
 
   doQuit: (e?: Event) => {
     if (e) e.stopPropagation()
+    syncSettingsToDisk(true)
     Events.Emit('vinta:quit')
   }
 }

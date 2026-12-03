@@ -36,7 +36,10 @@ You can find your language code in any of the following ways:
 | Language | ISO 639-1 Code | File Name |
 |---|---|---|
 | German (Deutsch) | `de` | `de.json` |
-| Spanish (Español) | `es` | `es.json` |
+| Spanish (Español - Latinoamérica) | `es-419` | `es-419.json` |
+| Spanish (Español - España) | `es-ES` | `es-ES.json` |
+| Spanish (Español - Argentina) | `es-AR` | `es-AR.json` |
+| Hindi (हिन्दी) | `hi` | `hi.json` |
 | French (Français) | `fr` | `fr.json` |
 | Italian (Italiano) | `it` | `it.json` |
 | Japanese (日本語) | `ja` | `ja.json` |
@@ -88,9 +91,17 @@ Open your JSON file in any text editor (such as VS Code, Notepad++, or Sublime T
    "event_count": "{count} Termine"
    ```
 
-3. **Keep Text Concise:** The Dynamic Island operates in compact screen spaces (standard width 330px to 440px). Where possible, choose short, natural phrases to avoid unnecessary text clipping.
+3. **Keep Text Concise:** The Adaptive Island operates in compact screen spaces (standard width 330px to 440px). Where possible, choose short, natural phrases to avoid unnecessary text clipping.
 
 4. **Character Encoding:** Always save your file in **UTF-8 without BOM**.
+
+5. **Attribution Metadata (`@metadata`):** Each catalog includes a top-level `@metadata` block following the banana-i18n JSON convention. Contributors can add their name or GitHub handle to `authors` and update `last-updated`:
+   ```json
+   "@metadata": {
+     "authors": ["Your Name (@handle)"],
+     "last-updated": "2026-11-17"
+   }
+   ```
 
 ---
 
@@ -123,7 +134,10 @@ Vinta displays vector SVG country flags in language selectors to make languages 
   - `en-GB` (United Kingdom)
   - `de` (Germany)
   - `fr` (France)
-  - `es` (Spain)
+  - `es` / `es-ES` (Spain)
+  - `es-AR` / `ar` (Argentina)
+  - `es-419` (Globe icon for Latin America)
+  - `hi` / `in` (India)
   - `it` (Italy)
   - `ja` (Japan)
   - `zh` / `zh-CN` (China)
@@ -133,18 +147,38 @@ Vinta displays vector SVG country flags in language selectors to make languages 
   - `nl` (Netherlands)
   - `fil` / `tl` / `ph` (Philippines)
 
-### Validating Your Catalog
-To verify that your translation file has zero missing keys, extra keys, or formatting errors, run the locale checker:
+### Fallback Resolution Order
+When looking up a translation key, Vinta resolves catalogs in this order:
+1. Custom drop-in JSON file in `%APPDATA%/FreeMatrix Studios/Vinta/locales/`
+2. Bundled locale catalog in `frontend/src/locales/`
+3. Regional base language catalog (for example, `es-419` falls back to `es-ES` before English)
+4. Canonical base English catalog (`en.json`)
+
+Partial custom drop-in files only need to include overridden keys; omitted keys inherit automatically from the bundled locale before falling back to English.
+
+### Synchronizing New Keys
+When new keys are added to `en.json`, propagate them to all other catalogs (preserving existing translations and `@metadata`) by running:
 
 ```cmd
-task check-locales
+task sync:locales
+# or
+scripts.bat sync-locales
+```
+
+Pass `--prune` to remove obsolete keys that no longer exist in `en.json`, or `--dry-run` to preview changes without writing files (for example: `task sync:locales -- --prune`).
+
+### Validating Your Catalog
+To verify that a translation file has zero missing keys, extra keys, placeholder mismatches, or registration issues, run the locale checker:
+
+```cmd
+task check:locales
 # or
 scripts.bat check-locales
 ```
 
-*(Note: `task check-locals` is also supported as a convenient alias).*
+*(Aliases `task check-locales` and `task check-locals` are also supported. Pass `--all` to print every untranslated or mismatched key without truncation.)*
 
-This validates all JSON files against `en.json` and outputs a clear report of missing, empty, or obsolete keys.
+This validates `en.json` and all target JSON files, confirms every catalog in `frontend/src/locales/` is registered in `frontend/src/services/i18n.ts`, and reports per-locale translation coverage.
 
 ### Adding a New Flag
 If your language code does not have a built-in flag yet, Vinta displays a clean globe icon (Globe) by default.

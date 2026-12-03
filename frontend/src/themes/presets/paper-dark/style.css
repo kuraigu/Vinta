@@ -1,0 +1,136 @@
+:root {
+  /* ACCENT TOKENS */
+  --vinta-accent-primary: #60a5fa;
+  --vinta-primary: var(--vinta-accent-primary);
+  --vinta-accent-hover: #93c5fd;
+  --vinta-primary-hover: var(--vinta-accent-hover);
+  --vinta-accent-active: #3b82f6;
+  --vinta-accent-muted: rgba(96, 165, 250, 0.16);
+  --vinta-accent-purple: #c084fc;
+  --vinta-accent-bronze: #d97706;
+  --vinta-accent-danger: #f87171;
+  --vinta-accent-danger-hover-bg: rgba(248, 113, 113, 0.14);
+  --vinta-accent-danger-hover-text: var(--vinta-accent-danger);
+  --vinta-accent-warning: #fbbf24;
+  --vinta-accent-warning-hover-bg: rgba(251, 191, 36, 0.14);
+  --vinta-accent-warning-hover-text: var(--vinta-accent-warning);
+  --vinta-accent-success: #34d399;
+  --vinta-accent-success-hover-bg: rgba(52, 211, 153, 0.14);
+  --vinta-accent-success-hover-text: var(--vinta-accent-success);
+  --vinta-danger: var(--vinta-accent-danger);
+  --vinta-warning: var(--vinta-accent-warning);
+  --vinta-success: var(--vinta-accent-success);
+  --vinta-purple: var(--vinta-accent-purple);
+  --vinta-bronze: var(--vinta-accent-bronze);
+
+  /* BASE SURFACES */
+  --vinta-bg: #18181b;
+  --vinta-bg-opaque: #18181b;
+  --vinta-island-bg: #1c1c20;
+  --vinta-surface-card: #222227;
+  --vinta-surface-elevated: #2b2b32;
+  --vinta-dock-popover-bg: #1b1b1f;
+  --vinta-dock-popover-border: rgba(255, 255, 255, 0.1);
+  --vinta-dock-popover-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+
+  /* BORDERS */
+  --vinta-border: rgba(255, 255, 255, 0.1);
+  --vinta-border-light: rgba(255, 255, 255, 0.06);
+  --vinta-border-accent: #60a5fa;
+
+  /* INTERACTIONS */
+  --vinta-hover: rgba(255, 255, 255, 0.06);
+  --vinta-item-bg: rgba(255, 255, 255, 0.045);
+
+  /* TYPOGRAPHY */
+  --vinta-text-primary: #f4f4f5;
+  --vinta-text-secondary: rgba(244, 244, 245, 0.72);
+  --vinta-text-muted: rgba(244, 244, 245, 0.45);
+  --vinta-text-on-accent: #09090b;
+  --vinta-font-family:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+
+  /* CONTRAST SURFACES */
+  --vinta-contrast-bg: rgba(255, 255, 255, 0.045);
+  --vinta-contrast-border: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --vinta-contrast-hover: rgba(255, 255, 255, 0.08);
+
+  /* GEOMETRY & LAYOUT */
+  --vinta-dock-clearance: 56px;
+  --vinta-radius-island: 18px;
+  --vinta-radius-card: 14px;
+  --vinta-radius-button: 10px;
+  --vinta-radius-pill: 9999px;
+
+  /* ISLAND STATES & SHADOWS */
+  --vinta-island-border-idle: #60a5fa;
+  --vinta-island-border-notification: #38bdf8;
+  --vinta-island-border-media: #f43f5e;
+  --vinta-island-glow-idle: #60a5fa;
+  --vinta-island-glow-notification: #38bdf8;
+  --vinta-island-glow-media: #f43f5e;
+  --vinta-island-shadow:
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.08),
+    inset -1px 0 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --vinta-island-hover-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+
+  /* SCROLLBARS */
+  --vinta-scrollbar-thumb: rgba(244, 244, 245, 0.22);
+
+  /* COMPONENT SEMANTIC TOKENS */
+  --vinta-clear-btn-hover-bg: rgba(248, 113, 113, 0.14);
+  --vinta-clear-btn-hover-text: #f87171;
+  --vinta-clear-btn-hover-border: inset 0 0 0 1px rgba(248, 113, 113, 0.32);
+
+  --vinta-dnd-active-bg: rgba(251, 191, 36, 0.14);
+  --vinta-dnd-active-text: #fbbf24;
+  --vinta-dnd-active-border: inset 0 0 0 1px rgba(251, 191, 36, 0.32);
+
+  --vinta-calendar-today-glow: 0 4px 10px rgba(96, 165, 250, 0.35);
+  --vinta-clock-shadow: rgba(255, 255, 255, 0.12);
+
+  --vinta-icon-badge-bg: rgba(255, 255, 255, 0.07);
+  --vinta-icon-badge-border: rgba(255, 255, 255, 0.12);
+
+  --vinta-scrim: rgba(0, 0, 0, 0.72);
+
+  --vinta-collapse-btn-bg: rgba(255, 255, 255, 0.08);
+  --vinta-collapse-btn-hover-bg: rgba(96, 165, 250, 0.18);
+
+  --vinta-media-btn-active-bg: #f4f4f5;
+  --vinta-media-btn-active-text: #18181b;
+  --vinta-media-btn-active-border: rgba(244, 244, 245, 0.55);
+  --vinta-media-btn-active-glow: 0 0 10px rgba(244, 244, 245, 0.35);
+
+  /* NOTES CARD TOKENS */
+  --vinta-note-card-bg: rgba(255, 255, 255, 0.045);
+  --vinta-note-card-hover-bg: rgba(255, 255, 255, 0.08);
+  --vinta-note-card-border: rgba(255, 255, 255, 0.1);
+  --vinta-note-yellow: #f59e0b;
+  --vinta-note-green: #22c55e;
+  --vinta-note-pink: #ec4899;
+  --vinta-note-purple: #a855f7;
+  --vinta-note-blue: #38bdf8;
+  --vinta-note-charcoal: #a1a1aa;
+
+  /* CALENDAR AGENDA CARD TOKENS */
+  --vinta-agenda-card-text: #ffffff;
+  --vinta-agenda-diamond-dark: rgba(0, 0, 0, 0.24);
+  --vinta-agenda-diamond-light: rgba(255, 255, 255, 0.22);
+  --vinta-agenda-indigo-bg: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+  --vinta-agenda-indigo-shadow: 0 4px 16px rgba(79, 70, 229, 0.28);
+  --vinta-agenda-emerald-bg: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  --vinta-agenda-emerald-shadow: 0 4px 16px rgba(5, 150, 105, 0.28);
+  --vinta-agenda-amber-bg: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+  --vinta-agenda-amber-shadow: 0 4px 16px rgba(234, 88, 12, 0.28);
+  --vinta-agenda-purple-bg: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+  --vinta-agenda-purple-shadow: 0 4px 16px rgba(124, 58, 237, 0.28);
+  --vinta-agenda-rose-bg: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+  --vinta-agenda-rose-shadow: 0 4px 16px rgba(225, 29, 72, 0.28);
+  --vinta-agenda-sky-bg: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  --vinta-agenda-sky-shadow: 0 4px 16px rgba(14, 165, 233, 0.28);
+  --vinta-agenda-free-bg: linear-gradient(135deg, #27272a 0%, #3f3f46 100%);
+  --vinta-agenda-free-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}

@@ -7,8 +7,6 @@
 
 import { mount } from 'svelte'
 import './style.css'
-import App from './App.svelte'
-import DevTestWindow from './devtest/DevTestWindow.svelte'
 
 const urlParams = new URLSearchParams(window.location.search)
 const isDevTestWindow = urlParams.get('window') === 'devtest'
@@ -18,8 +16,15 @@ if (isDevTestWindow && typeof document !== 'undefined') {
   document.body.classList.add('devtest-window-body')
 }
 
-const app = mount(isDevTestWindow ? DevTestWindow : App, {
-  target: document.getElementById('app')!
-})
+async function bootstrap() {
+  const { default: RootComponent } = isDevTestWindow
+    ? await import('./devtest/DevTestWindow.svelte')
+    : await import('./App.svelte')
+  return mount(RootComponent, {
+    target: document.getElementById('app')!
+  })
+}
+
+const app = bootstrap()
 
 export default app

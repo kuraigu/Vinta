@@ -13,9 +13,12 @@ import {
   SetAutoHideBorderless,
   SetRelocateOnFullscreen,
   SetReturnOnFullscreenExit,
+  SetUndockedMode,
+  SetKeepBackgroundWebAppsAwake,
   ExportSettingsFileDialog,
   ImportSettingsFileDialog,
-  ApplyImportedSettings
+  ApplyImportedSettings,
+  RestoreLatestSettingsBackup
 } from '../../bindings/Vinta/backend/app.js'
 import { devTestingStore } from './appState'
 
@@ -34,6 +37,14 @@ import {
   inferDefaultTimeFormat,
   inferDefaultDateFormat
 } from '../utils/localeInference'
+
+/** Standardized expanded island width tiers (px) to prevent horizontal jitter across navigation. */
+export const ISLAND_WIDTH_TIERS = {
+  compact: 340,
+  media: 400,
+  standard: 440,
+  wide: 600
+} as const
 
 export type IslandConfig = {
   minimal: { w: number; h: number; r: number }
@@ -69,6 +80,11 @@ export interface HomeWidgetsVisibility {
   systemStats?: boolean
   spotlight?: boolean
   announcements?: boolean
+  notifications?: boolean
+  flashcards?: boolean
+  habits?: boolean
+  pinnedNote?: boolean
+  devhub?: boolean
 }
 
 export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
@@ -81,10 +97,26 @@ export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
   media: true,
   systemStats: false,
   spotlight: true,
-  announcements: true
+  announcements: true,
+  notifications: true,
+  flashcards: true,
+  habits: true,
+  pinnedNote: true,
+  devhub: false
 }
 
 export type WidgetSizePreset = '1x1' | '2x1' | '2x2'
+
+export const defaultHomeWidgetsOrder: string[] = [
+  'media',
+  'brief',
+  'actionCenter',
+  'flashcards',
+  'habits',
+  'pinnedNote',
+  'systemStats',
+  'devhub'
+]
 
 export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
   weather: '2x1',
@@ -93,7 +125,11 @@ export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
   notifications: '2x1',
   calendar: '2x1',
   actionCenter: '2x1',
-  systemStats: '2x1'
+  flashcards: '1x1',
+  habits: '1x1',
+  pinnedNote: '2x1',
+  systemStats: '2x1',
+  devhub: '2x1'
 }
 
 export interface PageVisibility {
@@ -108,6 +144,10 @@ export interface PageVisibility {
   weather: boolean
   fileshelf: boolean
   performance?: boolean
+  flashcards?: boolean
+  habits?: boolean
+  devhub?: boolean
+  webapps?: boolean
 }
 
 export const defaultPageVisibility: PageVisibility = {
@@ -121,7 +161,11 @@ export const defaultPageVisibility: PageVisibility = {
   calendar: true,
   weather: true,
   fileshelf: true,
-  performance: true
+  performance: true,
+  flashcards: true,
+  habits: true,
+  devhub: true,
+  webapps: true
 }
 
 export interface DockPinnedApps {
@@ -131,6 +175,7 @@ export interface DockPinnedApps {
   timer: boolean
   weather: boolean
   fileshelf: boolean
+  webapps?: boolean
 }
 
 export const defaultDockPinnedApps: DockPinnedApps = {
@@ -139,7 +184,8 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   calculator: true,
   timer: false,
   weather: false,
-  fileshelf: false
+  fileshelf: false,
+  webapps: true
 }
 
 // ============================================================================
@@ -186,17 +232,17 @@ function isDeepEqual(a: unknown, b: unknown): boolean {
 /**
  * Flushes active user overrides to the disk settings.json file.
  */
-export function syncSettingsToDisk(immediate: boolean = false) {
+export function syncSettingsToDisk(immediate: boolean = false): Promise<void> {
   if (saveSettingsTimeout) clearTimeout(saveSettingsTimeout)
   if (immediate) {
     try {
       if (typeof SaveSettings === 'function') {
-        SaveSettings(JSON.stringify(userOverridesCache)).catch(() => {})
+        return SaveSettings(JSON.stringify(userOverridesCache)).catch(() => {})
       }
     } catch {
       // Ignore disk write failure
     }
-    return
+    return Promise.resolve()
   }
   saveSettingsTimeout = setTimeout(() => {
     try {
@@ -207,6 +253,7 @@ export function syncSettingsToDisk(immediate: boolean = false) {
       // Ignore disk write failure
     }
   }, 300)
+  return Promise.resolve()
 }
 
 const registeredStores: Array<{
@@ -322,9 +369,16 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_media_autowake: true,
   vinta_notif_sound: true,
   vinta_notif_volume: 0.8,
+  vinta_notif_minimal_style: 'banner',
+  vinta_privacy_mode: false,
+  vinta_auto_privacy_mode: true,
+  vinta_muted_notif_apps: [] as string[],
+  vinta_launcher_usage: {} as Record<string, { count: number; lastUsedAt: number }>,
+  vinta_launcher_pinned: [] as string[],
   vinta_time_format: '12h',
   vinta_date_format: 'default',
   vinta_weather_unit: 'celsius',
+  vinta_weather_animations: true,
   vinta_autostart: false,
   vinta_hardware_accel: true,
   autoCheckUpdates: true,
@@ -460,6 +514,14 @@ if (typeof window !== 'undefined') {
       isInitialDiskLoadComplete = true
     }
   }, 0)
+
+  const flushPendingSettings = () => {
+    if (isInitialDiskLoadComplete && !get(devTestingStore)) {
+      syncSettingsToDisk(true)
+    }
+  }
+  window.addEventListener('pagehide', flushPendingSettings)
+  window.addEventListener('beforeunload', flushPendingSettings)
 }
 
 export function getInitialTimezone(): string {
@@ -563,6 +625,14 @@ export const mediaAutoHideStore = persistentWritable<boolean>(
   'vinta_media_autohide',
   true
 )
+export const clickOutsideMinimizeStore = persistentWritable<boolean>(
+  'vinta_click_outside_minimize',
+  true
+)
+export const resumeBannerEnabledStore = persistentWritable<boolean>(
+  'vinta_resume_banner_enabled',
+  true
+)
 export const autoHideDelayStore = persistentWritable<number>(
   'vinta_autohide_delay',
   10
@@ -572,6 +642,15 @@ export const autoHideDisplayStore =
 export const hiddenPillPositionStore = persistentWritable<HiddenPillPosition>('vinta_hidden_pill_position', 'center')
 export const wakeMethodStore = persistentWritable<'hover' | 'click'>('vinta_wakemethod', 'click')
 export const allowDragPositionStore = persistentWritable<boolean>('vinta_allow_drag_position', true)
+export const isUndockedStore = writable<boolean>(false)
+export interface UndockedPosition {
+  x: number
+  y: number
+}
+export const undockedPositionStore = persistentWritable<UndockedPosition>(
+  'vinta_undocked_position',
+  { x: 0, y: 24 }
+)
 export const autoHideBorderlessStore = persistentWritable<boolean>('vinta_autohide_borderless', false)
 export const fullscreenBehaviorStore = persistentWritable<'relocate' | 'hide'>('vinta_fullscreen_behavior', 'relocate')
 export const returnOnFullscreenExitStore = persistentWritable<boolean>('vinta_return_on_fullscreen_exit', false)
@@ -600,15 +679,68 @@ returnOnFullscreenExitStore.subscribe((val) => {
   }
 })
 
+export const keepBackgroundWebAppsAwakeStore = persistentWritable<boolean>(
+  'vinta_keep_webapps_awake',
+  false
+)
+
+keepBackgroundWebAppsAwakeStore.subscribe((val) => {
+  if (typeof SetKeepBackgroundWebAppsAwake === 'function') {
+    SetKeepBackgroundWebAppsAwake(val).catch(() => {})
+  }
+})
+
+isUndockedStore.subscribe((val) => {
+  if (typeof SetUndockedMode === 'function') {
+    SetUndockedMode(val).catch(() => {})
+  }
+})
+
 // ============================================================================
 // 3. Notifications & Do Not Disturb
 // ============================================================================
 export const dndStore = persistentWritable<boolean>('vinta_dnd', false)
+export const followWindowsDndStore = persistentWritable<boolean>(
+  'vinta_follow_windows_dnd',
+  false
+)
 export const notifAutoWakeStore = persistentWritable<boolean>('vinta_notif_autowake', true)
 export const notifSatelliteEnabledStore = persistentWritable<boolean>('vinta_notif_satellite_enabled', true)
 export const mediaAutoWakeStore = persistentWritable<boolean>('vinta_media_autowake', true)
+export type NotifMinimalStyle = 'banner' | 'icon_only'
+
 export const notifSoundStore = persistentWritable<boolean>('vinta_notif_sound', true)
 export const notifVolumeStore = persistentWritable<number>('vinta_notif_volume', 0.8)
+export const notifMinimalStyleStore = persistentWritable<NotifMinimalStyle>('vinta_notif_minimal_style', 'banner')
+export const privacyModeStore = persistentWritable<boolean>('vinta_privacy_mode', false)
+export const autoPrivacyModeStore = persistentWritable<boolean>('vinta_auto_privacy_mode', true)
+export const mutedNotifAppsStore = persistentWritable<string[]>('vinta_muted_notif_apps', [])
+export interface LauncherUsageEntry {
+  count: number
+  lastUsedAt: number
+}
+export const launcherUsageStore = persistentWritable<Record<string, LauncherUsageEntry>>(
+  'vinta_launcher_usage',
+  {}
+)
+export const launcherPinnedIdsStore = persistentWritable<string[]>(
+  'vinta_launcher_pinned',
+  []
+)
+
+export interface WebAppItem {
+  id: string
+  name: string
+  url: string
+  iconDataUrl?: string
+  zoom?: number
+  createdAt: number
+}
+
+export const webAppsStore = persistentWritable<WebAppItem[]>(
+  'vinta_web_apps',
+  []
+)
 
 // Alarms & Reminders Audio Settings
 export type { AlarmSoundPreset } from '../services/audioService'
@@ -616,6 +748,7 @@ import type { AlarmSoundPreset } from '../services/audioService'
 export const alarmSoundPresetStore = persistentWritable<AlarmSoundPreset>('vinta_alarm_sound_preset', 'chime')
 export const alarmVolumeStore = persistentWritable<number>('vinta_alarm_volume', 0.85)
 export const alarmSnoozeMinutesStore = persistentWritable<number>('vinta_alarm_snooze_minutes', 5)
+export const alarmMaxRingSecondsStore = persistentWritable<number>('vinta_alarm_max_ring_seconds', 30)
 export const reminderSoundPresetStore = persistentWritable<AlarmSoundPreset>('vinta_reminder_sound_preset', 'chime')
 
 // ============================================================================
@@ -629,21 +762,159 @@ export const autoDiscardPastEventsStore = persistentWritable<boolean>('vinta_aut
 // ============================================================================
 // 5. Weather
 // ============================================================================
+const TIMEZONE_COUNTRY_MAP: Record<string, string> = {
+  'Asia/Manila': 'PH',
+  'Asia/Tokyo': 'JP',
+  'Asia/Seoul': 'KR',
+  'Asia/Singapore': 'SG',
+  'Asia/Shanghai': 'CN',
+  'Asia/Hong_Kong': 'HK',
+  'Asia/Taipei': 'TW',
+  'Asia/Bangkok': 'TH',
+  'Asia/Jakarta': 'ID',
+  'Asia/Kuala_Lumpur': 'MY',
+  'Asia/Ho_Chi_Minh': 'VN',
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Australia/Sydney': 'AU',
+  'Australia/Melbourne': 'AU',
+  'Pacific/Auckland': 'NZ',
+  'Europe/London': 'GB',
+  'Europe/Paris': 'FR',
+  'Europe/Berlin': 'DE',
+  'Europe/Madrid': 'ES',
+  'Europe/Rome': 'IT',
+  'Europe/Amsterdam': 'NL',
+  'Europe/Zurich': 'CH',
+  'Europe/Stockholm': 'SE',
+  'Europe/Oslo': 'NO',
+  'Europe/Warsaw': 'PL',
+  'America/Toronto': 'CA',
+  'America/Vancouver': 'CA',
+  'America/Mexico_City': 'MX',
+  'America/Sao_Paulo': 'BR',
+  'America/Argentina/Buenos_Aires': 'AR',
+}
+
+/**
+ * Infers the user's ISO 3166-1 alpha-2 country code from timezone and locale.
+ */
+function inferDefaultHolidayCountry(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (tz && TIMEZONE_COUNTRY_MAP[tz]) {
+      return TIMEZONE_COUNTRY_MAP[tz]
+    }
+    const lang = typeof navigator !== 'undefined' ? navigator.language : ''
+    const parts = lang.split(/[-_]/)
+    if (parts.length >= 2 && /^[A-Za-z]{2}$/.test(parts[1])) {
+      return parts[1].toUpperCase()
+    }
+    if (tz && tz.startsWith('America/')) {
+      return 'US'
+    }
+  } catch {
+    // Fallback to US if Intl/navigator is unavailable
+  }
+  return 'US'
+}
+
+export type HolidaySourceMode = 'auto' | 'nager' | 'google' | 'off'
+export const holidaySourceStore = persistentWritable<HolidaySourceMode>('vinta_holiday_source', 'auto')
+export const holidayCountryStore = persistentWritable<string>('vinta_holiday_country', inferDefaultHolidayCountry())
+export const minimalPillNavStore = persistentWritable<boolean>('vinta_minimal_pill_nav', true)
 export const weatherLocationStore = persistentWritable<WeatherLocation>('vinta_weather_location', { name: 'Manila, Philippines', lat: 14.5995, lon: 120.9842 })
 export const weatherUnitStore = persistentWritable<TemperatureUnit>('vinta_weather_unit', inferDefaultTemperatureUnit())
+export const weatherAnimationsStore = persistentWritable<boolean>('vinta_weather_animations', true)
 
 // ============================================================================
 // 6. Home & Page Visibility
 // ============================================================================
 export const homeWidgetsVisibilityStore = persistentWritable<HomeWidgetsVisibility>('vinta_home_widgets_visibility', defaultHomeWidgetsVisibility)
+export const homeWidgetsOrderStore = persistentWritable<string[]>(
+  'vinta_home_widgets_order',
+  defaultHomeWidgetsOrder
+)
 export const homeWidgetSizesStore = persistentWritable<Record<string, WidgetSizePreset>>('vinta_home_widget_sizes', defaultHomeWidgetSizes)
 export const homeWidgetMenuEnabledStore = persistentWritable<boolean>('vinta_home_widget_menu_enabled', true)
+
+/**
+ * Normalizes a persisted Home widget order array against known default widget IDs.
+ */
+export function normalizeHomeWidgetsOrder(order?: string[] | null): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  if (Array.isArray(order)) {
+    for (const id of order) {
+      if (defaultHomeWidgetsOrder.includes(id) && !seen.has(id)) {
+        seen.add(id)
+        result.push(id)
+      }
+    }
+  }
+  for (const id of defaultHomeWidgetsOrder) {
+    if (!seen.has(id)) {
+      seen.add(id)
+      result.push(id)
+    }
+  }
+  return result
+}
+
+/**
+ * Moves a modular Home Bento widget up, down, or to the top of the Bento grid.
+ */
+export function moveHomeWidget(
+  widgetId: string,
+  direction: 'up' | 'down' | 'top'
+): void {
+  homeWidgetsOrderStore.update((prev) => {
+    const order = normalizeHomeWidgetsOrder(prev)
+    const idx = order.indexOf(widgetId)
+    if (idx < 0) return order
+    const next = [...order]
+    if (direction === 'top') {
+      if (idx === 0) return order
+      next.splice(idx, 1)
+      next.unshift(widgetId)
+      return next
+    }
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1
+    if (targetIdx < 0 || targetIdx >= next.length) return order
+    ;[next[idx], next[targetIdx]] = [next[targetIdx], next[idx]]
+    return next
+  })
+}
+
+/**
+ * Reorders a dragged Home Bento widget before or after a target widget ID.
+ */
+export function reorderHomeWidgets(sourceId: string, targetId: string): void {
+  if (!sourceId || !targetId || sourceId === targetId) return
+  homeWidgetsOrderStore.update((prev) => {
+    const order = normalizeHomeWidgetsOrder(prev)
+    const fromIdx = order.indexOf(sourceId)
+    const toIdx = order.indexOf(targetId)
+    if (fromIdx < 0 || toIdx < 0) return order
+    const next = [...order]
+    const [moved] = next.splice(fromIdx, 1)
+    next.splice(toIdx, 0, moved)
+    return next
+  })
+}
 export const pageVisibilityStore = persistentWritable<PageVisibility>('vinta_page_visibility', defaultPageVisibility)
 export const dockPinnedAppsStore = persistentWritable<DockPinnedApps>('vinta_dock_pinned_apps', defaultDockPinnedApps)
 export const pinnedMediaSourceStore = persistentWritable<string | null>('vinta_pinned_media_source', null)
+export const pinnedHomeNoteFileStore = persistentWritable<string | null>('vinta_pinned_home_note', null)
+/**
+ * Global duration (in seconds) before inline confirmation/status feedback messages auto-clear.
+ */
+export const feedbackTimeoutSecStore = persistentWritable<number>('vinta_feedback_timeout_sec', 2.5)
 export const globalHotkeyStore = persistentWritable<string>('vinta_global_hotkey', 'Alt+Shift+V')
 export const quickNotesHotkeyStore = persistentWritable<string>('vinta_hotkey_quick_notes', 'Alt+Shift+N')
 export const modeSwitchHotkeyStore = persistentWritable<string>('vinta_hotkey_mode_switch', 'Alt+Shift+D')
+export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Alt+Shift+K')
+export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+A')
 
 // ============================================================================
 // 7. System Integration & Updates
@@ -666,7 +937,7 @@ function resolveInitialLocale(): string {
         : [navigator.language]
     for (const lang of list) {
       if (!lang) continue
-      const lower = lang.toLowerCase()
+      const lower = lang.toLowerCase().replace(/_/g, '-')
       if (lower.startsWith('fil') || lower.startsWith('tl')) return 'fil'
       if (lower.startsWith('de')) return 'de'
       if (lower.startsWith('en-gb') || lower.startsWith('en-uk')) return 'en-GB'
@@ -822,6 +1093,13 @@ function sanitizeSettingsPayload(raw: Record<string, unknown>): Record<string, u
       const val = raw[key]
       const defaultVal = reg.initialValue
 
+      if (key === 'vinta_home_widgets_order') {
+        sanitized[key] = Array.isArray(val)
+          ? normalizeHomeWidgetsOrder(val.filter((x): x is string => typeof x === 'string'))
+          : defaultHomeWidgetsOrder
+        continue
+      }
+
       if (key === 'vinta_pinned_media_source') {
         sanitized[key] = typeof val === 'string' && val.trim() ? val.trim() : null
         continue
@@ -894,6 +1172,11 @@ function sanitizeSettingsPayload(raw: Record<string, unknown>): Record<string, u
           ) {
             sanitized[key] = val
           } else if (
+            key === 'vinta_notif_minimal_style' &&
+            (val === 'banner' || val === 'icon_only')
+          ) {
+            sanitized[key] = val
+          } else if (
             key === 'vinta_update_channel' &&
             (val === 'stable' || val === 'prerelease' || val === 'testing')
           ) {
@@ -948,6 +1231,52 @@ export async function exportSettingsToFile(): Promise<SettingsExportResult> {
   }
 }
 
+async function applySanitizedSettingsPayload(
+  rawJSON: string
+): Promise<SettingsImportResult> {
+  let parsed: Record<string, unknown>
+  try {
+    parsed = JSON.parse(rawJSON)
+  } catch {
+    return { success: false, error: 'Selected file is not valid JSON' }
+  }
+
+  const envelopeVersion =
+    typeof parsed.$schemaVersion === 'number' ? parsed.$schemaVersion : undefined
+
+  const settingsPayload =
+    parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)
+      ? (parsed.settings as Record<string, unknown>)
+      : parsed
+
+  const migrated = migrateSettings(settingsPayload, envelopeVersion)
+  const sanitized = sanitizeSettingsPayload(migrated.migrated)
+  const sanitizedKeys = Object.keys(sanitized).filter(
+    (k) => k !== '_sparse_migrated' && k !== '_schema_version'
+  )
+
+  if (sanitizedKeys.length === 0) {
+    return { success: false, error: 'No recognizable settings found in file' }
+  }
+
+  await ApplyImportedSettings(JSON.stringify(sanitized))
+
+  for (const key of Object.keys(userOverridesCache)) {
+    delete userOverridesCache[key]
+  }
+  Object.assign(userOverridesCache, sanitized)
+
+  for (const reg of registeredStores) {
+    if (reg.key in sanitized) {
+      reg.store.set(sanitized[reg.key])
+    } else {
+      reg.store.set(reg.initialValue)
+    }
+  }
+
+  return { success: true, count: sanitizedKeys.length }
+}
+
 /**
  * Prompts the user to pick a JSON configuration file, parses and deep-sanitizes its structure,
  * commits it atomically to disk, and updates reactive state in-place.
@@ -968,47 +1297,33 @@ export async function importSettingsFromFile(): Promise<SettingsImportResult> {
       return { success: false }
     }
 
-    let parsed: Record<string, unknown>
-    try {
-      parsed = JSON.parse(rawJSON)
-    } catch {
-      return { success: false, error: 'Selected file is not valid JSON' }
+    return await applySanitizedSettingsPayload(rawJSON)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return { success: false, error: msg }
+  }
+}
+
+/**
+ * Restores the most recent automatic settings snapshot and updates reactive state in-place.
+ *
+ * @returns Result object with status and restored settings count.
+ */
+export async function restoreLatestSettingsBackup(): Promise<SettingsImportResult> {
+  try {
+    if (
+      typeof RestoreLatestSettingsBackup !== 'function' ||
+      typeof ApplyImportedSettings !== 'function'
+    ) {
+      return { success: false, error: 'Backup restore function not available' }
     }
 
-    const envelopeVersion =
-      typeof parsed.$schemaVersion === 'number' ? parsed.$schemaVersion : undefined
-
-    const settingsPayload =
-      parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)
-        ? (parsed.settings as Record<string, unknown>)
-        : parsed
-
-    const migrated = migrateSettings(settingsPayload, envelopeVersion)
-    const sanitized = sanitizeSettingsPayload(migrated.migrated)
-    const sanitizedKeys = Object.keys(sanitized).filter(
-      (k) => k !== '_sparse_migrated' && k !== '_schema_version'
-    )
-
-    if (sanitizedKeys.length === 0) {
-      return { success: false, error: 'No recognizable settings found in file' }
+    const rawJSON = await RestoreLatestSettingsBackup()
+    if (!rawJSON) {
+      return { success: false, error: 'No automatic settings backup found' }
     }
 
-    await ApplyImportedSettings(JSON.stringify(sanitized))
-
-    for (const key of Object.keys(userOverridesCache)) {
-      delete userOverridesCache[key]
-    }
-    Object.assign(userOverridesCache, sanitized)
-
-    for (const reg of registeredStores) {
-      if (reg.key in sanitized) {
-        reg.store.set(sanitized[reg.key])
-      } else {
-        reg.store.set(reg.initialValue)
-      }
-    }
-
-    return { success: true, count: sanitizedKeys.length }
+    return await applySanitizedSettingsPayload(rawJSON)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     return { success: false, error: msg }

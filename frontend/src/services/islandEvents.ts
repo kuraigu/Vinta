@@ -12,7 +12,9 @@ import {
   GetBatteryStatus,
   GetWirelessStatus,
   CheckPostUpdateInstalled,
-  RequestMediaUpdate
+  RequestMediaUpdate,
+  IsPrivacySensitiveDisplayActive,
+  SetFollowWindowsDND
 } from '../../bindings/Vinta/backend/app.js'
 import HomePage from '../pages/HomePage.svelte'
 import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
@@ -37,13 +39,23 @@ import {
   suppressExternalNotifications,
   notifSoundStore,
   notifVolumeStore,
-  dndStore,
+  followWindowsDndStore,
+  windowsDndActiveStore,
+  effectiveDndStore,
   notifAutoWakeStore,
   notifSatelliteEnabledStore,
+  autoPrivacyModeStore,
+  mutedNotifAppsStore,
+  screenShareDetectedStore,
   pageVisibilityStore,
   homeWidgetsVisibilityStore,
   activeSettingsTabStore,
   updateInfoStore,
+  updateLifecycleStatusStore,
+  updatePromptVisibleStore,
+  downloadProgressStore,
+  triggerUpdateCheck,
+  triggerDownload,
   autoCheckUpdatesStore,
   batteryDataStore,
   isSimulatingBatteryStore,
@@ -53,6 +65,7 @@ import {
   type MediaData,
   type MediaSessionItem,
   type UpdateCheckResult,
+  type DownloadProgress,
   type BatteryData,
   type WirelessData,
   hiddenPillOffsetXStore,
@@ -89,6 +102,8 @@ export interface IslandEventCallbacks {
   onHotkeyToggle?: () => void
   onQuickNotesHotkey?: () => void
   onModeSwitchHotkey?: () => void
+  onAppsLauncherHotkey?: () => void
+  onDesktopAppsHotkey?: () => void
 }
 
 /**
@@ -167,6 +182,14 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
   onEvent('hotkey-mode-switch', () => {
     callbacks.onModeSwitchHotkey?.()
+  })
+
+  onEvent('hotkey-apps-launcher', () => {
+    callbacks.onAppsLauncherHotkey?.()
+  })
+
+  onEvent('hotkey-desktop-apps', () => {
+    callbacks.onDesktopAppsHotkey?.()
   })
 
   // Track last auto-hide notification timestamp per application to prevent spamming
@@ -412,6 +435,27 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       const title = p.title || ''
       const message = p.message || ''
 
+      const mutedList = get(mutedNotifAppsStore) || []
+      const appKey = (aumid || appName).trim().toLowerCase()
+      const nameKey = appName.trim().toLowerCase()
+      if (
+        !p.isShowcase &&
+        mutedList.some((m) => {
+          const mk = m.trim().toLowerCase()
+          return mk && (mk === appKey || mk === nameKey)
+        })
+      ) {
+        return
+      }
+
+      if (get(autoPrivacyModeStore)) {
+        IsPrivacySensitiveDisplayActive()
+          .then((active) => {
+            screenShareDetectedStore.set(Boolean(active))
+          })
+          .catch(() => {})
+      }
+
       const newNotif = {
         id: Date.now() + Math.floor(Math.random() * 1000),
         nativeId: p.id,
@@ -467,7 +511,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         currentPage === MediaPage && get(globalMediaStore).isPlaying
 
       const shouldShowSatellite =
-        !get(dndStore) &&
+        !get(effectiveDndStore) &&
         isNotifEnabled &&
         get(notifSatelliteEnabledStore) &&
         currentPage !== HomePage &&
@@ -476,7 +520,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       if (shouldShowSatellite) {
         showSatelliteNotification(newNotif)
       } else if (
-        !get(dndStore) &&
+        !get(effectiveDndStore) &&
         get(notifAutoWakeStore) &&
         isNotifEnabled &&
         !isExpanded &&
@@ -489,10 +533,10 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         callbacks.triggerGlow()
       }
 
-      if (get(notifSoundStore) && !get(dndStore) && isNotifEnabled) {
+      if (get(notifSoundStore) && !get(effectiveDndStore) && isNotifEnabled) {
         playNotifChime(get(notifVolumeStore))
       }
-      if (isNotifEnabled) {
+      if (isNotifEnabled && (!callbacks.getIsHidden() || shouldShowSatellite)) {
         callbacks.showWidget()
         callbacks.onHideTrigger()
       }
@@ -559,15 +603,82 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   })
 
   // Application Updates
+  const AUTO_UPDATE_INTERVAL_MS = 3 * 60 * 60 * 1000
+  let lastAutoUpdateCheckMs = 0
+
+  function autoStageUpdateIfEligible(data: UpdateCheckResult): void {
+    if (!data.updateAvailable || data.isPortable) return
+    const installerUrl = data.release?.installerUrl || ''
+    if (!installerUrl || installerUrl.includes('mock.vinta.app')) return
+    const curStatus = get(updateLifecycleStatusStore)
+    if (
+      curStatus === 'idle' ||
+      curStatus === 'available' ||
+      curStatus === 'error'
+    ) {
+      void triggerDownload(installerUrl, data.release?.checksumsUrl || '')
+    }
+  }
+
+  function runAutoUpdateCheck(force: boolean): void {
+    if (!get(autoCheckUpdatesStore)) return
+    lastAutoUpdateCheckMs = Date.now()
+    void triggerUpdateCheck(force)
+      .then((res) => {
+        if (res && res.updateAvailable && get(autoCheckUpdatesStore)) {
+          updatePromptVisibleStore.set(true)
+          notifyUpdateAvailable(res.latestVersion)
+          callbacks.showWidget()
+          autoStageUpdateIfEligible(res)
+        }
+      })
+      .catch(() => {})
+  }
+
+  onEvent('update:download-progress', (data: DownloadProgress) => {
+    if (!data) return
+    downloadProgressStore.set(data)
+    if (
+      data.status === 'downloading' ||
+      data.status === 'paused' ||
+      data.status === 'verifying' ||
+      data.status === 'ready' ||
+      data.status === 'error'
+    ) {
+      updateLifecycleStatusStore.set(data.status)
+    }
+  })
+
   onEvent('update:available', (data: UpdateCheckResult) => {
     if (data && data.updateAvailable) {
+      lastAutoUpdateCheckMs = Date.now()
       updateInfoStore.set(data)
+      const curStatus = get(updateLifecycleStatusStore)
+      if (curStatus === 'idle' || curStatus === 'error') {
+        updateLifecycleStatusStore.set('available')
+      }
       if (get(autoCheckUpdatesStore)) {
+        updatePromptVisibleStore.set(true)
         notifyUpdateAvailable(data.latestVersion)
         callbacks.showWidget()
+        autoStageUpdateIfEligible(data)
       }
     }
   })
+
+  if (get(autoCheckUpdatesStore)) {
+    runAutoUpdateCheck(false)
+  }
+
+  function handleUpdateWakeCheck(): void {
+    if (document.hidden) return
+    if (Date.now() - lastAutoUpdateCheckMs >= AUTO_UPDATE_INTERVAL_MS) {
+      runAutoUpdateCheck(true)
+    }
+  }
+
+  window.addEventListener('focus', handleUpdateWakeCheck)
+  document.addEventListener('visibilitychange', handleUpdateWakeCheck)
 
   if (typeof CheckPostUpdateInstalled === 'function') {
     CheckPostUpdateInstalled()
@@ -694,6 +805,23 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   }
   window.addEventListener('focus', handleHardwareFocusOrResync)
 
+  onEvent('windows-dnd-changed', (active: unknown) => {
+    windowsDndActiveStore.set(Boolean(active))
+  })
+  const unsubFollowWindowsDnd = followWindowsDndStore.subscribe((enabled) => {
+    if (!enabled) {
+      windowsDndActiveStore.set(false)
+    }
+    if (typeof SetFollowWindowsDND === 'function') {
+      SetFollowWindowsDND(Boolean(enabled))
+        .then((active) => {
+          windowsDndActiveStore.set(Boolean(active))
+        })
+        .catch(() => {})
+    }
+  })
+  unsubs.push(unsubFollowWindowsDnd)
+
   const wirelessInterval = window.setInterval(() => {
     if (!callbacks.getIsHidden()) {
       updateWireless()
@@ -705,6 +833,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     cleanupBatteryEvents?.()
     window.clearInterval(wirelessInterval)
     window.removeEventListener('focus', handleHardwareFocusOrResync)
+    window.removeEventListener('focus', handleUpdateWakeCheck)
+    document.removeEventListener('visibilitychange', handleUpdateWakeCheck)
     unsubs.forEach((unsub) => {
       try {
         unsub()

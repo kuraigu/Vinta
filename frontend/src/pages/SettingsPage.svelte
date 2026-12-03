@@ -6,11 +6,11 @@
   language, and system.
 -->
 <script lang="ts" module>
-  import type { IslandConfig } from '../store'
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 10, h: 10, r: 5 },
-    expanded: { w: 590, h: 495, r: 30 },
+    expanded: { w: ISLAND_WIDTH_TIERS.wide, h: 495, r: 30 },
     borderColor: 'var(--vinta-border)',
     glowColor: 'transparent'
   }
@@ -30,6 +30,7 @@
   import ClockTab from '../components/settings/tabs/ClockTab.svelte'
   import WeatherTab from '../components/settings/tabs/WeatherTab.svelte'
   import LanguageTab from '../components/settings/tabs/LanguageTab.svelte'
+  import AccountTab from '../components/settings/tabs/AccountTab.svelte'
   import SystemTab from '../components/settings/tabs/SystemTab.svelte'
   import UpdatesTab from '../components/settings/tabs/UpdatesTab.svelte'
   import AboutTab from '../components/settings/tabs/AboutTab.svelte'
@@ -89,6 +90,7 @@
             <ClockTab />
             <WeatherTab />
             <LanguageTab />
+            <AccountTab />
             <SystemTab />
             <UpdatesTab />
           </div>
@@ -116,6 +118,8 @@
                 <WeatherTab />
               {:else if activeTab === 'language'}
                 <LanguageTab />
+              {:else if activeTab === 'account'}
+                <AccountTab />
               {:else if activeTab === 'system'}
                 <SystemTab />
               {:else if activeTab === 'updates'}

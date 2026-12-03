@@ -7,8 +7,9 @@
   import { Check } from 'lucide-svelte'
   import CustomTimePicker from '../CustomTimePicker.svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
+  import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import type { AlarmRepeat } from '../../store'
+  import { tStore, type AlarmRepeat } from '../../store'
 
   interface Props {
     isOpen: boolean
@@ -91,12 +92,12 @@
 
 {#if isOpen}
   <DrawerPanel
-    title={isEditing ? 'Edit Alarm Reminder' : 'New Alarm Reminder'}
+    title={isEditing ? $tStore('timer.edit_alarm') : $tStore('timer.new_alarm')}
     variant="overlay"
-    closeTooltip="Close"
+    closeTooltip={$tStore('common.close')}
     onClose={onCancel}
   >
-    <div class="drawer-content">
+    <ScrollView class="drawer-content">
       <div class="drawer-row">
         <span class="drawer-row-label">Time</span>
         <div class="alarm-drawer-time-wrapper">
@@ -109,13 +110,12 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Label</span>
+        <label class="drawer-row-label" for="alarm-label-input">{$tStore('timer.alarm_label')}</label>
         <input
+          id="alarm-label-input"
           type="text"
           class="alarm-label-input"
-          placeholder="Reminder label..."
           bind:value={label}
-          aria-label="Alarm note"
         />
       </div>
 
@@ -172,11 +172,11 @@
       {/if}
 
       <button class="drawer-confirm-btn" onclick={handleSave}>
-        <Check size={15} />
+        <Check size={16} />
         <span>{isEditing ? 'Save Changes' : 'Create Alarm'}</span>
       </button>
-    </div>
+    </ScrollView>
   </DrawerPanel>
 {/if}
 
-<style src="../../pages/styles/TimerPage.css"></style>
+

@@ -9,13 +9,13 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--vinta-text-primary, #ffffff);
+  color: var(--vinta-text-primary);
 }
 
 .minimal-skeleton {
   width: 45px;
   height: 16px;
-  background: var(--vinta-glass-bg, rgba(255, 255, 255, 0.08));
+  background: var(--vinta-surface-card);
   border-radius: 8px;
   animation: pulse 1.5s infinite alternate;
 }
@@ -35,11 +35,11 @@
 }
 
 :global(.minimal-icon) {
-  color: var(--weather-color, #f59e0b);
+  color: var(--weather-color, var(--vinta-note-yellow));
 }
 
 :global(.offline-icon) {
-  color: var(--vinta-text-muted, #94a3b8);
+  color: var(--vinta-text-muted);
 }
 
 /* ============================================================================
@@ -55,16 +55,14 @@
   overflow: hidden;
   cursor: pointer;
   user-select: none;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-  color: #ffffff;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--vinta-scrim) 18%, transparent);
+  transition: transform 0.2s ease;
+  color: var(--vinta-text-primary);
 }
 
 .weather-banner-card:not(.variant-page):hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--vinta-scrim) 24%, transparent);
 }
 
 .weather-banner-card:not(.variant-page):active {
@@ -128,7 +126,9 @@
   width: 120px;
   height: 90px;
   overflow: visible;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(
+    0 6px 16px color-mix(in srgb, var(--vinta-scrim) 22%, transparent)
+  );
 }
 
 /* Weather details ... button in top right */
@@ -142,19 +142,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--vinta-text-primary) 16%, transparent);
   border: none;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   cursor: pointer;
   padding: 0;
   outline: none;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
   z-index: 4;
 }
 
 .weather-more-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: color-mix(in srgb, var(--vinta-text-primary) 28%, transparent);
   transform: scale(1.06);
+}
+
+.weather-page-refresh-wrap {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  z-index: 4;
 }
 
 /* Temperature 29°C */
@@ -163,14 +172,15 @@
   align-items: baseline;
   line-height: 1;
   margin-top: 1px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+  text-shadow: 0 2px 10px
+    color-mix(in srgb, var(--vinta-scrim) 38%, transparent);
 }
 
 .banner-temp {
   font-size: 2.75rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.04em;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -179,7 +189,7 @@
   font-size: 2.25rem;
   font-weight: 300;
   letter-spacing: -0.04em;
-  color: rgba(255, 255, 255, 0.78);
+  color: color-mix(in srgb, var(--vinta-text-primary) 78%, transparent);
   margin-left: 2px;
   line-height: 1;
 }
@@ -191,10 +201,10 @@
   gap: 6px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: color-mix(in srgb, var(--vinta-text-primary) 92%, transparent);
   margin-top: 4px;
   white-space: nowrap;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 1px 4px color-mix(in srgb, var(--vinta-scrim) 42%, transparent);
 }
 
 .meta-sub-item {
@@ -221,11 +231,11 @@
   gap: 4px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.84);
+  color: color-mix(in srgb, var(--vinta-text-primary) 84%, transparent);
   white-space: nowrap;
   margin-top: 2px;
   margin-bottom: 4px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 1px 4px color-mix(in srgb, var(--vinta-scrim) 42%, transparent);
 }
 
 :global(.loc-pin) {
@@ -238,26 +248,28 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
   border: none;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   padding: 4px 14px;
   border-radius: 20px;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
   outline: none;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
   user-select: none;
 }
 
 .see-forecast-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: color-mix(in srgb, var(--vinta-text-primary) 30%, transparent);
   transform: translateY(-0.5px);
 }
 
 :global(.chevron-icon) {
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   opacity: 0.95;
   stroke-width: 2.4px;
   flex-shrink: 0;
@@ -275,7 +287,8 @@
   width: 100%;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid
+    color-mix(in srgb, var(--vinta-text-primary) 16%, transparent);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -295,8 +308,8 @@
   gap: 4px;
   font-size: 0.7rem;
   font-weight: 500;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.2);
+  color: var(--vinta-text-primary);
+  background: color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
   border: none;
   padding: 4px 10px;
   border-radius: 10px;
@@ -305,10 +318,11 @@
 .forecast-strip-box {
   display: flex;
   align-items: stretch;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
   border: none;
   border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--vinta-text-primary) 12%, transparent);
   overflow: hidden;
   width: 100%;
 }
@@ -322,7 +336,6 @@
   justify-content: center;
   gap: 4px;
   padding: 8px 4px;
-  transition: background 0.15s ease;
 }
 
 .f-day-col:not(:last-child)::after {
@@ -333,18 +346,18 @@
   transform: translateY(-50%);
   width: 1px;
   height: 22px;
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--vinta-text-primary) 16%, transparent);
   border-radius: 999px;
 }
 
 .f-day-col:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--vinta-text-primary) 8%, transparent);
 }
 
 .f-day-title {
   font-size: 0.68rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  color: color-mix(in srgb, var(--vinta-text-primary) 88%, transparent);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -369,7 +382,7 @@
 .f-day-temp {
   font-size: 0.74rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -413,9 +426,9 @@
   gap: 4px;
   padding: 4px 10px;
   border-radius: var(--vinta-radius-button, 10px);
-  background: rgba(255, 255, 255, 0.25);
+  background: color-mix(in srgb, var(--vinta-text-primary) 25%, transparent);
   border: none;
-  color: #ffffff;
+  color: var(--vinta-text-primary);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
@@ -473,9 +486,7 @@
 
 .section-label {
   font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--vinta-text-muted);
   padding-left: 2px;
 }
@@ -497,9 +508,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   color: var(--vinta-text-muted);
 }
 
@@ -524,10 +533,7 @@
   border: 1px solid transparent;
   background: transparent;
   box-sizing: border-box;
-  transition:
-    transform 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .forecast-col.is-today {
@@ -603,7 +609,6 @@
 .tile-head-icon {
   color: var(--vinta-text-muted);
   flex-shrink: 0;
-  transition: color 0.15s ease;
 }
 
 .forecast-bento-card:hover .tile-head-icon {
@@ -619,7 +624,7 @@
 
 .tile-val-num {
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--vinta-text-primary);

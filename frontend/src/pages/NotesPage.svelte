@@ -5,11 +5,11 @@
   markdown shortcuts, and inline image pasting.
 -->
 <script lang="ts" module>
-  import type { IslandConfig } from '../store'
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 10, h: 10, r: 5 },
-    expanded: { w: 600, h: 480, r: 28 },
+    expanded: { w: ISLAND_WIDTH_TIERS.wide, h: 495, r: 28 },
     borderColor: 'var(--vinta-border)',
     glowColor: 'transparent'
   }
@@ -33,32 +33,17 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import {
-    Plus,
-    FolderOpen,
-    Trash2,
-    List,
-    Bold,
-    Italic,
-    Underline,
-    Strikethrough,
-    Pin,
-    Pencil,
-    Copy,
-    CopyPlus,
-    Image as ImageIcon,
-    Check,
-    X
-  } from 'lucide-svelte'
-  import BackButton from '../components/BackButton.svelte'
-  import SearchInput from '../components/SearchInput.svelte'
-  import ScrollView from '../components/ScrollView.svelte'
+  import { Events } from '$lib/events'
+  import { Trash2, Pin, Pencil, Copy, CopyPlus, X, Check } from 'lucide-svelte'
+  import NotesBoardView from './notes/NotesBoardView.svelte'
+  import NoteEditorPane from './notes/NoteEditorPane.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
   import { buildTextEditMenuItems } from '../utils/textContextMenu'
-  import { islandTooltip } from '../services/islandTooltip'
-  import { tStore } from '../store'
+  import { tStore, pinnedHomeNoteFileStore } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
+  import { compareNotes } from './notes/notesUtils'
   import {
     ListNotes,
     ReadNote,
@@ -104,20 +89,6 @@
       ? notes[activeIndex]
       : null
   )
-
-  function compareNotes(a: VNote, b: VNote): number {
-    if (Boolean(a.pinned) !== Boolean(b.pinned)) {
-      return a.pinned ? -1 : 1
-    }
-    const orderA =
-      typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER
-    const orderB =
-      typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER
-    if (orderA !== orderB) {
-      return orderA - orderB
-    }
-    return (b.modTime || b.createdAt) - (a.modTime || a.createdAt)
-  }
 
   let filteredDrawerNotes = $derived(
     notes
@@ -280,7 +251,11 @@
     }
 
     try {
-      SaveNote(note.fileName, JSON.stringify(payload, null, 2)).catch(() => {})
+      SaveNote(note.fileName, JSON.stringify(payload, null, 2))
+        .then(() =>
+          Events.Emit('vinta:notes-changed', { fileName: note.fileName })
+        )
+        .catch(() => {})
     } catch {
       // Fallback
     }
@@ -313,13 +288,14 @@
     renameTimer = setTimeout(async () => {
       if (!activeNote) return
       const cleanTitle = activeNote.title.trim() || $tStore('notes.untitled')
+      const oldFileName = activeNote.fileName
       try {
-        const updatedFileName = await RenameNote(
-          activeNote.fileName,
-          cleanTitle
-        )
+        const updatedFileName = await RenameNote(oldFileName, cleanTitle)
         activeNote.fileName = updatedFileName
         activeNote.id = updatedFileName.replace(/\.vnote$/i, '')
+        if ($pinnedHomeNoteFileStore === oldFileName) {
+          $pinnedHomeNoteFileStore = updatedFileName
+        }
         persistNote(activeNote)
       } catch {
         persistNote(activeNote)
@@ -351,11 +327,28 @@
 
     try {
       await DeleteNote(target.fileName)
+      if ($pinnedHomeNoteFileStore === target.fileName) {
+        $pinnedHomeNoteFileStore = null
+      }
+      Events.Emit('vinta:notes-changed', { fileName: target.fileName })
     } catch {
       // Fallback
     }
 
     viewMode = 'board'
+    showUndoToast(
+      $tStore('notes.deleted_undo', {
+        title: target.title || $tStore('notes.untitled')
+      }),
+      () => {
+        if (!notes.some((n) => n.id === target.id)) {
+          const next = [...notes]
+          next.splice(Math.min(currentIdx, next.length), 0, target)
+          notes = next
+          persistNote(target, false)
+        }
+      }
+    )
   }
 
   /**
@@ -368,6 +361,36 @@
     editorRef.focus()
     document.execCommand(command, false)
     triggerAutoSave()
+  }
+
+  /**
+   * Inserts an interactive checklist row into the active note editor.
+   */
+  function insertChecklistItem() {
+    if (!editorRef) return
+    editorRef.focus()
+    const html =
+      '<div class="vinta-check-item"><input type="checkbox" class="vinta-note-checkbox" contenteditable="false" /> <span></span></div>'
+    document.execCommand('insertHTML', false, html)
+    triggerAutoSave()
+  }
+
+  /**
+   * Syncs checkbox checked attribute into DOM markup so innerHTML saves toggle state.
+   */
+  function handleEditorClick(e: MouseEvent) {
+    const target = e.target
+    if (
+      target instanceof HTMLInputElement &&
+      target.classList.contains('vinta-note-checkbox')
+    ) {
+      if (target.checked) {
+        target.setAttribute('checked', 'checked')
+      } else {
+        target.removeAttribute('checked')
+      }
+      triggerAutoSave()
+    }
   }
 
   /**
@@ -578,9 +601,26 @@
     }
     try {
       await DeleteNote(target.fileName)
+      if ($pinnedHomeNoteFileStore === target.fileName) {
+        $pinnedHomeNoteFileStore = null
+      }
+      Events.Emit('vinta:notes-changed', { fileName: target.fileName })
     } catch {
       // Fallback
     }
+    showUndoToast(
+      $tStore('notes.deleted_undo', {
+        title: target.title || $tStore('notes.untitled')
+      }),
+      () => {
+        if (!notes.some((n) => n.id === target.id)) {
+          const next = [...notes]
+          next.splice(Math.min(idx, next.length), 0, target)
+          notes = next
+          persistNote(target, false)
+        }
+      }
+    )
   }
 
   /**
@@ -628,6 +668,26 @@
       activeIndex = Math.max(0, notes.length - 1)
     }
     await Promise.allSettled(targets.map((t) => DeleteNote(t.fileName)))
+    if (
+      $pinnedHomeNoteFileStore &&
+      targets.some((t) => t.fileName === $pinnedHomeNoteFileStore)
+    ) {
+      $pinnedHomeNoteFileStore = null
+    }
+    Events.Emit('vinta:notes-changed', { fileName: '' })
+    showUndoToast(
+      $tStore('notes.deleted_bulk_undo', { count: targets.length }),
+      () => {
+        const existing = new Set(notes.map((n) => n.id))
+        const restored = targets.filter((t) => !existing.has(t.id))
+        if (restored.length > 0) {
+          notes = [...restored, ...notes]
+          for (const item of restored) {
+            persistNote(item, false)
+          }
+        }
+      }
+    )
   }
 
   function handleCardClick(e: MouseEvent, noteId: string, idx: number) {
@@ -812,6 +872,25 @@
         }
       },
       {
+        label:
+          $pinnedHomeNoteFileStore === target.fileName
+            ? $tStore('notes.unpin_home')
+            : $tStore('notes.pin_home'),
+        icon: Pin,
+        action: () => {
+          const nextPinnedFile =
+            $pinnedHomeNoteFileStore === target.fileName
+              ? null
+              : target.fileName
+          $pinnedHomeNoteFileStore = nextPinnedFile
+          if (nextPinnedFile) {
+            persistNote(target, false)
+          } else {
+            Events.Emit('vinta:notes-changed', { fileName: target.fileName })
+          }
+        }
+      },
+      {
         label: $tStore('notes.rename'),
         icon: Pencil,
         action: () => void renameNoteByIndex(idx)
@@ -834,50 +913,6 @@
         action: () => void deleteNoteByIndex(null, idx)
       }
     ]
-  }
-
-  /**
-   * Extracts a plaintext snippet from HTML content.
-   *
-   * @param html - Note content string.
-   * @returns Clean preview excerpt.
-   */
-  function extractSnippet(html: string): string {
-    if (!html) return $tStore('notes.empty_note')
-    const text = html
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    return text || $tStore('notes.empty_note')
-  }
-
-  /**
-   * Checks whether the note contains any inline attached images.
-   *
-   * @param html - Note content string.
-   * @returns True if images are embedded.
-   */
-  function hasImage(html: string): boolean {
-    return Boolean(html && html.includes('<img'))
-  }
-
-  /**
-   * Relative time formatter.
-   *
-   * @param timestamp - Millisecond epoch timestamp.
-   * @returns Formatted relative time string.
-   */
-  function formatTimeAgo(timestamp: number): string {
-    const diff = Math.floor((Date.now() - timestamp) / 1000)
-    if (diff < 60) return $tStore('notes.just_now')
-    if (diff < 3600) {
-      return $tStore('notes.mins_ago', { count: Math.floor(diff / 60) })
-    }
-    if (diff < 86400) {
-      return $tStore('notes.hours_ago', { count: Math.floor(diff / 3600) })
-    }
-    return $tStore('notes.days_ago', { count: Math.floor(diff / 86400) })
   }
 
   onMount(() => {
@@ -912,399 +947,56 @@
   />
 
   {#if viewMode === 'board'}
-    <!-- Main Notes Screen (Displays all note cards) -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="notes-board-view"
-      onkeydown={(e) => {
-        if (e.key === 'Escape' && selectedNoteIds.size > 0) {
-          e.stopPropagation()
-          clearSelection()
-        }
-      }}
-    >
-      <!-- Notes Grid inside ScrollView -->
-      <div class="board-grid-wrapper">
-        <ScrollView>
-          {#if filteredDrawerNotes.length === 0}
-            <div class="empty-board-state">
-              {#if drawerSearchQuery}
-                <p>
-                  {$tStore('notes.no_matching_notes', {
-                    query: drawerSearchQuery
-                  })}
-                </p>
-              {:else}
-                <p>{$tStore('notes.no_notes_yet')}</p>
-                <button class="board-create-btn" onclick={createNewNote}>
-                  <Plus size={14} />
-                  {$tStore('notes.new_note')}
-                </button>
-              {/if}
-            </div>
-          {:else}
-            <div class="notes-cards-grid">
-              {#each filteredDrawerNotes as n, idx (n.id)}
-                {@const realIndex = notes.findIndex((item) => item.id === n.id)}
-                {@const targetIndex = realIndex >= 0 ? realIndex : idx}
-                <div
-                  class="note-card card-{n.color || 'yellow'}"
-                  class:is-selected={selectedNoteIds.has(n.id)}
-                  class:is-drag-target={dragOverNoteId === n.id}
-                  class:is-dragging={draggedNoteId === n.id}
-                  draggable="true"
-                  onclick={(e) => handleCardClick(e, n.id, targetIndex)}
-                  oncontextmenu={(e) => openNoteContextMenu(e, targetIndex)}
-                  ondragstart={(e) => handleNoteDragStart(e, n.id)}
-                  ondragover={(e) => handleNoteDragOver(e, n.id)}
-                  ondragleave={() => handleNoteDragLeave(n.id)}
-                  ondrop={(e) => handleNoteDrop(e, n.id)}
-                  ondragend={handleNoteDragEnd}
-                  role="button"
-                  tabindex="0"
-                  onkeydown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      if (selectedNoteIds.size > 0) {
-                        e.preventDefault()
-                        toggleNoteSelection(n.id)
-                      } else {
-                        openNoteEditor(targetIndex)
-                      }
-                    }
-                  }}
-                >
-                  <div class="note-card-band"></div>
-                  <button
-                    type="button"
-                    class="note-card-pin-btn"
-                    class:is-pinned={n.pinned}
-                    use:islandTooltip={n.pinned
-                      ? $tStore('notes.unpin')
-                      : $tStore('notes.pin')}
-                    onclick={(e) => togglePinByIndex(e, targetIndex)}
-                  >
-                    <Pin size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    class="note-card-delete-btn"
-                    use:islandTooltip={$tStore('notes.delete')}
-                    onclick={(e) => deleteNoteByIndex(e, targetIndex)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-
-                  <div class="note-card-body">
-                    <span class="note-card-title"
-                      >{n.title || $tStore('notes.untitled')}</span
-                    >
-                    <p class="note-card-snippet">{extractSnippet(n.content)}</p>
-                  </div>
-
-                  <div class="note-card-footer">
-                    <span class="note-card-date"
-                      >{formatTimeAgo(n.modTime || n.createdAt)}</span
-                    >
-                    {#if hasImage(n.content)}
-                      <span
-                        class="note-card-has-img"
-                        use:islandTooltip={$tStore('notes.contains_image')}
-                      >
-                        <ImageIcon size={11} />
-                      </span>
-                    {/if}
-                  </div>
-                </div>
-              {/each}
-            </div>
-          {/if}
-        </ScrollView>
-      </div>
-
-      {#if selectedNoteIds.size > 0}
-        <div class="notes-bulk-bar">
-          <span class="bulk-count"
-            >{$tStore('notes.selected_count', {
-              count: selectedNoteIds.size
-            })}</span
-          >
-          <div class="bulk-colors">
-            {#each colorPaletteCycle as c (c)}
-              <button
-                type="button"
-                class="bulk-color-dot card-{c}"
-                onclick={() => bulkChangeColor(c)}
-                use:islandTooltip={$tStore('notes.color_label', { color: c })}
-                aria-label={$tStore('notes.color_label', { color: c })}
-              ></button>
-            {/each}
-          </div>
-          <div class="bulk-actions">
-            <button
-              type="button"
-              class="board-action-btn"
-              onclick={bulkTogglePin}
-              use:islandTooltip={{
-                text: allSelectedPinned
-                  ? $tStore('notes.unpin')
-                  : $tStore('notes.pin'),
-                position: 'top'
-              }}
-              aria-label={allSelectedPinned
-                ? $tStore('notes.unpin')
-                : $tStore('notes.pin')}
-            >
-              <Pin size={14} />
-            </button>
-            <button
-              type="button"
-              class="board-action-btn bulk-delete-btn"
-              onclick={bulkDeleteSelected}
-              use:islandTooltip={{
-                text: $tStore('notes.delete'),
-                position: 'top'
-              }}
-              aria-label={$tStore('notes.delete')}
-            >
-              <Trash2 size={14} />
-            </button>
-            <button
-              type="button"
-              class="board-action-btn"
-              onclick={clearSelection}
-              use:islandTooltip={{
-                text: $tStore('notes.clear_selection'),
-                position: 'top'
-              }}
-              aria-label={$tStore('notes.clear_selection')}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-      {/if}
-
-      <div class="board-header">
-        <div class="board-header-left">
-          <BackButton title={$tStore('notes.back_to_apps')} />
-          <span class="board-title">{$tStore('notes.title')}</span>
-          {#if notes.length > 0}
-            <span class="board-count-pill">{notes.length}</span>
-          {/if}
-        </div>
-
-        <SearchInput
-          bind:value={drawerSearchQuery}
-          placeholder={$tStore('notes.search_placeholder')}
-          maxWidth="220px"
-        />
-
-        <div class="board-header-right">
-          <button
-            class="board-action-btn"
-            use:islandTooltip={{
-              text: $tStore('notes.open_folder'),
-              position: 'top'
-            }}
-            onclick={handleOpenFolder}
-          >
-            <FolderOpen size={15} />
-          </button>
-          <button
-            class="board-action-btn new-note-action"
-            use:islandTooltip={{
-              text: $tStore('notes.new_note'),
-              position: 'top'
-            }}
-            onclick={createNewNote}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      </div>
-    </div>
+    <NotesBoardView
+      {notes}
+      filteredNotes={filteredDrawerNotes}
+      bind:searchQuery={drawerSearchQuery}
+      {selectedNoteIds}
+      {dragOverNoteId}
+      {draggedNoteId}
+      {allSelectedPinned}
+      pinnedHomeFileName={$pinnedHomeNoteFileStore}
+      {colorPaletteCycle}
+      onCreateNote={createNewNote}
+      onOpenFolder={handleOpenFolder}
+      onClearSelection={clearSelection}
+      onToggleSelection={toggleNoteSelection}
+      onOpenEditor={openNoteEditor}
+      onCardClick={handleCardClick}
+      onContextMenu={openNoteContextMenu}
+      onDragStart={handleNoteDragStart}
+      onDragOver={handleNoteDragOver}
+      onDragLeave={handleNoteDragLeave}
+      onDrop={handleNoteDrop}
+      onDragEnd={handleNoteDragEnd}
+      onTogglePin={togglePinByIndex}
+      onDeleteNote={deleteNoteByIndex}
+      onBulkChangeColor={bulkChangeColor}
+      onBulkTogglePin={bulkTogglePin}
+      onBulkDelete={bulkDeleteSelected}
+    />
   {:else}
-    <!-- Active Note Editor (Sticky canvas with bottom toolbar & banner header) -->
-    <div class="notes-main-canvas">
-      <ScrollView>
-        <div
-          bind:this={editorRef}
-          class="editor-surface"
-          data-placeholder={$tStore('notes.editor_placeholder')}
-          contenteditable="true"
-          oninput={triggerAutoSave}
-          onpaste={handlePaste}
-          onkeydown={handleKeyDown}
-          oncontextmenu={(e) => openTextContextMenu(e, editorRef)}
-          role="textbox"
-          tabindex="0"
-        ></div>
-      </ScrollView>
-    </div>
-
-    <!-- Compact Formatting Toolbar -->
-    <div class="notes-toolbar">
-      <div class="toolbar-actions-group">
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_bold'),
-            position: 'top'
-          }}
-          onclick={() => applyFormat('bold')}
-        >
-          <Bold size={14} />
-        </button>
-
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_italic'),
-            position: 'top'
-          }}
-          onclick={() => applyFormat('italic')}
-        >
-          <Italic size={14} />
-        </button>
-
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_underline'),
-            position: 'top'
-          }}
-          onclick={() => applyFormat('underline')}
-        >
-          <Underline size={14} />
-        </button>
-
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_strike'),
-            position: 'top'
-          }}
-          onclick={() => applyFormat('strikeThrough')}
-        >
-          <Strikethrough size={14} />
-        </button>
-
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_list'),
-            position: 'top'
-          }}
-          onclick={() => applyFormat('insertUnorderedList')}
-        >
-          <List size={14} />
-        </button>
-
-        <button
-          class="tool-action-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.format_image'),
-            position: 'top'
-          }}
-          onclick={() => fileInputRef?.click()}
-        >
-          <ImageIcon size={14} />
-        </button>
-      </div>
-
-      <div class="save-state-tag">
-        {#if saveStatus === 'saving'}
-          <span>{$tStore('notes.saving')}</span>
-        {:else if saveStatus === 'saved'}
-          <span class="state-saved-text">{$tStore('notes.saved')}</span>
-        {/if}
-      </div>
-    </div>
-
-    <!-- Subtle Banner Header (Positioned at bottom, swapped with top Dock) -->
-    <div class="banner-header">
-      <div class="banner-left-group">
-        <BackButton
-          onback={handleBackToBoard}
-          title={$tStore('notes.back_to_notes')}
-        />
-
-        <button
-          class="banner-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.all_notes'),
-            position: 'top'
-          }}
-          onclick={handleBackToBoard}
-        >
-          <List size={15} />
-        </button>
-
-        <button
-          class="banner-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.new_note'),
-            position: 'top'
-          }}
-          onclick={createNewNote}
-        >
-          <Plus size={16} />
-        </button>
-      </div>
-
-      <!-- Center: Note Title right in the subtle banner -->
-      <div class="banner-center-title">
-        {#if activeNote}
-          <input
-            bind:this={titleInputRef}
-            type="text"
-            class="banner-title-input"
-            bind:value={activeNote.title}
-            oninput={handleTitleChange}
-            oncontextmenu={(e) => openTextContextMenu(e, titleInputRef)}
-            placeholder={$tStore('notes.title_placeholder')}
-          />
-        {/if}
-      </div>
-
-      <!-- Right: Colors, Folder, Delete -->
-      <div class="banner-right-group">
-        <div class="banner-color-picker">
-          {#each colorPaletteCycle as c (c)}
-            <button
-              class="swatch-dot-btn dot-{c} {activeNote?.color === c
-                ? 'selected'
-                : ''}"
-              use:islandTooltip={{
-                text: $tStore('notes.color_label', { color: c }),
-                position: 'top'
-              }}
-              aria-label={$tStore('notes.color_label', { color: c })}
-              onclick={() => handleSelectColor(c)}
-            ></button>
-          {/each}
-        </div>
-
-        <button
-          class="banner-btn"
-          use:islandTooltip={{
-            text: $tStore('notes.open_folder'),
-            position: 'top'
-          }}
-          onclick={handleOpenFolder}
-        >
-          <FolderOpen size={15} />
-        </button>
-
-        <button
-          class="banner-btn"
-          use:islandTooltip={{ text: $tStore('notes.delete'), position: 'top' }}
-          onclick={handleDeleteActiveNote}
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
-    </div>
+    <NoteEditorPane
+      {activeNote}
+      bind:editorRef
+      bind:titleInputRef
+      {saveStatus}
+      {colorPaletteCycle}
+      onEditorClick={handleEditorClick}
+      onEditorInput={triggerAutoSave}
+      onEditorPaste={handlePaste}
+      onEditorKeyDown={handleKeyDown}
+      onOpenTextContextMenu={openTextContextMenu}
+      onApplyFormat={applyFormat}
+      onInsertChecklistItem={insertChecklistItem}
+      onTriggerImageUpload={() => fileInputRef?.click()}
+      onBackToBoard={handleBackToBoard}
+      onCreateNewNote={createNewNote}
+      onTitleChange={handleTitleChange}
+      onSelectColor={handleSelectColor}
+      onOpenFolder={handleOpenFolder}
+      onDeleteActiveNote={handleDeleteActiveNote}
+    />
   {/if}
 
   {#if noteCtxMenu}

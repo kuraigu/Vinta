@@ -32,6 +32,7 @@ var (
 	procGetDpiForMonitor         = shcore.NewProc("GetDpiForMonitor")
 	procGetWindowLong            = user32.NewProc("GetWindowLongW")
 	procSetWindowLong            = user32.NewProc("SetWindowLongW")
+	procShowWindow               = user32.NewProc("ShowWindow")
 	procFindWindow               = user32.NewProc("FindWindowW")
 	procGetDesktopWindow         = user32.NewProc("GetDesktopWindow")
 	procGetWindow                = user32.NewProc("GetWindow")
@@ -50,6 +51,7 @@ var (
 	procGetAncestor              = user32.NewProc("GetAncestor")
 	procGetCursorPos             = user32.NewProc("GetCursorPos")
 	procGetCursorInfo            = user32.NewProc("GetCursorInfo")
+	procGetClipCursor            = user32.NewProc("GetClipCursor")
 	procScreenToClient           = user32.NewProc("ScreenToClient")
 	procIsWindow                 = user32.NewProc("IsWindow")
 	procSetWindowRgn             = user32.NewProc("SetWindowRgn")
@@ -67,6 +69,7 @@ var (
 	procRegisterClassEx          = user32.NewProc("RegisterClassExW")
 	procCreateWindowEx           = user32.NewProc("CreateWindowExW")
 	procDefWindowProc            = user32.NewProc("DefWindowProcW")
+	procRegisterRawInputDevices  = user32.NewProc("RegisterRawInputDevices")
 
 	shell32                          = syscall.NewLazyDLL("shell32.dll")
 	procSHQueryUserNotificationState = shell32.NewProc("SHQueryUserNotificationState")
@@ -138,6 +141,8 @@ const (
 	GW_CHILD = 5
 	//nolint:revive // Windows API constants
 	GW_HWNDNEXT = 2
+	//nolint:revive // Windows API constants
+	GW_HWNDPREV = 3
 	//nolint:revive // Windows API constants
 	EVENT_SYSTEM_FOREGROUND = 0x0003
 	//nolint:revive // Windows API constants
@@ -241,7 +246,7 @@ type monitorInfoW struct {
 	DwFlags   uint32
 }
 
-// MonitorInfo holds physical display bounds, orientation flags, and Windows DPI scale.
+// MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
 type MonitorInfo struct {
 	ID         int     `json:"id"`
 	Name       string  `json:"name"`
@@ -249,6 +254,10 @@ type MonitorInfo struct {
 	Top        int     `json:"top"`
 	Width      int     `json:"width"`
 	Height     int     `json:"height"`
+	WorkLeft   int     `json:"workLeft"`
+	WorkTop    int     `json:"workTop"`
+	WorkWidth  int     `json:"workWidth"`
+	WorkHeight int     `json:"workHeight"`
 	IsPrimary  bool    `json:"isPrimary"`
 	IsPortrait bool    `json:"isPortrait"`
 	DpiScale   float64 `json:"dpiScale"`
@@ -450,6 +459,22 @@ func ComputeOverlayHeightForScale(vTop, vHeight int, monitors []MonitorInfo, uiS
 	return overlayHeight
 }
 
+// SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
+func (a *App) SetUndockedMode(undocked bool) {
+	a.pillHitMu.Lock()
+	if a.undockedMode == undocked {
+		a.pillHitMu.Unlock()
+		return
+	}
+	a.undockedMode = undocked
+	a.pillHitMu.Unlock()
+
+	if !undocked {
+		a.resizeOverlayHeight(0)
+		go a.TrimMemory()
+	}
+}
+
 // SetUIScale updates the active UI scale and resizes the Win32 overlay height proportionally
 // so scaled pages are never clipped by the bottom edge of the WebView2 window.
 func (a *App) SetUIScale(scale float64) {
@@ -491,9 +516,16 @@ func (a *App) resizeOverlayHeight(minHeight int) {
 	a.pillHitMu.RLock()
 	uiScale := a.uiScale
 	currHeight := a.overlayHeight
+	hidden := a.isHidden
 	a.pillHitMu.RUnlock()
 
 	overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
+	if hidden && minHeight == 0 {
+		hiddenH := max(80, int(64*a.effectiveScale()))
+		if hiddenH < overlayHeight {
+			overlayHeight = hiddenH
+		}
+	}
 	if minHeight > overlayHeight {
 		overlayHeight = minHeight
 		if vHeight > 0 && overlayHeight >= vHeight {
@@ -594,6 +626,7 @@ func GetDisplayMetrics() (vLeft, vTop, vWidth, vHeight, pCenter int, monitors []
 	if len(monitors) == 0 {
 		monitors = []MonitorInfo{{
 			ID: 1, Name: "Primary Display", Width: primaryW, Height: vHeight,
+			WorkWidth: primaryW, WorkHeight: vHeight,
 			IsPrimary: true, IsPortrait: vHeight > primaryW, DpiScale: 1.0,
 		}}
 	}
@@ -621,7 +654,7 @@ func resolveCurrentMonitor(screenCenterX int, monitors []MonitorInfo) MonitorInf
 	if len(monitors) > 0 {
 		return monitors[0]
 	}
-	return MonitorInfo{ID: 1, Name: "Primary Display", Width: 1920, Height: 1080, IsPrimary: true, DpiScale: 1.0}
+	return MonitorInfo{ID: 1, Name: "Primary Display", Width: 1920, Height: 1080, WorkWidth: 1920, WorkHeight: 1080, IsPrimary: true, DpiScale: 1.0}
 }
 
 // getMyWindowHwnd finds and caches the HWND for Vinta when Wails native handle lookup is unavailable.
@@ -637,15 +670,15 @@ func getMyWindowHwnd() uintptr {
 	}
 	cachedHwndMu.Unlock()
 
+	myPid := uint32(os.Getpid())
 	titlePtr, _ := syscall.UTF16PtrFromString("Vinta")
-	if hwnd, _, _ := procFindWindow.Call(0, uintptr(unsafe.Pointer(titlePtr))); hwnd != 0 {
+	if hwnd, _, _ := procFindWindow.Call(0, uintptr(unsafe.Pointer(titlePtr))); hwnd != 0 && winPID(hwnd) == myPid {
 		cachedHwndMu.Lock()
 		cachedWindowHwnd = hwnd
 		cachedHwndMu.Unlock()
 		return hwnd
 	}
 
-	myPid := uint32(os.Getpid())
 	desktop, _, _ := procGetDesktopWindow.Call()
 	for child, _, _ := procGetWindow.Call(desktop, GW_CHILD); child != 0; child, _, _ = procGetWindow.Call(child, GW_HWNDNEXT) {
 		if winPID(child) == myPid && winTitle(child) == "Vinta" {
@@ -856,10 +889,15 @@ func getEnumMonitorsCallback() uintptr {
 				enumMonitorsID++
 				w := int(mi.RcMonitor.Right - mi.RcMonitor.Left)
 				h := int(mi.RcMonitor.Bottom - mi.RcMonitor.Top)
+				ww := int(mi.RcWork.Right - mi.RcWork.Left)
+				wh := int(mi.RcWork.Bottom - mi.RcWork.Top)
 				enumMonitorsList = append(enumMonitorsList, MonitorInfo{
 					ID: enumMonitorsID, Name: fmt.Sprintf("Display %d", enumMonitorsID),
 					Left: int(mi.RcMonitor.Left), Top: int(mi.RcMonitor.Top),
-					Width: w, Height: h, IsPrimary: (mi.DwFlags & 1) != 0, IsPortrait: h > w,
+					Width: w, Height: h,
+					WorkLeft: int(mi.RcWork.Left), WorkTop: int(mi.RcWork.Top),
+					WorkWidth: ww, WorkHeight: wh,
+					IsPrimary: (mi.DwFlags & 1) != 0, IsPortrait: h > w,
 					DpiScale: getMonitorDpiScale(hMonitor),
 				})
 			}
@@ -912,12 +950,54 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	}
 
 	type monEvalCache struct {
-		fg         uintptr
-		style      uint32
-		winRect    rect32
-		shouldHide bool
-		evalTime   time.Time
+		fg             uintptr
+		style          uint32
+		winRect        rect32
+		hideBorderless bool
+		shouldHide     bool
+		reason         string
+		appName        string
+		evalTime       time.Time
 	}
+
+	const swpAsyncWindowPos = 0x4000
+
+	// Serialize async Wails window Show/Hide calls so rapid Alt+Tab transitions
+	// never reorder Hide after Show and never block fgEvalMu on the UI thread.
+	visibilityCh := make(chan bool, 1)
+	enqueueVisibility := func(show bool) {
+		select {
+		case visibilityCh <- show:
+		default:
+			select {
+			case <-visibilityCh:
+			default:
+			}
+			select {
+			case visibilityCh <- show:
+			default:
+			}
+		}
+	}
+	go func() {
+		stopCtx := a.lifecycleContext()
+		for {
+			select {
+			case <-stopCtx.Done():
+				return
+			case show := <-visibilityCh:
+				win := a.window
+				if win == nil {
+					continue
+				}
+				if show && !services.IsAppHidden() {
+					win.Show()
+				} else if !show && services.IsAppHidden() {
+					win.Hide()
+				}
+			}
+		}
+	}()
 
 	initVLeft, initVTop, initVWidth, initVHeight, _, initMonitors := GetDisplayMetrics()
 	var (
@@ -940,23 +1020,26 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 
 	exitFullscreenHide := func() {
 		autoHiddenMu.Lock()
-		if autoHiddenByFullscreen {
+		wasHidden := autoHiddenByFullscreen
+		if wasHidden {
 			autoHiddenByFullscreen = false
 			services.SetAppHidden(false)
+		}
+		autoHiddenMu.Unlock()
+
+		if wasHidden {
 			_, _, _ = procSetWindowPos.Call(
 				vintaHwnd, ^uintptr(0), 0, 0, 0, 0,
-				SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_SHOWWINDOW,
+				SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_SHOWWINDOW|swpAsyncWindowPos,
 			)
-			if a.window != nil {
-				a.window.Show()
-			}
+			enqueueVisibility(true)
+			a.requestHitTestReconcile()
 			if services.IsFrontendReady() {
 				if app := application.Get(); app != nil {
 					app.Event.Emit("game-mode-exit")
 				}
 			}
 		}
-		autoHiddenMu.Unlock()
 	}
 
 	reassertTopmost := func(curFg, snipHwnd uintptr, snipKnown bool) {
@@ -991,11 +1074,27 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			_, fgExStyle := winStyle(curFg)
 			fgTopmost = (fgExStyle & WS_EX_TOPMOST) != 0
 		}
-		if !wasSubordinatedToSnip && !fgTopmost && (exStyle&WS_EX_TOPMOST) != 0 {
+		coveredByTopmost := false
+		for prev, _, _ := procGetWindow.Call(vintaHwnd, GW_HWNDPREV); prev != 0; prev, _, _ = procGetWindow.Call(prev, GW_HWNDPREV) {
+			vis, _, _ := procIsWindowVisible.Call(prev)
+			if vis == 0 || winPID(prev) == myPid {
+				continue
+			}
+			if isSnippingTool(prev) {
+				coveredByTopmost = false
+				break
+			}
+			var rc rect32
+			if res, _, _ := procGetWindowRect.Call(prev, uintptr(unsafe.Pointer(&rc))); res != 0 && rc.Right > rc.Left && rc.Bottom > rc.Top {
+				coveredByTopmost = true
+				break
+			}
+		}
+		if !wasSubordinatedToSnip && !fgTopmost && !coveredByTopmost && (exStyle&WS_EX_TOPMOST) != 0 {
 			return
 		}
 		wasSubordinatedToSnip = false
-		_, _, _ = procSetWindowPos.Call(vintaHwnd, ^uintptr(0), 0, 0, 0, 0, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE)
+		_, _, _ = procSetWindowPos.Call(vintaHwnd, ^uintptr(0), 0, 0, 0, 0, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|swpAsyncWindowPos)
 	}
 
 	evaluateForegroundState := func() {
@@ -1013,8 +1112,15 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			lastMonitorsSig = currSig
 			a.pillHitMu.RLock()
 			uiScale := a.uiScale
+			hidden := a.isHidden
 			a.pillHitMu.RUnlock()
 			overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
+			if hidden {
+				hiddenH := max(80, int(64*a.effectiveScale()))
+				if hiddenH < overlayHeight {
+					overlayHeight = hiddenH
+				}
+			}
 			a.pillHitMu.Lock()
 			a.overlayHeight = overlayHeight
 			a.pillHitMu.Unlock()
@@ -1023,10 +1129,11 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				targetW = 1920
 			}
 			const swpNoZOrder = 0x0004
+			clear(evalCacheByMon)
 			_, _, _ = procSetWindowPos.Call(
 				vintaHwnd, 0,
 				uintptr(vLeft), uintptr(vTop), uintptr(targetW), uintptr(overlayHeight),
-				swpNoZOrder|SWP_NOACTIVATE,
+				swpNoZOrder|SWP_NOACTIVATE|swpAsyncWindowPos,
 			)
 
 			// If Vinta was on a disconnected monitor, snap back onto an active monitor.
@@ -1116,9 +1223,9 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				curFg == cached.fg &&
 				style == cached.style &&
 				fgWinRect == cached.winRect &&
-				!cached.shouldHide &&
+				hideBorderless == cached.hideBorderless &&
 				time.Since(cached.evalTime) < 2400*time.Millisecond {
-				return false, "", ""
+				return cached.shouldHide, cached.reason, cached.appName
 			}
 			isFramelessOrPopup := isFullscreenStyle(style)
 			appName := getWindowAppName(curFg)
@@ -1148,11 +1255,14 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				hideRes, reasonRes = false, ""
 			}
 			evalCacheByMon[mon.ID] = monEvalCache{
-				fg:         curFg,
-				style:      style,
-				winRect:    fgWinRect,
-				shouldHide: hideRes,
-				evalTime:   time.Now(),
+				fg:             curFg,
+				style:          style,
+				winRect:        fgWinRect,
+				hideBorderless: hideBorderless,
+				shouldHide:     hideRes,
+				reason:         reasonRes,
+				appName:        appName,
+				evalTime:       time.Now(),
 			}
 			return hideRes, reasonRes, appName
 		}
@@ -1180,9 +1290,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 
 						exitFullscreenHide()
 						a.updateWindowRegion()
-						if a.window != nil {
-							a.window.Show()
-						}
+						enqueueVisibility(true)
 						if app := application.Get(); app != nil && services.IsFrontendReady() {
 							app.Event.Emit("game-mode-relocate", map[string]interface{}{
 								"appName":         appName,
@@ -1203,23 +1311,25 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			a.fullscreenRelocatedMu.Unlock()
 
 			autoHiddenMu.Lock()
-			if !autoHiddenByFullscreen {
+			enteredHide := !autoHiddenByFullscreen
+			if enteredHide {
 				autoHiddenByFullscreen = true
 				services.SetAppHidden(true)
+			}
+			autoHiddenMu.Unlock()
+
+			if enteredHide {
 				_, _, _ = procSetWindowPos.Call(
 					vintaHwnd, ^uintptr(1), 0, 0, 0, 0,
-					SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_HIDEWINDOW,
+					SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_HIDEWINDOW|swpAsyncWindowPos,
 				)
-				if a.window != nil {
-					a.window.Hide()
-				}
+				enqueueVisibility(false)
 				if app := application.Get(); app != nil && services.IsFrontendReady() {
 					app.Event.Emit("game-mode-enter", map[string]interface{}{
 						"reason": reason, "appName": appName,
 					})
 				}
 			}
-			autoHiddenMu.Unlock()
 			return
 		}
 
@@ -1286,10 +1396,18 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	}
 
 	go func() {
-		ticker := time.NewTicker(600 * time.Millisecond)
+		stopCtx := a.lifecycleContext()
+		ticker := time.NewTicker(2000 * time.Millisecond)
 		defer ticker.Stop()
-		for range ticker.C {
-			evaluateForegroundState()
+		for {
+			select {
+			case <-stopCtx.Done():
+				return
+			case <-ticker.C:
+				if !services.IsAppHidden() {
+					evaluateForegroundState()
+				}
+			}
 		}
 	}()
 
@@ -1306,19 +1424,30 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, cb, 0, 0, WINEVENT_OUTOFCONTEXT,
 		)
 
-		// Hidden top-level listener window so Windows broadcasts WM_DISPLAYCHANGE / WM_SETTINGCHANGE
-		// immediately on monitor hot-plug, resolution changes, or display mode switches.
+		// Hidden top-level listener window for WM_DISPLAYCHANGE, WM_SETTINGCHANGE, and
+		// event-driven mouse Raw Input (WM_INPUT via RIDEV_INPUTSINK) so WS_EX_TRANSPARENT
+		// reconciles in <1ms without 60Hz polling or global mouse hooks.
 		const (
 			wmDisplayChange = 0x007E
 			wmSettingChange = 0x001A
+			wmInput         = 0x00FF
 			spiSetWorkArea  = 0x002F
 			wsPopup         = 0x80000000
+			ridevInputSink  = 0x00000100
 		)
 		classNamePtr, _ := windows.UTF16PtrFromString("VintaDisplayEventListener")
 		wndProc := syscall.NewCallback(func(h uintptr, msg uint32, wParam, lParam uintptr) uintptr {
-			if msg == wmDisplayChange || (msg == wmSettingChange && wParam == spiSetWorkArea) {
+			switch msg {
+			case wmInput:
+				a.requestHitTestReconcile()
+			case wmDisplayChange:
 				InvalidateDisplayCache()
 				time.AfterFunc(120*time.Millisecond, evaluateForegroundState)
+			case wmSettingChange:
+				if wParam == spiSetWorkArea {
+					InvalidateDisplayCache()
+					time.AfterFunc(120*time.Millisecond, evaluateForegroundState)
+				}
 			}
 			r, _, _ := procDefWindowProc.Call(h, uintptr(msg), wParam, lParam)
 			return r
@@ -1344,10 +1473,31 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		}
 		atom, _, _ := procRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc)))
 		if atom != 0 {
-			_, _, _ = procCreateWindowEx.Call(
+			listenerHwnd, _, _ := procCreateWindowEx.Call(
 				0, uintptr(unsafe.Pointer(classNamePtr)), 0, wsPopup,
 				0, 0, 0, 0, 0, 0, 0, 0,
 			)
+			if listenerHwnd != 0 && procRegisterRawInputDevices.Find() == nil {
+				type rawInputDevice struct {
+					UsagePage uint16
+					Usage     uint16
+					Flags     uint32
+					Target    uintptr
+				}
+				rid := rawInputDevice{
+					UsagePage: 0x01,
+					Usage:     0x02,
+					Flags:     ridevInputSink,
+					Target:    listenerHwnd,
+				}
+				if ok, _, _ := procRegisterRawInputDevices.Call(
+					uintptr(unsafe.Pointer(&rid)), 1, unsafe.Sizeof(rid),
+				); ok != 0 {
+					a.pillHitMu.Lock()
+					a.rawInputRegistered = true
+					a.pillHitMu.Unlock()
+				}
+			}
 		}
 		var msg struct {
 			Hwnd    uintptr
@@ -1456,24 +1606,9 @@ func (a *App) StopInertiaGlide() float64 {
 	return offset
 }
 
-// SetIgnoreMouseEvents toggles WS_EX_TRANSPARENT click-through on the native window.
-func (a *App) SetIgnoreMouseEvents(ignore bool) {
-	if a.window != nil {
-		a.window.SetIgnoreMouseEvents(ignore)
-	}
-	hwnd := a.getHwnd()
-	if hwnd == 0 {
-		return
-	}
-	gwl := int32(GWL_EXSTYLE)
-	style, _, _ := procGetWindowLong.Call(hwnd, uintptr(gwl))
-	if ignore {
-		style |= WS_EX_TRANSPARENT
-	} else {
-		style &^= WS_EX_TRANSPARENT
-	}
-	_, _, _ = procSetWindowLong.Call(hwnd, uintptr(gwl), style)
-}
+// SetIgnoreMouseEvents is retained for binding compatibility and does nothing. The hit-testing
+// loop is the single owner of WS_EX_TRANSPARENT; use SetForceInteractive to keep the window clickable.
+func (a *App) SetIgnoreMouseEvents(_ bool) {}
 
 func getEnumChildWebviewCallback() uintptr {
 	enumChildWebviewOnce.Do(func() {
@@ -1634,11 +1769,22 @@ func disableProcessPowerThrottling() {
 	}
 }
 
-// SetIsHidden updates the hidden state and notifies background services to throttle IPC.
+// SetIsHidden updates the hidden state, shrinks/restores the overlay height, and notifies background services to throttle IPC.
 func (a *App) SetIsHidden(hidden bool) {
+	a.pillHitMu.Lock()
 	a.isHidden = hidden
+	a.pillHitMu.Unlock()
 	services.SetAppHidden(hidden)
+	a.resizeOverlayHeight(0)
 	a.updateWindowRegion()
+	if hidden {
+		go a.TrimMemory()
+	} else if a.hitTestSignal != nil {
+		select {
+		case a.hitTestSignal <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // SetAutoHideBorderless toggles auto-hide when borderless fullscreen windows cover Vinta's monitor.
@@ -1709,4 +1855,60 @@ func (a *App) SetDevPillBounds(width, height, extraH int, scale float64) {
 		a.scale = scale
 	}
 	a.updateWindowRegion()
+}
+
+var (
+	enumShareMu     sync.Mutex
+	enumShareFound  bool
+	cbEnumShareOnce sync.Once
+	cbEnumSharePtr  uintptr
+)
+
+func getEnumShareCallback() uintptr {
+	cbEnumShareOnce.Do(func() {
+		cbEnumSharePtr = syscall.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
+			vis, _, _ := procIsWindowVisible.Call(hwnd)
+			if vis == 0 {
+				return 1
+			}
+			var clsBuf [128]uint16
+			n, _, _ := procGetClassName.Call(hwnd, uintptr(unsafe.Pointer(&clsBuf[0])), uintptr(len(clsBuf)))
+			if n == 0 {
+				return 1
+			}
+			cls := syscall.UTF16ToString(clsBuf[:n])
+			if cls == "ScreenSharingToolbar" || cls == "ZPFloatToolbarClass" || cls == "ZPToolBarParentWndClass" {
+				enumShareFound = true
+				return 0
+			}
+			return 1
+		})
+	})
+	return cbEnumSharePtr
+}
+
+// IsPrivacySensitiveDisplayActive reports whether Windows is in presentation mode
+// or a known screen-sharing toolbar (Teams/Zoom) is currently visible.
+func (a *App) IsPrivacySensitiveDisplayActive() bool {
+	var qState uint32
+	goruntime.LockOSThread()
+	coRes, _, _ := procCoInitializeEx.Call(0, 0)
+	ret, _, _ := procSHQueryUserNotificationState.Call(uintptr(unsafe.Pointer(&qState)))
+	if coRes == 0 || coRes == 1 {
+		_, _, _ = procCoUninitialize.Call()
+	}
+	goruntime.UnlockOSThread()
+
+	// Only treat explicit presentation mode as privacy-sensitive; QUNS_BUSY is set for
+	// ordinary fullscreen games (e.g. Valorant) and should not trigger screen-share privacy.
+	if ret == 0 && qState == QUNS_PRESENTATION_MODE {
+		return true
+	}
+
+	enumShareMu.Lock()
+	enumShareFound = false
+	_, _, _ = procEnumWindows.Call(getEnumShareCallback(), 0)
+	foundShareToolbar := enumShareFound
+	enumShareMu.Unlock()
+	return foundShareToolbar
 }

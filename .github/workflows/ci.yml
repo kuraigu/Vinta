@@ -3,8 +3,21 @@ name: CI
 on:
   push:
     branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
     branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-build:
@@ -48,7 +61,7 @@ jobs:
           npm ci
 
       - name: Run Full Lint Suite (Go, C++, Frontend, Themes, Locales)
-        run: .\scripts.bat lint ci
+        run: .\scripts.bat lint --ci
 
       - name: Build Application Verification
         run: .\scripts.bat build

@@ -4,20 +4,23 @@
   GitHub repository and issue tracker, and exports system diagnostics for bug reports.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, getContext } from 'svelte'
   import {
     ArrowUpRight,
     ShieldCheck,
     GitBranch,
     Bug,
-    Globe
+    Lightbulb
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
-  import SettingItem from '../SettingItem.svelte'
+  import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
-  import appIcon from '@appicon'
-  import { reportFeedback } from '../../../services/feedbackService'
-  import { tStore } from '../../../store'
+  import appIcon from '@appicon-svg'
+  import {
+    tStore,
+    type OverlayPageId,
+    type FeedbackOverlayKind
+  } from '../../../store'
   import {
     GetAppInfo,
     GetContributors
@@ -97,22 +100,29 @@
     getDisplayBuild(appInfo.buildTime, appInfo.gitCommit)
   )
 
-  function getMaintainers() {
-    return contributors.filter(
-      (c) => c.role === 'Founder' || c.role === 'Maintainer'
-    )
-  }
-  let maintainers = $derived(getMaintainers())
+  let maintainers = $derived(
+    contributors.filter((c) => c.role === 'Founder' || c.role === 'Maintainer')
+  )
 
-  function getGeneralContributors() {
-    return contributors.filter(
-      (c) => c.role !== 'Founder' && c.role !== 'Maintainer'
+  let generalContributors = $derived(
+    contributors.filter(
+      (c) =>
+        c.role !== 'Founder' && c.role !== 'Maintainer' && c.role !== 'Tester'
     )
-  }
-  let generalContributors = $derived(getGeneralContributors())
+  )
 
-  function handleReportFeedback() {
-    reportFeedback().catch(() => {})
+  let testers = $derived(contributors.filter((c) => c.role === 'Tester'))
+
+  const openOverlay =
+    getContext<
+      (
+        overlay: OverlayPageId,
+        options?: { feedbackKind?: FeedbackOverlayKind }
+      ) => void
+    >('openOverlay')
+
+  function openFeedbackModal(kind: FeedbackOverlayKind) {
+    openOverlay?.('feedback', { feedbackKind: kind })
   }
 
   onMount(() => {
@@ -151,10 +161,10 @@
           class:dev={!appInfo.isOfficialBuild}
         >
           {#if appInfo.isOfficialBuild}
-            <ShieldCheck size={10} strokeWidth={2.3} />
+            <ShieldCheck size={12} strokeWidth={2.3} />
             <span>{$tStore('about.official')}</span>
           {:else}
-            <GitBranch size={10} strokeWidth={2.3} />
+            <GitBranch size={12} strokeWidth={2.3} />
             <span>{$tStore('about.dev')}</span>
           {/if}
         </span>
@@ -166,47 +176,41 @@
   </BentoCard>
 
   <!-- Project Links Bento -->
-  <BentoCard variant="group">
-    <SettingItem
-      label={$tStore('about.project_resources')}
-      icon={Globe}
-      flexCol={true}
-    >
-      <div class="about-links-row">
-        <SettingActionButton
-          href={appInfo.repoUrl}
-          target="_blank"
-          rel="noreferrer"
-          fullWidth={true}
-        >
-          <ArrowUpRight size={13} strokeWidth={2} />
-          <span>{$tStore('about.repository')}</span>
-        </SettingActionButton>
-        <SettingActionButton onclick={handleReportFeedback} fullWidth={true}>
-          <Bug size={13} strokeWidth={2} />
-          <span>{$tStore('about.report_issue')}</span>
-        </SettingActionButton>
-      </div>
-    </SettingItem>
-  </BentoCard>
-
-  <!-- Maintainers and Contributors -->
-  {#if maintainers.length > 0 || generalContributors.length > 0}
-    <div class="about-section-header">
-      <span>{$tStore('about.project_credits')}</span>
-      <a
-        href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+  <SettingSectionHeader title={$tStore('about.project_resources')} />
+  <BentoCard variant="bento" class="about-links-card">
+    <div class="about-links-stack">
+      <SettingActionButton
+        href={appInfo.repoUrl}
         target="_blank"
         rel="noreferrer"
-        class="contributor-full-link"
+        fullWidth={true}
       >
-        <span>{$tStore('about.view_full_roster')}</span>
-        <ArrowUpRight size={11} />
-      </a>
+        <ArrowUpRight size={14} strokeWidth={2} />
+        <span>{$tStore('about.repository')}</span>
+      </SettingActionButton>
+      <div class="about-links-row">
+        <SettingActionButton
+          onclick={() => openFeedbackModal('bug')}
+          fullWidth={true}
+        >
+          <Bug size={14} strokeWidth={2} />
+          <span>{$tStore('about.report_issue')}</span>
+        </SettingActionButton>
+        <SettingActionButton
+          onclick={() => openFeedbackModal('feature')}
+          fullWidth={true}
+        >
+          <Lightbulb size={14} strokeWidth={2} />
+          <span>{$tStore('about.request_feature')}</span>
+        </SettingActionButton>
+      </div>
     </div>
+  </BentoCard>
 
+  <!-- Maintainers, Contributors, and Testers -->
+  {#snippet creditList(items: ContributorItem[])}
     <BentoCard variant="group" class="contributors-card">
-      {#each [...maintainers, ...generalContributors] as c (c.handle)}
+      {#each items as c (c.handle)}
         <a
           href={c.url}
           target="_blank"
@@ -217,15 +221,65 @@
             <span class="contributor-name">{c.name}</span>
             <span class="contributor-handle">@{c.handle}</span>
           </div>
-          <span
-            class="role-badge"
-            class:maintainer={c.role === 'Founder' || c.role === 'Maintainer'}
-          >
-            {c.role}
-          </span>
+          <ArrowUpRight size={14} class="contributor-ext-icon" />
         </a>
       {/each}
     </BentoCard>
+  {/snippet}
+
+  {#if maintainers.length > 0}
+    <SettingSectionHeader title={$tStore('about.maintainers')}>
+      {#snippet actions()}
+        <a
+          href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+          target="_blank"
+          rel="noreferrer"
+          class="contributor-full-link"
+        >
+          <span>{$tStore('about.view_full_roster')}</span>
+          <ArrowUpRight size={12} />
+        </a>
+      {/snippet}
+    </SettingSectionHeader>
+    {@render creditList(maintainers)}
+  {/if}
+
+  {#if generalContributors.length > 0}
+    <SettingSectionHeader title={$tStore('about.contributors')}>
+      {#snippet actions()}
+        {#if maintainers.length === 0}
+          <a
+            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+            target="_blank"
+            rel="noreferrer"
+            class="contributor-full-link"
+          >
+            <span>{$tStore('about.view_full_roster')}</span>
+            <ArrowUpRight size={12} />
+          </a>
+        {/if}
+      {/snippet}
+    </SettingSectionHeader>
+    {@render creditList(generalContributors)}
+  {/if}
+
+  {#if testers.length > 0}
+    <SettingSectionHeader title={$tStore('about.testers')}>
+      {#snippet actions()}
+        {#if maintainers.length === 0 && generalContributors.length === 0}
+          <a
+            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+            target="_blank"
+            rel="noreferrer"
+            class="contributor-full-link"
+          >
+            <span>{$tStore('about.view_full_roster')}</span>
+            <ArrowUpRight size={12} />
+          </a>
+        {/if}
+      {/snippet}
+    </SettingSectionHeader>
+    {@render creditList(testers)}
   {/if}
 </div>
 

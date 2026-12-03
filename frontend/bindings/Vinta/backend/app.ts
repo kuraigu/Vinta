@@ -22,7 +22,7 @@ import * as application$0 from "../../github.com/wailsapp/wails/v3/pkg/applicati
 import * as $models from "./models.js";
 
 /**
- * ApplyImportedSettings validates and saves sanitized settings JSON to %APPDATA%/FreeMatrix Studios/Vinta/settings.json.
+ * ApplyImportedSettings creates a safety backup, validates, and saves sanitized settings JSON to %APPDATA%/FreeMatrix Studios/Vinta/settings.json.
  */
 export function ApplyImportedSettings(sanitizedJSON: string): $CancellablePromise<void> {
     return $Call.ByID(1795097572, sanitizedJSON);
@@ -49,6 +49,13 @@ export function BundleShelfZip(paths: string[]): $CancellablePromise<$models.She
  */
 export function CancelFullscreenRelocate(): $CancellablePromise<void> {
     return $Call.ByID(3945761807);
+}
+
+/**
+ * CancelGitHubDeviceFlow cancels any active GitHub OAuth Device Flow polling loop.
+ */
+export function CancelGitHubDeviceFlow(): $CancellablePromise<void> {
+    return $Call.ByID(670900264);
 }
 
 /**
@@ -82,6 +89,15 @@ export function CheckPostUpdateInstalled(): $CancellablePromise<string> {
 }
 
 /**
+ * ClearAIAgentHooks removes all tracked AI agent sessions from memory and hooks.json.
+ */
+export function ClearAIAgentHooks(): $CancellablePromise<$models.AIAgentHooksSnapshot> {
+    return $Call.ByID(1193538037).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
  * ClearAllTooltips removes all active floating tooltip regions.
  */
 export function ClearAllTooltips(): $CancellablePromise<void> {
@@ -103,6 +119,69 @@ export function ClearTooltipBounds(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * ClearWebAppData wipes cookies, sign-ins, and site storage for embedded Web Apps
+ * without affecting Vinta's own WebView2 profile or localStorage settings.
+ */
+export function ClearWebAppData(): $CancellablePromise<void> {
+    return $Call.ByID(2630184989);
+}
+
+/**
+ * ClearWebAppSiteData clears cookies, sign-ins, and site storage for a single saved Web App's isolated profile.
+ */
+export function ClearWebAppSiteData(id: string, rawURL: string): $CancellablePromise<void> {
+    return $Call.ByID(1883238806, id, rawURL);
+}
+
+/**
+ * CloseWebAppByID closes a specific open Web App window and trims memory.
+ */
+export function CloseWebAppByID(id: string): $CancellablePromise<void> {
+    return $Call.ByID(245836120, id);
+}
+
+/**
+ * CloseWebAppViewport closes all open embedded Web App windows and trims memory.
+ */
+export function CloseWebAppViewport(): $CancellablePromise<void> {
+    return $Call.ByID(3561858354);
+}
+
+/**
+ * ComputeFileSHA256 returns the lowercase hex SHA-256 digest of the specified file.
+ */
+export function ComputeFileSHA256(path: string): $CancellablePromise<string> {
+    return $Call.ByID(3322770937, path);
+}
+
+/**
+ * ConnectAIAgentHook safely merges Vinta's local hook into the specified agent's config file.
+ */
+export function ConnectAIAgentHook(agentID: string): $CancellablePromise<$models.AIAgentIntegrationInfo[]> {
+    return $Call.ByID(1549446089, agentID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * ConnectGitHubWithPAT validates a GitHub Personal Access Token and stores it in DPAPI.
+ */
+export function ConnectGitHubWithPAT(token: string): $CancellablePromise<$models.GitHubStatus> {
+    return $Call.ByID(1439631317, token).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
+/**
+ * ConnectGoogleCalendar initiates an RFC 8252 loopback OAuth 2.0 PKCE flow in the system browser.
+ */
+export function ConnectGoogleCalendar(clientID: string): $CancellablePromise<$models.GoogleCalendarStatus> {
+    return $Call.ByID(1311984234, clientID).then(($result: any) => {
+        return $$createType7($result);
+    });
+}
+
+/**
  * CopyShelfPathsToClipboard copies the files to the system clipboard both as text and as native CF_HDROP file objects.
  */
 export function CopyShelfPathsToClipboard(paths: string[]): $CancellablePromise<void> {
@@ -110,10 +189,54 @@ export function CopyShelfPathsToClipboard(paths: string[]): $CancellablePromise<
 }
 
 /**
+ * CopyShelfTextToClipboard copies plain text (e.g. file path or SHA-256 hash) to the system clipboard.
+ */
+export function CopyShelfTextToClipboard(text: string): $CancellablePromise<void> {
+    return $Call.ByID(2398805978, text);
+}
+
+/**
+ * CreateSettingsBackup snapshots settings.json into the rotating backups directory (retaining the newest 3 backups).
+ */
+export function CreateSettingsBackup(): $CancellablePromise<string> {
+    return $Call.ByID(1020373820);
+}
+
+/**
+ * DeleteAIProviderKey removes a stored AI provider API key from the DPAPI vault.
+ */
+export function DeleteAIProviderKey(provider: string): $CancellablePromise<void> {
+    return $Call.ByID(1750654350, provider);
+}
+
+/**
  * DeleteNote removes a note file from the storage directory.
  */
 export function DeleteNote(fileName: string): $CancellablePromise<void> {
     return $Call.ByID(1941640120, fileName);
+}
+
+/**
+ * DisconnectAIAgentHook removes only Vinta's hook entries from the specified agent's config file.
+ */
+export function DisconnectAIAgentHook(agentID: string): $CancellablePromise<$models.AIAgentIntegrationInfo[]> {
+    return $Call.ByID(1547061939, agentID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * DisconnectGitHub removes the stored GitHub token from the DPAPI vault.
+ */
+export function DisconnectGitHub(): $CancellablePromise<void> {
+    return $Call.ByID(950005058);
+}
+
+/**
+ * DisconnectGoogleCalendar removes the DPAPI-encrypted Google Calendar token vault.
+ */
+export function DisconnectGoogleCalendar(): $CancellablePromise<void> {
+    return $Call.ByID(3199322424);
 }
 
 /**
@@ -138,6 +261,22 @@ export function ExportSettingsFileDialog(defaultName: string): $CancellablePromi
 }
 
 /**
+ * FetchGoogleCalendarEvents retrieves upcoming events from the user's Google Calendar list.
+ */
+export function FetchGoogleCalendarEvents(daysAhead: number): $CancellablePromise<$models.GoogleCalendarEventDTO[]> {
+    return $Call.ByID(339571877, daysAhead).then(($result: any) => {
+        return $$createType9($result);
+    });
+}
+
+/**
+ * FetchWebAppFavicon retrieves a PNG favicon for a user-added website as a base64 data URI.
+ */
+export function FetchWebAppFavicon(rawURL: string): $CancellablePromise<string> {
+    return $Call.ByID(329098964, rawURL);
+}
+
+/**
  * FocusMediaApp brings the top-level window of the specified media application to the foreground.
  */
 export function FocusMediaApp(sourceApp: string): $CancellablePromise<boolean> {
@@ -159,11 +298,47 @@ export function FocusWindow(): $CancellablePromise<void> {
 }
 
 /**
+ * GetAIAgentHooks returns the active loopback hook endpoint, hooks.json path, and tracked sessions.
+ */
+export function GetAIAgentHooks(): $CancellablePromise<$models.AIAgentHooksSnapshot> {
+    return $Call.ByID(3184900244).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
+ * GetAIAgentIntegrations returns detection and connection status for supported AI coding agents.
+ */
+export function GetAIAgentIntegrations(): $CancellablePromise<$models.AIAgentIntegrationInfo[]> {
+    return $Call.ByID(1309312035).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * GetAIKeysStatus reports which AI provider API keys are currently stored in the DPAPI vault.
+ */
+export function GetAIKeysStatus(): $CancellablePromise<$models.AIKeysStatus> {
+    return $Call.ByID(3585120381).then(($result: any) => {
+        return $$createType10($result);
+    });
+}
+
+/**
+ * GetAIUsageOverview returns monthly spend (for Admin keys) or verified model count for Claude and OpenAI.
+ */
+export function GetAIUsageOverview(forceRefresh: boolean): $CancellablePromise<$models.AIProviderUsage[]> {
+    return $Call.ByID(2815711585, forceRefresh).then(($result: any) => {
+        return $$createType12($result);
+    });
+}
+
+/**
  * GetAppAudioSessions returns active audio application sessions.
  */
 export function GetAppAudioSessions(): $CancellablePromise<services$0.AppAudioSession[]> {
     return $Call.ByID(2457103343).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType14($result);
     });
 }
 
@@ -179,7 +354,7 @@ export function GetAppIcon(sourceApp: string, aumid: string): $CancellablePromis
  */
 export function GetAppInfo(): $CancellablePromise<$models.AppInfo> {
     return $Call.ByID(3850092932).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType15($result);
     });
 }
 
@@ -188,7 +363,7 @@ export function GetAppInfo(): $CancellablePromise<$models.AppInfo> {
  */
 export function GetAudioEndpoints(): $CancellablePromise<services$0.AudioEndpoint[]> {
     return $Call.ByID(3602306085).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType17($result);
     });
 }
 
@@ -200,12 +375,29 @@ export function GetAutostart(): $CancellablePromise<boolean> {
 }
 
 /**
+ * GetAvailableHolidayCountries returns supported countries for Nager.Date public holidays,
+ * cached for 30 days under %APPDATA%/FreeMatrix Studios/Vinta/cache.
+ */
+export function GetAvailableHolidayCountries(): $CancellablePromise<$models.HolidayCountry[]> {
+    return $Call.ByID(996283026).then(($result: any) => {
+        return $$createType19($result);
+    });
+}
+
+/**
  * GetBatteryStatus returns current system power status from the services layer.
  */
 export function GetBatteryStatus(): $CancellablePromise<services$0.BatteryStatus> {
     return $Call.ByID(1722351164).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType20($result);
     });
+}
+
+/**
+ * GetBootHardwareAcceleration returns whether hardware acceleration was enabled when the application booted.
+ */
+export function GetBootHardwareAcceleration(): $CancellablePromise<boolean> {
+    return $Call.ByID(1447023829);
 }
 
 /**
@@ -227,7 +419,7 @@ export function GetCalendarData(): $CancellablePromise<string> {
  */
 export function GetContributors(): $CancellablePromise<$models.Contributor[]> {
     return $Call.ByID(3055720143).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType22($result);
     });
 }
 
@@ -236,7 +428,7 @@ export function GetContributors(): $CancellablePromise<$models.Contributor[]> {
  */
 export function GetCurrentMonitor(): $CancellablePromise<$models.MonitorInfo> {
     return $Call.ByID(3990780328).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType23($result);
     });
 }
 
@@ -246,7 +438,7 @@ export function GetCurrentMonitor(): $CancellablePromise<$models.MonitorInfo> {
  */
 export function GetCustomLocales(): $CancellablePromise<{ [_ in string]?: string }> {
     return $Call.ByID(3983095557).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType24($result);
     });
 }
 
@@ -255,7 +447,7 @@ export function GetCustomLocales(): $CancellablePromise<{ [_ in string]?: string
  */
 export function GetDeveloperAnnouncements(): $CancellablePromise<$models.AnnouncementsPayload> {
     return $Call.ByID(3040284799).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType25($result);
     });
 }
 
@@ -264,7 +456,32 @@ export function GetDeveloperAnnouncements(): $CancellablePromise<$models.Announc
  */
 export function GetDisplayLayout(): $CancellablePromise<$models.DisplayLayout> {
     return $Call.ByID(2439750779).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType26($result);
+    });
+}
+
+/**
+ * GetFlashcardsData reads flashcards.json from %APPDATA%/FreeMatrix Studios/Vinta.
+ */
+export function GetFlashcardsData(): $CancellablePromise<string> {
+    return $Call.ByID(2256312556);
+}
+
+/**
+ * GetGitHubDashboard fetches cached contributions, notifications, PRs, and assigned issues.
+ */
+export function GetGitHubDashboard(forceRefresh: boolean): $CancellablePromise<$models.GitHubDashboard> {
+    return $Call.ByID(1128878654, forceRefresh).then(($result: any) => {
+        return $$createType27($result);
+    });
+}
+
+/**
+ * GetGitHubStatus returns whether GitHub is connected in the DPAPI vault.
+ */
+export function GetGitHubStatus(): $CancellablePromise<$models.GitHubStatus> {
+    return $Call.ByID(1713858656).then(($result: any) => {
+        return $$createType6($result);
     });
 }
 
@@ -276,10 +493,60 @@ export function GetGlobalShortcut(): $CancellablePromise<string> {
 }
 
 /**
- * GetHardwareAcceleration returns whether GPU acceleration is enabled.
+ * GetGoogleAccountStatus returns the current Google account and Firebase Cloud Sync readiness.
+ */
+export function GetGoogleAccountStatus(): $CancellablePromise<$models.GoogleAccountStatus> {
+    return $Call.ByID(3028166463).then(($result: any) => {
+        return $$createType28($result);
+    });
+}
+
+/**
+ * GetGoogleCalendarStatus returns whether Google Calendar is connected via DPAPI tokens.
+ */
+export function GetGoogleCalendarStatus(): $CancellablePromise<$models.GoogleCalendarStatus> {
+    return $Call.ByID(304707814).then(($result: any) => {
+        return $$createType7($result);
+    });
+}
+
+/**
+ * GetHabitsData reads habits.json from %APPDATA%/FreeMatrix Studios/Vinta.
+ */
+export function GetHabitsData(): $CancellablePromise<string> {
+    return $Call.ByID(2158908214);
+}
+
+/**
+ * GetHardwareAcceleration returns whether GPU acceleration is currently configured in settings.json.
  */
 export function GetHardwareAcceleration(): $CancellablePromise<boolean> {
     return $Call.ByID(3725975885);
+}
+
+/**
+ * GetHooksSetupSnippet returns a ready-to-paste hooks.json configuration snippet for an AI agent.
+ */
+export function GetHooksSetupSnippet(agent: string): $CancellablePromise<string> {
+    return $Call.ByID(16608189, agent);
+}
+
+/**
+ * GetInstalledWindowsApps discovers Start Menu .lnk shortcuts and UWP apps lazily, caching in memory.
+ */
+export function GetInstalledWindowsApps(forceRefresh: boolean): $CancellablePromise<$models.WindowsAppItem[]> {
+    return $Call.ByID(38193654, forceRefresh).then(($result: any) => {
+        return $$createType30($result);
+    });
+}
+
+/**
+ * GetIntegrationCapabilities returns which optional cloud and OAuth providers are available.
+ */
+export function GetIntegrationCapabilities(): $CancellablePromise<$models.IntegrationCapabilities> {
+    return $Call.ByID(171443203).then(($result: any) => {
+        return $$createType31($result);
+    });
 }
 
 /**
@@ -297,6 +564,16 @@ export function GetNotifications(): $CancellablePromise<string> {
 }
 
 /**
+ * GetPublicHolidays fetches public holidays for the specified year and ISO country code,
+ * using an annual disk cache under %APPDATA%/FreeMatrix Studios/Vinta/cache.
+ */
+export function GetPublicHolidays(year: number, countryCode: string): $CancellablePromise<$models.PublicHoliday[]> {
+    return $Call.ByID(1953954609, year, countryCode).then(($result: any) => {
+        return $$createType33($result);
+    });
+}
+
+/**
  * GetReleaseNotes retrieves release changelog markdown, prioritizing local disk cache.
  */
 export function GetReleaseNotes(version: string): $CancellablePromise<string> {
@@ -311,11 +588,20 @@ export function GetSettings(): $CancellablePromise<string> {
 }
 
 /**
+ * GetSettingsBackups returns up to 3 automatic settings snapshots ordered newest first.
+ */
+export function GetSettingsBackups(): $CancellablePromise<$models.SettingsBackupInfo[]> {
+    return $Call.ByID(28732699).then(($result: any) => {
+        return $$createType35($result);
+    });
+}
+
+/**
  * GetSystemDiagnostics gathers non-sensitive runtime diagnostics.
  */
 export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagnostics> {
     return $Call.ByID(306280716).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType36($result);
     });
 }
 
@@ -324,7 +610,7 @@ export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagno
  */
 export function GetSystemTelemetry(): $CancellablePromise<services$0.SystemTelemetry> {
     return $Call.ByID(3760642775).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType37($result);
     });
 }
 
@@ -350,11 +636,18 @@ export function GetUpdateRepo(): $CancellablePromise<string> {
 }
 
 /**
+ * GetWebAppDataSize calculates the disk usage of the isolated Web Apps WebView2 profile.
+ */
+export function GetWebAppDataSize(): $CancellablePromise<number> {
+    return $Call.ByID(3219816341);
+}
+
+/**
  * GetWirelessStatus returns current wireless connectivity and Wi-Fi signal status from the services layer.
  */
 export function GetWirelessStatus(): $CancellablePromise<services$0.WirelessStatus> {
     return $Call.ByID(794979391).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType38($result);
     });
 }
 
@@ -377,7 +670,7 @@ export function ImportSettingsFileDialog(): $CancellablePromise<string> {
  */
 export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | null> {
     return $Call.ByID(1943468227).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType40($result);
     });
 }
 
@@ -386,7 +679,7 @@ export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | nul
  */
 export function InspectShelfFiles(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4271776190, paths).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType41($result);
     });
 }
 
@@ -405,6 +698,14 @@ export function IsPortableMode(): $CancellablePromise<boolean> {
 }
 
 /**
+ * IsPrivacySensitiveDisplayActive reports whether Windows is in presentation mode
+ * or a known screen-sharing toolbar (Teams/Zoom) is currently visible.
+ */
+export function IsPrivacySensitiveDisplayActive(): $CancellablePromise<boolean> {
+    return $Call.ByID(2084859841);
+}
+
+/**
  * IsTestMode returns true if the application was compiled with the devtest tag.
  */
 export function IsTestMode(): $CancellablePromise<boolean> {
@@ -412,11 +713,25 @@ export function IsTestMode(): $CancellablePromise<boolean> {
 }
 
 /**
+ * IsWindowsDNDActive reports whether Windows Do Not Disturb / Focus Assist is currently active.
+ */
+export function IsWindowsDNDActive(): $CancellablePromise<boolean> {
+    return $Call.ByID(1998491880);
+}
+
+/**
+ * LaunchWindowsApp starts a discovered Start Menu shortcut or shell:AppsFolder target.
+ */
+export function LaunchWindowsApp(target: string): $CancellablePromise<void> {
+    return $Call.ByID(3764420612, target);
+}
+
+/**
  * ListNotes scans the notes storage directory, runs migration if necessary, and returns all note metadata.
  */
 export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
     return $Call.ByID(2184398716).then(($result: any) => {
-        return $$createType22($result);
+        return $$createType43($result);
     });
 }
 
@@ -425,7 +740,7 @@ export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
  */
 export function ListThemes(): $CancellablePromise<$models.ThemeInfo[]> {
     return $Call.ByID(44849841).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType44($result);
     });
 }
 
@@ -437,10 +752,17 @@ export function MarkAnnouncementsRead(): $CancellablePromise<void> {
 }
 
 /**
- * OpenFeedbackIssue launches the default browser with pre-filled sanitized system diagnostics.
+ * OpenFeatureRequest launches the default browser with the feature request pre-filled.
  */
-export function OpenFeedbackIssue(): $CancellablePromise<void> {
-    return $Call.ByID(3114944467);
+export function OpenFeatureRequest(title: string, describe: string, useCase: string): $CancellablePromise<void> {
+    return $Call.ByID(2628207528, title, describe, useCase);
+}
+
+/**
+ * OpenFeedbackIssue launches the default browser with the consolidated bug report pre-filled.
+ */
+export function OpenFeedbackIssue(title: string, describe: string, reproduce: string): $CancellablePromise<void> {
+    return $Call.ByID(3114944467, title, describe, reproduce);
 }
 
 /**
@@ -472,6 +794,21 @@ export function OpenURL(targetURL: string): $CancellablePromise<void> {
 }
 
 /**
+ * OpenWebAppInExternalBrowser opens a validated Web App URL in the user's default browser.
+ */
+export function OpenWebAppInExternalBrowser(rawURL: string): $CancellablePromise<void> {
+    return $Call.ByID(1421291346, rawURL);
+}
+
+/**
+ * OpenWebAppViewport opens or switches to a user-added website inside an isolated,
+ * Vinta-owned WebView2 host positioned flush inside WebAppPage's viewport bounds.
+ */
+export function OpenWebAppViewport(id: string, name: string, rawURL: string, x: number, y: number, w: number, h: number, zoom: number): $CancellablePromise<void> {
+    return $Call.ByID(977462904, id, name, rawURL, x, y, w, h, zoom);
+}
+
+/**
  * OpenWindowsSettings launches Windows Settings flyouts and pages corresponding to the target category.
  */
 export function OpenWindowsSettings(target: string): $CancellablePromise<void> {
@@ -486,11 +823,38 @@ export function PauseUpdateDownload(): $CancellablePromise<void> {
 }
 
 /**
+ * PollGitHubDeviceFlow polls GitHub until the user completes authorization in the browser.
+ */
+export function PollGitHubDeviceFlow(deviceCode: string, interval: number): $CancellablePromise<$models.GitHubStatus> {
+    return $Call.ByID(4009987871, deviceCode, interval).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
+/**
  * PromptChooseShelfFiles opens a native multi-file selection dialog and returns the inspected shelf items.
  */
 export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(2406650291).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType41($result);
+    });
+}
+
+/**
+ * PullCloudSync restores settings and companion data from Firestore after taking a local safety backup.
+ */
+export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
+    return $Call.ByID(2144646638).then(($result: any) => {
+        return $$createType45($result);
+    });
+}
+
+/**
+ * PushCloudSync uploads local settings and companion data to the user's Firestore backup document.
+ */
+export function PushCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
+    return $Call.ByID(780770091).then(($result: any) => {
+        return $$createType45($result);
     });
 }
 
@@ -523,6 +887,13 @@ export function RegisterNamedGlobalShortcut(name: string, accelerator: string): 
 }
 
 /**
+ * ReloadWebAppViewport reloads the active embedded Web App window.
+ */
+export function ReloadWebAppViewport(): $CancellablePromise<void> {
+    return $Call.ByID(4043076329);
+}
+
+/**
  * RemoveSatellite removes a floating satellite dock by identifier.
  */
 export function RemoveSatellite(id: string): $CancellablePromise<void> {
@@ -551,7 +922,7 @@ export function RequestMediaUpdate(): $CancellablePromise<void> {
 }
 
 /**
- * ResetSettings deletes settings.json to restore factory configuration defaults.
+ * ResetSettings creates a safety backup and deletes settings.json to restore factory configuration defaults.
  */
 export function ResetSettings(): $CancellablePromise<void> {
     return $Call.ByID(672571499);
@@ -562,6 +933,20 @@ export function ResetSettings(): $CancellablePromise<void> {
  */
 export function ResolveNativeAppIcon(sourceApp: string, aumid: string): $CancellablePromise<string> {
     return $Call.ByID(181960208, sourceApp, aumid);
+}
+
+/**
+ * RestartApp launches a fresh instance of Vinta waiting for this PID to exit, then terminates the current process.
+ */
+export function RestartApp(): $CancellablePromise<void> {
+    return $Call.ByID(944632205);
+}
+
+/**
+ * RestoreLatestSettingsBackup restores settings.json from the most recent rotating backup and returns its JSON payload.
+ */
+export function RestoreLatestSettingsBackup(): $CancellablePromise<string> {
+    return $Call.ByID(2009919739);
 }
 
 /**
@@ -579,10 +964,31 @@ export function RevealShelfFileInExplorer(path: string): $CancellablePromise<voi
 }
 
 /**
+ * SaveAIProviderKey stores an AI provider API key encrypted via Windows DPAPI.
+ */
+export function SaveAIProviderKey(provider: string, apiKey: string): $CancellablePromise<void> {
+    return $Call.ByID(788706268, provider, apiKey);
+}
+
+/**
  * SaveCalendarData writes calendar.json to %APPDATA%/FreeMatrix Studios/Vinta.
  */
 export function SaveCalendarData(calendarJSON: string): $CancellablePromise<void> {
     return $Call.ByID(978427236, calendarJSON);
+}
+
+/**
+ * SaveFlashcardsData writes flashcards.json to %APPDATA%/FreeMatrix Studios/Vinta.
+ */
+export function SaveFlashcardsData(flashcardsJSON: string): $CancellablePromise<void> {
+    return $Call.ByID(2549210527, flashcardsJSON);
+}
+
+/**
+ * SaveHabitsData writes habits.json to %APPDATA%/FreeMatrix Studios/Vinta.
+ */
+export function SaveHabitsData(habitsJSON: string): $CancellablePromise<void> {
+    return $Call.ByID(3309657177, habitsJSON);
 }
 
 /**
@@ -733,6 +1139,14 @@ export function SetFloatingControlsBounds(width: number, height: number, radius:
 }
 
 /**
+ * SetFollowWindowsDND enables or disables event-driven monitoring of Windows Do Not Disturb.
+ * When enabled, it immediately emits the current Windows DND state and listens for changes.
+ */
+export function SetFollowWindowsDND(enabled: boolean): $CancellablePromise<boolean> {
+    return $Call.ByID(2126924753, enabled);
+}
+
+/**
  * SetForceInteractive forces the window to be interactive during dragging or modal flows.
  */
 export function SetForceInteractive(active: boolean): $CancellablePromise<void> {
@@ -740,7 +1154,7 @@ export function SetForceInteractive(active: boolean): $CancellablePromise<void> 
 }
 
 /**
- * SetHardwareAcceleration persists the hardware acceleration preference to disk.
+ * SetHardwareAcceleration persists the hardware acceleration preference in settings.json and removes any legacy hw_accel.txt file.
  */
 export function SetHardwareAcceleration(enabled: boolean): $CancellablePromise<void> {
     return $Call.ByID(3309982961, enabled);
@@ -754,17 +1168,25 @@ export function SetHitRects(rects: $models.HitRect[]): $CancellablePromise<void>
 }
 
 /**
- * SetIgnoreMouseEvents toggles WS_EX_TRANSPARENT click-through on the native window.
+ * SetIgnoreMouseEvents is retained for binding compatibility and does nothing. The hit-testing
+ * loop is the single owner of WS_EX_TRANSPARENT; use SetForceInteractive to keep the window clickable.
  */
-export function SetIgnoreMouseEvents(ignore: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1718867283, ignore);
+export function SetIgnoreMouseEvents($0: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1718867283, $0);
 }
 
 /**
- * SetIsHidden updates the hidden state and notifies background services to throttle IPC.
+ * SetIsHidden updates the hidden state, shrinks/restores the overlay height, and notifies background services to throttle IPC.
  */
 export function SetIsHidden(hidden: boolean): $CancellablePromise<void> {
     return $Call.ByID(3839965369, hidden);
+}
+
+/**
+ * SetKeepBackgroundWebAppsAwake controls whether hidden Web Apps are suspended via TrySuspend.
+ */
+export function SetKeepBackgroundWebAppsAwake(awake: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3414514565, awake);
 }
 
 /**
@@ -818,6 +1240,36 @@ export function SetUIScale(scale: number): $CancellablePromise<void> {
 }
 
 /**
+ * SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
+ */
+export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
+    return $Call.ByID(488648919, undocked);
+}
+
+/**
+ * SetWebAppViewportTransientVisible hides or shows the active embedded Web App window
+ * for brief UI overlays (such as context menus or drags) without suspending the renderer.
+ */
+export function SetWebAppViewportTransientVisible(visible: boolean): $CancellablePromise<void> {
+    return $Call.ByID(443022638, visible);
+}
+
+/**
+ * SetWebAppViewportVisible hides or shows the active embedded Web App window without stealing focus,
+ * suspending inactive renderers via WebView2 TrySuspend when background keep-awake is disabled.
+ */
+export function SetWebAppViewportVisible(visible: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1639745780, visible);
+}
+
+/**
+ * SetWebAppViewportZoom updates the zoom magnification of the active embedded Web App window.
+ */
+export function SetWebAppViewportZoom(zoom: number): $CancellablePromise<void> {
+    return $Call.ByID(3495561049, zoom);
+}
+
+/**
  * SetWidgetBounds updates the pill dimensions, scale, and horizontal offset from the frontend.
  */
 export function SetWidgetBounds(width: number, height: number, radius: number, scale: number, offsetX: number): $CancellablePromise<void> {
@@ -839,10 +1291,26 @@ export function Setup(wailsApp: application$0.App | null, win: application$0.Web
 }
 
 /**
- * Shutdown stops native background listeners.
+ * Shutdown cancels background goroutines and stops native service listeners on exit.
  */
 export function Shutdown(): $CancellablePromise<void> {
     return $Call.ByID(2578565653);
+}
+
+/**
+ * SignInWithGoogle runs one RFC 8252 loopback PKCE flow that powers both Firebase Cloud Sync and Google Calendar.
+ */
+export function SignInWithGoogle(): $CancellablePromise<$models.GoogleAccountStatus> {
+    return $Call.ByID(257346922).then(($result: any) => {
+        return $$createType28($result);
+    });
+}
+
+/**
+ * SignOutGoogle clears Google and Firebase credentials from DPAPI storage and disconnects Google Calendar.
+ */
+export function SignOutGoogle(): $CancellablePromise<void> {
+    return $Call.ByID(1814741845);
 }
 
 /**
@@ -864,6 +1332,17 @@ export function SimulateUpdateAvailable(version: string, notes: string): $Cancel
  */
 export function StartBackgroundUpdateChecker(): $CancellablePromise<void> {
     return $Call.ByID(480456083);
+}
+
+/**
+ * StartGitHubDeviceFlow initiates GitHub OAuth Device Flow and opens the verification page.
+ * By default it requests only read:user (no repository permissions). Callers can opt into
+ * notifications and private repository access explicitly.
+ */
+export function StartGitHubDeviceFlow(includeNotifications: boolean, includePrivateRepos: boolean): $CancellablePromise<$models.GitHubDeviceCodeInfo> {
+    return $Call.ByID(3202903180, includeNotifications, includePrivateRepos).then(($result: any) => {
+        return $$createType46($result);
+    });
 }
 
 /**
@@ -917,7 +1396,7 @@ export function StopSystemTelemetry(): $CancellablePromise<boolean> {
  */
 export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4085277947, paths).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType41($result);
     });
 }
 
@@ -928,6 +1407,13 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SyncAutostartOnBoot(): $CancellablePromise<void> {
     return $Call.ByID(400711656);
+}
+
+/**
+ * SyncWebAppViewportBounds repositions and resizes the active embedded Web App window.
+ */
+export function SyncWebAppViewportBounds(x: number, y: number, w: number, h: number): $CancellablePromise<void> {
+    return $Call.ByID(1982908702, x, y, w, h);
 }
 
 /**
@@ -971,24 +1457,47 @@ export function UpdateIslandRect(x: number, y: number, w: number, h: number): $C
 const $$createType0 = $models.ShelfFileItem.createFrom;
 const $$createType1 = $models.UpdateCheckResult.createFrom;
 const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = services$0.AppAudioSession.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = $models.AppInfo.createFrom;
-const $$createType6 = services$0.AudioEndpoint.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = services$0.BatteryStatus.createFrom;
-const $$createType9 = $models.Contributor.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = $models.MonitorInfo.createFrom;
-const $$createType12 = $Create.Map($Create.Any, $Create.Any);
-const $$createType13 = $models.AnnouncementsPayload.createFrom;
-const $$createType14 = $models.DisplayLayout.createFrom;
-const $$createType15 = $models.SystemDiagnostics.createFrom;
-const $$createType16 = services$0.SystemTelemetry.createFrom;
-const $$createType17 = services$0.WirelessStatus.createFrom;
-const $$createType18 = $models.ThemeInfo.createFrom;
-const $$createType19 = $Create.Nullable($$createType18);
-const $$createType20 = $Create.Array($$createType0);
-const $$createType21 = $models.NoteFileInfo.createFrom;
+const $$createType3 = $models.AIAgentHooksSnapshot.createFrom;
+const $$createType4 = $models.AIAgentIntegrationInfo.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $models.GitHubStatus.createFrom;
+const $$createType7 = $models.GoogleCalendarStatus.createFrom;
+const $$createType8 = $models.GoogleCalendarEventDTO.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $models.AIKeysStatus.createFrom;
+const $$createType11 = $models.AIProviderUsage.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = services$0.AppAudioSession.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = $models.AppInfo.createFrom;
+const $$createType16 = services$0.AudioEndpoint.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = $models.HolidayCountry.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = services$0.BatteryStatus.createFrom;
+const $$createType21 = $models.Contributor.createFrom;
 const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = $Create.Array($$createType18);
+const $$createType23 = $models.MonitorInfo.createFrom;
+const $$createType24 = $Create.Map($Create.Any, $Create.Any);
+const $$createType25 = $models.AnnouncementsPayload.createFrom;
+const $$createType26 = $models.DisplayLayout.createFrom;
+const $$createType27 = $models.GitHubDashboard.createFrom;
+const $$createType28 = $models.GoogleAccountStatus.createFrom;
+const $$createType29 = $models.WindowsAppItem.createFrom;
+const $$createType30 = $Create.Array($$createType29);
+const $$createType31 = $models.IntegrationCapabilities.createFrom;
+const $$createType32 = $models.PublicHoliday.createFrom;
+const $$createType33 = $Create.Array($$createType32);
+const $$createType34 = $models.SettingsBackupInfo.createFrom;
+const $$createType35 = $Create.Array($$createType34);
+const $$createType36 = $models.SystemDiagnostics.createFrom;
+const $$createType37 = services$0.SystemTelemetry.createFrom;
+const $$createType38 = services$0.WirelessStatus.createFrom;
+const $$createType39 = $models.ThemeInfo.createFrom;
+const $$createType40 = $Create.Nullable($$createType39);
+const $$createType41 = $Create.Array($$createType0);
+const $$createType42 = $models.NoteFileInfo.createFrom;
+const $$createType43 = $Create.Array($$createType42);
+const $$createType44 = $Create.Array($$createType39);
+const $$createType45 = $models.CloudSyncResult.createFrom;
+const $$createType46 = $models.GitHubDeviceCodeInfo.createFrom;

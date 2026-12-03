@@ -22,14 +22,18 @@
   import {
     weatherLocationStore,
     weatherUnitStore,
+    weatherAnimationsStore,
     simulateOfflineStore,
     simulateWeatherStore,
+    pageVisibilityStore,
     tStore,
     type IslandConfig
   } from '../store'
   import {
     fetchWeatherData,
     getCachedWeatherData,
+    getWeatherCacheKey,
+    subscribeWeatherCache,
     convertTemp,
     parseWmoCode,
     getWmoConditionKey,
@@ -39,7 +43,6 @@
     config as weatherPageConfig
   } from '../pages/WeatherPage.svelte'
   import BentoCard from './BentoCard.svelte'
-  import PageHeader from './PageHeader.svelte'
   import RefreshButton from './RefreshButton.svelte'
   import ScrollView from './ScrollView.svelte'
   import WeatherAtmosphere from './WeatherAtmosphere.svelte'
@@ -187,10 +190,23 @@
       }
     })
 
+    const unsubCache = subscribeWeatherCache((cacheKey, data) => {
+      if (get(simulateWeatherStore)) return
+      if (get(simulateOfflineStore) || simulateOffline) return
+      const loc = get(weatherLocationStore)
+      if (cacheKey === getWeatherCacheKey(loc.lat, loc.lon)) {
+        weather = { ...data, location: loc.name, isOffline: false }
+        loadedLocationKey = `${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`
+        loading = false
+        error = false
+      }
+    })
+
     return () => {
       unsubLoc()
       unsubOff()
       unsubMock()
+      unsubCache()
     }
   })
 
@@ -288,6 +304,7 @@
 
   function openWeatherPage(e?: MouseEvent) {
     if (e) e.stopPropagation()
+    if ($pageVisibilityStore.weather === false) return
     navigate?.(WeatherPage, weatherPageConfig, true)
   }
 </script>
@@ -301,7 +318,11 @@
     class:variant-page={isPage}
     onclick={() => (!isPage ? (isForecastOpen = !isForecastOpen) : null)}
   >
-    <WeatherAtmosphere condition={illustrationType} seamless={false} />
+    <WeatherAtmosphere
+      condition={illustrationType}
+      seamless={false}
+      paused={!expanded || !$weatherAnimationsStore}
+    />
 
     {#if loading && !weather}
       <div class="banner-loading">
@@ -338,7 +359,7 @@
           </div>
 
           <div class="banner-location">
-            <MapPin size={11} class="loc-pin" />
+            <MapPin size={12} class="loc-pin" />
             <span>{$weatherLocationStore.name || shortCityName}</span>
           </div>
 
@@ -357,7 +378,7 @@
                   : $tStore('weather.see_forecast')}
               </span>
               <ChevronDown
-                size={13}
+                size={14}
                 strokeWidth={2.4}
                 class="chevron-icon {isForecastOpen ? 'open' : ''}"
               />
@@ -366,7 +387,15 @@
         </div>
 
         <div class="banner-right-art">
-          {#if !isPage}
+          {#if isPage}
+            <div class="weather-page-refresh-wrap">
+              <RefreshButton
+                {loading}
+                onclick={() => handleRetry()}
+                title={$tStore('common.retry')}
+              />
+            </div>
+          {:else if $pageVisibilityStore.weather !== false}
             <button
               type="button"
               class="weather-more-btn"
@@ -382,7 +411,11 @@
           {/if}
 
           <div class="weather-art-wrap">
-            <WeatherArt type={illustrationType} variant="hero" />
+            <WeatherArt
+              type={illustrationType}
+              variant="hero"
+              paused={!expanded || !$weatherAnimationsStore}
+            />
           </div>
         </div>
       </div>
@@ -471,7 +504,7 @@
             <section class="forecast-section">
               <BentoCard variant="bento" class="forecast-bento-card">
                 <div class="forecast-bento-header">
-                  <CalendarDays size={13} />
+                  <CalendarDays size={14} />
                   <span>{$tStore('weather.forecast_7day')}</span>
                 </div>
                 <div class="forecast-days-strip">
@@ -502,7 +535,7 @@
           <div class="bento-metrics-grid">
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <Wind size={13} class="tile-head-icon" />
+                <Wind size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.wind')}</span>
               </div>
               <div class="tile-body">
@@ -516,7 +549,7 @@
 
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <Compass size={13} class="tile-head-icon" />
+                <Compass size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.uv_index')}</span>
               </div>
               <div class="tile-body">
@@ -532,7 +565,7 @@
 
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <Droplets size={13} class="tile-head-icon" />
+                <Droplets size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.humidity')}</span>
               </div>
               <div class="tile-body">
@@ -550,7 +583,7 @@
 
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <Gauge size={13} class="tile-head-icon" />
+                <Gauge size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.pressure')}</span>
               </div>
               <div class="tile-body">
@@ -562,7 +595,7 @@
 
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <Sun size={13} class="tile-head-icon" />
+                <Sun size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.sun_timing')}</span>
               </div>
               <div class="tile-body">
@@ -578,7 +611,7 @@
 
             <BentoCard variant="bento" class="forecast-bento-card">
               <div class="tile-head">
-                <CloudRain size={13} class="tile-head-icon" />
+                <CloudRain size={14} class="tile-head-icon" />
                 <span>{$tStore('weather.precipitation')}</span>
               </div>
               <div class="tile-body">
@@ -592,16 +625,6 @@
           </div>
         </div>
       </ScrollView>
-
-      <PageHeader position="bottom" title={$tStore('apps.weather_name')}>
-        {#snippet actions()}
-          <RefreshButton
-            {loading}
-            onclick={() => handleRetry()}
-            title={$tStore('common.retry')}
-          />
-        {/snippet}
-      </PageHeader>
     {/if}
   </div>
 {:else}

@@ -1,22 +1,21 @@
 name: All Contributors
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches:
       - main
 
 permissions:
   contents: write
+  pull-requests: read
 
 jobs:
   contribute:
     name: Sync New Contributor
     runs-on: ubuntu-latest
-    # Only run in kuraigu/Vinta when a PR is actually MERGED into main
     if: >
       github.repository == 'kuraigu/Vinta' &&
-      github.event.pull_request.merged == true
+      !contains(github.event.head_commit.message, '[skip ci]')
     steps:
       - name: Checkout main branch
         uses: actions/checkout@v7
@@ -25,28 +24,48 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve Merged PR Metadata
+        id: pr_meta
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const res = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner,
+              repo,
+              commit_sha: context.sha
+            });
+            const mergedPr = res.data.find((pr) => pr.merged_at);
+            if (!mergedPr) {
+              core.info('No merged PR associated with this commit. Skipping.');
+              core.setOutput('has_pr', 'false');
+              return;
+            }
+            core.setOutput('has_pr', 'true');
+            core.setOutput('pr_author', mergedPr.user?.login || '');
+            core.setOutput('pr_number', String(mergedPr.number));
+            core.setOutput('pr_body', mergedPr.body || '');
+
       - name: Check if Contributor Already Exists
         id: check_user
+        if: steps.pr_meta.outputs.has_pr == 'true'
         env:
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          BODY_TEXT: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ steps.pr_meta.outputs.pr_author }}
+          BODY_TEXT: ${{ steps.pr_meta.outputs.pr_body }}
         run: |
-          # 1. Skip bots (like dependabot)
-          if [[ "$PR_AUTHOR" == *"[bot]"* ]]; then
-            echo "Author is a bot. Skipping."
+          if [ -z "$PR_AUTHOR" ] || [[ "$PR_AUTHOR" == *"[bot]"* ]]; then
+            echo "Author is empty or a bot. Skipping."
             echo "should_add=false" >> $GITHUB_OUTPUT
             exit 0
           fi
 
-          # 2. Check if author already exists in .all-contributorsrc
-          EXISTING=$(jq -r ".contributors[]? | select(.login == \"$PR_AUTHOR\") | .login" .all-contributorsrc 2>/dev/null || echo "")
+          EXISTING=$(jq -r --arg author "$PR_AUTHOR" '.contributors[]? | select(.login == $author) | .login' .all-contributorsrc 2>/dev/null || echo "")
           if [ -n "$EXISTING" ]; then
             echo "Contributor $PR_AUTHOR already exists in .all-contributorsrc. Skipping."
             echo "should_add=false" >> $GITHUB_OUTPUT
             exit 0
           fi
 
-          # 3. Check if contributor requested anonymity / opt-out in PR body
           if echo "$BODY_TEXT" | grep -qi "\[x\] I prefer to remain anonymous"; then
             echo "Contributor $PR_AUTHOR opted out of public recognition. Skipping."
             echo "should_add=false" >> $GITHUB_OUTPUT
@@ -65,17 +84,18 @@ jobs:
       - name: Add New Contributor and Generate Table
         if: steps.check_user.outputs.should_add == 'true'
         env:
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          BODY_TEXT: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ steps.pr_meta.outputs.pr_author }}
+          BODY_TEXT: ${{ steps.pr_meta.outputs.pr_body }}
         run: |
           PREFERRED_NAME=$(echo "$BODY_TEXT" | grep -i "Preferred Display Name:" | sed -E 's/.*Preferred Display Name:[[:space:]]*//I' | sed 's/\[Leave blank to use your GitHub display name\]//g' | tr -d '\r' | xargs)
 
+          npx all-contributors-cli add "$PR_AUTHOR" "contributor"
+
           if [ -n "$PREFERRED_NAME" ]; then
-            echo "Adding $PR_AUTHOR with preferred display name: $PREFERRED_NAME"
-            npx all-contributors-cli add "$PR_AUTHOR" "contributor" --name "$PREFERRED_NAME"
-          else
-            echo "Adding $PR_AUTHOR with default GitHub profile name"
-            npx all-contributors-cli add "$PR_AUTHOR" "contributor"
+            echo "Applying preferred display name for $PR_AUTHOR: $PREFERRED_NAME"
+            jq --arg login "$PR_AUTHOR" --arg name "$PREFERRED_NAME" \
+              '(.contributors[] | select((.login | ascii_downcase) == ($login | ascii_downcase))).name = $name' \
+              .all-contributorsrc > .all-contributorsrc.tmp && mv .all-contributorsrc.tmp .all-contributorsrc
           fi
 
           npx all-contributors-cli generate
@@ -85,5 +105,5 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           branch: main
-          commit_message: "docs: add @${{ github.event.pull_request.user.login }} to contributors hall of fame (PR #${{ github.event.pull_request.number }}) [skip ci]"
+          commit_message: "docs: add @${{ steps.pr_meta.outputs.pr_author }} to contributors hall of fame (PR #${{ steps.pr_meta.outputs.pr_number }}) [skip ci]"
           file_pattern: "docs/CONTRIBUTORS.md .all-contributorsrc"

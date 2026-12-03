@@ -5,7 +5,8 @@
  * and provides controls to switch default audio output devices.
  */
 
-import { writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
+import { isIslandHiddenStore } from './ui'
 import {
   GetAppAudioSessions,
   SetAppAudioVolume,
@@ -146,7 +147,9 @@ export function startMixerPolling(): () => void {
     void refreshAudioSessions()
     void refreshAudioEndpoints()
     pollTimer = setInterval(() => {
-      void refreshAudioSessions()
+      if (!get(isIslandHiddenStore)) {
+        void refreshAudioSessions()
+      }
     }, 1200)
   }
 

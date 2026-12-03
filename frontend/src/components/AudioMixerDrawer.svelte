@@ -21,7 +21,7 @@
   } from 'lucide-svelte'
   import DrawerPanel from './DrawerPanel.svelte'
   import ScrollView from './ScrollView.svelte'
-  import { globalMediaStore } from '../store'
+  import { globalMediaStore, tStore } from '../store'
   import { islandTooltip } from '../services/islandTooltip'
   import { resolveAppBrand } from '../services/iconService'
   import {
@@ -118,9 +118,9 @@
 </script>
 
 <DrawerPanel
-  title="Audio Mixer"
+  title={$tStore('mixer.title')}
   tag={activeTab === 'apps' ? displaySessions.length : undefined}
-  closeTooltip="Close Mixer"
+  closeTooltip={$tStore('common.close')}
   variant="embedded"
   {onClose}
 >
@@ -129,30 +129,27 @@
       class="mixer-tab-btn"
       class:is-active={activeTab === 'apps'}
       onclick={() => (activeTab = 'apps')}
-      use:islandTooltip={{ text: 'Application Audio Volumes' }}
     >
       <SlidersHorizontal size={12} />
-      <span>Apps</span>
+      <span>{$tStore('mixer.tab_apps')}</span>
     </button>
 
     <button
       class="mixer-tab-btn"
       class:is-active={activeTab === 'ambience'}
       onclick={() => (activeTab = 'ambience')}
-      use:islandTooltip={{ text: 'Ambient Focus Soundscapes' }}
     >
       <Waves size={12} />
-      <span>Ambience</span>
+      <span>{$tStore('mixer.tab_ambience')}</span>
     </button>
 
     <button
       class="mixer-tab-btn"
       class:is-active={activeTab === 'devices'}
       onclick={() => (activeTab = 'devices')}
-      use:islandTooltip={{ text: 'Audio Output Devices' }}
     >
       <Speaker size={12} />
-      <span>Devices</span>
+      <span>{$tStore('mixer.tab_devices')}</span>
     </button>
   </div>
 
@@ -174,11 +171,11 @@
                   aria-label="Toggle Master Mute"
                 >
                   {#if masterMuted}
-                    <VolumeX size={13} />
+                    <VolumeX size={14} />
                   {:else if masterVol > 50}
-                    <Volume2 size={13} />
+                    <Volume2 size={14} />
                   {:else}
-                    <Volume1 size={13} />
+                    <Volume1 size={14} />
                   {/if}
                 </button>
                 <span class="master-title">Master</span>
@@ -241,9 +238,9 @@
                   <div class="session-peak-bar">
                     <div
                       class="session-peak-fill"
-                      style="height: {s.isMuted
+                      style="transform: scaleY({s.isMuted
                         ? 0
-                        : Math.min(100, Math.round(s.peak * 100))}%;"
+                        : Math.min(1, Math.max(0, s.peak))});"
                     ></div>
                   </div>
 
@@ -384,13 +381,13 @@
                   >
                     <div class="endpoint-left-meta">
                       <div class="endpoint-icon-wrap">
-                        <Speaker size={13} class="endpoint-icon" />
+                        <Speaker size={14} class="endpoint-icon" />
                       </div>
                       <span class="endpoint-name">{ep.name}</span>
                     </div>
                     {#if ep.isDefault}
                       <span class="endpoint-badge">
-                        <Check size={11} class="endpoint-badge-icon" />
+                        <Check size={12} class="endpoint-badge-icon" />
                         <span>Default</span>
                       </span>
                     {/if}

@@ -36,13 +36,19 @@ function findScrollableContainer(
   // If the node itself is configured for scrolling, always use it
   if (
     node.classList.contains('scroll-view') ||
-    node.scrollHeight > node.clientHeight
+    node.scrollHeight > node.clientHeight ||
+    node.scrollWidth > node.clientWidth
   ) {
     return node
   }
 
   const nodeStyle = window.getComputedStyle(node)
-  if (nodeStyle.overflowY === 'auto' || nodeStyle.overflowY === 'scroll') {
+  if (
+    nodeStyle.overflowY === 'auto' ||
+    nodeStyle.overflowY === 'scroll' ||
+    nodeStyle.overflowX === 'auto' ||
+    nodeStyle.overflowX === 'scroll'
+  ) {
     return node
   }
 
@@ -75,12 +81,15 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
   let preventNextClick = false
   let clearClickTimeout: ReturnType<typeof setTimeout> | null = null
   let isVerticalScroll = false
+  let isHorizontalScroll = false
   let isLockedToAxis = false
   let scrollTarget: HTMLElement | null = null
   let startX = 0
   let startY = 0
+  let lastX = 0
   let lastY = 0
   let lastMoveTime = 0
+  let velocityX = 0
   let velocityY = 0
   let inertiaFrame = 0
 
@@ -98,7 +107,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
 
     // Do not initiate drag on interactive inputs or sliders
     const formInputs =
-      'input, select, textarea, range, .custom-select-trigger, .custom-select-options, .custom-select-option, .no-swipe, .no-drag'
+      'input, select, textarea, range, .custom-select-trigger, .custom-select-options, .custom-select-option, .no-swipe, .no-drag, [draggable="true"]'
     const fullIgnoreSelector = opts.ignoreSelector
       ? `${formInputs}, ${opts.ignoreSelector}`
       : formInputs
@@ -116,12 +125,15 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
     hasMovedFar = false
     preventNextClick = false
     isVerticalScroll = false
+    isHorizontalScroll = false
     isLockedToAxis = false
     scrollTarget = findScrollableContainer(node, e.target as HTMLElement)
     startX = e.clientX
     startY = e.clientY
+    lastX = e.clientX
     lastY = e.clientY
     lastMoveTime = performance.now()
+    velocityX = 0
     velocityY = 0
 
     opts.onDragStart?.()
@@ -135,12 +147,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
 
     const dx = e.clientX - startX
     const dy = e.clientY - startY
+    const stepX = e.clientX - lastX
     const stepY = e.clientY - lastY
+    lastX = e.clientX
     lastY = e.clientY
 
     // Track running velocity with exponential moving average
-    const instantVelocity = stepY / dt
-    velocityY = 0.7 * instantVelocity + 0.3 * velocityY
+    velocityX = 0.7 * (stepX / dt) + 0.3 * velocityX
+    velocityY = 0.7 * (stepY / dt) + 0.3 * velocityY
 
     const dragThresh = opts.dragThreshold ?? 6
     const requestedAxis = opts.axis ?? 'both'
@@ -178,7 +192,12 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
 
       isVerticalScroll =
         requestedAxis === 'y' || (requestedAxis === 'both' && isVertical)
-      if (isVerticalScroll && !scrollTarget) {
+      isHorizontalScroll =
+        requestedAxis === 'x' &&
+        !opts.onDragMove &&
+        !opts.onSwipeLeft &&
+        !opts.onSwipeRight
+      if ((isVerticalScroll || isHorizontalScroll) && !scrollTarget) {
         scrollTarget = findScrollableContainer(node, e.target as HTMLElement)
       }
       isLockedToAxis = true
@@ -195,6 +214,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
 
       scrollTarget.scrollTop -= effectiveStep
       opts.onDragMove?.({ x: 0, y: dy })
+    } else if (isHorizontalScroll && scrollTarget) {
+      const isAtLeft = scrollTarget.scrollLeft <= 0 && stepX > 0
+      const isAtRight =
+        scrollTarget.scrollLeft >=
+          scrollTarget.scrollWidth - scrollTarget.clientWidth && stepX < 0
+      const effectiveStep = isAtLeft || isAtRight ? stepX * 0.35 : stepX
+
+      scrollTarget.scrollLeft -= effectiveStep
     } else if (requestedAxis === 'x') {
       opts.onDragMove?.({ x: dx, y: 0 })
     } else {
@@ -267,12 +294,36 @@ export function swipe(node: HTMLElement, options: SwipeOptions = {}) {
         }
       }
       inertiaFrame = requestAnimationFrame(inertiaLoop)
+    } else if (
+      isHorizontalScroll &&
+      scrollTarget &&
+      Math.abs(velocityX) > 0.12
+    ) {
+      const target = scrollTarget
+      let currentVelocity = velocityX
+      let lastFrameTime = performance.now()
+
+      const inertiaLoop = (frameNow: number) => {
+        if (isDragging) return
+        const frameDt = Math.min(32, frameNow - lastFrameTime)
+        lastFrameTime = frameNow
+
+        target.scrollLeft -= currentVelocity * frameDt
+        currentVelocity *= Math.pow(0.92, frameDt / 16.67)
+
+        if (Math.abs(currentVelocity) > 0.04) {
+          inertiaFrame = requestAnimationFrame(inertiaLoop)
+        }
+      }
+      inertiaFrame = requestAnimationFrame(inertiaLoop)
     }
 
     hasMovedFar = false
     isVerticalScroll = false
+    isHorizontalScroll = false
     isLockedToAxis = false
     scrollTarget = null
+    velocityX = 0
     velocityY = 0
   }
 

@@ -1,0 +1,133 @@
+/* DevHubWidget — GitHub-style Home Bento widget */
+
+:global(.devhub-glance-card) {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.devhub-w-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.devhub-w-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--vinta-text-primary);
+}
+
+.devhub-w-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.devhub-w-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.devhub-w-stale {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vinta-text-muted);
+}
+
+.devhub-w-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.devhub-w-heatmap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  flex: 1 1 auto;
+  align-content: center;
+}
+
+.devhub-w-cell {
+  block-size: 7px;
+  border-radius: 2px;
+  background: var(--vinta-item-bg);
+}
+
+.devhub-w-cell.level-1 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.3;
+}
+
+.devhub-w-cell.level-2 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.55;
+}
+
+.devhub-w-cell.level-3 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.8;
+}
+
+.devhub-w-cell.level-4 {
+  background: var(--vinta-accent-primary);
+  opacity: 1;
+}
+
+.devhub-w-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.devhub-w-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--vinta-text-secondary);
+  min-inline-size: 0;
+}
+
+.devhub-w-val {
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+}
+
+.devhub-w-lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.devhub-w-disconnected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--vinta-text-muted);
+  margin-block: auto;
+}

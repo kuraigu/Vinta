@@ -1,7 +1,15 @@
 <script module lang="ts">
+  import { ISLAND_WIDTH_TIERS } from '../store'
+
   export const config = {
     minimal: { w: 330, h: 35, r: 16 },
-    expanded: { w: 430, h: 640, r: 28, minH: 260, maxH: 640 },
+    expanded: {
+      w: ISLAND_WIDTH_TIERS.standard,
+      h: 640,
+      r: 28,
+      minH: 260,
+      maxH: 640
+    },
     borderColor: 'var(--vinta-island-border-idle)',
     glowColor: 'var(--vinta-island-glow-idle)'
   }
@@ -9,7 +17,7 @@
 
 <script lang="ts">
   /**
-   * @fileoverview Main feed view for the expanded dynamic island.
+   * @fileoverview Main feed view for the expanded adaptive island.
    *
    * Displays the current time with localized greetings, mounts glance cards for
    * weather, calendar, and system alerts, and manages the downward scroll cue when
@@ -17,26 +25,44 @@
    */
 
   import { onMount, onDestroy, getContext } from 'svelte'
-  import Calendar from '../components/Calendar.svelte'
-  import Weather from '../components/Weather.svelte'
-  import DeviceStatusWidget from '../components/DeviceStatusWidget.svelte'
-  import UpdateGlanceCard from '../components/UpdateGlanceCard.svelte'
+  import {
+    SlidersHorizontal,
+    ArrowUp,
+    ArrowDown,
+    ArrowUpToLine,
+    ArrowUpRight,
+    Download
+  } from 'lucide-svelte'
+  import { OpenURL } from '../../bindings/Vinta/backend/app'
+  import BentoCard from '../components/BentoCard.svelte'
+  import HomeMinimalView from './home/HomeMinimalView.svelte'
+  import MessageBoxOverlay from '../components/MessageBoxOverlay.svelte'
   import SpotlightWidget from '../components/widgets/SpotlightWidget.svelte'
   import WeatherWidget from '../components/widgets/WeatherWidget.svelte'
   import MediaGlanceWidget from '../components/widgets/MediaGlanceWidget.svelte'
   import BriefFeedWidget from '../components/widgets/BriefFeedWidget.svelte'
   import SystemStatsWidget from '../components/widgets/SystemStatsWidget.svelte'
   import ActionCenterWidget from '../components/widgets/ActionCenterWidget.svelte'
+  import FlashcardsGlanceWidget from '../components/widgets/FlashcardsGlanceWidget.svelte'
+  import HabitsGlanceWidget from '../components/widgets/HabitsGlanceWidget.svelte'
+  import PinnedNoteWidget from '../components/widgets/PinnedNoteWidget.svelte'
+  import DevHubWidget from '../components/widgets/DevHubWidget.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
+  import IslandPage from '../components/IslandPage.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import CalendarPage, { config as calendarConfig } from './CalendarPage.svelte'
   import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import {
     homeWidgetsVisibilityStore,
+    homeWidgetsOrderStore,
+    normalizeHomeWidgetsOrder,
+    moveHomeWidget,
+    reorderHomeWidgets,
     homeWidgetSizesStore,
     homeWidgetMenuEnabledStore,
+    pageVisibilityStore,
     type WidgetSizePreset,
     homeMeasuredHeightStore,
     userNameStore,
@@ -46,7 +72,14 @@
     formatUserDate,
     getCachedDateTimeFormat,
     updateInfoStore,
+    updateLifecycleStatusStore,
+    updatePromptVisibleStore,
+    triggerApplyUpdate,
+    triggerDownload,
+    triggerResumeDownload,
+    triggerDevDownloadCycle,
     appInfoStore,
+    batteryDataStore,
     notifData,
     activeSettingsTabStore,
     tStore,
@@ -59,7 +92,67 @@
       (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
     >('navigate')
 
-  let isUpdateSnoozed = $state(false)
+  let updateDownloadUrl = $derived(
+    $updateInfoStore?.isPortable
+      ? $updateInfoStore?.release?.portableUrl || ''
+      : $updateInfoStore?.release?.installerUrl || ''
+  )
+
+  let updateModalMessage = $derived.by(() => {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') return $tStore('update_alerts.card_ready_sub')
+    if (status === 'verifying')
+      return $tStore('update_alerts.card_verifying_sub')
+    if (status === 'downloading')
+      return $tStore('update_alerts.card_downloading_sub')
+    if (status === 'paused') return $tStore('update_alerts.card_paused_sub')
+    return $tStore('update_alerts.card_available_sub')
+  })
+
+  let updateModalConfirmLabel = $derived.by(() => {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') return $tStore('update_alerts.restart_btn')
+    if (status === 'paused') return $tStore('update_alerts.resume_btn')
+    if (status === 'downloading' || status === 'verifying') {
+      return $tStore('update_alerts.view_updates_btn')
+    }
+    return updateDownloadUrl
+      ? $tStore('update_alerts.download_btn')
+      : $tStore('update_alerts.view_updates_btn')
+  })
+
+  function handleUpdateModalConfirm(): void {
+    const status = $updateLifecycleStatusStore
+    if (status === 'ready') {
+      void triggerApplyUpdate()
+      return
+    }
+    if (status === 'paused') {
+      void triggerResumeDownload()
+      return
+    }
+    if (
+      status !== 'downloading' &&
+      status !== 'verifying' &&
+      updateDownloadUrl
+    ) {
+      if (updateDownloadUrl.includes('mock.vinta.app')) {
+        void triggerDevDownloadCycle(false)
+        return
+      }
+      void triggerDownload(
+        updateDownloadUrl,
+        $updateInfoStore?.release?.checksumsUrl || ''
+      )
+      return
+    }
+    updatePromptVisibleStore.set(false)
+    openUpdatesTab()
+  }
+
+  function handleUpdateModalCancel(): void {
+    updatePromptVisibleStore.set(false)
+  }
 
   /**
    * Resolves the user-facing application version string for the footer pill.
@@ -97,6 +190,7 @@
    * Navigates the island viewport to the full Calendar agenda view.
    */
   function openCalendar() {
+    if ($pageVisibilityStore.calendar === false) return
     if (navigate) {
       navigate(CalendarPage, calendarConfig, true)
     }
@@ -111,6 +205,46 @@
       navigate(SettingsPage, settingsConfig, true)
     }
   }
+
+  /**
+   * Navigates the island viewport to the Apps & Widgets tab within Settings.
+   */
+  function openModulesTab() {
+    if (navigate) {
+      $activeSettingsTabStore = 'modules'
+      navigate(SettingsPage, settingsConfig, true)
+    }
+  }
+
+  let hasMinimalStatusSlot = $derived(
+    $homeWidgetsVisibilityStore.clock ||
+      $homeWidgetsVisibilityStore.wireless ||
+      ($homeWidgetsVisibilityStore.battery && $batteryDataStore.hasBattery)
+  )
+
+  let allMinimalWidgetsDisabled = $derived(
+    !hasMinimalStatusSlot &&
+      !$homeWidgetsVisibilityStore.weather &&
+      !$homeWidgetsVisibilityStore.calendar
+  )
+
+  let allHomeWidgetsDisabled = $derived(
+    !$homeWidgetsVisibilityStore.clock &&
+      !$homeWidgetsVisibilityStore.calendar &&
+      !$homeWidgetsVisibilityStore.weather &&
+      !$homeWidgetsVisibilityStore.battery &&
+      !$homeWidgetsVisibilityStore.wireless &&
+      !$homeWidgetsVisibilityStore.actionCenter &&
+      !$homeWidgetsVisibilityStore.systemStats &&
+      $homeWidgetsVisibilityStore.spotlight === false &&
+      $homeWidgetsVisibilityStore.announcements === false &&
+      $homeWidgetsVisibilityStore.notifications === false &&
+      $homeWidgetsVisibilityStore.media === false &&
+      $homeWidgetsVisibilityStore.flashcards === false &&
+      $homeWidgetsVisibilityStore.habits === false &&
+      $homeWidgetsVisibilityStore.pinnedNote === false &&
+      !$homeWidgetsVisibilityStore.devhub
+  )
 
   const openOverlay =
     getContext<
@@ -133,7 +267,11 @@
     brief: ['2x1', '2x2'],
     media: ['1x1', '2x1', '2x2'],
     actionCenter: ['1x1', '2x1'],
-    systemStats: ['1x1', '2x1', '2x2']
+    flashcards: ['1x1', '2x1'],
+    habits: ['1x1', '2x1'],
+    pinnedNote: ['1x1', '2x1'],
+    systemStats: ['1x1', '2x1', '2x2'],
+    devhub: ['1x1', '2x1']
   }
 
   let ctxOpen = $state(false)
@@ -169,6 +307,10 @@
     ctxOpen = true
   }
 
+  let orderedWidgetIds = $derived(
+    normalizeHomeWidgetsOrder($homeWidgetsOrderStore)
+  )
+
   function getWidgetContextMenuItems(): ContextMenuItem[] {
     const id = ctxWidgetId
     if (!id) return []
@@ -183,6 +325,32 @@
       label: `${currentSize === sz ? '• ' : ''}${sizeLabels[sz]}`,
       action: () => setWidgetSize(id, sz)
     }))
+
+    const idx = orderedWidgetIds.indexOf(id)
+    if (idx >= 0) {
+      items.push(
+        { label: '', action: () => {}, divider: true },
+        {
+          label: $tStore('home.widget_move_top'),
+          icon: ArrowUpToLine,
+          disabled: idx === 0,
+          action: () => moveHomeWidget(id, 'top')
+        },
+        {
+          label: $tStore('home.widget_move_up'),
+          icon: ArrowUp,
+          disabled: idx === 0,
+          action: () => moveHomeWidget(id, 'up')
+        },
+        {
+          label: $tStore('home.widget_move_down'),
+          icon: ArrowDown,
+          disabled: idx === orderedWidgetIds.length - 1,
+          action: () => moveHomeWidget(id, 'down')
+        }
+      )
+    }
+
     if (id !== 'brief') {
       items.push(
         { label: '', action: () => {}, divider: true },
@@ -217,21 +385,27 @@
     if (!el || typeof ResizeObserver === 'undefined') {
       return
     }
+    let measureTimer: ReturnType<typeof setTimeout> | undefined
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === el) {
           const height = Math.ceil(entry.contentRect.height)
           if (height > 0) {
-            const totalContentHeight = $homeWidgetsVisibilityStore.weather
-              ? height
-              : height + 48
-            homeMeasuredHeightStore.set(totalContentHeight)
+            if (measureTimer !== undefined) clearTimeout(measureTimer)
+            measureTimer = setTimeout(() => {
+              measureTimer = undefined
+              const totalContentHeight = $homeWidgetsVisibilityStore.weather
+                ? height
+                : height + 48
+              homeMeasuredHeightStore.set(totalContentHeight)
+            }, 60)
           }
         }
       }
     })
     ro.observe(el)
     return () => {
+      if (measureTimer !== undefined) clearTimeout(measureTimer)
       ro.disconnect()
     }
   }
@@ -391,132 +565,182 @@
 </script>
 
 <div data-vinta="home-page" class="page-container">
-  {#if !expanded}
-    <div class="minimal-view">
-      <div class="minimal-slot">
-        <DeviceStatusWidget />
-      </div>
-      {#if $homeWidgetsVisibilityStore.weather}
-        <div class="minimal-slot">
-          <Weather expanded={false} />
-        </div>
-      {/if}
-      {#if $homeWidgetsVisibilityStore.calendar}
-        <div class="minimal-slot">
-          <Calendar expanded={false} />
-        </div>
-      {/if}
-    </div>
-  {:else}
-    <div
-      class="expanded-view"
-      class:has-hero-weather={$homeWidgetsVisibilityStore.weather}
-    >
-      <ScrollView
-        class="home-feed-scroll"
-        showScrollIndicators={true}
-        hideIndicatorOnScroll={true}
-        scrollStep={180}
-        scrollIndicatorLabel={$tStore('home.scroll_cue_more')}
-        scrollIndicatorAriaLabel={$tStore('home.scroll_cue_aria')}
+  <IslandPage {expanded}>
+    {#snippet minimal()}
+      <HomeMinimalView {allMinimalWidgetsDisabled} {hasMinimalStatusSlot} />
+    {/snippet}
+
+    {#snippet expandedContent()}
+      <div
+        class="expanded-view"
+        class:has-hero-weather={$homeWidgetsVisibilityStore.weather}
       >
-        <div class="social-feed-container" bind:this={feedContainerEl}>
-          {#if $homeWidgetsVisibilityStore.weather}
-            <!-- Full-Bleed Weather Hero Header (Background for Salutation + User + Time) -->
-            <WeatherWidget
-              salutation={salutationText}
-              userName={displayName}
-              timeText={$homeWidgetsVisibilityStore.clock
-                ? `${formattedHours}:${timeParts.m}`
-                : ''}
-              amPmText={$homeWidgetsVisibilityStore.clock ? amPm : ''}
-            />
-          {:else}
-            <!-- Social Feed Header Bar (Fallback when weather hero is disabled) -->
-            <header class="home-feed-status-header">
-              <div class="home-hero-greeting">
-                <span class="hero-salutation">{salutationText},</span>
-                <h1 class="hero-username">{displayName}</h1>
-              </div>
-
-              {#if $homeWidgetsVisibilityStore.clock}
-                <div class="time-subtle-bar">
-                  <span class="meta-date-text"
-                    >{timeParts.friendlyDateText}</span
-                  >
-                  <span class="meta-bullet">•</span>
-                  <span class="time-subtle-digits">
-                    {formattedHours}:{timeParts.m}
-                  </span>
-                  {#if amPm}
-                    <span class="time-subtle-ampm">{amPm}</span>
-                  {/if}
+        <ScrollView
+          class="home-feed-scroll"
+          showScrollIndicators={true}
+          hideIndicatorOnScroll={true}
+          scrollStep={180}
+          scrollIndicatorLabel={$tStore('home.scroll_cue_more')}
+          scrollIndicatorAriaLabel={$tStore('home.scroll_cue_aria')}
+        >
+          <div class="social-feed-container" bind:this={feedContainerEl}>
+            {#if $homeWidgetsVisibilityStore.weather}
+              <!-- Full-Bleed Weather Hero Header (Background for Salutation + User + Time) -->
+              <WeatherWidget
+                salutation={salutationText}
+                userName={displayName}
+                timeText={$homeWidgetsVisibilityStore.clock
+                  ? `${formattedHours}:${timeParts.m}`
+                  : ''}
+                amPmText={$homeWidgetsVisibilityStore.clock ? amPm : ''}
+                paused={!expanded}
+              />
+            {:else}
+              <!-- Social Feed Header Bar (Fallback when weather hero is disabled) -->
+              <header class="home-feed-status-header">
+                <div class="home-hero-greeting">
+                  <span class="hero-salutation">{salutationText},</span>
+                  <h1 class="hero-username">{displayName}</h1>
                 </div>
-              {/if}
-            </header>
-          {/if}
 
-          <!-- Update Glance Banner (Issue #161) -->
-          {#if $updateInfoStore?.updateAvailable && !isUpdateSnoozed}
-            <UpdateGlanceCard onClick={openUpdatesTab} />
-          {/if}
-
-          <!-- Spotlight Promotional Carousel (Issue #201) -->
-          {#if $homeWidgetsVisibilityStore.spotlight !== false}
-            <section class="spotlight-card-feed">
-              <SpotlightWidget />
-            </section>
-          {/if}
-
-          <!-- Modular Bento Widget Grid -->
-          <div class="home-widgets-bento">
-            {#if $homeWidgetsVisibilityStore.media !== false}
-              <MediaGlanceWidget
-                size={getWidgetSize('media')}
-                showMenuButton={$homeWidgetMenuEnabledStore}
-                oncontextmenu={(e) => handleWidgetContextMenu(e, 'media')}
-              />
+                {#if $homeWidgetsVisibilityStore.clock}
+                  <div class="time-subtle-bar">
+                    <span class="meta-date-text"
+                      >{timeParts.friendlyDateText}</span
+                    >
+                    <span class="meta-bullet">•</span>
+                    <span class="time-subtle-digits">
+                      {formattedHours}:{timeParts.m}
+                    </span>
+                    {#if amPm}
+                      <span class="time-subtle-ampm">{amPm}</span>
+                    {/if}
+                  </div>
+                {/if}
+              </header>
             {/if}
 
-            <BriefFeedWidget
-              showAnnouncements={$homeWidgetsVisibilityStore.announcements !==
-                false}
-              showNotifications={hasStandardNotifications}
-              showCalendar={$homeWidgetsVisibilityStore.calendar}
-              size={getWidgetSize('brief')}
-              showMenuButton={$homeWidgetMenuEnabledStore}
-              onOpenAnnouncements={openAnnouncementsPage}
-              onOpenCalendar={openCalendar}
-              oncontextmenu={(e) => handleWidgetContextMenu(e, 'brief')}
-            />
-
-            {#if $homeWidgetsVisibilityStore.actionCenter}
-              <ActionCenterWidget
-                size={getWidgetSize('actionCenter')}
-                showMenuButton={$homeWidgetMenuEnabledStore}
-                oncontextmenu={(e) =>
-                  handleWidgetContextMenu(e, 'actionCenter')}
-              />
+            <!-- Spotlight Promotional Carousel (Issue #201) -->
+            {#if $homeWidgetsVisibilityStore.spotlight !== false}
+              <section class="spotlight-card-feed">
+                <SpotlightWidget />
+              </section>
             {/if}
 
-            {#if $homeWidgetsVisibilityStore.systemStats}
-              <SystemStatsWidget
-                size={getWidgetSize('systemStats')}
-                showMenuButton={$homeWidgetMenuEnabledStore}
-                oncontextmenu={(e) => handleWidgetContextMenu(e, 'systemStats')}
-              />
+            <!-- Modular Bento Widget Grid -->
+            {#if allHomeWidgetsDisabled}
+              <BentoCard variant="bento" class="home-empty-widgets-card">
+                <div class="home-empty-widgets-body">
+                  <div class="home-empty-widgets-icon" aria-hidden="true">
+                    <SlidersHorizontal size={18} strokeWidth={2} />
+                  </div>
+                  <div class="home-empty-widgets-copy">
+                    <h2 class="home-empty-widgets-title">
+                      {$tStore('home.widgets_empty_title')}
+                    </h2>
+                    <p class="home-empty-widgets-desc">
+                      {$tStore('home.widgets_empty_desc')}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="home-empty-widgets-cta"
+                  onclick={openModulesTab}
+                >
+                  {$tStore('home.widgets_empty_cta')}
+                </button>
+              </BentoCard>
+            {:else}
+              <div class="home-widgets-bento">
+                {#each orderedWidgetIds as widgetId (widgetId)}
+                  {#if widgetId === 'media' && $homeWidgetsVisibilityStore.media !== false}
+                    <MediaGlanceWidget
+                      size={getWidgetSize('media')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) => handleWidgetContextMenu(e, 'media')}
+                    />
+                  {:else if widgetId === 'brief' && ($homeWidgetsVisibilityStore.announcements !== false || $homeWidgetsVisibilityStore.calendar || ($homeWidgetsVisibilityStore.notifications !== false && hasStandardNotifications))}
+                    <BriefFeedWidget
+                      showAnnouncements={$homeWidgetsVisibilityStore.announcements !==
+                        false}
+                      showNotifications={$homeWidgetsVisibilityStore.notifications !==
+                        false && hasStandardNotifications}
+                      showCalendar={$homeWidgetsVisibilityStore.calendar}
+                      size={getWidgetSize('brief')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onOpenAnnouncements={openAnnouncementsPage}
+                      onOpenCalendar={openCalendar}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) => handleWidgetContextMenu(e, 'brief')}
+                    />
+                  {:else if widgetId === 'actionCenter' && $homeWidgetsVisibilityStore.actionCenter}
+                    <ActionCenterWidget
+                      size={getWidgetSize('actionCenter')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'actionCenter')}
+                    />
+                  {:else if widgetId === 'flashcards' && $homeWidgetsVisibilityStore.flashcards !== false}
+                    <FlashcardsGlanceWidget
+                      size={getWidgetSize('flashcards')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'flashcards')}
+                    />
+                  {:else if widgetId === 'habits' && $homeWidgetsVisibilityStore.habits !== false}
+                    <HabitsGlanceWidget
+                      size={getWidgetSize('habits')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'habits')}
+                    />
+                  {:else if widgetId === 'pinnedNote' && $homeWidgetsVisibilityStore.pinnedNote !== false}
+                    <PinnedNoteWidget
+                      size={getWidgetSize('pinnedNote')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'pinnedNote')}
+                    />
+                  {:else if widgetId === 'systemStats' && $homeWidgetsVisibilityStore.systemStats}
+                    <SystemStatsWidget
+                      size={getWidgetSize('systemStats')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'systemStats')}
+                    />
+                  {:else if widgetId === 'devhub' && $homeWidgetsVisibilityStore.devhub}
+                    <DevHubWidget
+                      size={getWidgetSize('devhub')}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'devhub')}
+                    />
+                  {/if}
+                {/each}
+              </div>
             {/if}
+
+            <!-- Studio Branding Footer -->
+            <footer class="home-brand-footer">
+              <span class="home-brand-text">{$tStore('home.brand_footer')}</span
+              >
+              <span class="home-version-pill">v{displayVersion}</span>
+            </footer>
           </div>
-
-          <!-- Studio Branding Footer -->
-          <footer class="home-brand-footer">
-            <span class="home-brand-text">{$tStore('home.brand_footer')}</span>
-            <span class="home-version-pill">v{displayVersion}</span>
-          </footer>
-        </div>
-      </ScrollView>
-    </div>
-  {/if}
+        </ScrollView>
+      </div>
+    {/snippet}
+  </IslandPage>
 
   {#if ctxOpen}
     <CustomContextMenu
@@ -528,6 +752,30 @@
       }}
     />
   {/if}
+
+  <MessageBoxOverlay
+    isOpen={Boolean(
+      expanded && $updateInfoStore?.updateAvailable && $updatePromptVisibleStore
+    )}
+    title={`Vinta ${$updateInfoStore?.latestVersion || ''}`.trim()}
+    message={updateModalMessage}
+    confirmLabel={updateModalConfirmLabel}
+    cancelLabel={$tStore('update_alerts.later_btn')}
+    icon={Download}
+    onConfirm={handleUpdateModalConfirm}
+    onCancel={handleUpdateModalCancel}
+  >
+    {#if $updateInfoStore?.release?.htmlUrl}
+      <button
+        type="button"
+        class="home-update-notes-link"
+        onclick={() => OpenURL($updateInfoStore.release.htmlUrl)}
+      >
+        <span>{$tStore('update_alerts.release_notes_link')}</span>
+        <ArrowUpRight size={12} />
+      </button>
+    {/if}
+  </MessageBoxOverlay>
 </div>
 
 <style src="./styles/HomePage.css"></style>

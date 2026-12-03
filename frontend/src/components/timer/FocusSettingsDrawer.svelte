@@ -5,9 +5,10 @@
 -->
 <script lang="ts">
   import DrawerPanel from '../DrawerPanel.svelte'
+  import ScrollView from '../ScrollView.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import { timerAppStore, updateFocusSettings } from '../../store'
+  import { timerAppStore, tStore, updateFocusSettings } from '../../store'
 
   interface Props {
     isOpen: boolean
@@ -19,12 +20,12 @@
 
 {#if isOpen}
   <DrawerPanel
-    title="Focus Settings"
+    title="Pomodoro Settings"
     variant="overlay"
     closeTooltip="Close settings"
     {onClose}
   >
-    <div class="drawer-content">
+    <ScrollView class="drawer-content">
       <div class="focus-presets-row">
         <button
           class="focus-preset-chip"
@@ -35,11 +36,12 @@
               focusDuration: 25,
               shortBreakDuration: 5
             })}
-          use:islandTooltip={'Standard Pomodoro (25m focus / 5m break)'}
+          use:islandTooltip={'25m focus / 5m break'}
         >
-          25 / 5m
+          {$tStore('timer.preset_pomodoro')}
         </button>
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 45 &&
             $timerAppStore.focus.settings.shortBreakDuration === 15}
@@ -48,11 +50,12 @@
               focusDuration: 45,
               shortBreakDuration: 15
             })}
-          use:islandTooltip={'Deep Work (45m focus / 15m break)'}
+          use:islandTooltip={'45m focus / 15m break'}
         >
           45 / 15m
         </button>
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 50 &&
             $timerAppStore.focus.settings.shortBreakDuration === 10}
@@ -61,14 +64,14 @@
               focusDuration: 50,
               shortBreakDuration: 10
             })}
-          use:islandTooltip={'Extended Focus (50m focus / 10m break)'}
+          use:islandTooltip={'50m focus / 10m break'}
         >
           50 / 10m
         </button>
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Focus Length</span>
+        <span class="drawer-row-label">Pomodoro Length</span>
         <div class="drawer-stepper">
           <button
             class="stepper-btn"
@@ -203,16 +206,16 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Auto-start Focus</span>
+        <span class="drawer-row-label">Auto-start Pomodoro</span>
         <ToggleSwitch
           checked={$timerAppStore.focus.settings.autoStartFocus}
-          ariaLabel="Auto-start Focus"
+          ariaLabel="Auto-start Pomodoro"
           onchange={(checked) =>
             updateFocusSettings({ autoStartFocus: checked })}
         />
       </div>
-    </div>
+    </ScrollView>
   </DrawerPanel>
 {/if}
 
-<style src="../../pages/styles/TimerPage.css"></style>
+

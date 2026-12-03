@@ -79,6 +79,19 @@ function saveCachedAnnouncements(payload: AnnouncementsPayload): void {
   }
 }
 
+export interface ReleaseNotesEntry {
+  version: string
+  body: string
+}
+
+function isBundledFallbackNotes(body: string): boolean {
+  const trimmed = body.trim()
+  return (
+    trimmed.startsWith("## What's New in v") &&
+    trimmed.includes('Thanks for trying out Vinta!')
+  )
+}
+
 /**
  * Fetches release notes markdown for a specific version tag.
  */
@@ -90,6 +103,45 @@ export async function getReleaseNotes(version: string): Promise<string> {
     console.error('Failed to retrieve release notes:', err)
     return 'Release notes are currently unavailable.'
   }
+}
+
+/**
+ * Fetches release notes for the current version and all earlier patch releases
+ * in the same major.minor series (e.g. 0.7.2 -> 0.7.2, 0.7.1, 0.7.0).
+ */
+export async function getReleaseNotesSeries(
+  version: string
+): Promise<ReleaseNotesEntry[]> {
+  const clean = version.trim().replace(/^v+/i, '')
+  const match = clean.match(/^(\d+)\.(\d+)\.(\d+)/)
+  if (!match) {
+    const body = await getReleaseNotes(version)
+    return body ? [{ version: clean || '0.1.0', body }] : []
+  }
+
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const patch = Number(match[3])
+  const minPatch = Math.max(0, patch - 9)
+
+  const versions: string[] = [clean]
+  for (let p = patch - 1; p >= minPatch; p -= 1) {
+    versions.push(`${major}.${minor}.${p}`)
+  }
+
+  const bodies = await Promise.all(versions.map((ver) => getReleaseNotes(ver)))
+  const entries: ReleaseNotesEntry[] = []
+
+  for (let i = 0; i < versions.length; i += 1) {
+    const body = bodies[i]
+    if (!body) continue
+    if (i > 0 && isBundledFallbackNotes(body)) {
+      continue
+    }
+    entries.push({ version: versions[i], body })
+  }
+
+  return entries
 }
 
 /**

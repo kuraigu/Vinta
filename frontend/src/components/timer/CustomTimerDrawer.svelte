@@ -6,6 +6,7 @@
 <script lang="ts">
   import { Check } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
+  import ScrollView from '../ScrollView.svelte'
 
   interface Props {
     isOpen: boolean
@@ -122,7 +123,7 @@
     closeTooltip="Close"
     {onClose}
   >
-    <div class="drawer-content">
+    <ScrollView class="drawer-content">
       <div class="drawer-row">
         <span class="drawer-row-label">Hours</span>
         <div class="drawer-stepper">
@@ -210,11 +211,11 @@
       </div>
 
       <button class="drawer-confirm-btn" onclick={handleApply}>
-        <Check size={15} />
+        <Check size={16} />
         <span>Set Duration</span>
       </button>
-    </div>
+    </ScrollView>
   </DrawerPanel>
 {/if}
 
-<style src="../../pages/styles/TimerPage.css"></style>
+

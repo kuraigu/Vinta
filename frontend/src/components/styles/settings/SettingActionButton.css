@@ -3,30 +3,34 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 32px;
-  height: auto;
-  padding: 6px 12px;
-  max-width: 100%;
-  min-width: 0;
+  min-block-size: 32px;
+  block-size: 32px;
+  padding: 0 12px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   border-radius: 9px;
-  background: var(--vinta-item-bg, rgba(255, 255, 255, 0.06));
+  background: var(--vinta-item-bg);
   border: 1px solid var(--vinta-border);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--vinta-text-primary) 6%, transparent);
   color: var(--vinta-text-primary);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  white-space: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   line-height: 1.2;
   text-decoration: none;
   box-sizing: border-box;
-  transition: all 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .setting-btn:hover {
-  background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.12));
-  border-color: var(--vinta-border-hover, rgba(255, 255, 255, 0.18));
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
 }
 
 .setting-btn:active {
@@ -49,25 +53,25 @@
 }
 
 .setting-btn.danger {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: var(--vinta-status-danger, #ef4444);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 15%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 35%, transparent);
+  color: var(--vinta-accent-danger);
 }
 
 .setting-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.25);
-  border-color: rgba(239, 68, 68, 0.45);
+  background: color-mix(in srgb, var(--vinta-accent-danger) 25%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 45%, transparent);
 }
 
 .setting-btn.success {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: var(--vinta-status-success, #10b981);
+  background: color-mix(in srgb, var(--vinta-accent-success) 15%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-success) 35%, transparent);
+  color: var(--vinta-accent-success);
 }
 
 .setting-btn.success:hover {
-  background: rgba(16, 185, 129, 0.25);
-  border-color: rgba(16, 185, 129, 0.45);
+  background: color-mix(in srgb, var(--vinta-accent-success) 25%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-success) 45%, transparent);
 }
 
 .setting-btn.is-loading {

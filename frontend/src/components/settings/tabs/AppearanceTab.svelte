@@ -7,7 +7,7 @@
   import { onMount } from 'svelte'
   import {
     Moon,
-    Sparkles,
+    SunMedium,
     Eye,
     Maximize2,
     User,
@@ -17,12 +17,14 @@
     Info,
     ChevronDown,
     Scale,
-    Gauge
+    Gauge,
+    AlertTriangle
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
   import SettingItem from '../SettingItem.svelte'
+  import SettingActionButton from '../SettingActionButton.svelte'
   import SettingSlider from '../SettingSlider.svelte'
   import {
     themeStore,
@@ -42,13 +44,18 @@
     listThemes,
     importTheme,
     openThemesFolder,
+    getThemeCompatibilityReport,
     BUILTIN_THEMES
   } from '../../../themes/engine'
-  import type { ThemeInfo } from '../../../themes/types'
+  import type {
+    ThemeCompatibilityReport,
+    ThemeInfo
+  } from '../../../themes/types'
 
   let availableThemes = $state<ThemeInfo[]>(BUILTIN_THEMES)
   let isLoadingThemes = $state(false)
   let isDetailsOpen = $state(false)
+  let themeReport = $state<ThemeCompatibilityReport | null>(null)
 
   function toggleDetails() {
     isDetailsOpen = !isDetailsOpen
@@ -57,6 +64,25 @@
   const currentTheme = $derived(
     availableThemes.find((t) => t.manifest.id === $themeStore)
   )
+
+  function syncThemeReport() {
+    const active = currentTheme
+    if (!active) {
+      themeReport = null
+      return
+    }
+    let cancelled = false
+    void getThemeCompatibilityReport(
+      active.manifest.id,
+      active.manifest.tokenRevision
+    ).then((report) => {
+      if (!cancelled) themeReport = report
+    })
+    return () => {
+      cancelled = true
+    }
+  }
+  $effect(syncThemeReport)
 
   async function refreshThemes() {
     isLoadingThemes = true
@@ -102,7 +128,8 @@
       : [
           { label: 'Dark Gold', value: 'dark-gold' },
           { label: 'Nord Frost', value: 'nord-frost' },
-          { label: 'Colorblind Accessible', value: 'colorblind-safe' }
+          { label: 'Colorblind Accessible', value: 'colorblind-safe' },
+          { label: 'Paper Dark', value: 'paper-dark' }
         ]
   )
 
@@ -250,28 +277,52 @@
           direction="auto"
         />
         <div class="theme-actions">
-          <button type="button" class="theme-btn" onclick={handleImport}>
-            <Upload size={13} strokeWidth={2.2} />
+          <SettingActionButton variant="default" onclick={handleImport}>
+            <Upload size={14} strokeWidth={2.2} />
             <span>{$tStore('appearance.import_theme')}</span>
-          </button>
-          <button type="button" class="theme-btn" onclick={handleOpenFolder}>
-            <FolderOpen size={13} strokeWidth={2.2} />
+          </SettingActionButton>
+          <SettingActionButton variant="default" onclick={handleOpenFolder}>
+            <FolderOpen size={14} strokeWidth={2.2} />
             <span>{$tStore('appearance.open_folder')}</span>
-          </button>
-          <button
-            type="button"
-            class="theme-btn"
-            onclick={refreshThemes}
+          </SettingActionButton>
+          <SettingActionButton
+            variant="default"
+            status={isLoadingThemes ? 'loading' : 'idle'}
             disabled={isLoadingThemes}
+            onclick={refreshThemes}
           >
             <RefreshCw
-              size={13}
+              size={14}
               strokeWidth={2.2}
               class={isLoadingThemes ? 'spinning' : ''}
             />
             <span>{$tStore('appearance.refresh_themes')}</span>
-          </button>
+          </SettingActionButton>
         </div>
+
+        {#if themeReport && (themeReport.missingTokens.length > 0 || themeReport.isRevisionBehind)}
+          <BentoCard
+            variant="announcement"
+            color="amber"
+            class="theme-warning-card"
+          >
+            <div class="theme-warning-row">
+              <AlertTriangle size={14} />
+              <span>
+                {#if themeReport.missingTokens.length > 0}
+                  {$tStore('appearance.theme_behind_warning', {
+                    count: themeReport.missingTokens.length
+                  })}
+                {:else}
+                  {$tStore('appearance.theme_revision_behind', {
+                    rev: themeReport.tokenRevision ?? 0,
+                    expected: themeReport.expectedTokenRevision
+                  })}
+                {/if}
+              </span>
+            </div>
+          </BentoCard>
+        {/if}
 
         {#if currentTheme}
           <div class="theme-details-wrapper">
@@ -346,7 +397,7 @@
     <SettingItem
       label={$tStore('appearance.glow_label')}
       description={$tStore('appearance.glow_desc')}
-      icon={Sparkles}
+      icon={SunMedium}
       flexCol={true}
       isDefault={$glowIntensityStore === glowIntensityStore.defaultValue}
       onReset={() => glowIntensityStore.reset()}

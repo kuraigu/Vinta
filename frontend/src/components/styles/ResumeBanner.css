@@ -1,0 +1,171 @@
+.resume-banner-slot {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 44;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.resume-banner {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 7px 0 11px;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: color-mix(
+    in srgb,
+    var(--vinta-surface-elevated) 92%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+  isolation: isolate;
+  color: var(--vinta-text-primary);
+  box-shadow: var(--vinta-dock-popover-shadow);
+  box-sizing: border-box;
+  animation: vintaResumeEnter calc(0.38s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s * var(--vinta-anim-scale, 1)) both;
+}
+
+.resume-banner-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vinta-text-secondary);
+  flex-shrink: 0;
+}
+
+.resume-banner-msg {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+  padding-right: 2px;
+}
+
+.resume-banner-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: none;
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform calc(0.14s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.resume-banner-action-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  opacity: 0.78;
+  transition: transform calc(0.16s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.resume-banner-action:hover {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.resume-banner-action:hover .resume-banner-action-arrow {
+  opacity: 1;
+  transform: translateX(-2px);
+}
+
+.resume-banner-action:active {
+  transform: scale(0.96);
+}
+
+.resume-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--vinta-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform calc(0.14s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.resume-banner-close:hover {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+}
+
+.resume-banner-close:active {
+  transform: scale(0.94);
+}
+
+.resume-banner-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--vinta-accent-primary);
+  opacity: 0.7;
+  transform-origin: left center;
+  animation: vintaResumeCountdown 6s linear 0.25s both;
+  pointer-events: none;
+}
+
+.resume-banner.is-paused .resume-banner-progress {
+  animation-play-state: paused;
+}
+
+@keyframes vintaResumeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vintaResumeCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-banner,
+  .resume-banner-progress {
+    animation: none;
+  }
+  .resume-banner-action,
+  .resume-banner-action-arrow,
+  .resume-banner-close {
+    transition: none;
+  }
+}

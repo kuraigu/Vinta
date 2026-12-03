@@ -14,6 +14,8 @@ import { HitRect } from '../../bindings/Vinta/backend/models.js'
 import { Events } from '$lib/events'
 import { resyncAllSatellites } from '../stores/satellites'
 import { dismissAllTooltips } from './tooltipBounds'
+import { debugBoundsOverlay, debugHitRects } from '../devtest/debugConfig'
+import { get } from 'svelte/store'
 
 /**
  * Window region boundary dimensions and corner radius.
@@ -25,7 +27,7 @@ export interface WindowBounds {
 }
 
 /**
- * Coordinates dynamic island and satellite bounds synchronization with the native Go hit-testing subsystem.
+ * Coordinates adaptive island and satellite bounds synchronization with the native Go hit-testing subsystem.
  */
 export class WindowBoundsManager {
   private boundsTransitionTimeout: number | undefined
@@ -33,6 +35,11 @@ export class WindowBoundsManager {
   private idleWatchdogTimer: number | undefined
   private lastHitRectsSignature: string = ''
   private lastHitRects: HitRect[] = []
+  private pendingHitRects: HitRect[] | null = null
+  private hitRectsInFlight: boolean = false
+  private syncedMicrotaskNode: HTMLElement | null | undefined = undefined
+  private syncedMicrotaskHidden: boolean | undefined = undefined
+  private syncedMicrotaskQueued: boolean = false
 
   public currentOSBounds: WindowBounds = { w: 0, h: 0, r: 0 }
   public targetPendingBounds: WindowBounds = { w: 0, h: 0, r: 0 }
@@ -41,6 +48,11 @@ export class WindowBoundsManager {
    * Dynamic getter for live horizontal offset.
    */
   public getLiveOffset: () => number = () => 0
+
+  /**
+   * Dynamic getter for live vertical offset.
+   */
+  public getLiveOffsetY: () => number = () => 0
 
   /**
    * Dynamic getter to check if dragging is currently in progress.
@@ -60,21 +72,54 @@ export class WindowBoundsManager {
     const dpr = window.devicePixelRatio || 1
 
     if (isHidden) {
+      const hitRects: HitRect[] = []
       const targetNode = islandNode || this.activeIslandNode
       if (targetNode) {
         const rect = targetNode.getBoundingClientRect()
         if (rect.width > 0 && rect.height > 0) {
-          const l = Math.round(rect.left * dpr)
-          const t = 0
-          const w = Math.round(rect.width * dpr)
-          const h = Math.round((rect.bottom + 2) * dpr)
-          return {
-            hitRects: [new HitRect({ left: l, top: t, width: w, height: h })],
-            hiddenSig: `hidden:${l},${t},${w},${h}`
+          const l = Math.max(0, Math.floor((rect.left - 2) * dpr))
+          const r = Math.ceil((rect.right + 2) * dpr)
+          const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+          const b = Math.ceil((rect.bottom + 2) * dpr)
+          hitRects.push(
+            new HitRect({
+              left: l,
+              top: t,
+              width: r - l,
+              height: Math.max(1, b - t)
+            })
+          )
+        }
+      }
+      if (typeof document !== 'undefined') {
+        const contextMenu = document.querySelector<HTMLElement>(
+          '.ctx-menu, .context-menu'
+        )
+        if (contextMenu) {
+          const cRect = contextMenu.getBoundingClientRect()
+          if (cRect.width > 0 && cRect.height > 0) {
+            const l = Math.max(0, Math.floor(cRect.left * dpr))
+            const t = Math.max(0, Math.floor(cRect.top * dpr))
+            const r = Math.ceil(cRect.right * dpr)
+            const b = Math.ceil(cRect.bottom * dpr)
+            hitRects.push(
+              new HitRect({
+                left: l,
+                top: t,
+                width: r - l,
+                height: b - t
+              })
+            )
           }
         }
       }
-      return { hitRects: [], hiddenSig: 'hidden:empty' }
+      const sig = hitRects
+        .map((r) => `${r.left},${r.top},${r.width},${r.height}`)
+        .join(';')
+      return {
+        hitRects,
+        hiddenSig: `hidden:${sig || 'empty'}`
+      }
     }
 
     const hitRects: HitRect[] = []
@@ -84,12 +129,16 @@ export class WindowBoundsManager {
     if (targetNode) {
       const rect = targetNode.getBoundingClientRect()
       if (rect.width > 0 && rect.height > 0) {
+        const l = Math.max(0, Math.floor((rect.left - 2) * dpr))
+        const r = Math.ceil((rect.right + 2) * dpr)
+        const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+        const b = Math.ceil((rect.bottom + 4) * dpr)
         hitRects.push(
           new HitRect({
-            left: Math.round(rect.left * dpr),
-            top: 0,
-            width: Math.round(rect.width * dpr),
-            height: Math.round((rect.bottom + 4) * dpr)
+            left: l,
+            top: t,
+            width: r - l,
+            height: Math.max(1, b - t)
           })
         )
       }
@@ -105,10 +154,10 @@ export class WindowBoundsManager {
           // Add a 4px perimeter margin and bridge the 12px gap to the main island
           // so clicks and fast cursor entry do not pass through to background apps.
           const pad = 4
-          const l = Math.max(0, Math.round((rect.left - 12 - pad) * dpr))
-          const t = Math.max(0, Math.round((rect.top - pad) * dpr))
-          const r = Math.round((rect.right + pad) * dpr)
-          const b = Math.round((rect.bottom + pad) * dpr)
+          const l = Math.max(0, Math.floor((rect.left - 12 - pad) * dpr))
+          const t = Math.max(0, Math.floor((rect.top - pad) * dpr))
+          const r = Math.ceil((rect.right + pad) * dpr)
+          const b = Math.ceil((rect.bottom + pad) * dpr)
           hitRects.push(
             new HitRect({
               left: l,
@@ -127,12 +176,16 @@ export class WindowBoundsManager {
       if (contextMenu) {
         const rect = contextMenu.getBoundingClientRect()
         if (rect.width > 0 && rect.height > 0) {
+          const l = Math.max(0, Math.floor(rect.left * dpr))
+          const t = Math.max(0, Math.floor(rect.top * dpr))
+          const r = Math.ceil(rect.right * dpr)
+          const b = Math.ceil(rect.bottom * dpr)
           hitRects.push(
             new HitRect({
-              left: Math.round(rect.left * dpr),
-              top: Math.round(rect.top * dpr),
-              width: Math.round(rect.width * dpr),
-              height: Math.round(rect.height * dpr)
+              left: l,
+              top: t,
+              width: r - l,
+              height: b - t
             })
           )
         }
@@ -145,12 +198,16 @@ export class WindowBoundsManager {
       for (const win of folderWindows) {
         const rect = win.getBoundingClientRect()
         if (rect.width > 0 && rect.height > 0) {
+          const l = Math.max(0, Math.floor(rect.left * dpr))
+          const t = Math.max(0, Math.floor(rect.top * dpr))
+          const r = Math.ceil(rect.right * dpr)
+          const b = Math.ceil(rect.bottom * dpr)
           hitRects.push(
             new HitRect({
-              left: Math.round(rect.left * dpr),
-              top: Math.round(rect.top * dpr),
-              width: Math.round(rect.width * dpr),
-              height: Math.round(rect.height * dpr)
+              left: l,
+              top: t,
+              width: r - l,
+              height: b - t
             })
           )
         }
@@ -161,25 +218,70 @@ export class WindowBoundsManager {
   }
 
   /**
-   * Sends hit rectangles to the Go backend only when coordinates actually changed.
+   * Serializes SetHitRects IPC calls so at most one request is in flight at a time
+   * and newer updates coalesce, preventing out-of-order overwrites in the Go backend.
+   */
+  private enqueueHitRects(hitRects: HitRect[]): void {
+    this.pendingHitRects = hitRects
+    if (this.hitRectsInFlight) {
+      return
+    }
+    this.flushHitRects()
+  }
+
+  private flushHitRects(): void {
+    if (this.hitRectsInFlight || !this.pendingHitRects) {
+      return
+    }
+    const batch = this.pendingHitRects
+    this.pendingHitRects = null
+    this.hitRectsInFlight = true
+    SetHitRects(batch)
+      .catch(() => {})
+      .finally(() => {
+        this.hitRectsInFlight = false
+        if (this.pendingHitRects) {
+          this.flushHitRects()
+        }
+      })
+  }
+
+  /**
+   * Sends hit rectangles to the Go backend only when coordinates actually changed
+   * (or immediately when force is true).
    */
   private dispatchHitRects(
     hitRects: HitRect[],
-    _force: boolean = false,
+    force: boolean = false,
     explicitSig?: string
   ): void {
     if (explicitSig !== undefined) {
-      if (explicitSig === this.lastHitRectsSignature) {
+      if (!force && explicitSig === this.lastHitRectsSignature) {
         return
       }
       this.lastHitRectsSignature = explicitSig
       this.lastHitRects = hitRects
-      SetHitRects(hitRects).catch(() => {})
+      if (get(debugBoundsOverlay)) {
+        debugHitRects.set(
+          hitRects.map((r) => ({
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height
+          }))
+        )
+      }
+      this.enqueueHitRects(hitRects)
+      return
+    }
+
+    // Never wipe active backend hit rects if the visible island transiently measured 0x0.
+    if (hitRects.length === 0) {
       return
     }
 
     const prev = this.lastHitRects
-    if (prev.length === hitRects.length && prev.length > 0) {
+    if (!force && prev.length === hitRects.length && prev.length > 0) {
       let same = true
       for (let i = 0; i < hitRects.length; i++) {
         const a = hitRects[i]
@@ -201,7 +303,17 @@ export class WindowBoundsManager {
 
     this.lastHitRects = hitRects
     this.lastHitRectsSignature = ''
-    SetHitRects(hitRects).catch(() => {})
+    if (get(debugBoundsOverlay)) {
+      debugHitRects.set(
+        hitRects.map((r) => ({
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height
+        }))
+      )
+    }
+    this.enqueueHitRects(hitRects)
   }
 
   /**
@@ -212,8 +324,31 @@ export class WindowBoundsManager {
     isHidden: boolean = false,
     force: boolean = false
   ): void {
-    const { hitRects, hiddenSig } = this.measureHitRects(islandNode, isHidden)
-    this.dispatchHitRects(hitRects, force, hiddenSig)
+    const targetNode = islandNode ?? this.activeIslandNode ?? null
+    if (force) {
+      this.syncedMicrotaskQueued = false
+      this.syncedMicrotaskNode = undefined
+      this.syncedMicrotaskHidden = undefined
+      const { hitRects, hiddenSig } = this.measureHitRects(targetNode, isHidden)
+      this.dispatchHitRects(hitRects, true, hiddenSig)
+      return
+    }
+    this.syncedMicrotaskNode = targetNode
+    this.syncedMicrotaskHidden = isHidden
+    if (this.syncedMicrotaskQueued) {
+      return
+    }
+    this.syncedMicrotaskQueued = true
+    queueMicrotask(() => {
+      if (!this.syncedMicrotaskQueued) return
+      const node = this.syncedMicrotaskNode
+      const hidden = this.syncedMicrotaskHidden ?? false
+      this.syncedMicrotaskQueued = false
+      this.syncedMicrotaskNode = undefined
+      this.syncedMicrotaskHidden = undefined
+      const { hitRects, hiddenSig } = this.measureHitRects(node, hidden)
+      this.dispatchHitRects(hitRects, false, hiddenSig)
+    })
   }
 
   private liveTrackingRaf: number | undefined
@@ -221,8 +356,10 @@ export class WindowBoundsManager {
   private transitionCleanup: (() => void) | undefined
   private baselineHitRects: HitRect[] | null = null
   private baselineOffsetX: number = 0
+  private baselineOffsetY: number = 0
   private baselineDpr: number = 1
   private lastSyncedDragOffset: number = Number.NaN
+  private lastSyncedDragOffsetY: number = Number.NaN
   private lastDragSyncTime: number = 0
   private baselineInvalidated: boolean = false
   private isDragBaselineActive: boolean = false
@@ -240,7 +377,8 @@ export class WindowBoundsManager {
    */
   public captureDragBaseline(
     islandNode?: HTMLElement | null,
-    explicitOffset?: number
+    explicitOffsetX?: number,
+    explicitOffsetY?: number
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     if (!this.resyncUnsub) {
@@ -251,9 +389,11 @@ export class WindowBoundsManager {
     }
     const { hitRects } = this.measureHitRects(this.activeIslandNode, false)
     this.baselineHitRects = hitRects
-    this.baselineOffsetX = explicitOffset ?? this.getLiveOffset()
+    this.baselineOffsetX = explicitOffsetX ?? this.getLiveOffset()
+    this.baselineOffsetY = explicitOffsetY ?? this.getLiveOffsetY()
     this.baselineDpr = window.devicePixelRatio || 1
     this.lastSyncedDragOffset = this.baselineOffsetX
+    this.lastSyncedDragOffsetY = this.baselineOffsetY
     this.lastDragSyncTime = performance.now()
     this.baselineInvalidated = false
     this.isDragBaselineActive = true
@@ -263,28 +403,33 @@ export class WindowBoundsManager {
   /**
    * Event-driven drag/glide hit-rect update called from pointermove/glide callbacks.
    */
-  public syncDragOffset(liveOffset: number): void {
+  public syncDragOffset(liveOffsetX: number, liveOffsetY: number = 0): void {
     if (this.baselineInvalidated || !this.baselineHitRects) {
-      this.captureDragBaseline(this.activeIslandNode, liveOffset)
+      this.captureDragBaseline(this.activeIslandNode, liveOffsetX, liveOffsetY)
       return
     }
     const now = performance.now()
     if (
       now - this.lastDragSyncTime < 16 ||
-      Math.abs(liveOffset - this.lastSyncedDragOffset) < 0.5
+      (Math.abs(liveOffsetX - this.lastSyncedDragOffset) < 0.5 &&
+        Math.abs(liveOffsetY - this.lastSyncedDragOffsetY) < 0.5)
     ) {
       return
     }
     this.lastDragSyncTime = now
-    this.lastSyncedDragOffset = liveOffset
-    const deltaPx = Math.round(
-      (liveOffset - this.baselineOffsetX) * this.baselineDpr
+    this.lastSyncedDragOffset = liveOffsetX
+    this.lastSyncedDragOffsetY = liveOffsetY
+    const deltaPxX = Math.round(
+      (liveOffsetX - this.baselineOffsetX) * this.baselineDpr
+    )
+    const deltaPxY = Math.round(
+      (liveOffsetY - this.baselineOffsetY) * this.baselineDpr
     )
     const shifted = this.baselineHitRects.map(
       (r) =>
         new HitRect({
-          left: Math.max(0, r.left + deltaPx),
-          top: r.top,
+          left: Math.max(0, r.left + deltaPxX),
+          top: Math.max(0, r.top + deltaPxY),
           width: r.width,
           height: r.height
         })
@@ -343,6 +488,7 @@ export class WindowBoundsManager {
     this.baselineHitRects = null
     this.baselineInvalidated = false
     this.lastSyncedDragOffset = Number.NaN
+    this.lastSyncedDragOffsetY = Number.NaN
   }
 
   /**
@@ -369,23 +515,26 @@ export class WindowBoundsManager {
           this.currentOSBounds.w || rect.width
         )
         const unionH = Math.max(
-          rect.bottom + 4,
+          rect.height + 4,
           (this.currentOSBounds.h || rect.height) + 4
         )
-        const l = Math.max(0, Math.round((centerX - unionW / 2) * dpr))
-        const w = Math.round(unionW * dpr)
-        const h = Math.round(unionH * dpr)
+        const l = Math.max(0, Math.floor((centerX - unionW / 2 - 2) * dpr))
+        const r = Math.ceil((centerX + unionW / 2 + 2) * dpr)
+        const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+        const h = Math.ceil(unionH * dpr)
         // Include active satellites, context menus, and folder windows alongside the union rect
         // so satellite buttons and popovers remain clickable during island morphs.
         const { hitRects } = this.measureHitRects(node, false)
-        const unionRect = new HitRect({ left: l, top: 0, width: w, height: h })
+        const unionRect = new HitRect({
+          left: l,
+          top: t,
+          width: r - l,
+          height: h
+        })
         const combined =
           hitRects.length > 0 ? [unionRect, ...hitRects.slice(1)] : [unionRect]
         const sig = `transition:${combined.map((r) => `${r.left},${r.top},${r.width},${r.height}`).join(';')}`
-        if (sig !== this.lastHitRectsSignature) {
-          this.lastHitRectsSignature = sig
-          SetHitRects(combined).catch(() => {})
-        }
+        this.dispatchHitRects(combined, false, sig)
       }
     }
 
@@ -522,7 +671,7 @@ export class WindowBoundsManager {
     if (islandNode) this.activeIslandNode = islandNode
     this.currentOSBounds = { ...target }
     this.stopTrackingTransition()
-    this.syncPillBounds(islandNode || this.activeIslandNode, isHidden)
+    this.syncPillBounds(islandNode || this.activeIslandNode, isHidden, true)
     resyncAllSatellites()
     dismissAllTooltips()
     return Promise.resolve()
@@ -568,27 +717,6 @@ export class WindowBoundsManager {
   }
 
   private trimTimer: number | undefined
-
-  /**
-   * Compatibility adapter delegating to consolidated syncBounds and scheduling memory trims on idle/collapsed state changes.
-   */
-  public syncOnStateChange(
-    target: WindowBounds,
-    _wasExpanded: boolean,
-    expanded: boolean,
-    _wasHidden: boolean,
-    isHidden: boolean,
-    isDragging: boolean,
-    offset: number,
-    islandNode: HTMLElement | null
-  ): void {
-    this.syncBounds(target, offset, islandNode, isDragging, isHidden)
-    if (expanded && !isHidden) {
-      this.cancelScheduledTrimMemory()
-    } else if (!isDragging) {
-      this.scheduleTrimMemory(isHidden ? 800 : 900)
-    }
-  }
 
   /**
    * Cancels any pending scheduled memory trim.
@@ -646,30 +774,51 @@ export class WindowBoundsManager {
 
     let observer: ResizeObserver | undefined
     let mountRaf: number | undefined
-    let reconcileRaf: number | undefined
+    let reconcileTimer: number | undefined
     let observedNode: HTMLElement | null = null
+
+    const clearReconcileTimer = () => {
+      if (reconcileTimer !== undefined) {
+        window.clearTimeout(reconcileTimer)
+        reconcileTimer = undefined
+      }
+    }
 
     const reconcileNow = () => {
       if (
-        !this.getIsDragging() &&
-        !getIsHidden() &&
-        this.transitionTimer === undefined
+        this.getIsDragging() ||
+        getIsHidden() ||
+        this.transitionTimer !== undefined
       ) {
-        const node = getIslandNode()
-        if (node) {
-          this.activeIslandNode = node
-          this.currentOSBounds = { ...getTargetBounds() }
-          this.syncPillBounds(node, false, false)
-        }
+        return
+      }
+      const node = getIslandNode()
+      if (node && !node.classList.contains('is-transitioning')) {
+        this.activeIslandNode = node
+        this.currentOSBounds = { ...getTargetBounds() }
+        this.syncPillBounds(node, false, false)
       }
     }
 
     const reconcile = () => {
-      if (reconcileRaf !== undefined) return
-      reconcileRaf = requestAnimationFrame(() => {
-        reconcileRaf = undefined
+      if (
+        this.getIsDragging() ||
+        getIsHidden() ||
+        this.transitionTimer !== undefined
+      ) {
+        clearReconcileTimer()
+        return
+      }
+      const node = getIslandNode()
+      if (node?.classList.contains('is-transitioning')) {
+        clearReconcileTimer()
+        return
+      }
+      clearReconcileTimer()
+      reconcileTimer = window.setTimeout(() => {
+        reconcileTimer = undefined
         reconcileNow()
-      })
+      }, 120)
     }
 
     const attachObserver = () => {
@@ -695,10 +844,7 @@ export class WindowBoundsManager {
         cancelAnimationFrame(mountRaf)
         mountRaf = undefined
       }
-      if (reconcileRaf !== undefined) {
-        cancelAnimationFrame(reconcileRaf)
-        reconcileRaf = undefined
-      }
+      clearReconcileTimer()
       observer?.disconnect()
       observer = undefined
       observedNode = null

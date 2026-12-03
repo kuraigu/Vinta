@@ -16,6 +16,7 @@
     description?: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     icon?: ComponentType<any>
+    iconSlot?: Snippet
     badgeColor?: IconBadgeColor
     flexCol?: boolean
     badge?: string
@@ -23,19 +24,22 @@
     isDefault?: boolean
     onReset?: () => void
     children?: Snippet
+    nested?: Snippet
   }
 
   let {
     label,
     description,
     icon: IconComponent,
+    iconSlot,
     badgeColor = 'surface',
     flexCol = false,
     badge,
     disabled = false,
     isDefault = true,
     onReset,
-    children
+    children,
+    nested
   }: Props = $props()
 
   const getSearchQuery = getContext<(() => string) | undefined>(
@@ -53,46 +57,65 @@
 </script>
 
 {#if matchesSearch}
-  <BentoCard variant="setting" {flexCol} {disabled}>
-    <div class="setting-label-group">
-      {#if IconComponent}
-        <div class="setting-icon-wrap">
-          <IconBadge icon={IconComponent} color={badgeColor} size="md" />
+  {#snippet cardContent()}
+    <BentoCard variant="setting" {flexCol} {disabled}>
+      <div class="setting-label-group">
+        {#if iconSlot}
+          <div class="setting-icon-wrap">
+            <span class="setting-brand-badge">
+              {@render iconSlot()}
+            </span>
+          </div>
+        {:else if IconComponent}
+          <div class="setting-icon-wrap">
+            <IconBadge icon={IconComponent} color={badgeColor} size="md" />
+          </div>
+        {/if}
+        <div class="setting-text-col">
+          <div class="setting-label">
+            <span>{label}</span>
+            {#if badge}
+              <span class="setting-badge">{badge}</span>
+            {/if}
+            {#if onReset && !isDefault && !disabled}
+              <button
+                type="button"
+                class="setting-reset-btn"
+                onclick={(e) => {
+                  e.stopPropagation()
+                  onReset()
+                }}
+                use:islandTooltip={$tStore('common.reset')}
+                aria-label={$tStore('common.reset')}
+              >
+                <RotateCcw size={12} strokeWidth={2.2} />
+              </button>
+            {/if}
+          </div>
+          {#if description}
+            <span class="setting-description">{description}</span>
+          {/if}
+        </div>
+      </div>
+
+      {#if children}
+        <div class="setting-control">
+          {@render children()}
         </div>
       {/if}
-      <div class="setting-text-col">
-        <div class="setting-label">
-          <span>{label}</span>
-          {#if badge}
-            <span class="setting-badge">{badge}</span>
-          {/if}
-          {#if onReset && !isDefault && !disabled}
-            <button
-              type="button"
-              class="setting-reset-btn"
-              onclick={(e) => {
-                e.stopPropagation()
-                onReset()
-              }}
-              use:islandTooltip={$tStore('common.reset')}
-              aria-label={$tStore('common.reset')}
-            >
-              <RotateCcw size={11} strokeWidth={2.2} />
-            </button>
-          {/if}
-        </div>
-        {#if description}
-          <span class="setting-description">{description}</span>
-        {/if}
+    </BentoCard>
+  {/snippet}
+
+  {#if nested}
+    <div class="setting-item-wrap">
+      {@render cardContent()}
+      <div class="setting-nested-group">
+        {@render nested()}
       </div>
     </div>
-
-    {#if children}
-      <div class="setting-control">
-        {@render children()}
-      </div>
-    {/if}
-  </BentoCard>
+  {:else}
+    {@render cardContent()}
+  {/if}
 {/if}
 
 <style src="../styles/settings/SettingItem.css"></style>

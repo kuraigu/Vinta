@@ -290,6 +290,15 @@ func (a *App) SetCustomUpdateRepo(repo string) error {
 	return nil
 }
 
+// hasPrereleaseKeyword reports whether a tag or release title contains alpha, beta, or rc markers.
+func hasPrereleaseKeyword(s string) bool {
+	lower := strings.ToLower(s)
+	return strings.Contains(lower, "alpha") ||
+		strings.Contains(lower, "beta") ||
+		strings.Contains(lower, "-rc") ||
+		strings.Contains(lower, ".rc")
+}
+
 // CheckForUpdates queries GitHub Releases API to check for newer versions.
 func (a *App) CheckForUpdates(force bool) (*UpdateCheckResult, error) {
 	currentVersion := AppVersion
@@ -444,7 +453,7 @@ func (a *App) CheckForUpdates(force bool) (*UpdateCheckResult, error) {
 	for i := range releases {
 		rel := &releases[i]
 		if channel == "stable" && !isCustom {
-			if rel.Draft || rel.Prerelease {
+			if rel.Draft || rel.Prerelease || hasPrereleaseKeyword(rel.TagName) || hasPrereleaseKeyword(rel.Name) {
 				continue
 			}
 		} else if channel == "prerelease" && !isCustom {
@@ -545,8 +554,15 @@ func (a *App) StartBackgroundUpdateChecker() {
 	}
 
 	go func() {
-		// Wait 10 seconds after app startup before first check
-		time.Sleep(10 * time.Second)
+		stopCtx := a.lifecycleContext()
+		// Wait briefly after app startup before first check
+		startupTimer := time.NewTimer(3 * time.Second)
+		select {
+		case <-stopCtx.Done():
+			startupTimer.Stop()
+			return
+		case <-startupTimer.C:
+		}
 
 		shouldCheck := func() bool {
 			settingsPath := filepath.Join(GetAppDataDir(), "settings.json")
@@ -569,15 +585,20 @@ func (a *App) StartBackgroundUpdateChecker() {
 			}
 		}
 
-		// Check every 6 hours
-		ticker := time.NewTicker(6 * time.Hour)
+		// Check every 3 hours
+		ticker := time.NewTicker(3 * time.Hour)
 		defer ticker.Stop()
 
-		for range ticker.C {
-			if shouldCheck() {
-				if res, err := a.CheckForUpdates(false); err == nil && res.UpdateAvailable {
-					if app := application.Get(); app != nil {
-						app.Event.Emit("update:available", res)
+		for {
+			select {
+			case <-stopCtx.Done():
+				return
+			case <-ticker.C:
+				if shouldCheck() {
+					if res, err := a.CheckForUpdates(false); err == nil && res.UpdateAvailable {
+						if app := application.Get(); app != nil {
+							app.Event.Emit("update:available", res)
+						}
 					}
 				}
 			}
@@ -811,12 +832,18 @@ func (a *App) ApplyUpdate() error {
 	a.updaterMu.Unlock()
 
 	if installerPath == "" {
-		installerPath = filepath.Join(os.TempDir(), "Vinta-Setup-Update.exe")
+		return fmt.Errorf("no verified update package is ready to install")
 	}
 
-	if _, err := os.Stat(installerPath); err != nil {
+	stat, err := os.Stat(installerPath)
+	if err != nil {
 		return fmt.Errorf("installer binary not found: %w", err)
 	}
+	if stat.Size() == 0 {
+		return fmt.Errorf("installer binary is empty")
+	}
+
+	_, _ = a.CreateSettingsBackup()
 
 	exePath, err := os.Executable()
 	if err != nil {
@@ -824,10 +851,10 @@ func (a *App) ApplyUpdate() error {
 	}
 	exeDir := filepath.Dir(exePath)
 
-	// Launch installer passing current destination directory to maintain existing path without quotes
+	// Launch installer silently passing current destination directory (/D= must be last, unquoted)
 	cmd := exec.Command(installerPath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		CmdLine: fmt.Sprintf(`"%s" /D=%s`, installerPath, exeDir),
+		CmdLine: fmt.Sprintf(`"%s" /S /D=%s`, installerPath, exeDir),
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("failed to launch installer: %w", err)

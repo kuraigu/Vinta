@@ -10,11 +10,12 @@ import { Events } from '$lib/events'
 import appIcon from '@appicon'
 import {
   notifData,
-  dndStore,
+  effectiveDndStore,
   notifSoundStore,
   notifVolumeStore,
   suppressExternalNotifications,
-  MAX_NOTIFICATIONS
+  MAX_NOTIFICATIONS,
+  t
 } from '../store'
 import { playNotifChime } from './audioService'
 import { getNativeAppIcon } from './iconService'
@@ -83,7 +84,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     }
   }
 
-  if (playSound && get(notifSoundStore) && !get(dndStore)) {
+  if (playSound && get(notifSoundStore) && !get(effectiveDndStore)) {
     try {
       playNotifChime(get(notifVolumeStore))
     } catch {
@@ -155,9 +156,8 @@ export function notifyDisplayRelocated(params: {
  */
 export function notifyUpdateAvailable(latestVersion: string): void {
   sendVintaNotification({
-    title: `Vinta ${latestVersion} is out`,
-    message:
-      'A new build is ready. Open Settings > Updates to download it and check what changed.',
+    title: t('update_alerts.available_title', { version: latestVersion }),
+    message: t('update_alerts.available_body'),
     canOpen: true,
     isUpdate: true,
     playSound: false,
@@ -171,9 +171,8 @@ export function notifyUpdateAvailable(latestVersion: string): void {
  */
 export function notifyPostUpdateInstalled(newVersion: string): void {
   sendVintaNotification({
-    title: `Updated to Vinta ${newVersion}`,
-    message:
-      "You're on the latest build. Open Settings > Updates to see what's new.",
+    title: t('update_alerts.installed_title', { version: newVersion }),
+    message: t('update_alerts.installed_body'),
     canOpen: true,
     isUpdate: true,
     playSound: false,
@@ -188,10 +187,15 @@ export function notifyPostUpdateInstalled(newVersion: string): void {
 export function notifyCalendarEvent(params: {
   title?: string
   message: string
+  meetingUrl?: string
 }): void {
+  const fullMessage = params.meetingUrl
+    ? `${params.message} • Join: ${params.meetingUrl}`
+    : params.message
   sendVintaNotification({
     title: params.title?.trim() || 'Calendar Event',
-    message: params.message
+    message: fullMessage,
+    canOpen: Boolean(params.meetingUrl)
   })
 }
 

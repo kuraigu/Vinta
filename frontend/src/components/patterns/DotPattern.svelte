@@ -35,6 +35,8 @@
   .vinta-dot-pattern {
     position: absolute;
     pointer-events: none;
+    contain: strict;
+    transform: translateZ(0);
     background-image: radial-gradient(
       circle,
       currentColor var(--dot-size, 1.2px),
@@ -42,7 +44,6 @@
     );
     z-index: 0;
     color: var(--vinta-primary, #38bdf8);
-    transition: color 0.3s ease;
   }
 
   .vinta-dot-pattern.variant-minimal-left {
