@@ -135,12 +135,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 25px;
+    height: 30px;
     border-radius: 6px;
     background: transparent;
     border: none;
     color: var(--vinta-text-primary, #e4e4e7);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -178,12 +178,12 @@
   }
 
   .month-item-btn {
-    padding: 8px 0;
+    padding: 10px 0;
     border-radius: 7px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.06));
     color: var(--vinta-text-primary, #e4e4e7);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition:
