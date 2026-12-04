@@ -448,3 +448,21 @@ jobs:
         with:
           identifier: FreeMatrixStudios.Vinta
           token: ${{ secrets.WINGET_TOKEN }}
+
+      - name: Update README Pre-release Download Link
+        if: ${{ github.event.inputs.draft != 'true' && github.event.inputs.prerelease == 'true' }}
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $readmePath = "README.md"
+          $content = Get-Content -Path $readmePath -Raw
+          $updated = $content -replace 'https://github\.com/kuraigu/Vinta/releases/download/[^/]+/Vinta-Setup-x64\.exe', "https://github.com/kuraigu/Vinta/releases/download/$env:RELEASE_VERSION/Vinta-Setup-x64.exe"
+          if ($updated -ne $content) {
+              Set-Content -Path $readmePath -Value $updated -NoNewline -Encoding utf8
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add $readmePath
+              git commit -m "docs(readme): update pre-release download link to $env:RELEASE_VERSION [skip ci]"
+              git push origin HEAD:main
+          }

@@ -112,6 +112,18 @@ Inside the island:
 
 ---
 
+## Development Updates
+
+Recent highlights and ongoing work on `main`:
+
+- Refreshed onboarding and visual showcase banners in the README.
+- Added top-edge docking, free 2D undocking, and embedded Web Apps.
+- Added live AI agent hooks and Follow Windows DND support.
+
+For full commit history, see [Commits on main](https://github.com/kuraigu/Vinta/commits/main).
+
+---
+
 ## Development Setup
 
 Prerequisites: **Go 1.26+**, **Node.js 20+**, **Wails v3 CLI (wails3)**, **CMake**, and **MSVC C++ Build Tools**.
