@@ -73,17 +73,18 @@
 /* Portal Floating Popover */
 :global(.vinta-time-popover) {
   position: fixed;
-  width: 192px;
-  z-index: 9999;
+  width: 224px;
+  z-index: 999999;
+  pointer-events: auto;
   background: var(--vinta-dock-popover-bg, var(--vinta-bg));
   border: 1px solid var(--vinta-border);
   border-radius: var(--vinta-radius-card, 14px);
   box-shadow: var(--vinta-dock-popover-shadow);
-  padding: 8px;
+  padding: 10px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   user-select: none;
   animation: vintaTimePopoverIn 0.14s ease-out;
 }
@@ -117,14 +118,14 @@
 }
 
 :global(.vinta-time-popover .digit-box) {
-  width: 24px;
-  height: 22px;
+  width: 28px;
+  height: 26px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
   outline: none;
   color: var(--vinta-text-primary);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -156,10 +157,10 @@
   border: none;
   background: transparent;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--vinta-text-secondary);
-  padding: 2px 6px;
+  padding: 3px 8px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -176,36 +177,46 @@
 :global(.vinta-time-popover .time-columns) {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  height: 152px;
+  gap: 6px;
+  height: 180px;
+  overflow: hidden;
 }
 
 :global(.vinta-time-popover .time-col) {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-height: 0;
+  height: 100%;
   overflow-y: auto;
-  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vinta-border) transparent;
   padding: 2px;
   border-radius: 8px;
   background: var(--vinta-item-bg, transparent);
 }
 
 :global(.vinta-time-popover .time-col::-webkit-scrollbar) {
-  display: none;
+  width: 4px;
+}
+
+:global(.vinta-time-popover .time-col::-webkit-scrollbar-thumb) {
+  background: var(--vinta-border);
+  border-radius: 999px;
 }
 
 :global(.vinta-time-popover .time-cell) {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
+  height: 30px;
   flex-shrink: 0;
   border: none;
   border-radius: 6px;
   background: transparent;
   color: var(--vinta-text-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -232,10 +243,10 @@
 }
 
 :global(.vinta-time-popover .popover-act-btn) {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  height: 24px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 6px;
   cursor: pointer;
   border: none;

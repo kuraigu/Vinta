@@ -9,6 +9,7 @@
   import { onMount, tick } from 'svelte'
   import { Clock, ChevronDown } from 'lucide-svelte'
   import { timeFormatStore, tStore } from '../store'
+  import { Events } from '$lib/events'
   import { portal, computeAnchoredPopoverPosition } from '../utils/portal'
 
   let {
@@ -194,7 +195,23 @@
 
   function updatePopoverPosition(): void {
     if (!containerRef) return
-    popoverPos = computeAnchoredPopoverPosition(containerRef, 192, 240, align)
+    popoverPos = computeAnchoredPopoverPosition(containerRef, 224, 280, align)
+  }
+
+  function mountTimePortal(node: HTMLElement) {
+    return portal(node, {
+      onMount: () => {
+        const r = node.getBoundingClientRect()
+        Events.Emit('vinta:overlay', {
+          open: true,
+          x: r.left,
+          y: r.top,
+          w: r.width,
+          h: r.height
+        })
+      },
+      onDestroy: () => Events.Emit('vinta:overlay', { open: false })
+    })
   }
 
   async function scrollActiveIntoView(): Promise<void> {
@@ -269,16 +286,17 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      use:portal
+      use:mountTimePortal
       bind:this={popoverRef}
-      class="vinta-time-popover"
-      style:left="{popoverPos.x}px"
-      style:top="{popoverPos.y}px"
+      class="vinta-time-popover no-swipe"
+      style:left="{popoverPos.x / popoverPos.scale}px"
+      style:top="{popoverPos.y / popoverPos.scale}px"
       style:transform-origin="top left"
       style:zoom={popoverPos.scale}
       role="dialog"
       aria-label={effectiveAriaLabel}
       onclick={(e) => e.stopPropagation()}
+      onwheel={(e) => e.stopPropagation()}
     >
       <div class="time-input-row">
         <div class="time-digits">

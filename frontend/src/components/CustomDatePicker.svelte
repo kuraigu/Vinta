@@ -14,6 +14,7 @@
     ChevronDown
   } from 'lucide-svelte'
   import { dateFormatStore, formatUserDate, tStore } from '../store'
+  import { Events } from '$lib/events'
   import { portal, computeAnchoredPopoverPosition } from '../utils/portal'
   import DatePickerCalendarGrid from './pickers/DatePickerCalendarGrid.svelte'
 
@@ -178,7 +179,23 @@
 
   function updatePopoverPosition(): void {
     if (!containerRef) return
-    popoverPos = computeAnchoredPopoverPosition(containerRef, 256, 264, align)
+    popoverPos = computeAnchoredPopoverPosition(containerRef, 280, 300, align)
+  }
+
+  function mountDatePortal(node: HTMLElement) {
+    return portal(node, {
+      onMount: () => {
+        const r = node.getBoundingClientRect()
+        Events.Emit('vinta:overlay', {
+          open: true,
+          x: r.left,
+          y: r.top,
+          w: r.width,
+          h: r.height
+        })
+      },
+      onDestroy: () => Events.Emit('vinta:overlay', { open: false })
+    })
   }
 
   function toggleOpen(e: MouseEvent): void {
@@ -245,16 +262,17 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      use:portal
+      use:mountDatePortal
       bind:this={popoverRef}
-      class="vinta-date-popover"
-      style:left="{popoverPos.x}px"
-      style:top="{popoverPos.y}px"
+      class="vinta-date-popover no-swipe"
+      style:left="{popoverPos.x / popoverPos.scale}px"
+      style:top="{popoverPos.y / popoverPos.scale}px"
       style:transform-origin="top left"
       style:zoom={popoverPos.scale}
       role="dialog"
       aria-label={effectiveAriaLabel}
       onclick={(e) => e.stopPropagation()}
+      onwheel={(e) => e.stopPropagation()}
     >
       <div class="popover-header">
         <button
