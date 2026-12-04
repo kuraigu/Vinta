@@ -338,7 +338,19 @@ jobs:
 
           $featureLines = [System.Collections.Generic.List[string]]::new()
           $depLines = [System.Collections.Generic.List[string]]::new()
+          $devLines = [System.Collections.Generic.List[string]]::new()
           $changelogLine = ""
+
+          function Add-CategorizedEntry([string]$rawText, [string]$formattedEntry) {
+              $clean = ($rawText -replace '^\*\s*', '').Trim()
+              if ($clean -match '(?i)build\(deps' -or $clean -match '(?i)\bbump\s+' -or $clean -match '(?i)dependabot') {
+                  $depLines.Add($formattedEntry)
+              } elseif ($clean -match '(?i)^(ci|chore|docs|refactor|style|test|build)(\([^)]+\))?!?:\s*') {
+                  $devLines.Add($formattedEntry)
+              } else {
+                  $featureLines.Add($formattedEntry)
+              }
+          }
 
           foreach ($line in $lines) {
               $trimmed = $line.Trim()
@@ -351,15 +363,11 @@ jobs:
               }
 
               $formattedLine = Format-ChangelogEntry $line
-              if ($trimmed -match '(?i)build\(deps' -or $trimmed -match '(?i)\bbump\s+' -or $trimmed -match '(?i)dependabot') {
-                  $depLines.Add($formattedLine)
-              } else {
-                  $featureLines.Add($formattedLine)
-              }
+              Add-CategorizedEntry $trimmed $formattedLine
           }
 
           # Fallback to git log when GitHub API returns no commit entries
-          if ($featureLines.Count -eq 0 -and $depLines.Count -eq 0) {
+          if ($featureLines.Count -eq 0 -and $depLines.Count -eq 0 -and $devLines.Count -eq 0) {
               $range = if ($prevTag) { "$prevTag..HEAD" } else { "HEAD" }
               $gitCommits = git log $range --pretty=format:"%s" --reverse
 
@@ -368,11 +376,7 @@ jobs:
                       $cTrimmed = $c.Trim()
                       if (-not $cTrimmed) { continue }
                       $entry = Format-ChangelogEntry "* $cTrimmed"
-                      if ($cTrimmed -match '(?i)build\(deps' -or $cTrimmed -match '(?i)\bbump\s+' -or $cTrimmed -match '(?i)dependabot') {
-                          $depLines.Add($entry)
-                      } else {
-                          $featureLines.Add($entry)
-                      }
+                      Add-CategorizedEntry $cTrimmed $entry
                   }
               }
 
@@ -390,6 +394,18 @@ jobs:
               foreach ($f in $featureLines) {
                   [void]$sb.AppendLine($f)
               }
+          }
+
+          if ($devLines.Count -gt 0) {
+              [void]$sb.AppendLine()
+              [void]$sb.AppendLine("<details>")
+              [void]$sb.AppendLine("<summary><b>Development Updates</b></summary>")
+              [void]$sb.AppendLine()
+              foreach ($d in $devLines) {
+                  [void]$sb.AppendLine($d)
+              }
+              [void]$sb.AppendLine()
+              [void]$sb.AppendLine("</details>")
           }
 
           if ($depLines.Count -gt 0) {
