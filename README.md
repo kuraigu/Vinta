@@ -14,7 +14,7 @@ Vinta is an open-source, beautifully designed Adaptive Island widget built speci
 
 Download the latest Windows 10/11 (64-bit) installer:
 
-[![Download Vinta](https://img.shields.io/github/v/release/kuraigu/Vinta?include_prereleases&label=Download&style=for-the-badge)](https://github.com/kuraigu/Vinta/releases/download/v0.8.0-beta/Vinta-Setup-x64.exe)
+[![Download Vinta](https://img.shields.io/github/v/release/kuraigu/Vinta?include_prereleases&label=Download&style=for-the-badge)](https://github.com/kuraigu/Vinta/releases/download/v0.8.1-beta/Vinta-Setup-x64.exe)
 
 ### WinGet
 
