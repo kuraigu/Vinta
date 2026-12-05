@@ -70,6 +70,26 @@
 .feedback-textarea {
   resize: vertical;
   min-height: 64px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vinta-scrollbar-thumb, var(--vinta-border)) transparent;
+}
+
+.feedback-textarea::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.feedback-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.feedback-textarea::-webkit-scrollbar-thumb {
+  background: var(--vinta-scrollbar-thumb, var(--vinta-border));
+  border-radius: 3px;
+}
+
+.feedback-textarea:hover::-webkit-scrollbar-thumb {
+  background: var(--vinta-scrollbar-thumb-hover, var(--vinta-text-muted));
 }
 
 .feedback-input:focus,
