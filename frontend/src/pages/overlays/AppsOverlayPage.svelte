@@ -298,17 +298,32 @@
     app.action()
   }
 
+  function getDesktopAppIconTarget(app: DesktopAppItem): string {
+    return app.appId || (app.kind === 'shortcut' ? app.target : '')
+  }
+
   function getCachedDesktopAppIcon(app: DesktopAppItem): string {
-    const k = `${app.sourceApp.toLowerCase()}|${app.appId.toLowerCase()}`
+    const target = getDesktopAppIconTarget(app)
+    const k = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
     return $nativeIconsStore[k] || ''
   }
 
   $effect(function prefetchDesktopIcons() {
     if ($appsOverlayTabStore !== 'desktop') return
-    const candidates = trimmedQuery
-      ? filteredDesktopApps.slice(0, 24)
-      : [...pinnedDesktop, ...recentDesktop, ...desktopApps].slice(0, 32)
-    const missing = candidates.filter((app) => !getCachedDesktopAppIcon(app))
+    const rawCandidates = trimmedQuery
+      ? filteredDesktopApps
+      : [...pinnedDesktop, ...recentDesktop, ...desktopApps]
+    const seenKeys: Record<string, true> = {}
+    const missing: DesktopAppItem[] = []
+    for (const app of rawCandidates) {
+      const target = getDesktopAppIconTarget(app)
+      const k = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
+      if (seenKeys[k]) continue
+      seenKeys[k] = true
+      if (!getCachedDesktopAppIcon(app)) {
+        missing.push(app)
+      }
+    }
     if (missing.length === 0) return
 
     let cancelled = false
@@ -319,7 +334,7 @@
       const end = Math.min(idx + batchSize, missing.length)
       for (let i = idx; i < end; i++) {
         const app = missing[i]
-        requestNativeAppIcon(app.sourceApp, app.appId)
+        requestNativeAppIcon(app.sourceApp, getDesktopAppIconTarget(app))
       }
       idx = end
       if (idx < missing.length) {
