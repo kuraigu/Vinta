@@ -4,7 +4,8 @@
   minutes, and seconds pickers.
 -->
 <script lang="ts">
-  import { Check } from 'lucide-svelte'
+  import { untrack } from 'svelte'
+  import { Check, ChevronDown, ChevronUp } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
 
@@ -28,13 +29,17 @@
   let isEditingSeconds = $state(false)
 
   const QUICK_SECOND_PRESETS = [
-    { label: '3s', secs: 3 },
-    { label: '5s', secs: 5 },
-    { label: '10s', secs: 10 },
     { label: '30s', secs: 30 },
     { label: '1m', secs: 60 },
-    { label: '5m', secs: 300 }
+    { label: '5m', secs: 300 },
+    { label: '10m', secs: 600 },
+    { label: '15m', secs: 900 },
+    { label: '30m', secs: 1800 }
   ]
+
+  let currentTotalSeconds = $derived(
+    customHours * 3600 + customMinutes * 60 + customSeconds
+  )
 
   function syncTextFromValues(): void {
     if (!isEditingHours) {
@@ -50,10 +55,16 @@
 
   function syncFromProps() {
     if (isOpen) {
-      customHours = Math.floor(initialTotalSeconds / 3600)
-      customMinutes = Math.floor((initialTotalSeconds % 3600) / 60)
-      customSeconds = initialTotalSeconds % 60
-      syncTextFromValues()
+      const secs = initialTotalSeconds
+      untrack(() => {
+        customHours = Math.floor(secs / 3600)
+        customMinutes = Math.floor((secs % 3600) / 60)
+        customSeconds = secs % 60
+        isEditingHours = false
+        isEditingMinutes = false
+        isEditingSeconds = false
+        syncTextFromValues()
+      })
     }
   }
   $effect(syncFromProps)
@@ -66,17 +77,17 @@
   }
 
   function stepHours(delta: number): void {
-    customHours = Math.max(0, Math.min(23, customHours + delta))
+    customHours = (customHours + delta + 24) % 24
     hoursInputText = String(customHours).padStart(2, '0')
   }
 
   function stepMinutes(delta: number): void {
-    customMinutes = Math.max(0, Math.min(59, customMinutes + delta))
+    customMinutes = (customMinutes + delta + 60) % 60
     minutesInputText = String(customMinutes).padStart(2, '0')
   }
 
   function stepSeconds(delta: number): void {
-    customSeconds = Math.max(0, Math.min(59, customSeconds + delta))
+    customSeconds = (customSeconds + delta + 60) % 60
     secondsInputText = String(customSeconds).padStart(2, '0')
   }
 
@@ -114,6 +125,10 @@
     }
     onClose()
   }
+  function handleSubmit(e: SubmitEvent): void {
+    e.preventDefault()
+    handleApply()
+  }
 </script>
 
 {#if isOpen}
@@ -123,28 +138,46 @@
     closeTooltip="Close"
     {onClose}
   >
-    <ScrollView class="drawer-content">
-      <div class="drawer-row">
-        <label class="drawer-row-label" for="custom-timer-hours">Hours</label>
-        <div class="drawer-stepper">
+    <ScrollView class="drawer-content" enableSwipe={false}>
+      <form class="drawer-form" onsubmit={handleSubmit}>
+      <div class="inline-time-hero" role="group" aria-label="Custom Duration">
+        <div
+          class="inline-time-unit"
+          onwheel={(e) => {
+            e.preventDefault()
+            stepHours(e.deltaY < 0 ? 1 : -1)
+          }}
+        >
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Decrease hours"
-            onclick={() => stepHours(-1)}>-</button
+            class="inline-step-btn"
+            aria-label="Increase hours"
+            onclick={() => stepHours(1)}
           >
+            <ChevronUp size={14} />
+          </button>
           <input
             id="custom-timer-hours"
             type="text"
             inputmode="numeric"
             maxlength="2"
-            class="stepper-input"
+            class="inline-time-input"
+            aria-label="Hours"
             value={hoursInputText}
             onfocus={(e) => {
               isEditingHours = true
               e.currentTarget.select()
             }}
             oninput={handleHoursInput}
+            onkeydown={(e) => {
+              if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                stepHours(1)
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                stepHours(-1)
+              }
+            }}
             onblur={() => {
               isEditingHours = false
               hoursInputText = String(customHours).padStart(2, '0')
@@ -152,34 +185,54 @@
           />
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Increase hours"
-            onclick={() => stepHours(1)}>+</button
+            class="inline-step-btn"
+            aria-label="Decrease hours"
+            onclick={() => stepHours(-1)}
           >
+            <ChevronDown size={14} />
+          </button>
+          <span class="inline-unit-caption">hr</span>
         </div>
-      </div>
 
-      <div class="drawer-row">
-        <label class="drawer-row-label" for="custom-timer-minutes">Minutes</label>
-        <div class="drawer-stepper">
+        <span class="inline-time-colon" aria-hidden="true">:</span>
+
+        <div
+          class="inline-time-unit"
+          onwheel={(e) => {
+            e.preventDefault()
+            stepMinutes(e.deltaY < 0 ? 1 : -1)
+          }}
+        >
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Decrease minutes"
-            onclick={() => stepMinutes(-1)}>-</button
+            class="inline-step-btn"
+            aria-label="Increase minutes"
+            onclick={() => stepMinutes(1)}
           >
+            <ChevronUp size={14} />
+          </button>
           <input
             id="custom-timer-minutes"
             type="text"
             inputmode="numeric"
             maxlength="2"
-            class="stepper-input"
+            class="inline-time-input"
+            aria-label="Minutes"
             value={minutesInputText}
             onfocus={(e) => {
               isEditingMinutes = true
               e.currentTarget.select()
             }}
             oninput={handleMinutesInput}
+            onkeydown={(e) => {
+              if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                stepMinutes(1)
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                stepMinutes(-1)
+              }
+            }}
             onblur={() => {
               isEditingMinutes = false
               minutesInputText = String(customMinutes).padStart(2, '0')
@@ -187,34 +240,54 @@
           />
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Increase minutes"
-            onclick={() => stepMinutes(1)}>+</button
+            class="inline-step-btn"
+            aria-label="Decrease minutes"
+            onclick={() => stepMinutes(-1)}
           >
+            <ChevronDown size={14} />
+          </button>
+          <span class="inline-unit-caption">min</span>
         </div>
-      </div>
 
-      <div class="drawer-row">
-        <label class="drawer-row-label" for="custom-timer-seconds">Seconds</label>
-        <div class="drawer-stepper">
+        <span class="inline-time-colon" aria-hidden="true">:</span>
+
+        <div
+          class="inline-time-unit"
+          onwheel={(e) => {
+            e.preventDefault()
+            stepSeconds(e.deltaY < 0 ? 1 : -1)
+          }}
+        >
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Decrease seconds"
-            onclick={() => stepSeconds(-1)}>-</button
+            class="inline-step-btn"
+            aria-label="Increase seconds"
+            onclick={() => stepSeconds(1)}
           >
+            <ChevronUp size={14} />
+          </button>
           <input
             id="custom-timer-seconds"
             type="text"
             inputmode="numeric"
             maxlength="2"
-            class="stepper-input"
+            class="inline-time-input"
+            aria-label="Seconds"
             value={secondsInputText}
             onfocus={(e) => {
               isEditingSeconds = true
               e.currentTarget.select()
             }}
             oninput={handleSecondsInput}
+            onkeydown={(e) => {
+              if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                stepSeconds(1)
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                stepSeconds(-1)
+              }
+            }}
             onblur={() => {
               isEditingSeconds = false
               secondsInputText = String(customSeconds).padStart(2, '0')
@@ -222,10 +295,13 @@
           />
           <button
             type="button"
-            class="stepper-btn"
-            aria-label="Increase seconds"
-            onclick={() => stepSeconds(1)}>+</button
+            class="inline-step-btn"
+            aria-label="Decrease seconds"
+            onclick={() => stepSeconds(-1)}
           >
+            <ChevronDown size={14} />
+          </button>
+          <span class="inline-unit-caption">sec</span>
         </div>
       </div>
 
@@ -234,6 +310,7 @@
           <button
             type="button"
             class="quick-sec-chip"
+            class:active={currentTotalSeconds === qp.secs}
             onclick={() => setQuickSecondPreset(qp.secs)}
           >
             {qp.label}
@@ -241,10 +318,11 @@
         {/each}
       </div>
 
-      <button type="button" class="drawer-confirm-btn" onclick={handleApply}>
-        <Check size={16} />
-        <span>Set Duration</span>
-      </button>
+        <button type="submit" class="drawer-confirm-btn">
+          <Check size={16} />
+          <span>Set Duration</span>
+        </button>
+      </form>
     </ScrollView>
   </DrawerPanel>
 {/if}

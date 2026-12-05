@@ -4,6 +4,7 @@
   (focus duration, short break duration, long break duration, and target cycles).
 -->
 <script lang="ts">
+  import { Minus, Plus } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
@@ -25,9 +26,10 @@
     closeTooltip="Close settings"
     {onClose}
   >
-    <ScrollView class="drawer-content">
+    <ScrollView class="drawer-content" enableSwipe={false}>
       <div class="focus-presets-row">
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 25 &&
             $timerAppStore.focus.settings.shortBreakDuration === 5}
@@ -83,7 +85,7 @@
                   1,
                   $timerAppStore.focus.settings.focusDuration - 5
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.focusDuration}m</span
@@ -98,7 +100,7 @@
                   90,
                   $timerAppStore.focus.settings.focusDuration + 5
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -116,7 +118,7 @@
                   1,
                   $timerAppStore.focus.settings.shortBreakDuration - 1
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.shortBreakDuration}m</span
@@ -131,7 +133,7 @@
                   30,
                   $timerAppStore.focus.settings.shortBreakDuration + 1
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -149,7 +151,7 @@
                   1,
                   $timerAppStore.focus.settings.longBreakDuration - 5
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.longBreakDuration}m</span
@@ -164,7 +166,7 @@
                   60,
                   $timerAppStore.focus.settings.longBreakDuration + 5
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -182,7 +184,7 @@
                   2,
                   $timerAppStore.focus.settings.longBreakInterval - 1
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.longBreakInterval}</span
@@ -197,7 +199,7 @@
                   10,
                   $timerAppStore.focus.settings.longBreakInterval + 1
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>

@@ -902,32 +902,32 @@
   }
 
   .repeat-pill {
-    padding: 3px 8px;
-    border-radius: 8px;
-    border: 1px solid var(--vinta-border);
-    background: var(--vinta-item-bg);
+    padding: 4px 9px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--vinta-text-secondary);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     outline: none;
     transition:
-      transform 0.15s ease,
-      opacity 0.15s ease;
+      transform 150ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      border-color 150ms ease-out;
   }
 
   .repeat-pill:hover {
     background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
   }
 
   .repeat-pill.active {
-    background: var(--vinta-hover);
-    color: var(--vinta-text-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--vinta-text-primary) 28%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--vinta-primary) 16%, transparent);
+    color: var(--vinta-primary);
+    border-color: color-mix(in srgb, var(--vinta-primary) 35%, transparent);
+    font-weight: 700;
   }
 
   .custom-days-row {
@@ -943,10 +943,9 @@
     height: 28px;
     flex-shrink: 0;
     box-sizing: border-box;
-    border-radius: 50%;
-    border: none;
-    box-shadow: inset 0 0 0 1px var(--vinta-border);
-    background: var(--vinta-item-bg);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--vinta-text-secondary);
     font-size: 10px;
     font-weight: 600;
@@ -959,21 +958,20 @@
     transition:
       transform 150ms ease-out,
       background-color 150ms ease-out,
-      color 150ms ease-out;
+      color 150ms ease-out,
+      border-color 150ms ease-out;
   }
 
   .day-toggle-btn:hover {
     background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
   }
 
   .day-toggle-btn.active {
-    background: color-mix(in srgb, var(--vinta-text-primary) 18%, transparent);
-    color: var(--vinta-text-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--vinta-text-primary) 35%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--vinta-primary) 16%, transparent);
+    color: var(--vinta-primary);
+    border-color: color-mix(in srgb, var(--vinta-primary) 35%, transparent);
+    font-weight: 700;
   }
 
   .create-card-actions {
@@ -1288,6 +1286,14 @@
     padding-right: 4px;
   }
 
+  .drawer-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 100%;
+  }
+
   .focus-presets-row {
     display: flex;
     align-items: center;
@@ -1298,17 +1304,19 @@
   .focus-preset-chip {
     flex: 1;
     padding: 6px 4px;
-    border-radius: 9px;
-    border: 1px solid var(--vinta-border);
-    background: var(--vinta-item-bg);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--vinta-text-secondary);
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
     transition:
-      transform 0.15s ease,
-      opacity 0.15s ease;
+      transform 150ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      border-color 150ms ease-out;
   }
 
   .focus-preset-chip:hover {
@@ -1319,7 +1327,7 @@
   .focus-preset-chip.active {
     background: color-mix(
       in srgb,
-      var(--vinta-accent-primary) 14%,
+      var(--vinta-accent-primary) 16%,
       transparent
     );
     color: var(--vinta-primary);
@@ -1329,6 +1337,177 @@
       transparent
     );
     font-weight: 700;
+  }
+
+  .inline-time-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--vinta-item-bg);
+    border: 1px solid var(--vinta-border);
+  }
+
+  .inline-time-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .inline-time-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--vinta-item-bg);
+    border: 1px solid var(--vinta-border);
+  }
+
+  .inline-time-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .inline-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 36px;
+    min-block-size: 24px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: var(--vinta-text-muted);
+    cursor: pointer;
+    padding: 0;
+    transition:
+      transform 150ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .inline-step-btn:hover {
+    background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
+  }
+
+  .inline-step-btn:active {
+    transform: scale(0.95);
+  }
+
+  .inline-step-btn:focus-visible,
+  .stepper-btn:focus-visible,
+  .repeat-pill:focus-visible,
+  .day-toggle-btn:focus-visible,
+  .focus-preset-chip:focus-visible,
+  .quick-sec-chip:focus-visible,
+  .inline-ampm-btn:focus-visible,
+  .drawer-confirm-btn:focus-visible {
+    outline: 2px solid var(--vinta-primary);
+    outline-offset: 2px;
+  }
+
+  .inline-step-btn :global(svg) {
+    stroke-width: 2.15;
+  }
+
+  .inline-time-input {
+    width: 48px;
+    height: 34px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--vinta-text-primary);
+    font-family: var(--vinta-font-family);
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    padding: 0;
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .inline-time-input.compact {
+    width: 38px;
+    height: 30px;
+    font-size: 18px;
+    border-radius: 8px;
+  }
+
+  .inline-time-input:hover {
+    background: var(--vinta-hover);
+  }
+
+  .inline-time-input:focus {
+    background: var(--vinta-bg);
+    border-color: var(--vinta-primary);
+  }
+
+  .inline-time-colon {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--vinta-text-muted);
+    padding-bottom: 14px;
+    user-select: none;
+  }
+
+  .inline-time-colon.compact {
+    font-size: 18px;
+    padding-bottom: 1px;
+  }
+
+  .inline-unit-caption {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--vinta-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    user-select: none;
+  }
+
+  .inline-ampm-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 6px;
+  }
+
+  .inline-ampm-btn {
+    min-block-size: 26px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--vinta-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      transform 150ms ease-out,
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .inline-ampm-btn:hover {
+    background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
+  }
+
+  .inline-ampm-btn.active {
+    background: color-mix(in srgb, var(--vinta-primary) 16%, transparent);
+    color: var(--vinta-primary);
+    border-color: color-mix(in srgb, var(--vinta-primary) 35%, transparent);
   }
 
   .drawer-row {
@@ -1364,27 +1543,30 @@
     height: 28px;
     flex-shrink: 0;
     box-sizing: border-box;
-    border-radius: 8px;
+    border-radius: 9999px;
     border: none;
-    box-shadow: inset 0 0 0 1px var(--vinta-border);
-    background: var(--vinta-item-bg);
-    color: var(--vinta-text-primary);
+    background: transparent;
+    color: var(--vinta-text-secondary);
     cursor: pointer;
     outline: none;
-    font-weight: 600;
-    font-size: 14px;
     padding: 0;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out;
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .stepper-btn :global(svg) {
+    stroke-width: 2.15;
   }
 
   .stepper-btn:hover {
     background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
   }
 
   .stepper-btn:active {
-    transform: scale(0.97);
+    transform: scale(0.95);
   }
 
   .stepper-input {
@@ -1433,11 +1615,10 @@
   }
 
   .quick-sec-chip {
-    padding: 4px 10px;
-    border-radius: 8px;
-    background: var(--vinta-item-bg);
-    border: none;
-    box-shadow: inset 0 0 0 1px var(--vinta-border);
+    padding: 5px 10px;
+    border-radius: 9999px;
+    background: transparent;
+    border: 1px solid transparent;
     color: var(--vinta-text-secondary);
     font-size: 11px;
     font-weight: 600;
@@ -1446,12 +1627,20 @@
     transition:
       transform 150ms ease-out,
       background-color 150ms ease-out,
-      color 150ms ease-out;
+      color 150ms ease-out,
+      border-color 150ms ease-out;
   }
 
   .quick-sec-chip:hover {
     background: var(--vinta-hover);
     color: var(--vinta-text-primary);
+  }
+
+  .quick-sec-chip.active {
+    background: color-mix(in srgb, var(--vinta-primary) 16%, transparent);
+    color: var(--vinta-primary);
+    border-color: color-mix(in srgb, var(--vinta-primary) 35%, transparent);
+    font-weight: 700;
   }
 
   .quick-sec-chip:active {
@@ -1464,27 +1653,31 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 36px;
-    border-radius: 10px;
+    height: 32px;
+    border-radius: 9999px;
     border: none;
     background: var(--vinta-primary);
     color: var(--vinta-text-on-accent);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     outline: none;
     margin-top: auto;
     transition:
       transform 150ms ease-out,
-      opacity 150ms ease-out;
+      filter 150ms ease-out,
+      box-shadow 150ms ease-out;
   }
 
   .drawer-confirm-btn:hover {
-    opacity: 0.92;
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px
+      color-mix(in srgb, var(--vinta-primary) 28%, transparent);
   }
 
   .drawer-confirm-btn:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
 
   /* Switch */

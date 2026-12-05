@@ -57,6 +57,13 @@
 
 {#if $timerAppStore.ringingAlarm}
   <div class="timer-minimal ringing-capsule">
+    <DiamondPattern
+      align="full"
+      size="default"
+      rows={5}
+      cols={16}
+      class="minimal-diamond-bg"
+    />
     <div class="minimal-ringing-pulse" aria-hidden="true"></div>
 
     <div class="minimal-ringing-info">
@@ -101,7 +108,7 @@
 {:else}
   <div class="timer-minimal">
     <DiamondPattern
-      align="left"
+      align="full"
       size="default"
       rows={5}
       cols={16}
