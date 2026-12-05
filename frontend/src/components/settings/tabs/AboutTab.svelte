@@ -113,6 +113,37 @@
 
   let testers = $derived(contributors.filter((c) => c.role === 'Tester'))
 
+  function isWideTester(c: ContributorItem): boolean {
+    const handleLen = c.handle ? c.handle.length + 2 : 0
+    return c.name.length > 16 || c.name.length + handleLen > 20
+  }
+
+  let testerRows = $derived.by(() => {
+    const rows: ContributorItem[][] = []
+    let pending: ContributorItem | null = null
+
+    for (const item of testers) {
+      if (isWideTester(item)) {
+        if (pending) {
+          rows.push([pending])
+          pending = null
+        }
+        rows.push([item])
+      } else if (pending) {
+        rows.push([pending, item])
+        pending = null
+      } else {
+        pending = item
+      }
+    }
+
+    if (pending) {
+      rows.push([pending])
+    }
+
+    return rows
+  })
+
   const openOverlay =
     getContext<
       (
@@ -210,19 +241,62 @@
   <!-- Maintainers, Contributors, and Testers -->
   {#snippet creditList(items: ContributorItem[])}
     <BentoCard variant="group" class="contributors-card">
-      {#each items as c (c.handle)}
-        <a
-          href={c.url}
-          target="_blank"
-          rel="noreferrer"
-          class="contributor-row"
-        >
-          <div class="contributor-info">
-            <span class="contributor-name">{c.name}</span>
-            <span class="contributor-handle">@{c.handle}</span>
+      {#each items as c (`${c.name}-${c.handle}`)}
+        {#if c.url}
+          <a
+            href={c.url}
+            target="_blank"
+            rel="noreferrer"
+            class="contributor-row"
+          >
+            <div class="contributor-info">
+              <span class="contributor-name">{c.name}</span>
+              {#if c.handle}
+                <span class="contributor-handle">@{c.handle}</span>
+              {/if}
+            </div>
+            <ArrowUpRight size={14} class="contributor-ext-icon" />
+          </a>
+        {:else}
+          <div class="contributor-row is-static">
+            <div class="contributor-info">
+              <span class="contributor-name">{c.name}</span>
+            </div>
           </div>
-          <ArrowUpRight size={14} class="contributor-ext-icon" />
-        </a>
+        {/if}
+      {/each}
+    </BentoCard>
+  {/snippet}
+
+  {#snippet testerGrid(rows: ContributorItem[][])}
+    <BentoCard variant="group" class="contributors-card testers-card">
+      {#each rows as row, rowIdx (rowIdx)}
+        <div class="testers-row" class:is-two-col={row.length === 2}>
+          {#each row as c (`${c.name}-${c.handle}`)}
+            {#if c.url}
+              <a
+                href={c.url}
+                target="_blank"
+                rel="noreferrer"
+                class="contributor-row tester-cell"
+              >
+                <div class="contributor-info">
+                  <span class="contributor-name">{c.name}</span>
+                  {#if c.handle}
+                    <span class="contributor-handle">@{c.handle}</span>
+                  {/if}
+                </div>
+                <ArrowUpRight size={14} class="contributor-ext-icon" />
+              </a>
+            {:else}
+              <div class="contributor-row tester-cell is-static">
+                <div class="contributor-info">
+                  <span class="contributor-name">{c.name}</span>
+                </div>
+              </div>
+            {/if}
+          {/each}
+        </div>
       {/each}
     </BentoCard>
   {/snippet}
@@ -279,7 +353,7 @@
         {/if}
       {/snippet}
     </SettingSectionHeader>
-    {@render creditList(testers)}
+    {@render testerGrid(testerRows)}
   {/if}
 </div>
 

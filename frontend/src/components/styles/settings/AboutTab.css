@@ -151,9 +151,28 @@
   background: var(--vinta-contrast-hover);
 }
 
+.testers-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.testers-row.is-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.testers-row.is-two-col > .tester-cell + .tester-cell {
+  border-left: 1px solid var(--vinta-border-light, rgba(255, 255, 255, 0.06));
+}
+
+.tester-cell {
+  min-width: 0;
+}
+
 .contributor-info {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   min-width: 0;
   flex: 1;
@@ -164,6 +183,8 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--vinta-text-primary);
+  min-width: 0;
+  flex: 0 1 auto;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -174,6 +195,7 @@
   color: var(--vinta-text-muted);
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 :global(.contributor-ext-icon) {
