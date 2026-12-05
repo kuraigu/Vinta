@@ -107,13 +107,13 @@ export async function getReleaseNotes(version: string): Promise<string> {
 
 /**
  * Fetches release notes for the current version and all earlier patch releases
- * in the same major.minor series (e.g. 0.7.2 -> 0.7.2, 0.7.1, 0.7.0).
+ * in the same major.minor series (e.g. 0.8.1-beta -> 0.8.1-beta, 0.8.0-beta).
  */
 export async function getReleaseNotesSeries(
   version: string
 ): Promise<ReleaseNotesEntry[]> {
   const clean = version.trim().replace(/^v+/i, '')
-  const match = clean.match(/^(\d+)\.(\d+)\.(\d+)/)
+  const match = clean.match(/^(\d+)\.(\d+)\.(\d+)(.*)$/)
   if (!match) {
     const body = await getReleaseNotes(version)
     return body ? [{ version: clean || '0.1.0', body }] : []
@@ -122,11 +122,12 @@ export async function getReleaseNotesSeries(
   const major = Number(match[1])
   const minor = Number(match[2])
   const patch = Number(match[3])
+  const suffix = match[4] || ''
   const minPatch = Math.max(0, patch - 9)
 
   const versions: string[] = [clean]
   for (let p = patch - 1; p >= minPatch; p -= 1) {
-    versions.push(`${major}.${minor}.${p}`)
+    versions.push(`${major}.${minor}.${p}${suffix}`)
   }
 
   const bodies = await Promise.all(versions.map((ver) => getReleaseNotes(ver)))
