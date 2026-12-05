@@ -58,15 +58,16 @@ export async function getNativeAppIcon(
       ).go.backend.App.GetAppIcon(sApp, sAumid)
     }
     const res = uri || ''
-    nativeIconCache.set(key, res)
-    nativeIconsStore.update((store) => ({ ...store, [key]: res }))
+    if (res) {
+      nativeIconCache.set(key, res)
+      nativeIconsStore.update((store) => ({ ...store, [key]: res }))
+    }
     return res
   } catch (err) {
     console.warn(
       `[IconService] Failed to extract native icon for '${sApp}':`,
       err
     )
-    nativeIconCache.set(key, '')
     return ''
   }
 }

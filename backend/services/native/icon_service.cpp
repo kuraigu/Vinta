@@ -345,8 +345,13 @@ static bool MatchProcessName(const std::wstring& runningExe, const std::wstring&
         return false;
     if (r == t)
         return true;
-    if (t.size() >= 4 && (r.find(t) != std::wstring::npos || t.find(r) != std::wstring::npos)) {
-        if (t == L"system" || t == L"service" || t == L"helper" || t == L"host" || t == L"app") {
+    if (r.size() >= 4 && t.size() >= 4 && (r.find(t) != std::wstring::npos || t.find(r) != std::wstring::npos)) {
+        auto isGenericToken = [](const std::wstring& s) {
+            return s == L"system" || s == L"service" || s == L"helper" || s == L"host" ||
+                   s == L"app" || s == L"code" || s == L"main" || s == L"tray" ||
+                   s == L"init" || s == L"exec";
+        };
+        if (isGenericToken(t) || isGenericToken(r)) {
             return false;
         }
         return true;
@@ -659,6 +664,47 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
             sAumid = sApp;
         }
 
+        // 0. Direct file path resolution (.lnk shortcut or .exe) when provided
+        auto tryExtractFromFilePath = [&](const std::string& candidate) -> bool {
+            if (candidate.empty() || candidate.find("NotifyIconGeneratedAumid") != std::string::npos)
+                return false;
+            std::wstring wPath = CleanIconPath(Utf8ToUtf16(candidate));
+            if (wPath.empty())
+                return false;
+            DWORD attr = GetFileAttributesW(wPath.c_str());
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY))
+                return false;
+            winrt::com_ptr<IShellItem> pItem;
+            if (SUCCEEDED(SHCreateItemFromParsingName(wPath.c_str(), NULL, IID_PPV_ARGS(pItem.put()))) && pItem) {
+                winrt::com_ptr<IShellItemImageFactory> pImageFactory;
+                if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
+                    HBITMAP hBmp = nullptr;
+                    SIZE sz = {targetSize, targetSize};
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
+                        ScopedGdiObject gdi(hBmp);
+                        if (SaveBitmapToPngFile(hBmp, destFilePath))
+                            return true;
+                    }
+                }
+            }
+            HICON hIcon = nullptr;
+            if (PrivateExtractIconsW(wPath.c_str(), 0, targetSize, targetSize, &hIcon, nullptr, 1, 0) > 0 && hIcon) {
+                ScopedIcon iconScope(hIcon);
+                if (SaveIconToPngFile(hIcon, targetSize, destFilePath))
+                    return true;
+            }
+            SHFILEINFOW sfi = {0};
+            if (SHGetFileInfoW(wPath.c_str(), 0, &sfi, sizeof(sfi), SHGFI_ICON | SHGFI_LARGEICON) != 0 && sfi.hIcon) {
+                ScopedIcon iconScope(sfi.hIcon);
+                if (SaveIconToPngFile(sfi.hIcon, targetSize, destFilePath))
+                    return true;
+            }
+            return false;
+        };
+        if (tryExtractFromFilePath(sAumid) || tryExtractFromFilePath(sApp)) {
+            return 1;
+        }
+
         std::string regName, regIcon;
         if (!sAumid.empty()) {
             QueryAppUserModelIdRegistry(sAumid, regName, regIcon);
@@ -676,7 +722,7 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
                 if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                     HBITMAP hBmp = nullptr;
                     SIZE sz = {targetSize, targetSize};
-                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) && hBmp) {
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
                         ScopedGdiObject gdi(hBmp);
                         if (SaveBitmapToPngFile(hBmp, destFilePath))
                             return 1;
@@ -716,7 +762,7 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
                     if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                         HBITMAP hBmp = nullptr;
                         SIZE sz = {targetSize, targetSize};
-                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) &&
+                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) &&
                             hBmp) {
                             ScopedGdiObject gdi(hBmp);
                             if (SaveBitmapToPngFile(hBmp, destFilePath))
@@ -803,7 +849,7 @@ std::string ExtractAppIconAsDataUri(const char* sourceApp, const char* aumid, in
                 if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                     HBITMAP hBmp = nullptr;
                     SIZE sz = {targetSize, targetSize};
-                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) && hBmp) {
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
                         ScopedGdiObject gdi(hBmp);
                         std::string outUri;
                         if (SaveBitmapToPngMemory(hBmp, outUri))
@@ -845,7 +891,7 @@ std::string ExtractAppIconAsDataUri(const char* sourceApp, const char* aumid, in
                     if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                         HBITMAP hBmp = nullptr;
                         SIZE sz = {targetSize, targetSize};
-                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) &&
+                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) &&
                             hBmp) {
                             ScopedGdiObject gdi(hBmp);
                             std::string outUri;

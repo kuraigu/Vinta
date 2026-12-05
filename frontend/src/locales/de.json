@@ -661,6 +661,7 @@
     "media_desc": "Aktuelle Wiedergabe",
     "tab_island": "Island",
     "tab_desktop": "Desktop Apps",
+    "desktop_apps_desc": "Installed Windows apps",
     "tab_web": "Web Apps",
     "add_web_app": "Add Web App",
     "edit_web_app": "Edit Web App",
