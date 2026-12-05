@@ -246,6 +246,8 @@
     justify-content: center;
     width: 32px;
     height: 32px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     border-radius: 50%;
     border: 1px solid transparent;
     background: transparent;
@@ -476,6 +478,8 @@
     justify-content: center;
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     border-radius: 50%;
     border: 1px solid var(--vinta-border);
     background: var(--vinta-item-bg);
@@ -943,6 +947,8 @@
   .day-toggle-btn {
     width: 26px;
     height: 26px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     border-radius: 50%;
     border: 1px solid var(--vinta-border);
     background: var(--vinta-item-bg);
@@ -1149,6 +1155,8 @@
   .alarm-day-circle {
     width: 20px;
     height: 20px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;

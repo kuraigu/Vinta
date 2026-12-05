@@ -93,7 +93,7 @@
         use:islandTooltip={'Dismiss alarm'}
         aria-label="Dismiss alarm"
       >
-        <X size={14} />
+        <X size={12} />
       </button>
     </div>
   </div>
@@ -170,9 +170,9 @@
         }}
       >
         {#if isMinimalActiveRunning}
-          <Pause size={14} />
+          <Pause size={12} />
         {:else}
-          <Play size={14} />
+          <Play size={12} />
         {/if}
       </button>
 
