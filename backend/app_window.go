@@ -701,11 +701,7 @@ func (a *App) getHwnd() uintptr {
 }
 
 func isDesktopOrShell(hwnd uintptr) bool {
-	switch winClass(hwnd) {
-	case "WorkerW", "Progman", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow":
-		return true
-	}
-	return false
+	return isIgnoredShellWindow(hwnd)
 }
 
 func isScreenClippingHost(hwnd uintptr) bool {
