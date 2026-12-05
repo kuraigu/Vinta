@@ -113,12 +113,13 @@ export async function notifyAutoHidden(params: {
       : 'Hid Vinta while presentation mode is active.'
   } else if (
     reason === 'unsupported_app' ||
+    reason === 'fullscreen_busy' ||
     reason === 'topmost_fullscreen' ||
     reason === 'occluded_fullscreen'
   ) {
     message = appName
-      ? `Hid Vinta because ${appName} covers the screen above overlays.`
-      : 'Hid Vinta because the active app covers the screen above overlays.'
+      ? `Hid Vinta because ${appName} doesn't support overlays.`
+      : "Hid Vinta because the active app doesn't support overlays."
   } else if (reason === 'borderless_fullscreen') {
     message = appName
       ? `Hid Vinta while ${appName} is in borderless fullscreen. You can change this in Settings > Behavior.`

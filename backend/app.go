@@ -68,6 +68,8 @@ type App struct {
 	fullscreenRelocatedMu    sync.Mutex
 	isFullscreenRelocated    bool
 	originalFullscreenOffset int
+	isDisconnectedRelocated  bool
+	savedDisconnectOffset    int
 	fullscreenTriggerHwnd    uintptr
 	fullscreenTriggerMonID   int
 	pillHitMu                sync.RWMutex

@@ -805,10 +805,10 @@ func isHwndFullscreenOnMonitor(hwnd uintptr, m MonitorInfo, vintaHwnd uintptr) b
 	if (exStyle & WS_EX_TRANSPARENT) != 0 {
 		return false
 	}
-	if isFullscreenStyle(style) || (exStyle&WS_EX_TOPMOST) != 0 {
+	if isFullscreenStyle(style) || (exStyle&WS_EX_TOPMOST) != 0 || isWindowAbove(hwnd, vintaHwnd) {
 		return true
 	}
-	return isWindowAbove(hwnd, vintaHwnd)
+	return isUnsupportedOverlayApp(hwnd, getWindowAppName(hwnd))
 }
 
 // isMonitorCoveredByFullscreen checks the foreground window and 3 sample points on monitor m
@@ -860,7 +860,7 @@ func hasExclusiveDisplayOwnership() bool {
 		return false
 	}
 	res, _, _ := procD3DKMTCheckExclusiveOwnership.Call()
-	return res != 0
+	return (res & 0xFF) != 0
 }
 
 func getEnumSnipCallback() uintptr {
@@ -967,6 +967,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	type monEvalCache struct {
 		fg             uintptr
 		style          uint32
+		exStyle        uint32
 		winRect        rect32
 		hideBorderless bool
 		shouldHide     bool
@@ -1151,9 +1152,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				swpNoZOrder|SWP_NOACTIVATE|swpAsyncWindowPos,
 			)
 
-			// If Vinta was on a disconnected monitor, snap back onto an active monitor.
+			// If Vinta was on a disconnected monitor (e.g. during Windows lock/sleep), snap back onto an active monitor
+			// while preserving the pre-disconnect offset so it can restore when that monitor returns.
 			a.fullscreenRelocatedMu.Lock()
 			curOffsetX := a.offsetX
+			wasDiscRelocated := a.isDisconnectedRelocated
+			savedDiscOffset := a.savedDisconnectOffset
 			if len(monitors) <= 1 {
 				a.isFullscreenRelocated = false
 				a.fullscreenTriggerHwnd = 0
@@ -1161,18 +1165,43 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			}
 			a.fullscreenRelocatedMu.Unlock()
 
-			screenCenterX := vLeft + pCenter + int(float64(curOffsetX)*a.effectiveScale())
-			onActiveMonitor := false
-			for _, mon := range monitors {
-				if screenCenterX >= mon.Left && screenCenterX < mon.Left+mon.Width {
-					onActiveMonitor = true
-					break
+			isOnAnyMonitor := func(offX int) (bool, MonitorInfo) {
+				scX := vLeft + pCenter + int(float64(offX)*a.effectiveScale())
+				for _, mon := range monitors {
+					if scX >= mon.Left && scX < mon.Left+mon.Width {
+						return true, mon
+					}
+				}
+				return false, MonitorInfo{}
+			}
+
+			if wasDiscRelocated {
+				if restored, restoredMon := isOnAnyMonitor(savedDiscOffset); restored {
+					a.fullscreenRelocatedMu.Lock()
+					a.isDisconnectedRelocated = false
+					relocateGraceUntil = time.Now().Add(1500 * time.Millisecond)
+					relocateTargetX = savedDiscOffset
+					a.offsetX = savedDiscOffset
+					a.fullscreenRelocatedMu.Unlock()
+					if app := application.Get(); app != nil && services.IsFrontendReady() {
+						app.Event.Emit("active-monitor-follow", map[string]interface{}{
+							"targetMonitor": restoredMon, "targetOffset": savedDiscOffset,
+						})
+					}
+					curOffsetX = savedDiscOffset
 				}
 			}
+
+			onActiveMonitor, _ := isOnAnyMonitor(curOffsetX)
 			if !onActiveMonitor && len(monitors) > 0 {
+				screenCenterX := vLeft + pCenter + int(float64(curOffsetX)*a.effectiveScale())
 				fallbackMon := resolveCurrentMonitor(screenCenterX, monitors)
 				targetOffsetX := a.monitorTargetOffset(fallbackMon, vLeft, pCenter)
 				a.fullscreenRelocatedMu.Lock()
+				if !a.isDisconnectedRelocated {
+					a.savedDisconnectOffset = curOffsetX
+					a.isDisconnectedRelocated = true
+				}
 				relocateGraceUntil = time.Now().Add(1500 * time.Millisecond)
 				relocateTargetX = targetOffsetX
 				a.offsetX = targetOffsetX
@@ -1241,13 +1270,16 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			if cached, ok := evalCacheByMon[mon.ID]; ok &&
 				curFg == cached.fg &&
 				style == cached.style &&
+				fgExStyle == cached.exStyle &&
 				fgWinRect == cached.winRect &&
 				hideBorderless == cached.hideBorderless &&
+				(cached.shouldHide || !isWindowAbove(curFg, vintaHwnd)) &&
 				time.Since(cached.evalTime) < 2400*time.Millisecond {
 				return cached.shouldHide, cached.reason, cached.appName
 			}
 			isFramelessOrPopup := isFullscreenStyle(style)
 			appName := getWindowAppName(curFg)
+			isUnsupportedApp := isUnsupportedOverlayApp(curFg, appName)
 
 			var qState uint32
 			goruntime.LockOSThread()
@@ -1263,8 +1295,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			switch {
 			case ret == 0 && qState == QUNS_PRESENTATION_MODE:
 				hideRes, reasonRes = true, "presentation_mode"
-			case (hasExclusiveDisplayOwnership() || (ret == 0 && (qState == QUNS_RUNNING_D3D_FULL_SCREEN || qState == QUNS_BUSY))) && isFramelessOrPopup:
+			case isUnsupportedApp:
+				hideRes, reasonRes = true, "unsupported_app"
+			case hasExclusiveDisplayOwnership() && isFramelessOrPopup:
 				hideRes, reasonRes = true, "exclusive_fullscreen"
+			case ret == 0 && (qState == QUNS_RUNNING_D3D_FULL_SCREEN || qState == QUNS_BUSY) && isFramelessOrPopup:
+				hideRes, reasonRes = true, "fullscreen_busy"
 			case isFramelessOrPopup && (fgExStyle&WS_EX_TOPMOST) != 0:
 				hideRes, reasonRes = true, "topmost_fullscreen"
 			case isWindowAbove(curFg, vintaHwnd):
@@ -1277,6 +1313,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			evalCacheByMon[mon.ID] = monEvalCache{
 				fg:             curFg,
 				style:          style,
+				exStyle:        fgExStyle,
 				winRect:        fgWinRect,
 				hideBorderless: hideBorderless,
 				shouldHide:     hideRes,
