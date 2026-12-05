@@ -154,24 +154,6 @@ type graphQLDiscussionsResponse struct {
 	} `json:"errors"`
 }
 
-// REST API structure for GitHub Discussions.
-type ghDiscussion struct {
-	NodeID    string `json:"node_id"`
-	Number    int    `json:"number"`
-	Title     string `json:"title"`
-	Body      string `json:"body"`
-	HTMLURL   string `json:"html_url"`
-	CreatedAt string `json:"created_at"`
-	Category  struct {
-		Name string `json:"name"`
-		Slug string `json:"slug"`
-	} `json:"category"`
-	User struct {
-		Login     string `json:"login"`
-		AvatarURL string `json:"avatar_url"`
-	} `json:"user"`
-}
-
 // Atom XML structures for public GitHub Discussions Announcements feed fallback.
 type atomFeed struct {
 	XMLName xml.Name    `xml:"feed"`
@@ -182,6 +164,7 @@ type atomEntry struct {
 	ID        string     `xml:"id"`
 	Title     string     `xml:"title"`
 	Published string     `xml:"published"`
+	Updated   string     `xml:"updated"`
 	Link      atomLink   `xml:"link"`
 	Content   string     `xml:"content"`
 	Author    atomAuthor `xml:"author"`
@@ -224,49 +207,46 @@ func (a *App) GetDeveloperAnnouncements() (AnnouncementsPayload, error) {
 		}
 	}
 
-	// 2. Secondary Source: GitHub REST API
-	apiURL := "https://api.github.com/repos/kuraigu/Vinta/discussions?per_page=20"
-	if reqAPI, err := http.NewRequest("GET", apiURL, nil); err == nil {
-		reqAPI.Header.Set("User-Agent", "Vinta-App")
-		reqAPI.Header.Set("Accept", "application/vnd.github+json")
-		reqAPI.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-		if token != "" {
-			reqAPI.Header.Set("Authorization", "Bearer "+token)
-		}
-		if respAPI, err := client.Do(reqAPI); err == nil {
-			bodyBytes, _ := io.ReadAll(respAPI.Body)
-			_ = respAPI.Body.Close()
-			if respAPI.StatusCode == http.StatusOK && len(bodyBytes) > 0 {
-				var discussions []ghDiscussion
-				if err := json.Unmarshal(bodyBytes, &discussions); err == nil && len(discussions) > 0 {
-					items := a.parseAPIDiscussions(discussions)
-					if len(items) > 0 {
-						log.Printf("[Announcements] Loaded %d announcement(s) via REST API.", len(items))
-						return a.finalizeAnnouncements(items, cacheFile, hashFile), nil
-					}
-				}
-			} else {
-				log.Printf("[Announcements] REST API returned HTTP %d: %s", respAPI.StatusCode, string(bodyBytes))
-			}
-		}
+	// 2. Public Atom Feeds (works on public repos without a token)
+	atomURLs := []string{
+		"https://github.com/kuraigu/Vinta/discussions/categories/announcements.atom",
+		"https://github.com/kuraigu/Vinta/discussions.atom",
 	}
-
-	// 3. Tertiary Source: Public Atom Feed (works on public repos without a token)
-	discussionsURL := "https://github.com/kuraigu/Vinta/discussions/categories/announcements.atom"
-	if reqDisc, err := http.NewRequest("GET", discussionsURL, nil); err == nil {
+	for _, discussionsURL := range atomURLs {
+		reqDisc, err := http.NewRequest("GET", discussionsURL, nil)
+		if err != nil {
+			log.Printf("[Announcements] Failed to create Atom request for %s: %v", discussionsURL, err)
+			continue
+		}
 		reqDisc.Header.Set("User-Agent", "Vinta-App")
-		if respDisc, err := client.Do(reqDisc); err == nil {
-			feedBytes, _ := io.ReadAll(respDisc.Body)
-			_ = respDisc.Body.Close()
-			if respDisc.StatusCode == http.StatusOK && len(feedBytes) > 0 {
-				var feed atomFeed
-				if err := xml.Unmarshal(feedBytes, &feed); err == nil && len(feed.Entries) > 0 {
-					items := a.parseAtomEntries(feed.Entries)
-					if len(items) > 0 {
-						log.Printf("[Announcements] Loaded %d announcement(s) via Atom feed.", len(items))
-						return a.finalizeAnnouncements(items, cacheFile, hashFile), nil
-					}
-				}
+		respDisc, err := client.Do(reqDisc)
+		if err != nil {
+			log.Printf("[Announcements] Atom fetch failed (%s): %v", discussionsURL, err)
+			continue
+		}
+		feedBytes, readErr := io.ReadAll(respDisc.Body)
+		_ = respDisc.Body.Close()
+		if readErr != nil {
+			log.Printf("[Announcements] Atom read failed (%s): %v", discussionsURL, readErr)
+			continue
+		}
+		if respDisc.StatusCode != http.StatusOK {
+			log.Printf("[Announcements] Atom feed (%s) returned HTTP %d", discussionsURL, respDisc.StatusCode)
+			continue
+		}
+		if len(feedBytes) == 0 {
+			continue
+		}
+		var feed atomFeed
+		if err := xml.Unmarshal(feedBytes, &feed); err != nil {
+			log.Printf("[Announcements] Atom XML parse failed (%s): %v", discussionsURL, err)
+			continue
+		}
+		if len(feed.Entries) > 0 {
+			items := a.parseAtomEntries(feed.Entries)
+			if len(items) > 0 {
+				log.Printf("[Announcements] Loaded %d announcement(s) via Atom feed (%s).", len(items), discussionsURL)
+				return a.finalizeAnnouncements(items, cacheFile, hashFile), nil
 			}
 		}
 	}
@@ -381,56 +361,6 @@ func (a *App) fetchGraphQLDiscussions(client *http.Client, token string) ([]Anno
 	return allItems, nil
 }
 
-func (a *App) parseAPIDiscussions(discussions []ghDiscussion) []AnnouncementItem {
-	var allItems []AnnouncementItem
-	var announcementItems []AnnouncementItem
-
-	for _, d := range discussions {
-		title := strings.TrimSpace(d.Title)
-		if title == "" {
-			continue
-		}
-
-		author := strings.TrimSpace(d.User.Login)
-		if author == "" {
-			author = "kuraigu"
-		}
-		avatar := strings.TrimSpace(d.User.AvatarURL)
-		if avatar == "" {
-			avatar = fmt.Sprintf("https://github.com/%s.png?size=64", author)
-		}
-
-		id := d.NodeID
-		if id == "" {
-			id = fmt.Sprintf("discussion-%d", d.Number)
-		}
-
-		item := AnnouncementItem{
-			ID:           id,
-			Title:        title,
-			Body:         strings.TrimSpace(d.Body),
-			URL:          d.HTMLURL,
-			PublishedAt:  formatPublishedDate(d.CreatedAt),
-			AuthorName:   author,
-			AuthorAvatar: avatar,
-			IsUnread:     false,
-		}
-
-		allItems = append(allItems, item)
-
-		slug := strings.ToLower(strings.TrimSpace(d.Category.Slug))
-		catName := strings.ToLower(strings.TrimSpace(d.Category.Name))
-		if strings.Contains(slug, "announcement") || strings.Contains(catName, "announcement") {
-			announcementItems = append(announcementItems, item)
-		}
-	}
-
-	if len(announcementItems) > 0 {
-		return announcementItems
-	}
-	return allItems
-}
-
 func (a *App) parseAtomEntries(entries []atomEntry) []AnnouncementItem {
 	var items []AnnouncementItem
 	for _, e := range entries {
@@ -445,12 +375,17 @@ func (a *App) parseAtomEntries(entries []atomEntry) []AnnouncementItem {
 		avatar := fmt.Sprintf("https://github.com/%s.png?size=64", author)
 		cleanBody := cleanDiscussionContent(e.Content)
 
+		published := e.Published
+		if strings.TrimSpace(published) == "" {
+			published = e.Updated
+		}
+
 		items = append(items, AnnouncementItem{
 			ID:           e.ID,
 			Title:        title,
 			Body:         cleanBody,
 			URL:          e.Link.Href,
-			PublishedAt:  formatPublishedDate(e.Published),
+			PublishedAt:  formatPublishedDate(published),
 			AuthorName:   author,
 			AuthorAvatar: avatar,
 			IsUnread:     false,
