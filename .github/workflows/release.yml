@@ -1,12 +1,24 @@
 name: Release Vinta
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
         description: "Release version tag (e.g. v0.1.0-alpha, v0.2.0 - Leave blank to auto-detect and increment)"
         required: false
         default: ""
+      supersede_version:
+        description: "Optional old release tag to copy notes from and supersede (e.g. v0.8.1-beta)"
+        required: false
+        type: string
+        default: ""
+      delete_superseded:
+        description: "Delete superseded release and tag after the new release succeeds"
+        required: false
+        type: boolean
+        default: true
       release_notes:
         description: "Release highlights / changelog (Optional: leave blank to auto-generate from PRs/commits)"
         required: false
@@ -257,6 +269,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
+          SUPERSEDE_VERSION: ${{ github.event.inputs.supersede_version }}
         run: |
           $customNotes = "$env:INPUT_RELEASE_NOTES".Trim()
           $version = "$env:RELEASE_VERSION"
@@ -301,9 +314,22 @@ jobs:
               exit 0
           }
 
-          $prevTag = git describe --tags --abbrev=0 HEAD~1 2>$null
-          if (-not $prevTag) {
-              $prevTag = git tag --sort=-v:refname | Select-Object -First 1
+          $supersedeTag = "$env:SUPERSEDE_VERSION".Trim()
+          $copiedNotes = ""
+          if ($supersedeTag) {
+              $prevTag = $supersedeTag
+              $oldBody = gh release view $supersedeTag --json body --jq '.body' 2>$null
+              if ($oldBody) {
+                  # Strip old top badges and old Checksum block so the new release keeps its own badges and SHA-256.
+                  $cleaned = [regex]::Replace($oldBody, '(?s)^(?:\s*!\[[^\]]*\]\([^\)]+\)\s*)+', '')
+                  $cleaned = [regex]::Replace($cleaned, '(?s)\r?\n### Checksum \(SHA-256\).*$', '')
+                  $copiedNotes = $cleaned.Trim()
+              }
+          } else {
+              $prevTag = git describe --tags --abbrev=0 HEAD~1 2>$null
+              if (-not $prevTag) {
+                  $prevTag = git tag --sort=-v:refname | Select-Object -First 1
+              }
           }
 
           <#
@@ -426,12 +452,33 @@ jobs:
               [void]$sb.AppendLine($changelogLine)
           }
 
-          if ($checksumBlock) {
-              [void]$sb.AppendLine()
-              [void]$sb.AppendLine($checksumBlock)
+          if ($copiedNotes) {
+              $deltaNotes = Format-ChangelogEntry $sb.ToString().Trim()
+              $combined = [System.Text.StringBuilder]::new()
+              [void]$combined.AppendLine("$versionBadge $statusBadge")
+              [void]$combined.AppendLine()
+              [void]$combined.AppendLine($copiedNotes)
+              if ($featureLines.Count -gt 0 -or $devLines.Count -gt 0 -or $depLines.Count -gt 0) {
+                  $deltaBody = [regex]::Replace($deltaNotes, '(?s)^(?:\s*!\[[^\]]*\]\([^\)]+\)\s*)+', '').Trim()
+                  if ($deltaBody) {
+                      [void]$combined.AppendLine()
+                      [void]$combined.AppendLine("### Updates since $supersedeTag")
+                      [void]$combined.AppendLine()
+                      [void]$combined.AppendLine($deltaBody)
+                  }
+              }
+              if ($checksumBlock) {
+                  [void]$combined.AppendLine()
+                  [void]$combined.AppendLine($checksumBlock)
+              }
+              $finalBody = $combined.ToString().Trim()
+          } else {
+              if ($checksumBlock) {
+                  [void]$sb.AppendLine()
+                  [void]$sb.AppendLine($checksumBlock)
+              }
+              $finalBody = Format-ChangelogEntry $sb.ToString().Trim()
           }
-
-          $finalBody = Format-ChangelogEntry $sb.ToString().Trim()
           Set-Content -Path "release-notes.md" -Value $finalBody -Encoding utf8
           Write-Host "Generated Release Notes:"
           Write-Host $finalBody
@@ -455,6 +502,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Supersede Previous Release
+        if: ${{ github.event.inputs.supersede_version != '' && github.event.inputs.delete_superseded == true && github.event.inputs.supersede_version != steps.version.outputs.version }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPERSEDE_VERSION: ${{ github.event.inputs.supersede_version }}
+        run: |
+          $oldTag = "$env:SUPERSEDE_VERSION".Trim()
+          if ($oldTag) {
+              Write-Host "Deleting superseded release and tag: $oldTag"
+              gh release delete $oldTag --yes --cleanup-tag
+          }
+
       - name: Publish to WinGet (Package Manager)
         # `secrets` is not available in step-level `if:`, so expose it via env and test that.
         if: ${{ github.event.inputs.draft != 'true' && github.event.inputs.prerelease != 'true' && env.WINGET_TOKEN != '' }}
@@ -471,6 +531,49 @@ jobs:
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $readmePath = "README.md"
+          $content = Get-Content -Path $readmePath -Raw
+          $badgeVersion = $env:RELEASE_VERSION -replace '-', '--'
+          $updated = $content -replace 'https://img\.shields\.io/badge/Download-[^?]+\?style=for-the-badge', "https://img.shields.io/badge/Download-$badgeVersion-0078D4?style=for-the-badge"
+          $updated = $updated -replace 'https://github\.com/kuraigu/Vinta/releases/download/[^/]+/Vinta-Setup-x64\.exe', "https://github.com/kuraigu/Vinta/releases/download/$env:RELEASE_VERSION/Vinta-Setup-x64.exe"
+          if ($updated -ne $content) {
+              Set-Content -Path $readmePath -Value $updated -NoNewline -Encoding utf8
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add $readmePath
+              git commit -m "docs(readme): update download link to $env:RELEASE_VERSION [skip ci]"
+              git push origin HEAD:main
+              if ($LASTEXITCODE -ne 0) {
+                  $branch = "docs/readme-download-$env:RELEASE_VERSION"
+                  git push origin "HEAD:refs/heads/$branch" --force
+                  if ($LASTEXITCODE -eq 0) {
+                      gh pr create --base main --head $branch --title "docs(readme): update download link to $env:RELEASE_VERSION" --body "Automated README download link update for $env:RELEASE_VERSION."
+                      gh pr merge $branch --auto --squash 2>$null
+                  }
+              }
+          }
+
+  sync-readme-on-publish:
+    name: Sync README Download Link on Publish
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'release' &&
+      github.event.action == 'published' &&
+      github.repository == 'kuraigu/Vinta' &&
+      !github.event.release.draft
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Update README Download Link
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $readmePath = "README.md"
