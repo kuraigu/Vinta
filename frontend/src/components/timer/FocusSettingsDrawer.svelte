@@ -74,7 +74,9 @@
         <span class="drawer-row-label">Pomodoro Length</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease pomodoro length"
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.max(
@@ -87,7 +89,9 @@
             >{$timerAppStore.focus.settings.focusDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase pomodoro length"
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.min(
@@ -103,7 +107,9 @@
         <span class="drawer-row-label">Short Break</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease short break"
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.max(
@@ -116,7 +122,9 @@
             >{$timerAppStore.focus.settings.shortBreakDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase short break"
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.min(
@@ -132,7 +140,9 @@
         <span class="drawer-row-label">Long Break</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease long break"
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.max(
@@ -145,7 +155,9 @@
             >{$timerAppStore.focus.settings.longBreakDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase long break"
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.min(
@@ -161,7 +173,9 @@
         <span class="drawer-row-label">Long Break Cycle</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease long break cycle"
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.max(
@@ -174,7 +188,9 @@
             >{$timerAppStore.focus.settings.longBreakInterval}</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase long break cycle"
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.min(

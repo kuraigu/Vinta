@@ -26,6 +26,7 @@
   import FlashcardsPage, {
     config as flashcardsConfig
   } from '../FlashcardsPage.svelte'
+  import DiamondPattern from '../../components/patterns/DiamondPattern.svelte'
   import { formatAlarmDisplayTime } from './timerFormatters'
 
   const navigate = getContext<
@@ -82,7 +83,7 @@
         use:islandTooltip={'Snooze alarm'}
         aria-label="Snooze alarm"
       >
-        <Clock size={12} />
+        <Clock size={14} />
       </button>
       <button
         class="mini-btn primary ringing-dismiss-btn"
@@ -93,12 +94,19 @@
         use:islandTooltip={'Dismiss alarm'}
         aria-label="Dismiss alarm"
       >
-        <X size={12} />
+        <X size={14} />
       </button>
     </div>
   </div>
 {:else}
   <div class="timer-minimal">
+    <DiamondPattern
+      align="left"
+      size="default"
+      rows={5}
+      cols={16}
+      class="minimal-diamond-bg"
+    />
     <div class="minimal-info-trigger">
       <span class="minimal-mode-label">{minimalModeLabel}</span>
 
@@ -132,9 +140,9 @@
           }}
         >
           {#if $soundscapeStore.isPlaying}
-            <Volume2 size={12} />
+            <Volume2 size={14} />
           {:else}
-            <VolumeX size={12} />
+            <VolumeX size={14} />
           {/if}
         </button>
       {:else if activeMinimalMode === 'focus' && $timerAppStore.focus.phase !== 'focus' && $dueFlashcardsCount > 0}
@@ -170,9 +178,9 @@
         }}
       >
         {#if isMinimalActiveRunning}
-          <Pause size={12} />
+          <Pause size={14} />
         {:else}
-          <Play size={12} />
+          <Play size={14} />
         {/if}
       </button>
 
@@ -183,7 +191,7 @@
           onMinimalReset()
         }}
       >
-        <RotateCcw size={12} />
+        <RotateCcw size={14} />
       </button>
     </div>
   </div>

@@ -125,10 +125,16 @@
   >
     <ScrollView class="drawer-content">
       <div class="drawer-row">
-        <span class="drawer-row-label">Hours</span>
+        <label class="drawer-row-label" for="custom-timer-hours">Hours</label>
         <div class="drawer-stepper">
-          <button class="stepper-btn" onclick={() => stepHours(-1)}>-</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Decrease hours"
+            onclick={() => stepHours(-1)}>-</button
+          >
           <input
+            id="custom-timer-hours"
             type="text"
             inputmode="numeric"
             maxlength="2"
@@ -143,17 +149,27 @@
               isEditingHours = false
               hoursInputText = String(customHours).padStart(2, '0')
             }}
-            aria-label="Hours"
           />
-          <button class="stepper-btn" onclick={() => stepHours(1)}>+</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Increase hours"
+            onclick={() => stepHours(1)}>+</button
+          >
         </div>
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Minutes</span>
+        <label class="drawer-row-label" for="custom-timer-minutes">Minutes</label>
         <div class="drawer-stepper">
-          <button class="stepper-btn" onclick={() => stepMinutes(-1)}>-</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Decrease minutes"
+            onclick={() => stepMinutes(-1)}>-</button
+          >
           <input
+            id="custom-timer-minutes"
             type="text"
             inputmode="numeric"
             maxlength="2"
@@ -168,17 +184,27 @@
               isEditingMinutes = false
               minutesInputText = String(customMinutes).padStart(2, '0')
             }}
-            aria-label="Minutes"
           />
-          <button class="stepper-btn" onclick={() => stepMinutes(1)}>+</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Increase minutes"
+            onclick={() => stepMinutes(1)}>+</button
+          >
         </div>
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Seconds</span>
+        <label class="drawer-row-label" for="custom-timer-seconds">Seconds</label>
         <div class="drawer-stepper">
-          <button class="stepper-btn" onclick={() => stepSeconds(-1)}>-</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Decrease seconds"
+            onclick={() => stepSeconds(-1)}>-</button
+          >
           <input
+            id="custom-timer-seconds"
             type="text"
             inputmode="numeric"
             maxlength="2"
@@ -193,15 +219,20 @@
               isEditingSeconds = false
               secondsInputText = String(customSeconds).padStart(2, '0')
             }}
-            aria-label="Seconds"
           />
-          <button class="stepper-btn" onclick={() => stepSeconds(1)}>+</button>
+          <button
+            type="button"
+            class="stepper-btn"
+            aria-label="Increase seconds"
+            onclick={() => stepSeconds(1)}>+</button
+          >
         </div>
       </div>
 
       <div class="quick-seconds-row">
         {#each QUICK_SECOND_PRESETS as qp (qp.secs)}
           <button
+            type="button"
             class="quick-sec-chip"
             onclick={() => setQuickSecondPreset(qp.secs)}
           >
@@ -210,7 +241,7 @@
         {/each}
       </div>
 
-      <button class="drawer-confirm-btn" onclick={handleApply}>
+      <button type="button" class="drawer-confirm-btn" onclick={handleApply}>
         <Check size={16} />
         <span>Set Duration</span>
       </button>

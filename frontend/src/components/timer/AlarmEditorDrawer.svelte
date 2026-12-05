@@ -123,6 +123,7 @@
         <span class="drawer-row-label">Repeat</span>
         <div class="repeat-pills-row">
           <button
+            type="button"
             class="repeat-pill"
             class:active={repeat === 'once'}
             onclick={() => {
@@ -130,6 +131,7 @@
             }}>Once</button
           >
           <button
+            type="button"
             class="repeat-pill"
             class:active={repeat === 'daily'}
             onclick={() => {
@@ -137,6 +139,7 @@
             }}>Daily</button
           >
           <button
+            type="button"
             class="repeat-pill"
             class:active={repeat === 'weekdays'}
             onclick={() => {
@@ -144,6 +147,7 @@
             }}>Weekdays</button
           >
           <button
+            type="button"
             class="repeat-pill"
             class:active={repeat === 'custom'}
             onclick={() => {
@@ -159,8 +163,10 @@
           <div class="custom-days-row">
             {#each DAY_SHORT as dayLabel, idx (idx)}
               <button
+                type="button"
                 class="day-toggle-btn"
                 class:active={days.includes(idx)}
+                aria-label={DAY_NAMES[idx]}
                 onclick={() => toggleDay(idx)}
                 use:islandTooltip={DAY_NAMES[idx]}
               >
@@ -171,7 +177,7 @@
         </div>
       {/if}
 
-      <button class="drawer-confirm-btn" onclick={handleSave}>
+      <button type="button" class="drawer-confirm-btn" onclick={handleSave}>
         <Check size={16} />
         <span>{isEditing ? 'Save Changes' : 'Create Alarm'}</span>
       </button>
