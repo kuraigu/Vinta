@@ -130,41 +130,62 @@ func (a *App) GetContributors() []Contributor {
 	}
 
 	if content != "" {
-		// 1. Parse All-Contributors HTML table cells from All Contributors list section
-		cellRegex := regexp.MustCompile(`(?s)<td[^>]*>.*?<a[ \t]+href="([^"]+)"[^>]*>.*?<img[ \t]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>.*?<sub><b>([^<]+)</b></sub>.*?</a>(?:<br\s*/?>)?\s*(.*?)\s*</td>`)
-		cellMatches := cellRegex.FindAllStringSubmatch(content, -1)
+		// Parse All-Contributors HTML table cells, supporting both linked GitHub profiles and plain entries.
+		tdRegex := regexp.MustCompile(`(?s)<td[^>]*>(.*?)</td>`)
+		hrefRegex := regexp.MustCompile(`<a[ \t]+href="([^"]+)"`)
+		imgRegex := regexp.MustCompile(`<img[ \t]+src="([^"]+)"`)
+		nameRegex := regexp.MustCompile(`<sub><b>([^<]+)</b></sub>`)
+		roleRegex := regexp.MustCompile(`(?s)(?:</a>|</sub>)\s*(?:<br\s*/?>)?\s*(.*?)\s*$`)
 
-		for _, match := range cellMatches {
-			if len(match) >= 6 {
-				url := strings.TrimSpace(match[1])
-				avatar := strings.TrimSpace(match[2])
-				name := strings.TrimSpace(match[4])
-				rawRole := strings.TrimSpace(match[5])
-				handle := strings.TrimPrefix(filepath.Base(url), "@")
+		for _, tdMatch := range tdRegex.FindAllStringSubmatch(content, -1) {
+			if len(tdMatch) < 2 {
+				continue
+			}
+			cell := tdMatch[1]
+			nameMatch := nameRegex.FindStringSubmatch(cell)
+			if len(nameMatch) < 2 {
+				continue
+			}
+			name := strings.TrimSpace(nameMatch[1])
 
-				cleanRole := getHighestRole(rawRole)
+			url := ""
+			handle := ""
+			if hrefMatch := hrefRegex.FindStringSubmatch(cell); len(hrefMatch) >= 2 {
+				url = strings.TrimSpace(hrefMatch[1])
+				handle = strings.TrimPrefix(filepath.Base(url), "@")
+			}
 
-				// Safety bounds: cap lengths to prevent memory or layout issues from long input strings
-				if len(name) > 60 {
-					name = name[:57] + "..."
-				}
-				if len(handle) > 30 {
-					handle = handle[:27] + "..."
-				}
-				if len(cleanRole) > 40 {
-					cleanRole = cleanRole[:37] + "..."
-				}
+			avatar := ""
+			if imgMatch := imgRegex.FindStringSubmatch(cell); len(imgMatch) >= 2 {
+				avatar = strings.TrimSpace(imgMatch[1])
+			}
 
-				if !seenMap[handle] {
-					seenMap[handle] = true
-					contributors = append(contributors, Contributor{
-						Name:   name,
-						Handle: handle,
-						Role:   cleanRole,
-						Avatar: avatar,
-						URL:    url,
-					})
-				}
+			rawRole := ""
+			if roleMatch := roleRegex.FindStringSubmatch(cell); len(roleMatch) >= 2 {
+				rawRole = strings.TrimSpace(roleMatch[1])
+			}
+			cleanRole := getHighestRole(rawRole)
+
+			if len(name) > 60 {
+				name = name[:57] + "..."
+			}
+			if len(handle) > 30 {
+				handle = handle[:27] + "..."
+			}
+			if len(cleanRole) > 40 {
+				cleanRole = cleanRole[:37] + "..."
+			}
+
+			dedupeKey := strings.ToLower(name + "|" + handle)
+			if !seenMap[dedupeKey] {
+				seenMap[dedupeKey] = true
+				contributors = append(contributors, Contributor{
+					Name:   name,
+					Handle: handle,
+					Role:   cleanRole,
+					Avatar: avatar,
+					URL:    url,
+				})
 			}
 		}
 	}
