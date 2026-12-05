@@ -4,6 +4,7 @@
   (focus duration, short break duration, long break duration, and target cycles).
 -->
 <script lang="ts">
+  import { Minus, Plus } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
@@ -25,9 +26,10 @@
     closeTooltip="Close settings"
     {onClose}
   >
-    <ScrollView class="drawer-content">
+    <ScrollView class="drawer-content" enableSwipe={false}>
       <div class="focus-presets-row">
         <button
+          type="button"
           class="focus-preset-chip"
           class:active={$timerAppStore.focus.settings.focusDuration === 25 &&
             $timerAppStore.focus.settings.shortBreakDuration === 5}
@@ -74,27 +76,31 @@
         <span class="drawer-row-label">Pomodoro Length</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease pomodoro length"
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.max(
                   1,
                   $timerAppStore.focus.settings.focusDuration - 5
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.focusDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase pomodoro length"
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.min(
                   90,
                   $timerAppStore.focus.settings.focusDuration + 5
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -103,27 +109,31 @@
         <span class="drawer-row-label">Short Break</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease short break"
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.max(
                   1,
                   $timerAppStore.focus.settings.shortBreakDuration - 1
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.shortBreakDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase short break"
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.min(
                   30,
                   $timerAppStore.focus.settings.shortBreakDuration + 1
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -132,27 +142,31 @@
         <span class="drawer-row-label">Long Break</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease long break"
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.max(
                   1,
                   $timerAppStore.focus.settings.longBreakDuration - 5
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.longBreakDuration}m</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase long break"
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.min(
                   60,
                   $timerAppStore.focus.settings.longBreakDuration + 5
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>
@@ -161,27 +175,31 @@
         <span class="drawer-row-label">Long Break Cycle</span>
         <div class="drawer-stepper">
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Decrease long break cycle"
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.max(
                   2,
                   $timerAppStore.focus.settings.longBreakInterval - 1
                 )
-              })}>-</button
+              })}><Minus size={14} /></button
           >
           <span class="stepper-value"
             >{$timerAppStore.focus.settings.longBreakInterval}</span
           >
           <button
+            type="button"
             class="stepper-btn"
+            aria-label="Increase long break cycle"
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.min(
                   10,
                   $timerAppStore.focus.settings.longBreakInterval + 1
                 )
-              })}>+</button
+              })}><Plus size={14} /></button
           >
         </div>
       </div>

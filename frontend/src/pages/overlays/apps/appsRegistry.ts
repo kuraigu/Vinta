@@ -29,7 +29,9 @@ import {
   ListChecks,
   Globe,
   Flame,
-  AppWindow
+  AppWindow,
+  Gauge,
+  AlarmClock
 } from 'lucide-svelte'
 import { Events } from '$lib/events'
 import HomePage, { config as homeConfig } from '../../HomePage.svelte'
@@ -268,7 +270,10 @@ export function createBuiltInApps({
       descKey: 'apps.timer_desc',
       icon: Timer,
       visibilityKey: 'timer',
-      action: () => openWorkspace(TimerPage, timerConfig)
+      action: () => {
+        setActiveTimerTab('timer')
+        openWorkspace(TimerPage, timerConfig)
+      }
     },
     {
       id: 'pomodoro',
@@ -278,6 +283,28 @@ export function createBuiltInApps({
       visibilityKey: 'timer',
       action: () => {
         setActiveTimerTab('focus')
+        openWorkspace(TimerPage, timerConfig)
+      }
+    },
+    {
+      id: 'stopwatch',
+      nameKey: 'apps.stopwatch_name',
+      descKey: 'apps.stopwatch_desc',
+      icon: Gauge,
+      visibilityKey: 'timer',
+      action: () => {
+        setActiveTimerTab('stopwatch')
+        openWorkspace(TimerPage, timerConfig)
+      }
+    },
+    {
+      id: 'alarms',
+      nameKey: 'apps.alarms_name',
+      descKey: 'apps.alarms_desc',
+      icon: AlarmClock,
+      visibilityKey: 'timer',
+      action: () => {
+        setActiveTimerTab('alarms')
         openWorkspace(TimerPage, timerConfig)
       }
     },
