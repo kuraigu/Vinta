@@ -757,6 +757,18 @@ func isSnippingTool(hwnd uintptr) bool {
 	return root != 0 && root != hwnd && check(root)
 }
 
+func isWindowAbove(target, ref uintptr) bool {
+	if target == 0 || ref == 0 || target == ref {
+		return false
+	}
+	for prev, _, _ := procGetWindow.Call(ref, GW_HWNDPREV); prev != 0; prev, _, _ = procGetWindow.Call(prev, GW_HWNDPREV) {
+		if prev == target {
+			return true
+		}
+	}
+	return false
+}
+
 func getWindowAppName(hwnd uintptr) string {
 	if title := strings.TrimSpace(winTitle(hwnd)); title != "" {
 		return title
@@ -789,11 +801,14 @@ func isHwndFullscreenOnMonitor(hwnd uintptr, m MonitorInfo, vintaHwnd uintptr) b
 	if !rectCoversBounds(rc, m.Left, m.Top, m.Left+m.Width, m.Top+m.Height) {
 		return false
 	}
-	style, _ := winStyle(hwnd)
-	if isFullscreenStyle(style) {
+	style, exStyle := winStyle(hwnd)
+	if (exStyle & WS_EX_TRANSPARENT) != 0 {
+		return false
+	}
+	if isFullscreenStyle(style) || (exStyle&WS_EX_TOPMOST) != 0 {
 		return true
 	}
-	return strings.Contains(strings.ToLower(getWindowAppName(hwnd)), "stardew")
+	return isWindowAbove(hwnd, vintaHwnd)
 }
 
 // isMonitorCoveredByFullscreen checks the foreground window and 3 sample points on monitor m
@@ -1211,9 +1226,13 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				delete(evalCacheByMon, mon.ID)
 				return false, "", ""
 			}
-			style, _ := winStyle(curFg)
+			style, fgExStyle := winStyle(curFg)
+			if (fgExStyle & WS_EX_TRANSPARENT) != 0 {
+				delete(evalCacheByMon, mon.ID)
+				return false, "", ""
+			}
 			isMaximizedStandard := (style&WS_CAPTION == WS_CAPTION) && (style&WS_MAXIMIZE != 0)
-			if isMaximizedStandard {
+			if isMaximizedStandard && (fgExStyle&WS_EX_TOPMOST) == 0 && !isWindowAbove(curFg, vintaHwnd) {
 				delete(evalCacheByMon, mon.ID)
 				return false, "", ""
 			}
@@ -1229,7 +1248,6 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			}
 			isFramelessOrPopup := isFullscreenStyle(style)
 			appName := getWindowAppName(curFg)
-			isUnsupportedGame := strings.Contains(strings.ToLower(appName), "stardew")
 
 			var qState uint32
 			goruntime.LockOSThread()
@@ -1245,10 +1263,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			switch {
 			case ret == 0 && qState == QUNS_PRESENTATION_MODE:
 				hideRes, reasonRes = true, "presentation_mode"
-			case isUnsupportedGame:
-				hideRes, reasonRes = true, "unsupported_app"
-			case (hasExclusiveDisplayOwnership() || (ret == 0 && qState == QUNS_RUNNING_D3D_FULL_SCREEN)) && isFramelessOrPopup:
+			case (hasExclusiveDisplayOwnership() || (ret == 0 && (qState == QUNS_RUNNING_D3D_FULL_SCREEN || qState == QUNS_BUSY))) && isFramelessOrPopup:
 				hideRes, reasonRes = true, "exclusive_fullscreen"
+			case isFramelessOrPopup && (fgExStyle&WS_EX_TOPMOST) != 0:
+				hideRes, reasonRes = true, "topmost_fullscreen"
+			case isWindowAbove(curFg, vintaHwnd):
+				hideRes, reasonRes = true, "occluded_fullscreen"
 			case isFramelessOrPopup && hideBorderless:
 				hideRes, reasonRes = true, "borderless_fullscreen"
 			default:
@@ -1271,7 +1291,14 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		shouldHide, reason, appName := shouldHideForMonitor(vintaMon)
 
 		if shouldHide {
-			if relocateOnFullscreen {
+			a.pillHitMu.RLock()
+			manuallyHidden := a.isHidden
+			a.pillHitMu.RUnlock()
+			autoHiddenMu.Lock()
+			wasAutoHidden := autoHiddenByFullscreen
+			autoHiddenMu.Unlock()
+
+			if relocateOnFullscreen && (!manuallyHidden || wasAutoHidden) {
 				for _, m := range monitors {
 					if m.ID != vintaMon.ID && !isMonitorCoveredByFullscreen(m, vintaHwnd) {
 						targetOffsetX := a.monitorTargetOffset(m, vLeft, pCenter)
@@ -1404,7 +1431,10 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			case <-stopCtx.Done():
 				return
 			case <-ticker.C:
-				if !services.IsAppHidden() {
+				autoHiddenMu.Lock()
+				currentlyAutoHidden := autoHiddenByFullscreen
+				autoHiddenMu.Unlock()
+				if !services.IsAppHidden() || currentlyAutoHidden {
 					evaluateForegroundState()
 				}
 			}
@@ -1766,6 +1796,55 @@ func disableProcessPowerThrottling() {
 		_, _, _ = procSetProcessInformation.Call(
 			hProcess, processPowerThrottling, uintptr(unsafe.Pointer(&state)), uintptr(unsafe.Sizeof(state)),
 		)
+	}
+}
+
+// ShowFromTray restores window visibility, clears hidden state, clamps off-screen offsets, and emits show-pill.
+func (a *App) ShowFromTray() {
+	vLeft, _, _, _, pCenter, monitors := GetDisplayMetrics()
+	a.fullscreenRelocatedMu.Lock()
+	curOffsetX := a.offsetX
+	screenCenterX := vLeft + pCenter + int(float64(curOffsetX)*a.effectiveScale())
+	onActiveMonitor := false
+	for _, mon := range monitors {
+		if screenCenterX >= mon.Left && screenCenterX < mon.Left+mon.Width {
+			onActiveMonitor = true
+			break
+		}
+	}
+	if !onActiveMonitor && len(monitors) > 0 {
+		fallbackMon := resolveCurrentMonitor(screenCenterX, monitors)
+		targetOffsetX := a.monitorTargetOffset(fallbackMon, vLeft, pCenter)
+		relocateGraceUntil = time.Now().Add(1500 * time.Millisecond)
+		relocateTargetX = targetOffsetX
+		a.offsetX = targetOffsetX
+		if app := application.Get(); app != nil && services.IsFrontendReady() {
+			app.Event.Emit("active-monitor-follow", map[string]interface{}{
+				"targetMonitor": fallbackMon, "targetOffset": targetOffsetX,
+			})
+		}
+	}
+	a.fullscreenRelocatedMu.Unlock()
+
+	a.pillHitMu.Lock()
+	a.isHidden = false
+	a.pillHitMu.Unlock()
+	services.SetAppHidden(false)
+	a.resizeOverlayHeight(0)
+	if win := a.window; win != nil {
+		win.Show()
+	}
+	if hwnd := a.getHwnd(); hwnd != 0 {
+		const swpAsyncWindowPos = 0x4000
+		_, _, _ = procSetWindowPos.Call(
+			hwnd, ^uintptr(0), 0, 0, 0, 0,
+			SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_SHOWWINDOW|swpAsyncWindowPos,
+		)
+	}
+	a.updateWindowRegion()
+	a.requestHitTestReconcile()
+	if app := application.Get(); app != nil {
+		app.Event.Emit("show-pill")
 	}
 }
 

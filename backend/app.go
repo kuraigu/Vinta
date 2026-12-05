@@ -376,16 +376,12 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		systray.SetDarkModeIcon(a.icon)
 		systray.SetTooltip("Vinta Adaptive Island")
 		systray.OnClick(func() {
-			if app := application.Get(); app != nil {
-				app.Event.Emit("show-pill")
-			}
+			a.ShowFromTray()
 		})
 
 		menu := wailsApp.NewMenu()
 		menu.Add("Show Vinta").OnClick(func(_ *application.Context) {
-			if app := application.Get(); app != nil {
-				app.Event.Emit("show-pill")
-			}
+			a.ShowFromTray()
 		})
 		menu.Add("Settings").OnClick(func(_ *application.Context) {
 			if app := application.Get(); app != nil {

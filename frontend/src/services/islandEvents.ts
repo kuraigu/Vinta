@@ -220,8 +220,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const now = Date.now()
     const lastSent = lastAutoHideNotifPerApp.get(targetAppName) || 0
 
-    // Only dispatch notification if cooldown has elapsed for this application
-    if (now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS) {
+    // Only dispatch notification if Vinta was visible and cooldown has elapsed for this application
+    if (!wasHiddenBeforeGameMode && now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS) {
       lastAutoHideNotifPerApp.set(targetAppName, now)
       void notifyAutoHidden({ appName, reason })
     }
