@@ -111,7 +111,12 @@ export async function notifyAutoHidden(params: {
     message = appName
       ? `Hid Vinta while ${appName} is in presentation mode.`
       : 'Hid Vinta while presentation mode is active.'
-  } else if (reason === 'unsupported_app') {
+  } else if (
+    reason === 'unsupported_app' ||
+    reason === 'fullscreen_busy' ||
+    reason === 'topmost_fullscreen' ||
+    reason === 'occluded_fullscreen'
+  ) {
     message = appName
       ? `Hid Vinta because ${appName} doesn't support overlays.`
       : "Hid Vinta because the active app doesn't support overlays."
@@ -138,15 +143,38 @@ export async function notifyAutoHidden(params: {
 export function notifyDisplayRelocated(params: {
   targetName: string
   appName?: string
+  reason?: string
 }): void {
   const targetName = params.targetName || 'Secondary Display'
   const appName = params.appName?.trim() || ''
+  const reason = params.reason || ''
+
+  let message = appName
+    ? `Moved to ${targetName} to stay clear of ${appName}.`
+    : `Moved to ${targetName} to stay clear of fullscreen.`
+
+  if (
+    reason === 'unsupported_app' ||
+    reason === 'fullscreen_busy' ||
+    reason === 'topmost_fullscreen' ||
+    reason === 'occluded_fullscreen'
+  ) {
+    message = appName
+      ? `Moved to ${targetName} because ${appName} doesn't support overlays.`
+      : `Moved to ${targetName} because the active app doesn't support overlays.`
+  } else if (reason === 'exclusive_fullscreen') {
+    message = appName
+      ? `Moved to ${targetName} while ${appName} is in exclusive fullscreen.`
+      : `Moved to ${targetName} while exclusive fullscreen is active.`
+  } else if (reason === 'presentation_mode') {
+    message = appName
+      ? `Moved to ${targetName} while ${appName} is in presentation mode.`
+      : `Moved to ${targetName} while presentation mode is active.`
+  }
 
   sendVintaNotification({
     title: `Moved to ${targetName}`,
-    message: appName
-      ? `Moved to ${targetName} to stay clear of ${appName}.`
-      : `Moved to ${targetName} to stay clear of fullscreen.`,
+    message,
     dedupeKey: 'display-relocate'
   })
 }

@@ -2,6 +2,7 @@
 package backend
 
 import (
+	"math"
 	"time"
 	"unsafe"
 
@@ -94,6 +95,27 @@ func (a *App) SetHitRects(rects []HitRect) {
 		if a.getHwnd() != 0 {
 			a.requestHitTestReconcile()
 		}
+	}
+
+	if len(nextRects) > 0 {
+		vLeft, _, _, _, pCenter, _ := GetDisplayMetrics()
+		screenCenterX := vLeft + int((nextRects[0].left+nextRects[0].right)/2)
+		computedOffsetX := int(math.Round(float64(screenCenterX-(vLeft+pCenter)) / a.effectiveScale()))
+		a.fullscreenRelocatedMu.Lock()
+		a.hasSyncedBounds = true
+		diff := computedOffsetX - relocateTargetX
+		if diff < 0 {
+			diff = -diff
+		}
+		if time.Now().Before(relocateGraceUntil) && diff > 4 {
+			// Keep pending relocation target until frontend catches up
+		} else {
+			if diff <= 4 {
+				relocateGraceUntil = time.Time{}
+			}
+			a.offsetX = computedOffsetX
+		}
+		a.fullscreenRelocatedMu.Unlock()
 	}
 
 	if len(rects) > 0 {

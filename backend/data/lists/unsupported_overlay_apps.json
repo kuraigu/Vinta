@@ -1,0 +1,12 @@
+{
+  "description": "Apps and games that render above topmost overlays even in borderless or windowed fullscreen.",
+  "executables": [
+    "stardew valley.exe",
+    "stardewmoddingapi.exe",
+    "projectzomboid64.exe",
+    "projectzomboid32.exe"
+  ],
+  "javaTitles": [
+    "project zomboid"
+  ]
+}

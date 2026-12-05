@@ -220,8 +220,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const now = Date.now()
     const lastSent = lastAutoHideNotifPerApp.get(targetAppName) || 0
 
-    // Only dispatch notification if cooldown has elapsed for this application
-    if (now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS) {
+    // Only dispatch notification if Vinta was visible and cooldown has elapsed for this application
+    if (!wasHiddenBeforeGameMode && now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS) {
       lastAutoHideNotifPerApp.set(targetAppName, now)
       void notifyAutoHidden({ appName, reason })
     }
@@ -245,6 +245,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const appName = p?.appName || ''
     const targetName = p?.targetMonitor?.name || 'Secondary Display'
     const targetOffset = p?.targetOffset ?? 0
+    const reason = p?.reason || ''
 
     if (callbacks.onRelocateOffset) {
       callbacks.onRelocateOffset(targetOffset)
@@ -255,7 +256,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const now = Date.now()
     if (now - lastRelocateTime > 5000) {
       lastRelocateTime = now
-      notifyDisplayRelocated({ targetName, appName })
+      notifyDisplayRelocated({ targetName, appName, reason })
     }
   })
 
