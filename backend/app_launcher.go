@@ -44,7 +44,16 @@ func shouldSkipShortcutName(lowerName string) bool {
 		"help", "manual", "license", "changelog", "diagnostic", "troubleshoot",
 		"website", "visit ", "donate", "bug report", "developer command prompt",
 		"developer powershell", "native tools", "redistributable", "(x86)",
-		"recovery drive",
+		"recovery drive", "about ", "administrative tools", "windows tools",
+		"configure ", "component services", "computer management", "defragment",
+		"disk cleanup", "event viewer", "iscsi initiator", "odbc data sources",
+		"performance monitor", "print management", "registry editor",
+		"resource monitor", "steps recorder", "system configuration",
+		"system information", "task scheduler", "windows fax and scan",
+		"windows memory diagnostic", "character map", "narrator", "magnifier",
+		"on-screen keyboard", "live captions", "voice access", "quick assist",
+		"get started", "get help", "feedback hub", "mixed reality",
+		"windows backup", "tips", "cortana",
 	}
 	for _, term := range skipTerms {
 		if strings.Contains(lowerName, term) {
@@ -70,7 +79,7 @@ func shouldSkipUWPApp(name, appID string) bool {
 		"microsoft.windowsstore",
 		"microsoft.windowsfeedbackhub",
 	}
-	if strings.HasPrefix(lowerID, "microsoft.windows.") {
+	if strings.HasPrefix(lowerID, "microsoft.windows.") || strings.HasPrefix(lowerID, "microsoftwindows.") {
 		for _, allowed := range allowedWinPrefixes {
 			if strings.HasPrefix(lowerID, allowed) {
 				return false
@@ -82,14 +91,42 @@ func shouldSkipUWPApp(name, appID string) bool {
 		"microsoft.aad.",
 		"microsoft.accountscontrol",
 		"microsoft.asynctextservice",
+		"microsoft.bing",
 		"microsoft.bioenrollment",
+		"microsoft.copilot",
 		"microsoft.creddialoghost",
+		"microsoft.desktopappinstaller",
 		"microsoft.ecapp",
+		"microsoft.gethelp",
+		"microsoft.getstarted",
+		"microsoft.heifimageextension",
+		"microsoft.languageexperiencepack",
 		"microsoft.lockapp",
+		"microsoft.messaging",
+		"microsoft.microsoft3dviewer",
 		"microsoft.microsoftedgedevtoolsclient",
+		"microsoft.microsoftsolitairecollection",
+		"microsoft.mixedreality",
+		"microsoft.oneconnect",
+		"microsoft.people",
 		"microsoft.ppiprojection",
+		"microsoft.print3d",
+		"microsoft.rawimageextension",
+		"microsoft.screensketch",
+		"microsoft.storepurchaseapp",
+		"microsoft.vp9videoextensions",
+		"microsoft.wallet",
+		"microsoft.webpimageextension",
+		"microsoft.widgetsplatformruntime",
 		"microsoft.win32webviewhost",
 		"microsoft.windowsappruntime",
+		"microsoft.windowsfeedbackhub",
+		"microsoft.windowsmaps",
+		"microsoft.xbox",
+		"microsoft.yourphone",
+		"microsoft.zunemusic",
+		"microsoft.zunevideo",
+		"microsoft.549981c3f5f10",
 		"microsoft.ui.xaml",
 		"microsoft.vclibs",
 		"microsoft.net.",
@@ -238,7 +275,7 @@ func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, erro
 		})
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(
 		ctx,

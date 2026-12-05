@@ -5,6 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,9 +44,166 @@ func getIconCacheDir() string {
 
 // computeIconHashKey generates a deterministic SHA-256 hash filename for a given app identifier.
 func computeIconHashKey(sourceApp, aumid string) string {
-	raw := strings.ToLower(strings.TrimSpace(sourceApp)) + "|" + strings.ToLower(strings.TrimSpace(aumid))
+	raw := "v4|" + strings.ToLower(strings.TrimSpace(sourceApp)) + "|" + strings.ToLower(strings.TrimSpace(aumid))
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
+}
+
+// normalizeIconFile trims excessive transparent margins and upscales tiny icons to fill 128x128 cleanly.
+func normalizeIconFile(filePath string) {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return
+	}
+	src, err := png.Decode(f)
+	_ = f.Close()
+	if err != nil {
+		return
+	}
+
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return
+	}
+
+	// Skip outer 6px perimeter on large canvases to ignore Windows Explorer thumbnail borders.
+	margin := 0
+	if w >= 64 && h >= 64 {
+		margin = 6
+	}
+	minX, minY := w, h
+	maxX, maxY := -1, -1
+	rowHits := make([]int, h)
+	colHits := make([]int, w)
+	for y := margin; y < h-margin; y++ {
+		for x := margin; x < w-margin; x++ {
+			_, _, _, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
+			if (a >> 8) > 32 {
+				rowHits[y]++
+				colHits[x]++
+			}
+		}
+	}
+	for y := margin; y < h-margin; y++ {
+		if rowHits[y] >= 2 {
+			if y < minY {
+				minY = y
+			}
+			if y > maxY {
+				maxY = y
+			}
+		}
+	}
+	for x := margin; x < w-margin; x++ {
+		if colHits[x] >= 2 {
+			if x < minX {
+				minX = x
+			}
+			if x > maxX {
+				maxX = x
+			}
+		}
+	}
+
+	if maxX < minX || maxY < minY {
+		return
+	}
+
+	cw := maxX - minX + 1
+	ch := maxY - minY + 1
+	const outSize = 128
+	const targetSpan = 112.0
+	if w == outSize && h == outSize && cw >= 98 && ch >= 98 {
+		return
+	}
+	if w >= outSize && h >= outSize && float64(cw) >= float64(w)*0.78 && float64(ch) >= float64(h)*0.78 {
+		return
+	}
+
+	scale := targetSpan / math.Max(float64(cw), float64(ch))
+	dstW := math.Round(float64(cw) * scale)
+	dstH := math.Round(float64(ch) * scale)
+	offX := (float64(outSize) - dstW) / 2.0
+	offY := (float64(outSize) - dstH) / 2.0
+
+	dst := image.NewNRGBA(image.Rect(0, 0, outSize, outSize))
+	nrgba := image.NewNRGBA(image.Rect(0, 0, cw, ch))
+	for y := 0; y < ch; y++ {
+		for x := 0; x < cw; x++ {
+			nrgba.Set(x, y, color.NRGBAModel.Convert(src.At(b.Min.X+minX+x, b.Min.Y+minY+y)))
+		}
+	}
+
+	for dy := 0; dy < outSize; dy++ {
+		sy := (float64(dy)+0.5-offY)/scale - 0.5
+		if sy < -0.5 || sy > float64(ch)-0.5 {
+			continue
+		}
+		y0 := int(math.Floor(sy))
+		y1 := y0 + 1
+		wy := sy - float64(y0)
+		if y0 < 0 {
+			y0 = 0
+		}
+		if y1 >= ch {
+			y1 = ch - 1
+		}
+		for dx := 0; dx < outSize; dx++ {
+			sx := (float64(dx)+0.5-offX)/scale - 0.5
+			if sx < -0.5 || sx > float64(cw)-0.5 {
+				continue
+			}
+			x0 := int(math.Floor(sx))
+			x1 := x0 + 1
+			wx := sx - float64(x0)
+			if x0 < 0 {
+				x0 = 0
+			}
+			if x1 >= cw {
+				x1 = cw - 1
+			}
+
+			c00 := nrgba.NRGBAAt(x0, y0)
+			c10 := nrgba.NRGBAAt(x1, y0)
+			c01 := nrgba.NRGBAAt(x0, y1)
+			c11 := nrgba.NRGBAAt(x1, y1)
+
+			lerp := func(a, b, t float64) uint8 {
+				v := math.Round(a*(1-t) + b*t)
+				if v < 0 {
+					return 0
+				}
+				if v > 255 {
+					return 255
+				}
+				return uint8(v)
+			}
+			topR := float64(c00.R)*(1-wx) + float64(c10.R)*wx
+			topG := float64(c00.G)*(1-wx) + float64(c10.G)*wx
+			topB := float64(c00.B)*(1-wx) + float64(c10.B)*wx
+			topA := float64(c00.A)*(1-wx) + float64(c10.A)*wx
+
+			botR := float64(c01.R)*(1-wx) + float64(c11.R)*wx
+			botG := float64(c01.G)*(1-wx) + float64(c11.G)*wx
+			botB := float64(c01.B)*(1-wx) + float64(c11.B)*wx
+			botA := float64(c01.A)*(1-wx) + float64(c11.A)*wx
+
+			dst.SetNRGBA(dx, dy, color.NRGBA{
+				R: lerp(topR, botR, wy),
+				G: lerp(topG, botG, wy),
+				B: lerp(topB, botB, wy),
+				A: lerp(topA, botA, wy),
+			})
+		}
+	}
+
+	outFile, err := os.Create(filePath)
+	if err != nil {
+		return
+	}
+	_ = png.Encode(outFile, dst)
+	_ = outFile.Close()
 }
 
 // ResolveNativeAppIcon resolves the icon for sourceApp or aumid, caching in memory and persistent disk.
@@ -107,6 +268,7 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 	select {
 	case success := <-doneChan:
 		if success {
+			normalizeIconFile(filePath)
 			if data, err := os.ReadFile(filePath); err == nil && len(data) > 0 {
 				uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
 				iconMemoryCache.Store(hashKey, uri)

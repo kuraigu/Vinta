@@ -680,7 +680,7 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
                 if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                     HBITMAP hBmp = nullptr;
                     SIZE sz = {targetSize, targetSize};
-                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) && hBmp) {
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
                         ScopedGdiObject gdi(hBmp);
                         if (SaveBitmapToPngFile(hBmp, destFilePath))
                             return true;
@@ -722,7 +722,7 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
                 if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                     HBITMAP hBmp = nullptr;
                     SIZE sz = {targetSize, targetSize};
-                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) && hBmp) {
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
                         ScopedGdiObject gdi(hBmp);
                         if (SaveBitmapToPngFile(hBmp, destFilePath))
                             return 1;
@@ -762,7 +762,7 @@ extern "C" int ExtractAppIconNativeToFile(const char* sourceApp, const char* aum
                     if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                         HBITMAP hBmp = nullptr;
                         SIZE sz = {targetSize, targetSize};
-                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) &&
+                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) &&
                             hBmp) {
                             ScopedGdiObject gdi(hBmp);
                             if (SaveBitmapToPngFile(hBmp, destFilePath))
@@ -849,7 +849,7 @@ std::string ExtractAppIconAsDataUri(const char* sourceApp, const char* aumid, in
                 if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                     HBITMAP hBmp = nullptr;
                     SIZE sz = {targetSize, targetSize};
-                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) && hBmp) {
+                    if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) && hBmp) {
                         ScopedGdiObject gdi(hBmp);
                         std::string outUri;
                         if (SaveBitmapToPngMemory(hBmp, outUri))
@@ -891,7 +891,7 @@ std::string ExtractAppIconAsDataUri(const char* sourceApp, const char* aumid, in
                     if (SUCCEEDED(pItem->QueryInterface(IID_PPV_ARGS(pImageFactory.put()))) && pImageFactory) {
                         HBITMAP hBmp = nullptr;
                         SIZE sz = {targetSize, targetSize};
-                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hBmp)) &&
+                        if (SUCCEEDED(pImageFactory->GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hBmp)) &&
                             hBmp) {
                             ScopedGdiObject gdi(hBmp);
                             std::string outUri;
