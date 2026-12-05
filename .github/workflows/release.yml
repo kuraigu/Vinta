@@ -315,15 +315,14 @@ jobs:
           }
 
           $supersedeTag = "$env:SUPERSEDE_VERSION".Trim()
-          $copiedNotes = ""
           if ($supersedeTag) {
-              $prevTag = $supersedeTag
-              $oldBody = gh release view $supersedeTag --json body --jq '.body' 2>$null
-              if ($oldBody) {
-                  # Strip old top badges and old Checksum block so the new release keeps its own badges and SHA-256.
-                  $cleaned = [regex]::Replace($oldBody, '(?s)^(?:\s*!\[[^\]]*\]\([^\)]+\)\s*)+', '')
-                  $cleaned = [regex]::Replace($cleaned, '(?s)\r?\n### Checksum \(SHA-256\).*$', '')
-                  $copiedNotes = $cleaned.Trim()
+              # Consolidate notes from the release prior to $supersedeTag so the replacement release
+              # includes all changes from both versions in a single unified changelog.
+              $releaseTags = @(gh release list --limit 20 --json tagName --jq '.[].tagName' 2>$null)
+              $prevTag = $releaseTags | Where-Object { $_ -and $_ -ne $supersedeTag -and $_ -ne $version } | Select-Object -First 1
+              if (-not $prevTag) {
+                  $gitTags = @(git tag --sort=-v:refname 2>$null)
+                  $prevTag = $gitTags | Where-Object { $_ -and $_ -ne $supersedeTag -and $_ -ne $version } | Select-Object -First 1
               }
           } else {
               $prevTag = git describe --tags --abbrev=0 HEAD~1 2>$null
@@ -452,33 +451,12 @@ jobs:
               [void]$sb.AppendLine($changelogLine)
           }
 
-          if ($copiedNotes) {
-              $deltaNotes = Format-ChangelogEntry $sb.ToString().Trim()
-              $combined = [System.Text.StringBuilder]::new()
-              [void]$combined.AppendLine("$versionBadge $statusBadge")
-              [void]$combined.AppendLine()
-              [void]$combined.AppendLine($copiedNotes)
-              if ($featureLines.Count -gt 0 -or $devLines.Count -gt 0 -or $depLines.Count -gt 0) {
-                  $deltaBody = [regex]::Replace($deltaNotes, '(?s)^(?:\s*!\[[^\]]*\]\([^\)]+\)\s*)+', '').Trim()
-                  if ($deltaBody) {
-                      [void]$combined.AppendLine()
-                      [void]$combined.AppendLine("### Updates since $supersedeTag")
-                      [void]$combined.AppendLine()
-                      [void]$combined.AppendLine($deltaBody)
-                  }
-              }
-              if ($checksumBlock) {
-                  [void]$combined.AppendLine()
-                  [void]$combined.AppendLine($checksumBlock)
-              }
-              $finalBody = $combined.ToString().Trim()
-          } else {
-              if ($checksumBlock) {
-                  [void]$sb.AppendLine()
-                  [void]$sb.AppendLine($checksumBlock)
-              }
-              $finalBody = Format-ChangelogEntry $sb.ToString().Trim()
+          if ($checksumBlock) {
+              [void]$sb.AppendLine()
+              [void]$sb.AppendLine($checksumBlock)
           }
+
+          $finalBody = Format-ChangelogEntry $sb.ToString().Trim()
           Set-Content -Path "release-notes.md" -Value $finalBody -Encoding utf8
           Write-Host "Generated Release Notes:"
           Write-Host $finalBody
