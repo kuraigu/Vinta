@@ -28,7 +28,8 @@ import {
   GraduationCap,
   ListChecks,
   Globe,
-  Flame
+  Flame,
+  AppWindow
 } from 'lucide-svelte'
 import { Events } from '$lib/events'
 import HomePage, { config as homeConfig } from '../../HomePage.svelte'
@@ -63,6 +64,7 @@ import DevHubPage, { config as devhubConfig } from '../../DevHubPage.svelte'
 import { devHubActiveTabStore } from '../../../stores/devIntegrationsStore'
 import {
   activeSettingsTabStore,
+  appsOverlayTabStore,
   notificationsOverlayTabStore,
   dndStore,
   privacyModeStore,
@@ -167,6 +169,13 @@ export function createBuiltInApps({
       icon: Calculator,
       visibilityKey: 'calculator',
       action: () => openWorkspace(CalculatorPage, calculatorConfig)
+    },
+    {
+      id: 'desktop-apps',
+      nameKey: 'apps.tab_desktop',
+      descKey: 'apps.desktop_apps_desc',
+      icon: AppWindow,
+      action: () => appsOverlayTabStore.set('desktop')
     },
     {
       id: 'calendar',

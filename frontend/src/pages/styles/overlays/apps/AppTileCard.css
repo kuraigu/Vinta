@@ -140,6 +140,11 @@
   --glow-color: rgba(251, 146, 60, 0.45);
 }
 
+.app-tile.app-desktop-apps .tile-icon-box {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  --glow-color: rgba(56, 189, 248, 0.45);
+}
+
 .app-tile.app-calendar .tile-icon-box {
   background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
   --glow-color: rgba(56, 189, 248, 0.45);

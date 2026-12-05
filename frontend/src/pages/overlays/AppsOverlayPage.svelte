@@ -298,8 +298,13 @@
     app.action()
   }
 
+  function getDesktopAppIconTarget(app: DesktopAppItem): string {
+    return app.appId || (app.kind === 'shortcut' ? app.target : '')
+  }
+
   function getCachedDesktopAppIcon(app: DesktopAppItem): string {
-    const k = `${app.sourceApp.toLowerCase()}|${app.appId.toLowerCase()}`
+    const target = getDesktopAppIconTarget(app)
+    const k = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
     return $nativeIconsStore[k] || ''
   }
 
@@ -319,7 +324,7 @@
       const end = Math.min(idx + batchSize, missing.length)
       for (let i = idx; i < end; i++) {
         const app = missing[i]
-        requestNativeAppIcon(app.sourceApp, app.appId)
+        requestNativeAppIcon(app.sourceApp, getDesktopAppIconTarget(app))
       }
       idx = end
       if (idx < missing.length) {
