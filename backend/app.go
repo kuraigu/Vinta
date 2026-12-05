@@ -66,6 +66,7 @@ type App struct {
 	pendingInstallPath       string
 	customUpdateRepo         string
 	fullscreenRelocatedMu    sync.Mutex
+	hasSyncedBounds          bool
 	isFullscreenRelocated    bool
 	originalFullscreenOffset int
 	isDisconnectedRelocated  bool

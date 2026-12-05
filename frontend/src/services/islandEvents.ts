@@ -245,6 +245,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const appName = p?.appName || ''
     const targetName = p?.targetMonitor?.name || 'Secondary Display'
     const targetOffset = p?.targetOffset ?? 0
+    const reason = p?.reason || ''
 
     if (callbacks.onRelocateOffset) {
       callbacks.onRelocateOffset(targetOffset)
@@ -255,7 +256,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     const now = Date.now()
     if (now - lastRelocateTime > 5000) {
       lastRelocateTime = now
-      notifyDisplayRelocated({ targetName, appName })
+      notifyDisplayRelocated({ targetName, appName, reason })
     }
   })
 

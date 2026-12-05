@@ -1119,6 +1119,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		if !services.IsFrontendReady() {
 			return
 		}
+		a.fullscreenRelocatedMu.Lock()
+		boundsReady := a.hasSyncedBounds
+		a.fullscreenRelocatedMu.Unlock()
+		if !boundsReady {
+			return
+		}
 
 		vLeft, vTop, vWidth, vHeight, pCenter, monitors := GetDisplayMetrics()
 		currSig := monitorsSignature(monitors)
@@ -1950,6 +1956,7 @@ func (a *App) SetWidgetBounds(width, height, radius int, scale float64, offsetX 
 	}
 
 	a.fullscreenRelocatedMu.Lock()
+	a.hasSyncedBounds = true
 	if time.Now().Before(relocateGraceUntil) && offsetX != relocateTargetX {
 		offsetX = relocateTargetX
 	} else if offsetX == relocateTargetX {
