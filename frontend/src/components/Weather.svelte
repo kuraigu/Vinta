@@ -23,6 +23,7 @@
     weatherLocationStore,
     weatherUnitStore,
     weatherAnimationsStore,
+    effectiveLowSpecStore,
     simulateOfflineStore,
     simulateWeatherStore,
     pageVisibilityStore,
@@ -321,7 +322,7 @@
     <WeatherAtmosphere
       condition={illustrationType}
       seamless={false}
-      paused={!expanded || !$weatherAnimationsStore}
+      paused={!expanded || !$weatherAnimationsStore || $effectiveLowSpecStore}
     />
 
     {#if loading && !weather}
@@ -414,7 +415,7 @@
             <WeatherArt
               type={illustrationType}
               variant="hero"
-              paused={!expanded || !$weatherAnimationsStore}
+              paused={!expanded || !$weatherAnimationsStore || $effectiveLowSpecStore}
             />
           </div>
         </div>

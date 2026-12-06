@@ -38,6 +38,10 @@ import {
   notificationPermissionDenied,
   suppressExternalNotifications,
   notifSoundStore,
+  gamingStateStore,
+  gameModeEnabledStore,
+  gameModeDndStore,
+  dndStore,
   notifVolumeStore,
   followWindowsDndStore,
   windowsDndActiveStore,
@@ -270,6 +274,54 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       callbacks.onRelocateOffset(p?.restoreOffset ?? 0)
     } else if (p?.restoreOffset !== undefined) {
       hiddenPillOffsetXStore.set(p.restoreOffset)
+    }
+  })
+
+  let dndSavedBeforeGame: boolean | null = null
+
+  onEvent('vinta:gaming-state', (payload: unknown) => {
+    const p = payload as {
+      active?: boolean
+      appName?: string
+      exeName?: string
+      reason?: string
+      games?: Array<{ appName?: string; exeName?: string; reason?: string }>
+    }
+    const active = Boolean(p?.active)
+    const appName = String(p?.appName || '')
+    const exeName = String(p?.exeName || '')
+    const reason = String(p?.reason || '')
+    const rawGames = Array.isArray(p?.games) ? p.games : []
+    const games = rawGames
+      .map((g) => ({
+        appName: String(g?.appName || ''),
+        exeName: String(g?.exeName || ''),
+        reason: String(g?.reason || '')
+      }))
+      .filter((g) => g.appName || g.exeName)
+    if (active && games.length === 0 && (appName || exeName)) {
+      games.push({ appName, exeName, reason })
+    }
+    gamingStateStore.set({
+      active,
+      appName,
+      exeName,
+      reason,
+      games
+    })
+    if (get(gameModeEnabledStore) && get(gameModeDndStore)) {
+      if (active && dndSavedBeforeGame === null) {
+        dndSavedBeforeGame = get(dndStore)
+        if (!dndSavedBeforeGame) {
+          dndStore.set(true)
+        }
+      } else if (!active && dndSavedBeforeGame !== null) {
+        dndStore.set(dndSavedBeforeGame)
+        dndSavedBeforeGame = null
+      }
+    } else if (!active && dndSavedBeforeGame !== null) {
+      dndStore.set(dndSavedBeforeGame)
+      dndSavedBeforeGame = null
     }
   })
 

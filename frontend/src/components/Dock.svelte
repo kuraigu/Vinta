@@ -25,7 +25,9 @@
     Pause,
     SlidersHorizontal,
     Trash2,
-    Globe
+    Globe,
+    Gamepad2,
+    Zap
   } from 'lucide-svelte'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
@@ -42,6 +44,9 @@
   import MediaPage from '../pages/MediaPage.svelte'
   import Notification from './Notification.svelte'
   import SettingsPage from '../pages/SettingsPage.svelte'
+  import GameModePage, {
+    config as gameModeConfig
+  } from '../pages/GameModePage.svelte'
   import FileShelfPage from '../pages/FileShelfPage.svelte'
   import WebAppPage from '../pages/WebAppPage.svelte'
   import { DYNAMIC_DOCK_PAGE_LIST } from '../controllers/pageRegistry'
@@ -56,6 +61,9 @@
     globalMediaStore,
     timerAppStore,
     updateInfoStore,
+    effectiveLowSpecStore,
+    gameModeEnabledStore,
+    gamingStateStore,
     isAnyTimerRunning,
     pauseCountdown,
     startCountdown,
@@ -700,6 +708,34 @@
       >
         <Settings size={16} />
       </DockButton>
+      {#if ($gameModeEnabledStore && $gamingStateStore.active) || $effectiveLowSpecStore}
+        {@const gamingNow = $gameModeEnabledStore && $gamingStateStore.active}
+        {@const extraGames = Math.max(0, $gamingStateStore.games.length - 1)}
+        {@const primaryGameName =
+          $gamingStateStore.appName || $tStore('gamemode.status_game_fallback')}
+        <DockButton
+          tooltip={gamingNow
+            ? $tStore('gamemode.status_gaming', {
+                app:
+                  extraGames > 0
+                    ? `${primaryGameName} (+${extraGames})`
+                    : primaryGameName
+              })
+            : $tStore('gamemode.low_spec_active')}
+          tooltipPosition="bottom"
+          active={activePage === GameModePage}
+          onclick={(e: MouseEvent) => {
+            e.stopPropagation()
+            navigate(GameModePage, gameModeConfig, true)
+          }}
+        >
+          {#if gamingNow}
+            <Gamepad2 size={16} />
+          {:else}
+            <Zap size={16} />
+          {/if}
+        </DockButton>
+      {/if}
     </div>
   </div>
 </div>

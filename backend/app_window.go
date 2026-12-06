@@ -963,6 +963,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		winRect        rect32
 		hideBorderless bool
 		shouldHide     bool
+		isGaming       bool
 		reason         string
 		appName        string
 		evalTime       time.Time
@@ -1105,6 +1106,63 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		_, _, _ = procSetWindowPos.Call(vintaHwnd, ^uintptr(0), 0, 0, 0, 0, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|swpAsyncWindowPos)
 	}
 
+	type activeGameInfo struct {
+		appName string
+		exeName string
+		reason  string
+		monID   int
+	}
+
+	var (
+		gamingActive    bool
+		gamingSig       string
+		activeGames     = make(map[uintptr]activeGameInfo)
+		activeGameOrder []uintptr
+	)
+	syncGamingState := func() {
+		active := len(activeGameOrder) > 0
+		games := make([]map[string]string, 0, len(activeGameOrder))
+		var sigBuilder strings.Builder
+		var primaryAppName, primaryExeName, primaryReason string
+		for i, hwnd := range activeGameOrder {
+			info, ok := activeGames[hwnd]
+			if !ok {
+				continue
+			}
+			if i == 0 {
+				primaryAppName = info.appName
+				primaryExeName = info.exeName
+				primaryReason = info.reason
+			}
+			games = append(games, map[string]string{
+				"appName": info.appName,
+				"exeName": info.exeName,
+				"reason":  info.reason,
+			})
+			sigBuilder.WriteString(info.appName)
+			sigBuilder.WriteByte('|')
+			sigBuilder.WriteString(info.exeName)
+			sigBuilder.WriteByte('|')
+			sigBuilder.WriteString(info.reason)
+			sigBuilder.WriteByte(';')
+		}
+		sig := sigBuilder.String()
+		if active == gamingActive && sig == gamingSig {
+			return
+		}
+		gamingActive = active
+		gamingSig = sig
+		if app := application.Get(); app != nil && services.IsFrontendReady() {
+			app.Event.Emit("vinta:gaming-state", map[string]interface{}{
+				"active":  active,
+				"appName": primaryAppName,
+				"exeName": primaryExeName,
+				"reason":  primaryReason,
+				"games":   games,
+			})
+		}
+	}
+
 	evaluateForegroundState := func() {
 		fgEvalMu.Lock()
 		defer fgEvalMu.Unlock()
@@ -1240,21 +1298,21 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		returnOnExit := a.returnOnFullscreenExit
 		a.autoHideMu.RUnlock()
 
-		shouldHideForMonitor := func(mon MonitorInfo) (bool, string, string) {
+		shouldHideForMonitor := func(mon MonitorInfo) (bool, bool, string, string) {
 			covers, _ := windowCoversMonitor(curFg, mon)
 			if !covers {
 				delete(evalCacheByMon, mon.ID)
-				return false, "", ""
+				return false, false, "", ""
 			}
 			style, fgExStyle := winStyle(curFg)
 			if (fgExStyle & WS_EX_TRANSPARENT) != 0 {
 				delete(evalCacheByMon, mon.ID)
-				return false, "", ""
+				return false, false, "", ""
 			}
 			isMaximizedStandard := (style&WS_CAPTION == WS_CAPTION) && (style&WS_MAXIMIZE != 0)
 			if isMaximizedStandard {
 				delete(evalCacheByMon, mon.ID)
-				return false, "", ""
+				return false, false, "", ""
 			}
 			var fgWinRect rect32
 			_, _, _ = procGetWindowRect.Call(curFg, uintptr(unsafe.Pointer(&fgWinRect)))
@@ -1266,7 +1324,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				hideBorderless == cached.hideBorderless &&
 				(cached.shouldHide || !isWindowAbove(curFg, vintaHwnd)) &&
 				time.Since(cached.evalTime) < 2400*time.Millisecond {
-				return cached.shouldHide, cached.reason, cached.appName
+				return cached.shouldHide, cached.isGaming, cached.reason, cached.appName
 			}
 			isFramelessOrPopup := isFullscreenStyle(style)
 			appName := getWindowAppName(curFg)
@@ -1290,7 +1348,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				hideRes, reasonRes = true, "unsupported_app"
 			case hasExclusiveDisplayOwnership() && isFramelessOrPopup:
 				hideRes, reasonRes = true, "exclusive_fullscreen"
-			case ret == 0 && (qState == QUNS_RUNNING_D3D_FULL_SCREEN || qState == QUNS_BUSY) && isFramelessOrPopup:
+			case ret == 0 && qState == QUNS_RUNNING_D3D_FULL_SCREEN && isFramelessOrPopup:
 				hideRes, reasonRes = true, "fullscreen_busy"
 			case isFramelessOrPopup && (fgExStyle&WS_EX_TOPMOST) != 0:
 				hideRes, reasonRes = true, "topmost_fullscreen"
@@ -1301,6 +1359,9 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			default:
 				hideRes, reasonRes = false, ""
 			}
+			isGamingRes := reasonRes != "presentation_mode" && (hideRes ||
+				(isFramelessOrPopup && ret == 0 && (qState == QUNS_RUNNING_D3D_FULL_SCREEN || qState == QUNS_BUSY)) ||
+				isUnsupportedApp)
 			evalCacheByMon[mon.ID] = monEvalCache{
 				fg:             curFg,
 				style:          style,
@@ -1308,15 +1369,73 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				winRect:        fgWinRect,
 				hideBorderless: hideBorderless,
 				shouldHide:     hideRes,
+				isGaming:       isGamingRes,
 				reason:         reasonRes,
 				appName:        appName,
 				evalTime:       time.Now(),
 			}
-			return hideRes, reasonRes, appName
+			return hideRes, isGamingRes, reasonRes, appName
 		}
 
 		// Only trigger fullscreen hide/relocation if the foreground app actually covers Vinta's current monitor.
-		shouldHide, reason, appName := shouldHideForMonitor(vintaMon)
+		shouldHide, isGaming, reason, appName := shouldHideForMonitor(vintaMon)
+
+		if isGaming {
+			gamingReason := reason
+			if gamingReason == "" {
+				gamingReason = "gaming_fullscreen"
+			}
+			exeName := strings.TrimSpace(getProcessExe(winPID(curFg)))
+			activeGames[curFg] = activeGameInfo{
+				appName: appName,
+				exeName: exeName,
+				reason:  gamingReason,
+				monID:   vintaMon.ID,
+			}
+			nextOrder := make([]uintptr, 0, len(activeGameOrder)+1)
+			nextOrder = append(nextOrder, curFg)
+			for _, h := range activeGameOrder {
+				if h != curFg {
+					nextOrder = append(nextOrder, h)
+				}
+			}
+			activeGameOrder = nextOrder
+		}
+
+		if len(activeGameOrder) > 0 {
+			prunedOrder := activeGameOrder[:0]
+			for _, hwnd := range activeGameOrder {
+				info, ok := activeGames[hwnd]
+				if !ok {
+					continue
+				}
+				alive := false
+				if ret, _, _ := procIsWindow.Call(hwnd); ret != 0 {
+					vis, _, _ := procIsWindowVisible.Call(hwnd)
+					iconic, _, _ := procIsIconic.Call(hwnd)
+					if vis != 0 || iconic != 0 {
+						alive = true
+						if curFg == hwnd && vis != 0 && iconic == 0 && !isGaming {
+							for _, m := range monitors {
+								if m.ID == info.monID {
+									if _, trigGaming, _, _ := shouldHideForMonitor(m); !trigGaming {
+										alive = false
+									}
+									break
+								}
+							}
+						}
+					}
+				}
+				if alive {
+					prunedOrder = append(prunedOrder, hwnd)
+				} else {
+					delete(activeGames, hwnd)
+				}
+			}
+			activeGameOrder = prunedOrder
+		}
+		syncGamingState()
 
 		if shouldHide {
 			a.pillHitMu.RLock()
@@ -1409,7 +1528,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 					if curFg == triggerHwnd && vis != 0 && iconic == 0 {
 						for _, m := range monitors {
 							if m.ID == triggerMonID {
-								if trigHide, _, _ := shouldHideForMonitor(m); !trigHide {
+								if trigHide, _, _, _ := shouldHideForMonitor(m); !trigHide {
 									triggerAppActive = false
 								}
 								break
