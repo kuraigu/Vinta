@@ -778,13 +778,15 @@
     "sources_title": "Pinagmulan ng Media",
     "sources_count": "Pinagmulan ng Media ({count})",
     "playing": "Playing",
-    "pin_source": "I-pin ang {name} bilang pangunahing source",
-    "unpin_source": "I-unpin ang {name}",
     "audio_mixer": "Audio Mixer at Soundscapes",
     "mute": "I-mute",
     "unmute": "I-unmute",
     "pinned_source": "Naka-pin na Source: {name}",
-    "switch_to": "Lumipat sa {name}"
+    "pin_source": "I-pin ang {name} bilang pangunahing source",
+    "unpin_source": "I-unpin ang {name}",
+    "switch_to": "Lumipat sa {name}",
+    "output_device": "Output device",
+    "no_output_devices": "No output devices"
   },
   "notes": {
     "title": "Quick Notes",

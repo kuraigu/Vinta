@@ -778,15 +778,15 @@
     "sources_title": "Media Sources",
     "sources_count": "Media Sources ({count})",
     "playing": "Playing",
-    "pin_source": "Pin source",
-    "unpin_source": "Unpin source",
     "audio_mixer": "Audio Mixer & Soundscapes",
     "mute": "Mute",
     "unmute": "Unmute",
     "pinned_source": "Pinned Source: {name}",
     "pin_source": "Pin {name} as preferred source",
     "unpin_source": "Unpin {name}",
-    "switch_to": "Switch to {name}"
+    "switch_to": "Switch to {name}",
+    "output_device": "Output device",
+    "no_output_devices": "No output devices"
   },
   "notes": {
     "title": "Quick Notes",

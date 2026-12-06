@@ -6,6 +6,7 @@
     Repeat1,
     Shuffle,
     SlidersHorizontal,
+    Speaker,
     Volume1,
     Volume2,
     VolumeX
@@ -17,6 +18,11 @@
     tStore,
     type MediaData
   } from '../../store'
+  import {
+    audioEndpointsStore,
+    refreshAudioEndpoints,
+    switchDefaultEndpoint
+  } from '../../stores/audioMixer'
   import { islandTooltip } from '../../services/islandTooltip'
   import AudioMixerDrawer from '../AudioMixerDrawer.svelte'
   import Clock from '../Clock.svelte'
@@ -105,6 +111,158 @@
     onSeekCommit,
     onFocusApp
   }: Props = $props()
+
+  let audioDeviceTriggerEl = $state<HTMLButtonElement | null>(null)
+  let audioDevicePopoverEl = $state<HTMLDivElement | null>(null)
+  let audioDeviceMenuEl = $state<HTMLDivElement | null>(null)
+  let isAudioDeviceMenuOpen = $state(false)
+  let enterAudioDeviceMenuOnOpen = false
+
+  const triggerInvokerAttrs: Record<string, unknown> = {
+    commandfor: 'media-audio-device-menu',
+    command: 'toggle-popover'
+  }
+  const focusgroupAttrs: Record<string, unknown> = {
+    focusgroup: 'menu nomemory'
+  }
+
+  const supportsInvokerCommands =
+    typeof HTMLButtonElement !== 'undefined' &&
+    'commandForElement' in HTMLButtonElement.prototype
+  const supportsFocusgroup =
+    typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype
+  const supportsAnchorPositionArea =
+    typeof CSS !== 'undefined' && CSS.supports('position-area: block-end')
+
+  function getAudioDeviceMenuItems(): HTMLButtonElement[] {
+    if (!audioDeviceMenuEl) return []
+    return Array.from(
+      audioDeviceMenuEl.querySelectorAll<HTMLButtonElement>(
+        'button:not(:disabled)'
+      )
+    )
+  }
+
+  function focusAudioDeviceItem(index: number) {
+    const items = getAudioDeviceMenuItems()
+    if (items.length === 0) return
+    const wrapped = ((index % items.length) + items.length) % items.length
+    items[wrapped]?.focus({ preventScroll: true })
+  }
+
+  function positionAudioDevicePopoverFallback() {
+    if (
+      supportsAnchorPositionArea ||
+      !audioDevicePopoverEl ||
+      !audioDeviceTriggerEl
+    ) {
+      return
+    }
+    const triggerRect = audioDeviceTriggerEl.getBoundingClientRect()
+    const popRect = audioDevicePopoverEl.getBoundingClientRect()
+    const margin = 6
+    let top = triggerRect.bottom + 4
+    if (top + popRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, triggerRect.top - popRect.height - 4)
+    }
+    let left = triggerRect.left
+    if (left + popRect.width > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - popRect.width - margin)
+    }
+    audioDevicePopoverEl.style.left = `${left}px`
+    audioDevicePopoverEl.style.top = `${top}px`
+  }
+
+  function handleAudioDeviceTriggerPointerDown() {
+    enterAudioDeviceMenuOnOpen = false
+  }
+
+  function handleAudioDeviceTriggerClick(e: MouseEvent) {
+    e.stopPropagation()
+    if (!supportsInvokerCommands && audioDevicePopoverEl) {
+      const pop = audioDevicePopoverEl as unknown as {
+        togglePopover?: (opts?: { source?: HTMLElement }) => void
+      }
+      pop.togglePopover?.({ source: audioDeviceTriggerEl ?? undefined })
+    }
+  }
+
+  function handleAudioDeviceTriggerKeydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      e.stopPropagation()
+      enterAudioDeviceMenuOnOpen = true
+      if (!isAudioDeviceMenuOpen) {
+        audioDeviceTriggerEl?.click()
+      } else {
+        focusAudioDeviceItem(0)
+      }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      enterAudioDeviceMenuOnOpen = true
+    }
+  }
+
+  function handleAudioDeviceToggle(e: Event) {
+    const ev = e as ToggleEvent
+    const opened = ev.newState === 'open'
+    isAudioDeviceMenuOpen = opened
+    if (opened) {
+      void refreshAudioEndpoints()
+      queueMicrotask(() => {
+        positionAudioDevicePopoverFallback()
+        if (enterAudioDeviceMenuOnOpen) {
+          enterAudioDeviceMenuOnOpen = false
+          focusAudioDeviceItem(0)
+        }
+      })
+    } else {
+      enterAudioDeviceMenuOnOpen = false
+    }
+  }
+
+  function handleAudioDeviceMenuKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      audioDevicePopoverEl?.hidePopover()
+      audioDeviceTriggerEl?.focus()
+      return
+    }
+    if (e.key === 'Tab') {
+      audioDevicePopoverEl?.hidePopover()
+      return
+    }
+    if (!supportsFocusgroup) {
+      const items = getAudioDeviceMenuItems()
+      if (items.length === 0) return
+      const current = items.indexOf(document.activeElement as HTMLButtonElement)
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        focusAudioDeviceItem(current < 0 ? 0 : current + 1)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        focusAudioDeviceItem(current < 0 ? items.length - 1 : current - 1)
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        focusAudioDeviceItem(0)
+      } else if (e.key === 'End') {
+        e.preventDefault()
+        focusAudioDeviceItem(items.length - 1)
+      }
+    }
+  }
+
+  function handleSelectAudioDevice(endpointId: string, e: MouseEvent) {
+    e.stopPropagation()
+    const isPointer = e.detail > 0
+    void switchDefaultEndpoint(endpointId)
+    setTimeout(() => {
+      audioDevicePopoverEl?.hidePopover()
+      if (!isPointer) {
+        audioDeviceTriggerEl?.focus()
+      }
+    }, 120)
+  }
 </script>
 
 <!-- Full-Card Background Image / Procedural Texture -->
@@ -307,28 +465,6 @@
           </button>
         {/if}
 
-        {#if media.sourceApp}
-          {@const isCurrentPinned =
-            Boolean($pinnedMediaSourceStore) &&
-            media.sourceApp === $pinnedMediaSourceStore}
-          <button
-            type="button"
-            class="action-btn"
-            class:is-active={isCurrentPinned}
-            use:islandTooltip={{
-              text: isCurrentPinned
-                ? $tStore('media.unpin_source', { name: appBrand.name })
-                : $tStore('media.pin_source', { name: appBrand.name })
-            }}
-            aria-label={isCurrentPinned
-              ? $tStore('media.unpin_source', { name: appBrand.name })
-              : $tStore('media.pin_source', { name: appBrand.name })}
-            onclick={onTogglePinSource}
-          >
-            <Pin size={14} />
-          </button>
-        {/if}
-
         {#if media.sessions && media.sessions.length > 0}
           <button
             class="action-btn session-btn"
@@ -363,6 +499,66 @@
 
       <!-- Volume Slider Control -->
       <div class="volume-control">
+        <button
+          id="media-audio-device-trigger"
+          type="button"
+          class="vol-device-btn"
+          class:is-open={isAudioDeviceMenuOpen}
+          aria-haspopup="menu"
+          aria-expanded={isAudioDeviceMenuOpen}
+          aria-label={$tStore('media.output_device')}
+          use:islandTooltip={{
+            text: $tStore('media.output_device'),
+            align: 'right'
+          }}
+          bind:this={audioDeviceTriggerEl}
+          onpointerdown={handleAudioDeviceTriggerPointerDown}
+          onclick={handleAudioDeviceTriggerClick}
+          onkeydown={handleAudioDeviceTriggerKeydown}
+          {...triggerInvokerAttrs}
+        >
+          <Speaker size={12} />
+        </button>
+        <div
+          id="media-audio-device-menu"
+          popover="auto"
+          class="audio-device-popover"
+          bind:this={audioDevicePopoverEl}
+          ontoggle={handleAudioDeviceToggle}
+        >
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="audio-device-menu"
+            aria-labelledby="media-audio-device-trigger"
+            role={supportsFocusgroup ? undefined : 'menu'}
+            bind:this={audioDeviceMenuEl}
+            onkeydown={handleAudioDeviceMenuKeydown}
+            {...focusgroupAttrs}
+          >
+            {#if $audioEndpointsStore.length === 0}
+              <div class="audio-device-empty">
+                {$tStore('media.no_output_devices')}
+              </div>
+            {:else}
+              {#each $audioEndpointsStore as ep (ep.id)}
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={ep.isDefault}
+                  class="audio-device-item"
+                  class:is-active={ep.isDefault}
+                  onclick={(e) => handleSelectAudioDevice(ep.id, e)}
+                  onpointermove={(e) =>
+                    e.currentTarget.focus({ preventScroll: true })}
+                >
+                  <span class="audio-device-name" title={ep.name}>
+                    {ep.name}
+                  </span>
+                </button>
+              {/each}
+            {/if}
+          </div>
+        </div>
         <button
           class="vol-icon-btn"
           use:islandTooltip={{
@@ -452,37 +648,52 @@
     <div class="top-meta-bar">
       <div class="app-brand">
         <span class="app-name-text">{$tStore('media.title')}</span>
-        {#if $pinnedMediaSourceStore && media.sourceApp === $pinnedMediaSourceStore}
-          <span
-            class="pinned-source-indicator"
-            use:islandTooltip={{
-              text: $tStore('media.pinned_source', { name: appBrand.name }),
-              position: 'top'
-            }}
-          >
-            <Pin size={12} />
-          </span>
-        {/if}
       </div>
 
       <div class="top-clock-wrapper">
         <Clock expanded={false} />
       </div>
 
-      <button
-        class="device-badge clickable"
-        use:islandTooltip={{
-          text: $tStore('media.switch_to', { name: appBrand.name }),
-          position: 'top'
-        }}
-        aria-label={$tStore('media.switch_to', { name: appBrand.name })}
-        onclick={onFocusApp}
-      >
-        {#if appBrand.icon}
-          <img src={appBrand.icon} alt="" class="device-badge-icon" />
+      <div class="source-badge-group">
+        {#if media.sourceApp}
+          {@const isCurrentPinned =
+            Boolean($pinnedMediaSourceStore) &&
+            media.sourceApp === $pinnedMediaSourceStore}
+          <button
+            type="button"
+            class="source-pin-btn"
+            class:is-active={isCurrentPinned}
+            use:islandTooltip={{
+              text: isCurrentPinned
+                ? $tStore('media.unpin_source', { name: appBrand.name })
+                : $tStore('media.pin_source', { name: appBrand.name }),
+              position: 'top',
+              align: 'right'
+            }}
+            aria-label={isCurrentPinned
+              ? $tStore('media.unpin_source', { name: appBrand.name })
+              : $tStore('media.pin_source', { name: appBrand.name })}
+            onclick={onTogglePinSource}
+          >
+            <Pin size={12} />
+          </button>
         {/if}
-        <span>{appBrand.name}</span>
-      </button>
+
+        <button
+          class="device-badge clickable"
+          use:islandTooltip={{
+            text: $tStore('media.switch_to', { name: appBrand.name }),
+            position: 'top'
+          }}
+          aria-label={$tStore('media.switch_to', { name: appBrand.name })}
+          onclick={onFocusApp}
+        >
+          {#if appBrand.icon}
+            <img src={appBrand.icon} alt="" class="device-badge-icon" />
+          {/if}
+          <span>{appBrand.name}</span>
+        </button>
+      </div>
     </div>
   {/if}
 </div>

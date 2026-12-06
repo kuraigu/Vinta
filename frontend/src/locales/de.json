@@ -778,13 +778,15 @@
     "sources_title": "Medienquellen",
     "sources_count": "Medienquellen ({count})",
     "playing": "Playing",
-    "pin_source": "{name} als bevorzugte Quelle fixieren",
-    "unpin_source": "Fixierung von {name} aufheben",
     "audio_mixer": "Audiomixer & Klangwelten",
     "mute": "Stummschalten",
     "unmute": "Stummschaltung aufheben",
     "pinned_source": "Fixierte Quelle: {name}",
-    "switch_to": "Zu {name} wechseln"
+    "pin_source": "{name} als bevorzugte Quelle fixieren",
+    "unpin_source": "Fixierung von {name} aufheben",
+    "switch_to": "Zu {name} wechseln",
+    "output_device": "Output device",
+    "no_output_devices": "No output devices"
   },
   "notes": {
     "title": "Kurznotizen",
