@@ -205,6 +205,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: weatherConfig,
     labelKey: 'apps.weather_name',
     icon: CloudSun,
+    pinKey: 'weather',
     visibilityKey: 'weather',
     dockDynamic: true
   },
@@ -214,6 +215,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: actionCenterConfig,
     labelKey: 'apps.actioncenter_name',
     icon: ToggleRight,
+    pinKey: 'actioncenter',
     visibilityKey: 'actioncenter',
     dockDynamic: true
   },
@@ -223,6 +225,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: performanceConfig,
     labelKey: 'dock.system_stats',
     icon: Activity,
+    pinKey: 'performance',
     visibilityKey: 'performance',
     dockDynamic: true
   },
@@ -232,6 +235,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: flashcardsConfig,
     labelKey: 'flashcards.title',
     icon: GraduationCap,
+    pinKey: 'flashcards',
     visibilityKey: 'flashcards',
     dockDynamic: true
   },
@@ -241,6 +245,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: habitsConfig,
     labelKey: 'habits.title',
     icon: ListChecks,
+    pinKey: 'habits',
     visibilityKey: 'habits',
     dockDynamic: true
   },
@@ -250,6 +255,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: devHubConfig,
     labelKey: 'devhub.title',
     icon: Terminal,
+    pinKey: 'devhub',
     visibilityKey: 'devhub',
     dockDynamic: true
   },
@@ -259,6 +265,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     config: gameModeConfig,
     labelKey: 'gamemode.title',
     icon: Gamepad2,
+    pinKey: 'gamemode',
     visibilityKey: 'gamemode',
     dockDynamic: true
   }
@@ -271,6 +278,7 @@ const EXTRA_RESUME_PAGES: PageMeta[] = [
     config: mediaConfig,
     labelKey: 'dock.now_playing',
     icon: Music,
+    pinKey: 'media',
     visibilityKey: 'media'
   },
   {
@@ -288,6 +296,11 @@ const EXTRA_RESUME_PAGES: PageMeta[] = [
     labelKey: 'dock.settings',
     icon: Settings
   }
+]
+
+export const ALL_PINNABLE_DOCK_PAGES: PageMeta[] = [
+  ...DYNAMIC_DOCK_PAGE_LIST,
+  ...EXTRA_RESUME_PAGES.filter((p) => Boolean(p.pinKey))
 ]
 
 export const PAGE_META_BY_ID = new Map<string, PageMeta>(

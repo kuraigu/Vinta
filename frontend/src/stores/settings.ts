@@ -178,6 +178,13 @@ export interface DockPinnedApps {
   weather: boolean
   fileshelf: boolean
   webapps?: boolean
+  actioncenter?: boolean
+  performance?: boolean
+  flashcards?: boolean
+  habits?: boolean
+  devhub?: boolean
+  gamemode?: boolean
+  media?: boolean
 }
 
 export const defaultDockPinnedApps: DockPinnedApps = {
@@ -187,7 +194,14 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   timer: false,
   weather: false,
   fileshelf: false,
-  webapps: true
+  webapps: true,
+  actioncenter: false,
+  performance: false,
+  flashcards: false,
+  habits: false,
+  devhub: false,
+  gamemode: false,
+  media: false
 }
 
 // ============================================================================

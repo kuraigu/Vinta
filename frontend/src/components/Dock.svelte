@@ -9,23 +9,16 @@
     ArrowLeft,
     Grid,
     House,
-    Calendar,
-    FileText,
-    Calculator,
-    Timer,
     Music,
     Bell,
     BellOff,
     Settings,
-    FolderDown,
-    Pin,
-    PinOff,
+    PanelTop,
     EyeOff,
     Play,
     Pause,
     SlidersHorizontal,
     Trash2,
-    Globe,
     Gamepad2,
     Zap
   } from 'lucide-svelte'
@@ -37,18 +30,12 @@
     type ContextMenuItem
   } from './CustomContextMenu.svelte'
   import HomePage from '../pages/HomePage.svelte'
-  import CalendarPage from '../pages/CalendarPage.svelte'
-  import NotesPage from '../pages/NotesPage.svelte'
-  import CalculatorPage from '../pages/CalculatorPage.svelte'
-  import TimerPage from '../pages/TimerPage.svelte'
   import MediaPage from '../pages/MediaPage.svelte'
   import Notification from './Notification.svelte'
   import SettingsPage from '../pages/SettingsPage.svelte'
   import GameModePage, {
     config as gameModeConfig
   } from '../pages/GameModePage.svelte'
-  import FileShelfPage from '../pages/FileShelfPage.svelte'
-  import WebAppPage from '../pages/WebAppPage.svelte'
   import { DYNAMIC_DOCK_PAGE_LIST } from '../controllers/pageRegistry'
   import { fileShelfStore } from '../stores/fileShelf'
   import {
@@ -166,97 +153,40 @@
   function computeMiddleItems(): DockItem[] {
     const items: DockItem[] = []
 
-    if (
-      $dockPinnedAppsStore.calendar &&
-      $pageVisibilityStore.calendar !== false
-    ) {
+    for (const def of DYNAMIC_DOCK_PAGE_LIST) {
+      if (!isPinKeyPinned(def.pinKey)) continue
+      if (
+        def.visibilityKey &&
+        $pageVisibilityStore[def.visibilityKey] === false
+      ) {
+        continue
+      }
       items.push({
-        id: 'calendar',
-        tooltip: $tStore('dock.calendar'),
-        icon: Calendar,
-        active: activePage === CalendarPage,
+        id: def.id,
+        tooltip: $tStore(def.labelKey),
+        icon: def.icon,
+        active: activePage === def.page,
+        badge: getDynamicBadge(def.id),
         group: 'pinned',
-        pinKey: 'calendar',
-        visibilityKey: 'calendar',
-        onclick: (e: MouseEvent) => AppControls.goCalendar(navigate, e)
+        pinKey: def.pinKey,
+        visibilityKey: def.visibilityKey,
+        onclick: (e: MouseEvent) => {
+          e.stopPropagation()
+          navigate(def.page, def.config, true)
+        }
       })
     }
 
-    if ($dockPinnedAppsStore.notes && $pageVisibilityStore.notes !== false) {
+    if (isPinKeyPinned('media') && $pageVisibilityStore.media !== false) {
       items.push({
-        id: 'notes',
-        tooltip: $tStore('dock.notes'),
-        icon: FileText,
-        active: activePage === NotesPage,
+        id: 'media',
+        tooltip: $tStore('dock.now_playing'),
+        icon: Music,
+        active: activePage === MediaPage,
         group: 'pinned',
-        pinKey: 'notes',
-        visibilityKey: 'notes',
-        onclick: (e: MouseEvent) => AppControls.goNotes(navigate, e)
-      })
-    }
-
-    if (
-      $dockPinnedAppsStore.calculator &&
-      $pageVisibilityStore.calculator !== false
-    ) {
-      items.push({
-        id: 'calculator',
-        tooltip: $tStore('dock.calculator'),
-        icon: Calculator,
-        active: activePage === CalculatorPage,
-        group: 'pinned',
-        pinKey: 'calculator',
-        visibilityKey: 'calculator',
-        onclick: (e: MouseEvent) => AppControls.goCalculator(navigate, e)
-      })
-    }
-
-    if ($dockPinnedAppsStore.timer && $pageVisibilityStore.timer !== false) {
-      items.push({
-        id: 'timer',
-        tooltip: $tStore('dock.timer'),
-        icon: Timer,
-        active: activePage === TimerPage,
-        group: 'pinned',
-        pinKey: 'timer',
-        visibilityKey: 'timer',
-        onclick: (e: MouseEvent) => AppControls.goTimer(navigate, e)
-      })
-    }
-
-    if (
-      $dockPinnedAppsStore.fileshelf &&
-      $pageVisibilityStore.fileshelf !== false
-    ) {
-      items.push({
-        id: 'fileshelf',
-        tooltip: $tStore('dock.file_shelf'),
-        icon: FolderDown,
-        active: activePage === FileShelfPage,
-        badge:
-          $fileShelfStore.items.length > 0
-            ? $fileShelfStore.items.length
-            : undefined,
-        group: 'pinned',
-        pinKey: 'fileshelf',
-        visibilityKey: 'fileshelf',
-        onclick: (e: MouseEvent) => AppControls.goFileShelf(navigate, e)
-      })
-    }
-
-    if (
-      $dockPinnedAppsStore.webapps !== false &&
-      $pageVisibilityStore.webapps !== false
-    ) {
-      items.push({
-        id: 'webapps',
-        tooltip: $tStore('dock.webapps'),
-        icon: Globe,
-        active: activePage === WebAppPage,
-        group: 'pinned',
-        pinKey: 'webapps',
-        visibilityKey: 'webapps',
-        onclick: (e: MouseEvent) => AppControls.goWebApps(navigate, e)
+        pinKey: 'media',
+        visibilityKey: 'media',
+        onclick: (e: MouseEvent) => AppControls.goMedia(navigate, e)
       })
     }
 
@@ -289,13 +219,14 @@
       })
     }
 
-    if (showMedia) {
+    if (showMedia && !isPinKeyPinned('media')) {
       items.push({
         id: 'media',
         tooltip: $tStore('dock.now_playing'),
         icon: Music,
         active: activePage === MediaPage,
         group: 'dynamic',
+        pinKey: 'media',
         visibilityKey: 'media',
         onclick: (e: MouseEvent) => AppControls.goMedia(navigate, e)
       })
@@ -467,12 +398,12 @@
         menu.push({ label: '', action: () => {}, divider: true })
       }
       const key = item.pinKey
-      const isPinned = Boolean($dockPinnedAppsStore[key])
+      const isPinned = isPinKeyPinned(key)
       menu.push({
         label: isPinned
           ? $tStore('dock.unpin_from_dock')
           : $tStore('dock.pin_to_dock'),
-        icon: isPinned ? PinOff : Pin,
+        icon: PanelTop,
         action: () => {
           dockPinnedAppsStore.update((prev) => ({
             ...prev,
