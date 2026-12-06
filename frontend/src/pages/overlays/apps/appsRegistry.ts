@@ -10,6 +10,7 @@ import {
   Info,
   FileText,
   SlidersHorizontal,
+  ToggleRight,
   Download,
   Calculator,
   Timer,
@@ -153,7 +154,7 @@ export function createBuiltInApps({
       id: 'actioncenter',
       nameKey: 'apps.actioncenter_name',
       descKey: 'apps.actioncenter_desc',
-      icon: SlidersHorizontal,
+      icon: ToggleRight,
       visibilityKey: 'actioncenter',
       action: () => openWorkspace(ActionCenterPage, actionCenterConfig)
     },
