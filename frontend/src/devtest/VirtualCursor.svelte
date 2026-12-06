@@ -877,11 +877,11 @@
           <span class="nav-arrow-btn"><RotateCw size={11} /></span>
         </div>
         <div class="folder-address-box">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="#38bdf8"
-            ><path
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#38bdf8">
+            <path
               d="M4 4h6l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-            /></svg
-          >
+            />
+          </svg>
           <span class="crumb">This PC</span>
           <span class="sep">›</span>
           <span class="crumb active">Downloads</span>
@@ -895,9 +895,9 @@
       <!-- Command Ribbon Toolbar -->
       <div class="folder-command-bar">
         <div class="cmd-group">
-          <span class="cmd-btn"
-            ><Plus size={12} /> New <ChevronDown size={10} /></span
-          >
+          <span class="cmd-btn">
+            <Plus size={12} /> New <ChevronDown size={10} />
+          </span>
         </div>
         <span class="cmd-sep"></span>
         <div class="cmd-group">
@@ -946,15 +946,17 @@
                     font-size="7"
                     font-weight="bold"
                     fill="#ffffff"
-                    text-anchor="middle">PDF</text
+                    text-anchor="middle"
                   >
+                    PDF
+                  </text>
                 </svg>
               </div>
               <div class="file-info-stack">
                 <span class="file-label">proposal_final.pdf</span>
-                <span class="file-size-meta"
-                  >Adobe Acrobat Document · 2.4 MB</span
-                >
+                <span class="file-size-meta">
+                  Adobe Acrobat Document · 2.4 MB
+                </span>
               </div>
             </div>
             <div class="folder-file-item" data-file-name="summary_q4.docx">
@@ -971,8 +973,10 @@
                     font-size="6"
                     font-weight="bold"
                     fill="#ffffff"
-                    text-anchor="middle">DOCX</text
+                    text-anchor="middle"
                   >
+                    DOCX
+                  </text>
                 </svg>
               </div>
               <div class="file-info-stack">
@@ -1046,11 +1050,11 @@
           <span class="nav-arrow-btn"><RotateCw size={11} /></span>
         </div>
         <div class="folder-address-box">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="#facc15"
-            ><path
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#facc15">
+            <path
               d="M4 4h6l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-            /></svg
-          >
+            />
+          </svg>
           <span class="crumb">This PC</span>
           <span class="sep">›</span>
           <span class="crumb active">Design Assets</span>
@@ -1064,9 +1068,9 @@
       <!-- Command Ribbon Toolbar -->
       <div class="folder-command-bar">
         <div class="cmd-group">
-          <span class="cmd-btn"
-            ><Plus size={12} /> New <ChevronDown size={10} /></span
-          >
+          <span class="cmd-btn">
+            <Plus size={12} /> New <ChevronDown size={10} />
+          </span>
         </div>
         <span class="cmd-sep"></span>
         <div class="cmd-group">
@@ -1132,8 +1136,10 @@
                     font-size="6.5"
                     font-weight="bold"
                     fill="#ffffff"
-                    text-anchor="middle">SVG</text
+                    text-anchor="middle"
                   >
+                    SVG
+                  </text>
                 </svg>
               </div>
               <div class="file-info-stack">
@@ -1207,11 +1213,11 @@
           <span class="nav-arrow-btn"><RotateCw size={11} /></span>
         </div>
         <div class="folder-address-box">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="#facc15"
-            ><path
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#facc15">
+            <path
               d="M4 4h6l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-            /></svg
-          >
+            />
+          </svg>
           <span class="crumb">This PC</span>
           <span class="sep">›</span>
           <span class="crumb active">Client Deliverables</span>
@@ -1225,9 +1231,9 @@
       <!-- Command Ribbon Toolbar -->
       <div class="folder-command-bar">
         <div class="cmd-group">
-          <span class="cmd-btn"
-            ><Plus size={12} /> New <ChevronDown size={10} /></span
-          >
+          <span class="cmd-btn">
+            <Plus size={12} /> New <ChevronDown size={10} />
+          </span>
         </div>
         <span class="cmd-sep"></span>
         <div class="cmd-group">
@@ -1277,15 +1283,17 @@
                       font-size="7"
                       font-weight="bold"
                       fill="#ffffff"
-                      text-anchor="middle">PDF</text
+                      text-anchor="middle"
                     >
+                      PDF
+                    </text>
                   </svg>
                 </div>
                 <div class="file-info-stack">
                   <span class="file-label">proposal_final.pdf</span>
-                  <span class="file-size-meta"
-                    >Adobe Acrobat Document · 2.45 MB</span
-                  >
+                  <span class="file-size-meta">
+                    Adobe Acrobat Document · 2.45 MB
+                  </span>
                 </div>
               </div>
               {#if destinationFileCount >= 2}
@@ -1316,9 +1324,9 @@
               <div class="dropzone-box">
                 <FolderDown size={30} class="dropzone-svg" />
                 <span class="dropzone-dash-box">Drop Staged Files Here</span>
-                <span class="dropzone-subhint"
-                  >Drag out of Vinta File Shelf to deliver</span
-                >
+                <span class="dropzone-subhint">
+                  Drag out of Vinta File Shelf to deliver
+                </span>
               </div>
             </div>
           {/if}

@@ -163,24 +163,30 @@
         class:active={$timerAppStore.focus.phase === 'focus'}
         class:phase-focus={$timerAppStore.focus.phase === 'focus'}
         onclick={() => handleFocusPhaseChange('focus')}
-        use:islandTooltip={'Pomodoro session'}>Pomodoro</button
+        use:islandTooltip={'Pomodoro session'}
       >
+        Pomodoro
+      </button>
 
       <button
         class="phase-pill-toggle"
         class:active={$timerAppStore.focus.phase === 'shortBreak'}
         class:phase-shortBreak={$timerAppStore.focus.phase === 'shortBreak'}
         onclick={() => handleFocusPhaseChange('shortBreak')}
-        use:islandTooltip={'Short break'}>Short Break</button
+        use:islandTooltip={'Short break'}
       >
+        Short Break
+      </button>
 
       <button
         class="phase-pill-toggle"
         class:active={$timerAppStore.focus.phase === 'longBreak'}
         class:phase-longBreak={$timerAppStore.focus.phase === 'longBreak'}
         onclick={() => handleFocusPhaseChange('longBreak')}
-        use:islandTooltip={'Long break'}>Long Break</button
+        use:islandTooltip={'Long break'}
       >
+        Long Break
+      </button>
     </div>
 
     <div class="controls-row">
@@ -217,5 +223,3 @@
     </div>
   </div>
 </div>
-
-

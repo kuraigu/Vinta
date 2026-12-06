@@ -537,7 +537,8 @@
   .primary-pill-btn:hover {
     filter: brightness(1.12);
     transform: translateY(-1px);
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--vinta-scrim) 24%, transparent);
+    box-shadow: 0 3px 10px
+      color-mix(in srgb, var(--vinta-scrim) 24%, transparent);
   }
 
   .primary-pill-btn:active {

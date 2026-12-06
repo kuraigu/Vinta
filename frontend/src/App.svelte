@@ -355,7 +355,8 @@
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
   let hasMinimalModeIndicator = $derived(
-    ($gameModeEnabledStore && $gamingStateStore.active) || $effectiveLowSpecStore
+    ($gameModeEnabledStore && $gamingStateStore.active) ||
+      $effectiveLowSpecStore
   )
 
   let currentMinimalW = $derived(

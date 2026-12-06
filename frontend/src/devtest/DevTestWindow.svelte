@@ -434,17 +434,17 @@
           {#if inspectedElement}
             <div class="inspector-readout-card">
               <div class="inspector-meta-row">
-                <span class="meta-badge tag"
-                  >&lt;{inspectedElement.tag}&gt;</span
-                >
+                <span class="meta-badge tag">
+                  &lt;{inspectedElement.tag}&gt;
+                </span>
                 {#if inspectedElement.dataVinta}
-                  <span class="meta-badge vinta"
-                    >data-vinta="{inspectedElement.dataVinta}"</span
-                  >
+                  <span class="meta-badge vinta">
+                    data-vinta="{inspectedElement.dataVinta}"
+                  </span>
                 {/if}
-                <span class="meta-dims"
-                  >{inspectedElement.width} × {inspectedElement.height}px</span
-                >
+                <span class="meta-dims">
+                  {inspectedElement.width} × {inspectedElement.height}px
+                </span>
               </div>
               <div class="inspector-classes-row">
                 {#if inspectedElement.classes.length > 0}
@@ -455,9 +455,9 @@
                   <span class="no-classes-text">No semantic classes</span>
                 {/if}
               </div>
-              <code class="inspector-selector-code"
-                >{inspectedElement.selector}</code
-              >
+              <code class="inspector-selector-code">
+                {inspectedElement.selector}
+              </code>
             </div>
           {:else}
             <div class="inspector-empty">

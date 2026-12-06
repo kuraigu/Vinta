@@ -605,9 +605,9 @@
 
                 {#if $homeWidgetsVisibilityStore.clock}
                   <div class="time-subtle-bar">
-                    <span class="meta-date-text"
-                      >{timeParts.friendlyDateText}</span
-                    >
+                    <span class="meta-date-text">
+                      {timeParts.friendlyDateText}
+                    </span>
                     <span class="meta-bullet">•</span>
                     <span class="time-subtle-digits">
                       {formattedHours}:{timeParts.m}
@@ -732,8 +732,9 @@
 
             <!-- Studio Branding Footer -->
             <footer class="home-brand-footer">
-              <span class="home-brand-text">{$tStore('home.brand_footer')}</span
-              >
+              <span class="home-brand-text">
+                {$tStore('home.brand_footer')}
+              </span>
               <span class="home-version-pill">v{displayVersion}</span>
             </footer>
           </div>

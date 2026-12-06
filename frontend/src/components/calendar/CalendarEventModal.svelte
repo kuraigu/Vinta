@@ -40,14 +40,18 @@
 
 <EditorModal
   {isOpen}
-  title={modalMode === 'edit' ? $tStore('calendar.edit_event') : $tStore('calendar.new_event')}
+  title={modalMode === 'edit'
+    ? $tStore('calendar.edit_event')
+    : $tStore('calendar.new_event')}
   onClose={() => (isOpen = false)}
 >
   <ScrollView class="modal-form-scroll">
     <div class="modal-form">
       <div class="form-group">
         <div class="form-label-row">
-          <label class="form-label" for="cal-event-title">{$tStore('calendar.field_title')}</label>
+          <label class="form-label" for="cal-event-title">
+            {$tStore('calendar.field_title')}
+          </label>
           <span class="char-count">{formTitle.length}/60</span>
         </div>
         <input
@@ -61,13 +65,18 @@
 
       <div class="form-group">
         <span class="form-label">{$tStore('calendar.field_date')}</span>
-        <CustomDatePicker bind:value={formDate} ariaLabel={$tStore('calendar.field_date')} />
+        <CustomDatePicker
+          bind:value={formDate}
+          ariaLabel={$tStore('calendar.field_date')}
+        />
       </div>
 
       {#if !formIsAllDay}
         <div class="form-row time-pickers-row">
           <div class="form-group time-field">
-            <span class="form-label">{$tStore('calendar.field_start_time')}</span>
+            <span class="form-label">
+              {$tStore('calendar.field_start_time')}
+            </span>
             <CustomTimePicker
               bind:value={formStartTime}
               ariaLabel={$tStore('calendar.field_start_time')}
@@ -102,9 +111,9 @@
 
       <div class="form-group">
         <div class="form-label-row">
-          <label class="form-label" for="cal-event-loc"
-            >Location (Optional)</label
-          >
+          <label class="form-label" for="cal-event-loc">
+            Location (Optional)
+          </label>
           <span class="char-count">{formLocation.length}/80</span>
         </div>
         <input
@@ -119,9 +128,9 @@
 
       <div class="form-group">
         <div class="form-label-row">
-          <label class="form-label" for="cal-event-desc"
-            >Description (Optional)</label
-          >
+          <label class="form-label" for="cal-event-desc">
+            Description (Optional)
+          </label>
           <span class="char-count">{formDescription.length}/200</span>
         </div>
         <textarea

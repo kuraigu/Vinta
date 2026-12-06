@@ -57,7 +57,8 @@
   position: absolute;
   inset: -2px;
   border-radius: inherit;
-  border: 2px solid color-mix(in srgb, var(--vinta-accent-purple) 45%, transparent);
+  border: 2px solid
+    color-mix(in srgb, var(--vinta-accent-purple) 45%, transparent);
   pointer-events: none;
   will-change: transform, opacity;
   animation: keybindPulse 1.8s infinite ease-in-out;
@@ -162,7 +163,8 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--vinta-text-primary) 9%, transparent);
   border: 1px solid var(--vinta-border);
-  border-bottom: 2px solid color-mix(in srgb, var(--vinta-text-primary) 22%, transparent);
+  border-bottom: 2px solid
+    color-mix(in srgb, var(--vinta-text-primary) 22%, transparent);
   color: var(--vinta-text-primary);
   font-size: 11px;
   font-weight: 700;
@@ -221,7 +223,8 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--vinta-text-primary) 8%, transparent);
   border: 1px solid var(--vinta-border);
-  border-bottom: 2px solid color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
+  border-bottom: 2px solid
+    color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
   color: var(--vinta-text-primary);
   font-size: 11px;
   font-weight: 600;

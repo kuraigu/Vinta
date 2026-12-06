@@ -506,9 +506,9 @@
               {/each}
             </span>
           {:else}
-            <span class="unassigned-label"
-              >{$tStore('settings.shortcut_not_bound')}</span
-            >
+            <span class="unassigned-label">
+              {$tStore('settings.shortcut_not_bound')}
+            </span>
           {/if}
         </button>
 

@@ -94,7 +94,10 @@
       }
     }
     const hh = String(Math.max(0, Math.min(23, h24))).padStart(2, '0')
-    const mm = String(Math.max(0, Math.min(59, selectedMinute))).padStart(2, '0')
+    const mm = String(Math.max(0, Math.min(59, selectedMinute))).padStart(
+      2,
+      '0'
+    )
     time = `${hh}:${mm}`
   }
 
@@ -122,7 +125,7 @@
       selectedHour = (selectedHour + delta + 24) % 24
     } else {
       const idx = (selectedHour % 12) + delta
-      selectedHour = ((idx + 12) % 12) || 12
+      selectedHour = (idx + 12) % 12 || 12
     }
     hourInputText = String(selectedHour).padStart(2, '0')
     emitTimeFields()
@@ -326,7 +329,9 @@
         </div>
 
         <div class="drawer-row">
-          <label class="drawer-row-label" for="alarm-label-input">{$tStore('timer.alarm_label')}</label>
+          <label class="drawer-row-label" for="alarm-label-input">
+            {$tStore('timer.alarm_label')}
+          </label>
           <input
             id="alarm-label-input"
             type="text"
@@ -344,32 +349,40 @@
               class:active={repeat === 'once'}
               onclick={() => {
                 repeat = 'once'
-              }}>Once</button
+              }}
             >
+              Once
+            </button>
             <button
               type="button"
               class="repeat-pill"
               class:active={repeat === 'daily'}
               onclick={() => {
                 repeat = 'daily'
-              }}>Daily</button
+              }}
             >
+              Daily
+            </button>
             <button
               type="button"
               class="repeat-pill"
               class:active={repeat === 'weekdays'}
               onclick={() => {
                 repeat = 'weekdays'
-              }}>Weekdays</button
+              }}
             >
+              Weekdays
+            </button>
             <button
               type="button"
               class="repeat-pill"
               class:active={repeat === 'custom'}
               onclick={() => {
                 repeat = 'custom'
-              }}>Custom</button
+              }}
             >
+              Custom
+            </button>
           </div>
         </div>
 
@@ -401,5 +414,3 @@
     </ScrollView>
   </DrawerPanel>
 {/if}
-
-

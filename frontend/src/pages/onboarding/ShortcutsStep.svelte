@@ -27,9 +27,9 @@
   </BentoCard>
 
   <BentoCard variant="bento" class="hotkey-chip-card">
-    <span class="hotkey-chip-label"
-      >{$tStore('onboarding.hotkey_collapse')}</span
-    >
+    <span class="hotkey-chip-label">
+      {$tStore('onboarding.hotkey_collapse')}
+    </span>
     <kbd class="kbd-pill">Esc</kbd>
   </BentoCard>
 </div>

@@ -85,11 +85,13 @@
                   1,
                   $timerAppStore.focus.settings.focusDuration - 5
                 )
-              })}><Minus size={14} /></button
+              })}
           >
-          <span class="stepper-value"
-            >{$timerAppStore.focus.settings.focusDuration}m</span
-          >
+            <Minus size={14} />
+          </button>
+          <span class="stepper-value">
+            {$timerAppStore.focus.settings.focusDuration}m
+          </span>
           <button
             type="button"
             class="stepper-btn"
@@ -100,8 +102,10 @@
                   90,
                   $timerAppStore.focus.settings.focusDuration + 5
                 )
-              })}><Plus size={14} /></button
+              })}
           >
+            <Plus size={14} />
+          </button>
         </div>
       </div>
 
@@ -118,11 +122,13 @@
                   1,
                   $timerAppStore.focus.settings.shortBreakDuration - 1
                 )
-              })}><Minus size={14} /></button
+              })}
           >
-          <span class="stepper-value"
-            >{$timerAppStore.focus.settings.shortBreakDuration}m</span
-          >
+            <Minus size={14} />
+          </button>
+          <span class="stepper-value">
+            {$timerAppStore.focus.settings.shortBreakDuration}m
+          </span>
           <button
             type="button"
             class="stepper-btn"
@@ -133,8 +139,10 @@
                   30,
                   $timerAppStore.focus.settings.shortBreakDuration + 1
                 )
-              })}><Plus size={14} /></button
+              })}
           >
+            <Plus size={14} />
+          </button>
         </div>
       </div>
 
@@ -151,11 +159,13 @@
                   1,
                   $timerAppStore.focus.settings.longBreakDuration - 5
                 )
-              })}><Minus size={14} /></button
+              })}
           >
-          <span class="stepper-value"
-            >{$timerAppStore.focus.settings.longBreakDuration}m</span
-          >
+            <Minus size={14} />
+          </button>
+          <span class="stepper-value">
+            {$timerAppStore.focus.settings.longBreakDuration}m
+          </span>
           <button
             type="button"
             class="stepper-btn"
@@ -166,8 +176,10 @@
                   60,
                   $timerAppStore.focus.settings.longBreakDuration + 5
                 )
-              })}><Plus size={14} /></button
+              })}
           >
+            <Plus size={14} />
+          </button>
         </div>
       </div>
 
@@ -184,11 +196,13 @@
                   2,
                   $timerAppStore.focus.settings.longBreakInterval - 1
                 )
-              })}><Minus size={14} /></button
+              })}
           >
-          <span class="stepper-value"
-            >{$timerAppStore.focus.settings.longBreakInterval}</span
-          >
+            <Minus size={14} />
+          </button>
+          <span class="stepper-value">
+            {$timerAppStore.focus.settings.longBreakInterval}
+          </span>
           <button
             type="button"
             class="stepper-btn"
@@ -199,8 +213,10 @@
                   10,
                   $timerAppStore.focus.settings.longBreakInterval + 1
                 )
-              })}><Plus size={14} /></button
+              })}
           >
+            <Plus size={14} />
+          </button>
         </div>
       </div>
 
@@ -235,5 +251,3 @@
     </ScrollView>
   </DrawerPanel>
 {/if}
-
-

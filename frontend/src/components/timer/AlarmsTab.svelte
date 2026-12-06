@@ -64,13 +64,17 @@
               use:islandTooltip={$tStore('timer.edit_alarm')}
             >
               <div class="alarm-time-row">
-                <span class="alarm-item-time"
-                  >{formatAlarmDisplayTime(alarm.time, is24H)}</span
-                >
+                <span class="alarm-item-time">
+                  {formatAlarmDisplayTime(alarm.time, is24H)}
+                </span>
                 {#if alarm.repeat === 'once'}
-                  <span class="alarm-repeat-badge">{$tStore('timer.once')}</span>
+                  <span class="alarm-repeat-badge">
+                    {$tStore('timer.once')}
+                  </span>
                 {:else if alarm.repeat === 'daily'}
-                  <span class="alarm-repeat-badge">{$tStore('timer.every_day')}</span>
+                  <span class="alarm-repeat-badge">
+                    {$tStore('timer.every_day')}
+                  </span>
                 {:else if alarm.repeat === 'weekdays'}
                   <div class="alarm-days-circles">
                     {#each [1, 2, 3, 4, 5] as d (d)}
@@ -84,10 +88,14 @@
                     {/each}
                   </div>
                 {:else}
-                  <span class="alarm-repeat-badge">{$tStore('timer.custom')}</span>
+                  <span class="alarm-repeat-badge">
+                    {$tStore('timer.custom')}
+                  </span>
                 {/if}
               </div>
-              <span class="alarm-item-label">{alarm.label || $tStore('timer.alarm_default_label')}</span>
+              <span class="alarm-item-label">
+                {alarm.label || $tStore('timer.alarm_default_label')}
+              </span>
             </button>
 
             <div class="alarm-item-actions">
@@ -123,5 +131,3 @@
     {/if}
   </div>
 </div>
-
-

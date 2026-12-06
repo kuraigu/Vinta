@@ -199,9 +199,9 @@
             <span>{$tStore('about.dev')}</span>
           {/if}
         </span>
-        <span class="about-pill-badge build"
-          >{$tStore('about.build', { build: displayBuild })}</span
-        >
+        <span class="about-pill-badge build">
+          {$tStore('about.build', { build: displayBuild })}
+        </span>
       </div>
     </div>
   </BentoCard>

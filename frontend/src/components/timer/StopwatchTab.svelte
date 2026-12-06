@@ -54,7 +54,9 @@
           {@const lapSplit = formatStopwatchDigits(lap.lapTimeMs)}
           {@const lapTotal = formatStopwatchDigits(lap.overallTimeMs)}
           <div class="lap-item">
-            <span class="lap-number">{$tStore('timer.lap_number', { count: lap.id })}</span>
+            <span class="lap-number">
+              {$tStore('timer.lap_number', { count: lap.id })}
+            </span>
             <span class="lap-split">+{lapSplit.main}{lapSplit.frac}</span>
             <span class="lap-total">{lapTotal.main}{lapTotal.frac}</span>
           </div>
@@ -74,7 +76,11 @@
       <RotateCcw size={16} />
     </button>
 
-    <button type="button" class="primary-pill-btn phase-stopwatch" onclick={toggleStopwatch}>
+    <button
+      type="button"
+      class="primary-pill-btn phase-stopwatch"
+      onclick={toggleStopwatch}
+    >
       {#if $timerAppStore.stopwatch.isRunning}
         <Pause size={16} />
         <span>{$tStore('timer.pause')}</span>
@@ -96,5 +102,3 @@
     </button>
   </div>
 </div>
-
-

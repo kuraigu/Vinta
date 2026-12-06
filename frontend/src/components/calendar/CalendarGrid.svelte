@@ -85,11 +85,11 @@
           onclick={onCycleViewMode}
         >
           {#if viewMode === 'month'}
-            <span class="header-month-name"
-              >{viewDate.toLocaleDateString(undefined, {
+            <span class="header-month-name">
+              {viewDate.toLocaleDateString(undefined, {
                 month: 'long'
-              })}</span
-            >
+              })}
+            </span>
             <span class="header-year-num">{viewYear}</span>
           {:else}
             <span class="header-month-name">{headerTitle}</span>

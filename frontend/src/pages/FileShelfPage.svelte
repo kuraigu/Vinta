@@ -828,9 +828,9 @@
               </div>
 
               <span class="tile-name">{item.name}</span>
-              <span class="tile-meta"
-                >{formatFileSize(item.size, item.isDir)}</span
-              >
+              <span class="tile-meta">
+                {formatFileSize(item.size, item.isDir)}
+              </span>
             </div>
           {/each}
         </div>

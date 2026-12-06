@@ -417,15 +417,15 @@
         <span class="devhub-min-sep">·</span>
         <span class="devhub-min-metric">
           <GitPullRequest size={12} />
-          <span
-            >{$githubDashboardStore.openPRCount ||
-              $githubDashboardStore.pullRequests.length}</span
-          >
+          <span>
+            {$githubDashboardStore.openPRCount ||
+              $githubDashboardStore.pullRequests.length}
+          </span>
         </span>
         {#if $githubDashboardStore.unreadCount > 0}
-          <span class="devhub-min-badge"
-            >{$githubDashboardStore.unreadCount}</span
-          >
+          <span class="devhub-min-badge">
+            {$githubDashboardStore.unreadCount}
+          </span>
         {/if}
       {:else}
         <BrandLogo name="github" size={16} />
@@ -485,16 +485,12 @@
                 <div class="devhub-scope-opts">
                   <div class="devhub-scope-row">
                     <div class="devhub-scope-text">
-                      <span class="devhub-scope-label"
-                        >{$tStore(
-                          'account.github_opt_notifications_label'
-                        )}</span
-                      >
-                      <span class="devhub-scope-desc"
-                        >{$tStore(
-                          'account.github_opt_notifications_desc'
-                        )}</span
-                      >
+                      <span class="devhub-scope-label">
+                        {$tStore('account.github_opt_notifications_label')}
+                      </span>
+                      <span class="devhub-scope-desc">
+                        {$tStore('account.github_opt_notifications_desc')}
+                      </span>
                     </div>
                     <ToggleSwitch
                       bind:checked={includeNotifications}
@@ -505,12 +501,12 @@
                   </div>
                   <div class="devhub-scope-row">
                     <div class="devhub-scope-text">
-                      <span class="devhub-scope-label"
-                        >{$tStore('account.github_opt_private_label')}</span
-                      >
-                      <span class="devhub-scope-desc"
-                        >{$tStore('account.github_opt_private_desc')}</span
-                      >
+                      <span class="devhub-scope-label">
+                        {$tStore('account.github_opt_private_label')}
+                      </span>
+                      <span class="devhub-scope-desc">
+                        {$tStore('account.github_opt_private_desc')}
+                      </span>
                     </div>
                     <ToggleSwitch
                       bind:checked={includePrivateRepos}
@@ -908,9 +904,9 @@
                       {#if sess.toolName || getSessionToolCount(sess) > 0 || sess.updatedAt}
                         <div class="devhub-hook-sub">
                           {#if sess.toolName}
-                            <code class="devhub-hook-tool-chip"
-                              >{sess.toolName}</code
-                            >
+                            <code class="devhub-hook-tool-chip">
+                              {sess.toolName}
+                            </code>
                           {/if}
                           {#if getSessionToolCount(sess) > 0}
                             <span class="devhub-ai-host">

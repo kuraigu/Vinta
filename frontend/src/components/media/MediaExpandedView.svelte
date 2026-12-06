@@ -195,13 +195,13 @@
             class="track-title"
             class:is-marquee={isExpandedTitleOverflowing}
           >
-            <span class="marquee-text"
-              >{media.title || 'Connect Media Player'}</span
-            >
+            <span class="marquee-text">
+              {media.title || 'Connect Media Player'}
+            </span>
             {#if isExpandedTitleOverflowing}
-              <span class="marquee-spacer" aria-hidden="true"
-                >{media.title || 'Connect Media Player'}</span
-              >
+              <span class="marquee-spacer" aria-hidden="true">
+                {media.title || 'Connect Media Player'}
+              </span>
             {/if}
           </div>
         </div>

@@ -87,9 +87,9 @@
           : $tStore('flashcards.minimal_done')}
       </span>
       {#if activeDeck}
-        <span class="fc-glance-deck" title={activeDeck.name}
-          >{activeDeck.name}</span
-        >
+        <span class="fc-glance-deck" title={activeDeck.name}>
+          {activeDeck.name}
+        </span>
       {/if}
     </div>
   </BentoCard>

@@ -173,9 +173,9 @@
 >
   {#snippet timeAndDismiss()}
     <div class="time-and-dismiss">
-      <span class="notif-item-time"
-        >{getRelativeTime(notif.timestamp, $tStore)}</span
-      >
+      <span class="notif-item-time">
+        {getRelativeTime(notif.timestamp, $tStore)}
+      </span>
       <div class="notif-actions">
         <button
           type="button"
@@ -322,11 +322,11 @@
                   })}
             >
               <ArrowUpRight size={12} />
-              <span
-                >{notif.isUpdate
+              <span>
+                {notif.isUpdate
                   ? $tStore('notification.view_update')
-                  : $tStore('notification.open')}</span
-              >
+                  : $tStore('notification.open')}
+              </span>
             </button>
           </div>
         {/if}

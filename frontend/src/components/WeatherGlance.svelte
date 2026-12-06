@@ -268,7 +268,9 @@
           <WeatherArt
             type={illustrationType}
             variant="hero"
-            paused={paused || !$weatherAnimationsStore || $effectiveLowSpecStore}
+            paused={paused ||
+              !$weatherAnimationsStore ||
+              $effectiveLowSpecStore}
           />
         </div>
       </div>

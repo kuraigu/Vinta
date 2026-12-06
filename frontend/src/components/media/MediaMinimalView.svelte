@@ -98,9 +98,9 @@
       >
         <span class="marquee-text">{media.title || 'No Media Playing'}</span>
         {#if isMiniTitleOverflowing}
-          <span class="marquee-spacer" aria-hidden="true"
-            >{media.title || 'No Media Playing'}</span
-          >
+          <span class="marquee-spacer" aria-hidden="true">
+            {media.title || 'No Media Playing'}
+          </span>
         {/if}
       </span>
     </div>

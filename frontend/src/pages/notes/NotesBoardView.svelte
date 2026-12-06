@@ -157,18 +157,18 @@
               </button>
 
               <div class="note-card-body">
-                <span class="note-card-title"
-                  >{n.title || $tStore('notes.untitled')}</span
-                >
+                <span class="note-card-title">
+                  {n.title || $tStore('notes.untitled')}
+                </span>
                 <p class="note-card-snippet">
                   {extractSnippet(n.content, $tStore('notes.empty_note'))}
                 </p>
               </div>
 
               <div class="note-card-footer">
-                <span class="note-card-date"
-                  >{formatTimeAgo(n.modTime || n.createdAt, $tStore)}</span
-                >
+                <span class="note-card-date">
+                  {formatTimeAgo(n.modTime || n.createdAt, $tStore)}
+                </span>
                 <div class="note-card-badges">
                   {#if pinnedHomeFileName && n.fileName === pinnedHomeFileName}
                     <span
@@ -197,11 +197,11 @@
 
   {#if selectedNoteIds.size > 0}
     <div class="notes-bulk-bar">
-      <span class="bulk-count"
-        >{$tStore('notes.selected_count', {
+      <span class="bulk-count">
+        {$tStore('notes.selected_count', {
           count: selectedNoteIds.size
-        })}</span
-      >
+        })}
+      </span>
       <div class="bulk-colors">
         {#each colorPaletteCycle as c (c)}
           <button

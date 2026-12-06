@@ -147,8 +147,8 @@
   {#if !expanded}
     <div class="time">
       {hours}:{minutes}{#if !is24H}<span class="ampm-minimal">
-          {ampm}</span
-        >{/if}
+          {ampm}
+        </span>{/if}
     </div>
   {:else}
     <div class="clock-card">
@@ -206,17 +206,17 @@
             <span class="colon">:</span>
             <span class="minutes">{minutes}</span>
           </div>
-          <span class="dial-seconds-pill"
-            >{seconds.toString().padStart(2, '0')}s</span
-          >
+          <span class="dial-seconds-pill">
+            {seconds.toString().padStart(2, '0')}s
+          </span>
         </div>
       </div>
 
       <!-- Normalized Bottom Footer Bar -->
       <div class="bottom-footer-bar">
-        <span class="footer-meta-item timezone-text" title={timezoneName}
-          >{timezoneName}</span
-        >
+        <span class="footer-meta-item timezone-text" title={timezoneName}>
+          {timezoneName}
+        </span>
         <span class="footer-dot">•</span>
         <span class="footer-meta-item">{gmtOffset}</span>
       </div>

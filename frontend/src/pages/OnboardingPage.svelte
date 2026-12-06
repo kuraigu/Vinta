@@ -496,11 +496,11 @@
                 class="onboarding-nav-btn primary"
                 onclick={handleNext}
               >
-                <span
-                  >{currentStep === steps.length - 1
+                <span>
+                  {currentStep === steps.length - 1
                     ? $tStore('onboarding.btn_get_started')
-                    : $tStore('common.continue')}</span
-                >
+                    : $tStore('common.continue')}
+                </span>
                 {#if currentStep < steps.length - 1}
                   <ChevronRight size={14} strokeWidth={2.2} />
                 {/if}
