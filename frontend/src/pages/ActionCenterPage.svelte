@@ -209,11 +209,10 @@
 </script>
 
 <div data-vinta="action-center-page" class="action-center-page">
-  <!-- Header -->
-  <PageHeader title={$tStore('action_center.title')} />
-
   <!-- Bento Action Cards Grid -->
   <ScrollView class="action-grid">
+    <!-- Header -->
+    <PageHeader title={$tStore('action_center.title')} />
     <!-- Wi-Fi Card -->
     <BentoCard
       variant="bento"

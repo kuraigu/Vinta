@@ -57,7 +57,7 @@
 .vinta-header-btn.variant-pill {
   gap: 6px;
   padding: 0 12px;
-  background: var(--vinta-surface-card);
+  background: transparent;
   border: 1px solid var(--vinta-border);
   color: var(--vinta-text-primary);
 }

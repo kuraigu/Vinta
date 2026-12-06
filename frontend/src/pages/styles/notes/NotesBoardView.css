@@ -32,10 +32,12 @@
 }
 
 .board-title {
-  font-size: 0.88rem;
+  font-family: var(--vinta-font-header, 'Poppins', sans-serif);
+  font-size: 13px;
   font-weight: 700;
+  text-transform: uppercase;
   color: var(--vinta-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
 }
 
 .board-count-pill {

@@ -426,40 +426,39 @@
 
   {#snippet expandedContent()}
     <div class="habits-page" data-vinta="habits-page">
-      <PageHeader title={$tStore('habits.title')}>
-        {#snippet actions()}
-          <div
-            class="hb-toggle-wrap"
-            use:islandTooltip={{
-              text: $tStore('habits.enabled_toggle'),
-              position: 'bottom'
-            }}
-          >
-            <ToggleSwitch
-              checked={$habitsStore.enabled}
-              ariaLabel={$tStore('habits.enabled_toggle')}
-              onchange={(checked) => setHabitsEnabled(checked)}
-            />
-          </div>
-          {#if $habitsStore.enabled}
-            <span class="hb-progress-pill">
-              {$habitsProgress.done}/{$habitsProgress.total}
-            </span>
-          {/if}
-          <HeaderActionButton
-            variant="pill"
-            onclick={() => {
-              editingId = null
-              showAddForm = !showAddForm
-            }}
-          >
-            <Plus size={14} />
-            <span>{$tStore('habits.add_habit')}</span>
-          </HeaderActionButton>
-        {/snippet}
-      </PageHeader>
-
       <ScrollView class="hb-scroll-area">
+        <PageHeader title={$tStore('habits.title')}>
+          {#snippet actions()}
+            <div
+              class="hb-toggle-wrap"
+              use:islandTooltip={{
+                text: $tStore('habits.enabled_toggle'),
+                position: 'bottom'
+              }}
+            >
+              <ToggleSwitch
+                checked={$habitsStore.enabled}
+                ariaLabel={$tStore('habits.enabled_toggle')}
+                onchange={(checked) => setHabitsEnabled(checked)}
+              />
+            </div>
+            {#if $habitsStore.enabled}
+              <span class="hb-progress-pill">
+                {$habitsProgress.done}/{$habitsProgress.total}
+              </span>
+            {/if}
+            <HeaderActionButton
+              variant="pill"
+              onclick={() => {
+                editingId = null
+                showAddForm = !showAddForm
+              }}
+            >
+              <Plus size={14} />
+              <span>{$tStore('habits.add_habit')}</span>
+            </HeaderActionButton>
+          {/snippet}
+        </PageHeader>
         {#if showAddForm}
           {@render habitEditorForm(addDraft, handleAddHabit, () => {
             showAddForm = false
