@@ -8,7 +8,6 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  height: 32px;
   min-height: 32px;
   gap: 8px;
   box-sizing: border-box;
@@ -18,7 +17,7 @@
 }
 
 .vinta-page-header.position-top {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .vinta-page-header.position-bottom {
@@ -35,9 +34,11 @@
 }
 
 .header-title {
-  font-size: 14px;
+  font-family: var(--vinta-font-header, 'Poppins', sans-serif);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--vinta-text-primary);
   white-space: nowrap;
   overflow: hidden;

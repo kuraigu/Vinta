@@ -52,7 +52,7 @@
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 8px;
-  padding: 10px 12px 8px;
+  padding: 8px 12px 6px;
   border-bottom: 1px solid var(--vinta-border);
   flex-shrink: 0;
 }
@@ -87,10 +87,12 @@
 
 .overlay-title {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-family: var(--vinta-font-header, 'Poppins', sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
   color: var(--vinta-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.04em;
 }
 
 .overlay-header-actions {

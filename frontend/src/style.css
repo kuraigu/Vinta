@@ -1,6 +1,7 @@
 @layer vinta.base, vinta.components, vinta.theme;
 
 @import './assets/fonts/fonts.css' layer(vinta.base);
+@import '@fontsource/poppins/700.css' layer(vinta.base);
 @import './themes/presets/dark-gold/style.css' layer(vinta.base);
 
 html {
