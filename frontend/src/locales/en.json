@@ -630,8 +630,8 @@
     "open_audio_mixer": "Open Audio Mixer",
     "pause_timer": "Pause Timer",
     "resume_timer": "Resume Timer",
-    "pin_to_dock": "Pin to Dock",
-    "unpin_from_dock": "Unpin from Dock",
+    "pin_to_dock": "Pin to Navigation Dock",
+    "unpin_from_dock": "Unpin from Navigation Dock",
     "hide_module": "Hide Module"
   },
   "apps": {
@@ -696,7 +696,7 @@
     "section_island_tools": "Island Tools",
     "section_desktop_apps": "Desktop Apps",
     "pin": "Pin to Top",
-    "unpin": "Unpin",
+    "unpin": "Unpin from Top",
     "ctx_open": "Open",
     "ctx_remove_recent": "Remove from Recent",
     "ctx_open_location": "Open File Location",

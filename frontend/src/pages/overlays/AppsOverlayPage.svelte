@@ -12,6 +12,7 @@
     Grid,
     Pin,
     PinOff,
+    PanelTop,
     RefreshCw,
     FolderOpen,
     Copy,
@@ -49,11 +50,13 @@
     createQuickCommands,
     type DesktopAppItem
   } from './apps/appsRegistry'
+  import { ALL_PINNABLE_DOCK_PAGES } from '../../controllers/pageRegistry'
   import AppTileCard from './apps/AppTileCard.svelte'
   import {
     notifData,
     activeOverlayStore,
     appsOverlayTabStore,
+    dockPinnedAppsStore,
     pageVisibilityStore,
     updateInfoStore,
     launcherUsageStore,
@@ -425,6 +428,31 @@
         )
       }
     })
+
+    if (islandItem) {
+      const dockPage = ALL_PINNABLE_DOCK_PAGES.find(
+        (p) => p.id === islandItem.id
+      )
+      if (dockPage?.pinKey) {
+        const pinKey = dockPage.pinKey
+        const isDockPinned =
+          pinKey === 'webapps'
+            ? $dockPinnedAppsStore.webapps !== false
+            : Boolean($dockPinnedAppsStore[pinKey])
+        items.push({
+          label: isDockPinned
+            ? $tStore('dock.unpin_from_dock')
+            : $tStore('dock.pin_to_dock'),
+          icon: PanelTop,
+          action: () => {
+            dockPinnedAppsStore.update((prev) => ({
+              ...prev,
+              [pinKey]: !isDockPinned
+            }))
+          }
+        })
+      }
+    }
 
     if (hasUsage) {
       items.push({

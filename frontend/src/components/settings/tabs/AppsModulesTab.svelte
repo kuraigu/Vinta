@@ -49,6 +49,7 @@
     type PageVisibility,
     type DockPinnedApps
   } from '../../../store'
+  import { ALL_PINNABLE_DOCK_PAGES } from '../../../controllers/pageRegistry'
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
 
@@ -501,54 +502,22 @@
   </SettingSectionHeader>
 
   <BentoCard variant="group">
-    <SettingItem
-      label={$tStore('settings.modules_pin_calendar')}
-      icon={Calendar}
-    >
-      <ToggleSwitch
-        checked={$dockPinnedAppsStore.calendar}
-        onchange={() => toggleDockPinned('calendar')}
-        ariaLabel={$tStore('settings.modules_pin_calendar')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('settings.modules_pin_notes')} icon={FileText}>
-      <ToggleSwitch
-        checked={$dockPinnedAppsStore.notes}
-        onchange={() => toggleDockPinned('notes')}
-        ariaLabel={$tStore('settings.modules_pin_notes')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_pin_calculator')}
-      icon={Calculator}
-    >
-      <ToggleSwitch
-        checked={$dockPinnedAppsStore.calculator}
-        onchange={() => toggleDockPinned('calculator')}
-        ariaLabel={$tStore('settings.modules_pin_calculator')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('settings.modules_pin_timer')} icon={Timer}>
-      <ToggleSwitch
-        checked={$dockPinnedAppsStore.timer}
-        onchange={() => toggleDockPinned('timer')}
-        ariaLabel={$tStore('settings.modules_pin_timer')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_pin_fileshelf')}
-      icon={FolderDown}
-    >
-      <ToggleSwitch
-        checked={$dockPinnedAppsStore.fileshelf}
-        onchange={() => toggleDockPinned('fileshelf')}
-        ariaLabel={$tStore('settings.modules_pin_fileshelf')}
-      />
-    </SettingItem>
+    {#each ALL_PINNABLE_DOCK_PAGES as def (def.id)}
+      {#if def.pinKey}
+        {@const pinKey = def.pinKey}
+        {@const isChecked =
+          pinKey === 'webapps'
+            ? $dockPinnedAppsStore.webapps !== false
+            : Boolean($dockPinnedAppsStore[pinKey])}
+        <SettingItem label={$tStore(def.labelKey)} icon={def.icon}>
+          <ToggleSwitch
+            checked={isChecked}
+            onchange={() => toggleDockPinned(pinKey)}
+            ariaLabel={$tStore(def.labelKey)}
+          />
+        </SettingItem>
+      {/if}
+    {/each}
   </BentoCard>
 </div>
 
