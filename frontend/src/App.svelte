@@ -513,6 +513,7 @@
 
   bounds.getLiveOffset = () => clampedOffsetX
   bounds.getLiveOffsetY = () => clampedOffsetY
+  bounds.getUiScale = () => effectiveUiScale
   bounds.getIsDragging = isGestureBusy
 
   /**
@@ -1694,6 +1695,7 @@
       nextBounds.w,
       currentLiveOffsetX
     )
+    const offsetDeltaX = targetOffset - currentLiveOffsetX
     if (targetOffset !== currentLiveOffsetX) {
       currentLiveOffsetX = targetOffset
       $hiddenPillOffsetXStore = targetOffset
@@ -1701,11 +1703,18 @@
     bounds.cancelScheduledTrimMemory()
     bounds.currentOSBounds = { ...nextBounds }
     islandAnim = formatIslandAnim(0.65)
-    bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false)
+    bounds.startTrackingTransition(
+      islandNode,
+      scaleAnimMs(660),
+      false,
+      undefined,
+      offsetDeltaX
+    )
     expanded = true
   }
 
   function recoverBoundsIfIdle() {
+    if (isHidden && !isPageDormant) return
     if (!isGestureBusy()) {
       bounds.recoverRestingBounds(
         getBoundsForState(),

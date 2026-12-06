@@ -516,16 +516,9 @@ func (a *App) resizeOverlayHeight(minHeight int) {
 	a.pillHitMu.RLock()
 	uiScale := a.uiScale
 	currHeight := a.overlayHeight
-	hidden := a.isHidden
 	a.pillHitMu.RUnlock()
 
 	overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
-	if hidden && minHeight == 0 {
-		hiddenH := max(80, int(64*a.effectiveScale()))
-		if hiddenH < overlayHeight {
-			overlayHeight = hiddenH
-		}
-	}
 	if minHeight > overlayHeight {
 		overlayHeight = minHeight
 		if vHeight > 0 && overlayHeight >= vHeight {
@@ -1130,15 +1123,8 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			lastMonitorsSig = currSig
 			a.pillHitMu.RLock()
 			uiScale := a.uiScale
-			hidden := a.isHidden
 			a.pillHitMu.RUnlock()
 			overlayHeight := ComputeOverlayHeightForScale(vTop, vHeight, monitors, uiScale, a.effectiveScale())
-			if hidden {
-				hiddenH := max(80, int(64*a.effectiveScale()))
-				if hiddenH < overlayHeight {
-					overlayHeight = hiddenH
-				}
-			}
 			a.pillHitMu.Lock()
 			a.overlayHeight = overlayHeight
 			a.pillHitMu.Unlock()
