@@ -155,6 +155,11 @@
   --glow-color: var(--vinta-accent-primary);
 }
 
+.app-tile.app-gamemode .tile-icon-box {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  --glow-color: rgba(34, 197, 94, 0.45);
+}
+
 .app-tile.app-webapps .tile-icon-box {
   background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
   --glow-color: rgba(56, 189, 248, 0.45);

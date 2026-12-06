@@ -28,6 +28,7 @@ import {
   GraduationCap,
   ListChecks,
   Globe,
+  Gamepad2,
   Flame,
   AppWindow,
   Gauge,
@@ -63,6 +64,9 @@ import FlashcardsPage, {
 } from '../../FlashcardsPage.svelte'
 import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import DevHubPage, { config as devhubConfig } from '../../DevHubPage.svelte'
+import GameModePage, {
+  config as gameModeConfig
+} from '../../GameModePage.svelte'
 import { devHubActiveTabStore } from '../../../stores/devIntegrationsStore'
 import {
   activeSettingsTabStore,
@@ -194,6 +198,14 @@ export function createBuiltInApps({
       icon: FolderDown,
       visibilityKey: 'fileshelf',
       action: () => openWorkspace(FileShelfPage, fileShelfConfig)
+    },
+    {
+      id: 'gamemode',
+      nameKey: 'apps.gamemode_name',
+      descKey: 'apps.gamemode_desc',
+      icon: Gamepad2,
+      visibilityKey: 'gamemode',
+      action: () => openWorkspace(GameModePage, gameModeConfig)
     },
     {
       id: 'webapps',

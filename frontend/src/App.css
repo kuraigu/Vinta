@@ -134,6 +134,20 @@
   animation-play-state: paused !important;
 }
 
+:global(html[data-low-spec='true'] .vinta-glass),
+:global(html[data-low-spec='true'] .island *) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:global(html[data-low-spec='true'] .transition-glow-ring),
+:global(html[data-low-spec='true'] .transition-glow-ring::before),
+:global(html[data-low-spec='true'] .texture-wave-overlay),
+:global(html[data-low-spec='true'] .weather-canvas),
+:global(html[data-low-spec='true'] .spectrum-bars-container *) {
+  animation: none !important;
+}
+
 :global(svg) {
   shape-rendering: geometricPrecision;
 }

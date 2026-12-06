@@ -91,6 +91,9 @@
     uiScaleStore,
     monitorUiScalesStore,
     animScaleStore,
+    effectiveLowSpecStore,
+    gameModeEnabledStore,
+    gamingStateStore,
     getMonitorScaleKey,
     getMonitorBasePhysicalScale,
     getMaxScaleForMonitor,
@@ -167,15 +170,25 @@
     baseSec: number,
     easing: string = 'cubic-bezier(0.18, 0.9, 0.32, 1)'
   ): string {
-    const scale = $animScaleStore
+    const scale = $effectiveLowSpecStore ? 0 : $animScaleStore
     if (scale <= 0) return '0s linear'
     return `${+(baseSec * scale).toFixed(3)}s ${easing}`
   }
 
   function scaleAnimMs(baseMs: number): number {
-    const scale = $animScaleStore
+    const scale = $effectiveLowSpecStore ? 0 : $animScaleStore
     return scale <= 0 ? 0 : Math.round(baseMs * scale)
   }
+
+  function syncLowSpecRootAttr() {
+    if (typeof document === 'undefined') return
+    if ($effectiveLowSpecStore) {
+      document.documentElement.dataset.lowSpec = 'true'
+    } else {
+      delete document.documentElement.dataset.lowSpec
+    }
+  }
+  $effect(syncLowSpecRootAttr)
 
   let islandAnim = $state('0.65s cubic-bezier(0.18, 0.9, 0.32, 1)')
 
@@ -338,12 +351,18 @@
       : { w: 112, h: 13, r: 6.5 }
   )
 
+  const MINIMAL_MODE_INDICATOR_W = 28
+
   let hasBattery = $derived($batteryDataStore.hasBattery)
+  let hasMinimalModeIndicator = $derived(
+    ($gameModeEnabledStore && $gamingStateStore.active) || $effectiveLowSpecStore
+  )
 
   let currentMinimalW = $derived(
-    activePage === HomePage
+    (activePage === HomePage
       ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
-      : islandConfig.minimal.w
+      : islandConfig.minimal.w) +
+      (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
   )
 
   let hasActiveNotification = $derived(
@@ -633,9 +652,10 @@
       ? hiddenBounds.w
       : isExp
         ? effectiveConfig.expanded.w
-        : isEffectiveHome
-          ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
-          : effectiveConfig.minimal.w
+        : (isEffectiveHome
+            ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
+            : effectiveConfig.minimal.w) +
+          (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
 
     const baseW =
       !isHid && isExp && $activeOverlayStore !== null

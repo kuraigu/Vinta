@@ -14,7 +14,10 @@
     History,
     Download,
     Upload,
-    Globe
+    Globe,
+    Gamepad2,
+    Zap,
+    BellOff
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -25,6 +28,10 @@
   import {
     autostartStore,
     hardwareAccelStore,
+    lowSpecModeStore,
+    gameModeEnabledStore,
+    gameModeLowSpecStore,
+    gameModeDndStore,
     keepBackgroundWebAppsAwakeStore,
     tStore,
     notifData,
@@ -496,6 +503,64 @@
         </SettingActionButton>
       </div>
     {/if}
+  </BentoCard>
+
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('gamemode.low_spec_label')}
+      description={$tStore('gamemode.low_spec_desc')}
+      icon={Zap}
+      isDefault={$lowSpecModeStore === lowSpecModeStore.defaultValue}
+      onReset={() => lowSpecModeStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$lowSpecModeStore}
+        ariaLabel={$tStore('gamemode.low_spec_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.enable_label')}
+      description={$tStore('gamemode.enable_desc')}
+      icon={Gamepad2}
+      isDefault={$gameModeEnabledStore === gameModeEnabledStore.defaultValue}
+      onReset={() => gameModeEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.enable_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.auto_low_spec_label')}
+      description={$tStore('gamemode.auto_low_spec_desc')}
+      icon={Zap}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModeLowSpecStore === gameModeLowSpecStore.defaultValue}
+      onReset={() => gameModeLowSpecStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeLowSpecStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.auto_low_spec_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.auto_dnd_label')}
+      description={$tStore('gamemode.auto_dnd_desc')}
+      icon={BellOff}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModeDndStore === gameModeDndStore.defaultValue}
+      onReset={() => gameModeDndStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeDndStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.auto_dnd_label')}
+      />
+    </SettingItem>
   </BentoCard>
 
   <BentoCard variant="group">

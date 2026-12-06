@@ -10,6 +10,7 @@
     weatherLocationStore,
     weatherUnitStore,
     weatherAnimationsStore,
+    effectiveLowSpecStore,
     simulateOfflineStore,
     simulateWeatherStore,
     pageVisibilityStore,
@@ -202,7 +203,7 @@
   <WeatherAtmosphere
     condition={illustrationType}
     seamless={true}
-    paused={paused || !$weatherAnimationsStore}
+    paused={paused || !$weatherAnimationsStore || $effectiveLowSpecStore}
   />
 
   <div class="home-hero-layout">
@@ -267,7 +268,7 @@
           <WeatherArt
             type={illustrationType}
             variant="hero"
-            paused={paused || !$weatherAnimationsStore}
+            paused={paused || !$weatherAnimationsStore || $effectiveLowSpecStore}
           />
         </div>
       </div>
