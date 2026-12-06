@@ -11,6 +11,7 @@ import {
   CloudSun,
   FileText,
   FolderDown,
+  Gamepad2,
   Globe,
   GraduationCap,
   ListChecks,
@@ -56,6 +57,9 @@ import FlashcardsPage, {
 import HabitsPage, { config as habitsConfig } from '../pages/HabitsPage.svelte'
 import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import DevHubPage, { config as devHubConfig } from '../pages/DevHubPage.svelte'
+import GameModePage, {
+  config as gameModeConfig
+} from '../pages/GameModePage.svelte'
 
 export const PAGE_MAPPINGS: Record<
   string,
@@ -76,7 +80,8 @@ export const PAGE_MAPPINGS: Record<
   flashcards: { page: FlashcardsPage, config: flashcardsConfig },
   habits: { page: HabitsPage, config: habitsConfig },
   webapps: { page: WebAppPage, config: webAppConfig },
-  devhub: { page: DevHubPage, config: devHubConfig }
+  devhub: { page: DevHubPage, config: devHubConfig },
+  gamemode: { page: GameModePage, config: gameModeConfig }
 }
 
 export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
@@ -96,6 +101,7 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
+  [GameModePage, 'gamemode'],
   [OnboardingPage, 'onboarding']
 ])
 
@@ -116,7 +122,8 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [WebAppPage, 'webapps'],
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
-  [DevHubPage, 'devhub']
+  [DevHubPage, 'devhub'],
+  [GameModePage, 'gamemode']
 ])
 
 export interface PageMeta {
@@ -244,6 +251,15 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     labelKey: 'devhub.title',
     icon: Terminal,
     visibilityKey: 'devhub',
+    dockDynamic: true
+  },
+  {
+    id: 'gamemode',
+    page: GameModePage,
+    config: gameModeConfig,
+    labelKey: 'gamemode.title',
+    icon: Gamepad2,
+    visibilityKey: 'gamemode',
     dockDynamic: true
   }
 ]

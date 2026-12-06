@@ -5,7 +5,7 @@
  * and automatically saves changes to encrypted storage via the backend.
  */
 
-import { writable, get } from 'svelte/store'
+import { writable, derived, get } from 'svelte/store'
 import { Events } from '$lib/events'
 import {
   GetSettings,
@@ -148,6 +148,7 @@ export interface PageVisibility {
   habits?: boolean
   devhub?: boolean
   webapps?: boolean
+  gamemode?: boolean
 }
 
 export const defaultPageVisibility: PageVisibility = {
@@ -165,7 +166,8 @@ export const defaultPageVisibility: PageVisibility = {
   flashcards: true,
   habits: true,
   devhub: true,
-  webapps: true
+  webapps: true,
+  gamemode: true
 }
 
 export interface DockPinnedApps {
@@ -381,6 +383,10 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_weather_animations: true,
   vinta_autostart: false,
   vinta_hardware_accel: true,
+  vinta_low_spec_mode: false,
+  vinta_game_mode_enabled: false,
+  vinta_game_mode_low_spec: true,
+  vinta_game_mode_dnd: false,
   autoCheckUpdates: true,
   vinta_update_channel: 'stable',
   vinta_custom_update_repo: '',
@@ -921,6 +927,34 @@ export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_d
 // ============================================================================
 export const autostartStore = persistentWritable<boolean>('vinta_autostart', false)
 export const hardwareAccelStore = persistentWritable<boolean>('vinta_hardware_accel', true)
+export const lowSpecModeStore = persistentWritable<boolean>('vinta_low_spec_mode', false)
+export const gameModeEnabledStore = persistentWritable<boolean>('vinta_game_mode_enabled', false)
+export const gameModeLowSpecStore = persistentWritable<boolean>('vinta_game_mode_low_spec', true)
+export const gameModeDndStore = persistentWritable<boolean>('vinta_game_mode_dnd', false)
+export interface DetectedGameEntry {
+  appName: string
+  exeName: string
+  reason: string
+}
+
+export const gamingStateStore = writable<{
+  active: boolean
+  appName: string
+  exeName: string
+  reason: string
+  games: DetectedGameEntry[]
+}>({
+  active: false,
+  appName: '',
+  exeName: '',
+  reason: '',
+  games: []
+})
+export const effectiveLowSpecStore = derived(
+  [lowSpecModeStore, gameModeEnabledStore, gameModeLowSpecStore, gamingStateStore],
+  ([$lowSpec, $gameMode, $gameLowSpec, $gaming]) =>
+    $lowSpec || ($gameMode && $gaming.active && $gameLowSpec)
+)
 export const autoCheckUpdatesStore = persistentWritable<boolean>('autoCheckUpdates', true)
 export type UpdateChannel = 'stable' | 'prerelease' | 'testing'
 export const updateChannelStore = persistentWritable<UpdateChannel>('vinta_update_channel', 'stable')
