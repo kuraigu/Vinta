@@ -109,9 +109,9 @@
         <div class="perf-card-header">
           <div class="perf-card-label">
             <IconBadge icon={Cpu} color="rose" size="sm" />
-            <span class="perf-card-name"
-              >{$tStore('performance.processor')}</span
-            >
+            <span class="perf-card-name">
+              {$tStore('performance.processor')}
+            </span>
           </div>
           <span class="perf-card-percent cpu">{telemetry.cpuPercent}%</span>
         </div>
@@ -241,8 +241,9 @@
         <div class="perf-card-header">
           <div class="perf-card-label">
             <IconBadge icon={Zap} color="purple" size="sm" />
-            <span class="perf-card-name">{$tStore('performance.graphics')}</span
-            >
+            <span class="perf-card-name">
+              {$tStore('performance.graphics')}
+            </span>
           </div>
           <span class="perf-card-percent gpu">{telemetry.gpuPercent}%</span>
         </div>

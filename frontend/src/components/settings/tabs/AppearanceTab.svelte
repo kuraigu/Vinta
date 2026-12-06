@@ -353,13 +353,13 @@
                   </span>
                   <div class="details-badges">
                     <span class="badge">v{currentTheme.manifest.version}</span>
-                    <span class="badge mode"
-                      >{currentTheme.manifest.mode || 'dark'}</span
-                    >
+                    <span class="badge mode">
+                      {currentTheme.manifest.mode || 'dark'}
+                    </span>
                     {#if !currentTheme.isBuiltIn}
-                      <span class="badge custom"
-                        >{$tStore('appearance.custom_badge')}</span
-                      >
+                      <span class="badge custom">
+                        {$tStore('appearance.custom_badge')}
+                      </span>
                     {/if}
                   </div>
                 </div>
@@ -372,17 +372,17 @@
 
                 {#if currentTheme.manifest.accentColor}
                   <div class="details-accent">
-                    <span class="accent-label"
-                      >{$tStore('appearance.accent_label')}</span
-                    >
+                    <span class="accent-label">
+                      {$tStore('appearance.accent_label')}
+                    </span>
                     <span
                       class="accent-preview-pill"
                       style="background-color: {currentTheme.manifest
                         .accentColor}"
                     ></span>
-                    <span class="accent-value"
-                      >{currentTheme.manifest.accentColor}</span
-                    >
+                    <span class="accent-value">
+                      {currentTheme.manifest.accentColor}
+                    </span>
                   </div>
                 {/if}
               </div>

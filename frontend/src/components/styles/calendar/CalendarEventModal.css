@@ -153,7 +153,8 @@
   padding: 6px 10px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--vinta-accent-danger) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--vinta-accent-danger) 30%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--vinta-accent-danger) 30%, transparent);
   color: var(--vinta-accent-danger);
   font-size: 11.5px;
   font-weight: 600;

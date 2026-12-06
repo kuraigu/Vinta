@@ -698,11 +698,11 @@
                 onclick={cycleViewMode}
               >
                 {#if viewMode === 'month'}
-                  <span class="header-month-name"
-                    >{viewDate.toLocaleDateString(undefined, {
+                  <span class="header-month-name">
+                    {viewDate.toLocaleDateString(undefined, {
                       month: 'long'
-                    })}</span
-                  >
+                    })}
+                  </span>
                   <span class="header-year-num">{viewYear}</span>
                 {:else}
                   <span class="header-month-name">{headerTitle}</span>
@@ -807,11 +807,11 @@
                         })}
                       >
                         <Trash2 size={12} />
-                        <span
-                          >{$tStore('calendar.clear_past', {
+                        <span>
+                          {$tStore('calendar.clear_past', {
                             count: pastEventsCount
-                          })}</span
-                        >
+                          })}
+                        </span>
                       </button>
                     {/if}
 
@@ -845,9 +845,9 @@
                         <div class="agenda-month-group">
                           <div class="agenda-month-header">
                             <span>{group.label}</span>
-                            <span class="agenda-month-count"
-                              >{group.items.length}</span
-                            >
+                            <span class="agenda-month-count">
+                              {group.items.length}
+                            </span>
                           </div>
                           {#each group.items as event (event.id)}
                             <div
@@ -881,9 +881,9 @@
                   <div class="holidays-tab-meta">
                     <Flag size={14} />
                     <span>{$holidayCountryStore}</span>
-                    <span class="holidays-count-pill"
-                      >{filteredHolidayEvents.length}</span
-                    >
+                    <span class="holidays-count-pill">
+                      {filteredHolidayEvents.length}
+                    </span>
                   </div>
                 </div>
 
@@ -906,9 +906,9 @@
                         <div class="agenda-month-group">
                           <div class="agenda-month-header">
                             <span>{group.label}</span>
-                            <span class="agenda-month-count"
-                              >{group.items.length}</span
-                            >
+                            <span class="agenda-month-count">
+                              {group.items.length}
+                            </span>
                           </div>
                           {#each group.items as event (event.id)}
                             <div
@@ -1053,9 +1053,9 @@
               {$tStore('calendar.holidays_heading')}
             </h4>
             <div class="sources-toggle-row">
-              <span class="sources-toggle-text"
-                >{$tStore('calendar.show_holidays')}</span
-              >
+              <span class="sources-toggle-text">
+                {$tStore('calendar.show_holidays')}
+              </span>
               <ToggleSwitch
                 checked={$holidaySourceStore !== 'off'}
                 ariaLabel={$tStore('calendar.show_holidays')}
@@ -1070,9 +1070,9 @@
             </div>
             {#if $holidaySourceStore !== 'off'}
               <div class="sources-field">
-                <span class="sources-label"
-                  >{$tStore('calendar.holiday_country_label')}</span
-                >
+                <span class="sources-label">
+                  {$tStore('calendar.holiday_country_label')}
+                </span>
                 <CustomSelect
                   options={countryOptions}
                   value={$holidayCountryStore}
@@ -1093,9 +1093,9 @@
                 <h4 class="sources-heading">
                   {$tStore('calendar.google_heading')}
                 </h4>
-                <span class="sources-badge"
-                  >{$googleCalendarStatusStore.email || 'Connected'}</span
-                >
+                <span class="sources-badge">
+                  {$googleCalendarStatusStore.email || 'Connected'}
+                </span>
               </div>
               <div class="sources-btn-row">
                 <button
@@ -1137,9 +1137,9 @@
             </div>
             <div class="sources-feed-form">
               <div class="sources-field">
-                <label class="sources-label" for="ical-feed-name"
-                  >{$tStore('calendar.feed_name_label')}</label
-                >
+                <label class="sources-label" for="ical-feed-name">
+                  {$tStore('calendar.feed_name_label')}
+                </label>
                 <input
                   id="ical-feed-name"
                   type="text"
@@ -1149,9 +1149,9 @@
                 />
               </div>
               <div class="sources-field">
-                <label class="sources-label" for="ical-feed-url"
-                  >{$tStore('calendar.feed_url_label')}</label
-                >
+                <label class="sources-label" for="ical-feed-url">
+                  {$tStore('calendar.feed_url_label')}
+                </label>
                 <input
                   id="ical-feed-url"
                   type="url"
@@ -1180,9 +1180,9 @@
               <div class="sources-feed-list">
                 {#each $calendarStore.feeds as feed (feed.id)}
                   <div class="sources-feed-item">
-                    <span class="sources-feed-name" title={feed.url}
-                      >{feed.name}</span
-                    >
+                    <span class="sources-feed-name" title={feed.url}>
+                      {feed.name}
+                    </span>
                     <button
                       type="button"
                       class="sources-icon-del"

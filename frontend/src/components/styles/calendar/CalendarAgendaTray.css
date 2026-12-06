@@ -3,7 +3,8 @@
   padding: 12px 14px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--vinta-text-primary) 4%, transparent);
-  border: 1px solid color-mix(in srgb, var(--vinta-text-primary) 5%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--vinta-text-primary) 5%, transparent);
   box-shadow: none;
   display: flex;
   flex-direction: column;

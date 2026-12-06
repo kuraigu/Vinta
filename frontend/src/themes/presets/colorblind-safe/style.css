@@ -50,6 +50,9 @@
   --vinta-font-family:
     'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
+  --vinta-font-header:
+    'Poppins', 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
 
   /* CONTRAST SURFACES */
   --vinta-contrast-bg: #161b22;
@@ -57,7 +60,7 @@
   --vinta-contrast-hover: rgba(240, 246, 252, 0.09);
 
   /* GEOMETRY & LAYOUT */
-  --vinta-dock-clearance: 56px;
+  --vinta-dock-clearance: 46px;
   --vinta-radius-island: 18px;
   --vinta-radius-card: 14px;
   --vinta-radius-button: 10px;

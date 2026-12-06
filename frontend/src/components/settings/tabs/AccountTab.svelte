@@ -320,9 +320,9 @@
 
           {#if githubUserCode}
             <div class="device-code-box">
-              <span class="device-code-label"
-                >{$tStore('account.device_code_label')}</span
-              >
+              <span class="device-code-label">
+                {$tStore('account.device_code_label')}
+              </span>
               <button
                 type="button"
                 class="account-ghost-btn"

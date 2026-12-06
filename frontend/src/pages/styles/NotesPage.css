@@ -34,38 +34,86 @@
 
 /* Banner color tokens */
 .color-yellow {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-yellow) 18%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-yellow) 30%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-yellow) 18%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-yellow) 30%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-yellow);
 }
 
 .color-green {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-green) 18%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-green) 30%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-green) 18%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-green) 30%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-green);
 }
 
 .color-pink {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-pink) 18%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-pink) 30%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-pink) 18%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-pink) 30%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-pink);
 }
 
 .color-purple {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-purple) 18%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-purple) 30%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-purple) 18%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-purple) 30%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-purple);
 }
 
 .color-blue {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-blue) 18%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-blue) 30%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-blue) 18%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-blue) 30%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-blue);
 }
 
 .color-charcoal {
-  --sticky-banner-bg: color-mix(in srgb, var(--vinta-note-charcoal) 14%, transparent);
-  --sticky-banner-border: color-mix(in srgb, var(--vinta-note-charcoal) 25%, transparent);
+  --sticky-banner-bg: color-mix(
+    in srgb,
+    var(--vinta-note-charcoal) 14%,
+    transparent
+  );
+  --sticky-banner-border: color-mix(
+    in srgb,
+    var(--vinta-note-charcoal) 25%,
+    transparent
+  );
   --sticky-accent: var(--vinta-note-charcoal);
 }
 

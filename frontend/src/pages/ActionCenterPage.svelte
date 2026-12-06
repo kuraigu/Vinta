@@ -209,11 +209,10 @@
 </script>
 
 <div data-vinta="action-center-page" class="action-center-page">
-  <!-- Header -->
-  <PageHeader title={$tStore('action_center.title')} />
-
   <!-- Bento Action Cards Grid -->
   <ScrollView class="action-grid">
+    <!-- Header -->
+    <PageHeader title={$tStore('action_center.title')} />
     <!-- Wi-Fi Card -->
     <BentoCard
       variant="bento"
@@ -277,9 +276,9 @@
           size="lg"
         />
         <div class="card-info">
-          <span class="card-primary-text"
-            >{$tStore('action_center.bluetooth')}</span
-          >
+          <span class="card-primary-text">
+            {$tStore('action_center.bluetooth')}
+          </span>
           <span class="card-secondary-text">
             {#if !wireless.hasBluetooth}
               {$tStore('action_center.no_bluetooth')}
@@ -287,14 +286,14 @@
               {$tStore('action_center.turned_off_airplane')}
             {:else if wireless.bluetoothEnabled}
               {#if wireless.bluetoothConnected}
-                <span
-                  >{wireless.bluetoothDeviceName ||
-                    $tStore('action_center.connected')}</span
-                >
+                <span>
+                  {wireless.bluetoothDeviceName ||
+                    $tStore('action_center.connected')}
+                </span>
                 {#if wireless.bluetoothBattery !== undefined}
-                  <span class="device-battery-badge"
-                    >{wireless.bluetoothBattery}%</span
-                  >
+                  <span class="device-battery-badge">
+                    {wireless.bluetoothBattery}%
+                  </span>
                 {/if}
               {:else}
                 {$tStore('action_center.ready_to_connect')}
@@ -343,9 +342,9 @@
           size="lg"
         />
         <div class="card-info">
-          <span class="card-primary-text"
-            >{$tStore('action_center.battery_power')}</span
-          >
+          <span class="card-primary-text">
+            {$tStore('action_center.battery_power')}
+          </span>
           <span class="card-secondary-text">
             {batteryStateLabel}{remainingStr ? ` • ${remainingStr}` : ''}
           </span>
@@ -378,9 +377,9 @@
           size="lg"
         />
         <div class="card-info">
-          <span class="card-primary-text"
-            >{$tStore('action_center.airplane_mode')}</span
-          >
+          <span class="card-primary-text">
+            {$tStore('action_center.airplane_mode')}
+          </span>
           <span class="card-secondary-text">
             {wireless.airplaneMode
               ? $tStore('action_center.radios_disabled')

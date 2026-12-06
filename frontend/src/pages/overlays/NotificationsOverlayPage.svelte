@@ -384,9 +384,9 @@
                             </div>
                           {/if}
                         </div>
-                        <span class="author-name"
-                          >{item.authorName || 'Vinta Team'}</span
-                        >
+                        <span class="author-name">
+                          {item.authorName || 'Vinta Team'}
+                        </span>
                       </div>
 
                       <div class="post-meta-right">
@@ -394,9 +394,9 @@
                           <span class="card-item-date">{item.publishedAt}</span>
                         {/if}
                         {#if item.isUnread}
-                          <span class="card-unread-pill"
-                            >{$tStore('announcements.new_badge')}</span
-                          >
+                          <span class="card-unread-pill">
+                            {$tStore('announcements.new_badge')}
+                          </span>
                         {/if}
                       </div>
                     </div>

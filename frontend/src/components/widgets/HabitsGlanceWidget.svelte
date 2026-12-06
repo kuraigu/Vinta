@@ -91,12 +91,12 @@
         {:else}
           <Circle size={14} class="hb-glance-check" />
         {/if}
-        <span class="hb-glance-habit" title={nextHabit.title}
-          >{nextHabit.title}</span
-        >
-        <span class="hb-glance-count"
-          >{$habitsProgress.done}/{$habitsProgress.total}</span
-        >
+        <span class="hb-glance-habit" title={nextHabit.title}>
+          {nextHabit.title}
+        </span>
+        <span class="hb-glance-count">
+          {$habitsProgress.done}/{$habitsProgress.total}
+        </span>
       </button>
     {/if}
   </BentoCard>

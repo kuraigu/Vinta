@@ -205,8 +205,12 @@
 
     let cancelled = false
     let resizeRaf: number | undefined
-    let lastSyncedBounds: { x: number; y: number; w: number; h: number } | null =
-      null
+    let lastSyncedBounds: {
+      x: number
+      y: number
+      w: number
+      h: number
+    } | null = null
 
     const syncBoundsDedup = (targetEl: HTMLElement) => {
       if (!activeViewportId || !expanded || $isIslandHiddenStore) return
@@ -581,7 +585,9 @@
                         <Globe size={12} class="webapp-viewer-icon" />
                       {/if}
                       {#if isTabActive}
-                        <span class="webapp-open-pill-name">{openApp.name}</span>
+                        <span class="webapp-open-pill-name">
+                          {openApp.name}
+                        </span>
                       {/if}
                     </button>
                     {#if isTabActive}
@@ -604,7 +610,10 @@
                 <HeaderActionButton
                   variant="ghost"
                   onclick={openAddModal}
-                  tooltip={{ text: $tStore('apps.add_web_app'), position: 'top' }}
+                  tooltip={{
+                    text: $tStore('apps.add_web_app'),
+                    position: 'top'
+                  }}
                   ariaLabel={$tStore('apps.add_web_app')}
                 >
                   <Plus size={14} />
@@ -614,7 +623,10 @@
                   <HeaderActionButton
                     variant="ghost"
                     onclick={openPickerMenu}
-                    tooltip={{ text: $tStore('apps.ctx_open'), position: 'top' }}
+                    tooltip={{
+                      text: $tStore('apps.ctx_open'),
+                      position: 'top'
+                    }}
                     ariaLabel={$tStore('apps.ctx_open')}
                   >
                     <ChevronDown size={12} />
@@ -684,7 +696,10 @@
               <HeaderActionButton
                 variant="ghost"
                 onclick={closeAllWebApps}
-                tooltip={{ text: $tStore('apps.web_close_all'), position: 'top' }}
+                tooltip={{
+                  text: $tStore('apps.web_close_all'),
+                  position: 'top'
+                }}
                 ariaLabel={$tStore('apps.web_close_all')}
               >
                 <X size={16} />
@@ -696,59 +711,68 @@
         </div>
       {:else}
         <div class="webapp-library">
-          <PageHeader title={$tStore('apps.tab_web')}>
-            {#snippet actions()}
-              {#if openWebApps.length > 0}
-                <HeaderActionButton variant="pill" onclick={closeAllWebApps}>
-                  <X size={14} />
-                  <span>{$tStore('apps.web_close_all')}</span>
-                </HeaderActionButton>
-              {/if}
-              {#if $webAppsStore.length > 0}
-                <HeaderActionButton variant="hero" onclick={openAddModal}>
-                  <Plus size={14} strokeWidth={2.2} />
-                  <span>{$tStore('apps.add_web_app')}</span>
-                </HeaderActionButton>
-              {/if}
-            {/snippet}
-          </PageHeader>
-
-          <BentoCard variant="announcement" color="amber" class="webapp-notice">
-            <div class="webapp-notice-row">
-              <Info size={16} class="webapp-notice-icon" />
-              <div class="webapp-notice-copy">
-                <strong class="webapp-notice-title">
-                  {$tStore('apps.web_warning_title')}
-                </strong>
-                <p class="webapp-notice-desc">
-                  {$tStore('apps.web_warning_desc')}
-                </p>
-              </div>
-              <div class="webapp-add-group">
-                <HeaderActionButton
-                  variant="ghost"
-                  onclick={openAddModal}
-                  tooltip={{ text: $tStore('apps.add_web_app'), position: 'top' }}
-                  ariaLabel={$tStore('apps.add_web_app')}
-                >
-                  <Plus size={14} />
-                </HeaderActionButton>
-                {#if closedWebApps.length > 0}
-                  <span class="webapp-add-divider" aria-hidden="true"></span>
-                  <HeaderActionButton
-                    variant="ghost"
-                    onclick={openPickerMenu}
-                    tooltip={{ text: $tStore('apps.ctx_open'), position: 'top' }}
-                    ariaLabel={$tStore('apps.ctx_open')}
-                  >
-                    <ChevronDown size={12} />
+          <ScrollView class="webapp-scroll">
+            <PageHeader title={$tStore('apps.tab_web')}>
+              {#snippet actions()}
+                {#if openWebApps.length > 0}
+                  <HeaderActionButton variant="pill" onclick={closeAllWebApps}>
+                    <X size={14} />
+                    <span>{$tStore('apps.web_close_all')}</span>
                   </HeaderActionButton>
                 {/if}
-              </div>
-            </div>
-          </BentoCard>
+                {#if $webAppsStore.length > 0}
+                  <HeaderActionButton variant="hero" onclick={openAddModal}>
+                    <Plus size={14} strokeWidth={2.2} />
+                    <span>{$tStore('apps.add_web_app')}</span>
+                  </HeaderActionButton>
+                {/if}
+              {/snippet}
+            </PageHeader>
 
-          <ScrollView class="webapp-scroll">
+            <BentoCard
+              variant="announcement"
+              color="amber"
+              class="webapp-notice"
+            >
+              <div class="webapp-notice-row">
+                <Info size={16} class="webapp-notice-icon" />
+                <div class="webapp-notice-copy">
+                  <strong class="webapp-notice-title">
+                    {$tStore('apps.web_warning_title')}
+                  </strong>
+                  <p class="webapp-notice-desc">
+                    {$tStore('apps.web_warning_desc')}
+                  </p>
+                </div>
+                <div class="webapp-add-group">
+                  <HeaderActionButton
+                    variant="ghost"
+                    onclick={openAddModal}
+                    tooltip={{
+                      text: $tStore('apps.add_web_app'),
+                      position: 'top'
+                    }}
+                    ariaLabel={$tStore('apps.add_web_app')}
+                  >
+                    <Plus size={14} />
+                  </HeaderActionButton>
+                  {#if closedWebApps.length > 0}
+                    <span class="webapp-add-divider" aria-hidden="true"></span>
+                    <HeaderActionButton
+                      variant="ghost"
+                      onclick={openPickerMenu}
+                      tooltip={{
+                        text: $tStore('apps.ctx_open'),
+                        position: 'top'
+                      }}
+                      ariaLabel={$tStore('apps.ctx_open')}
+                    >
+                      <ChevronDown size={12} />
+                    </HeaderActionButton>
+                  {/if}
+                </div>
+              </div>
+            </BentoCard>
             {#if $webAppsStore.length === 0}
               <div class="webapp-empty">
                 <Globe size={24} class="webapp-empty-icon" />

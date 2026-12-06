@@ -1797,9 +1797,9 @@
     <div class="status-top-row">
       <div class="status-badge">
         <Zap size={14} />
-        <span
-          >{isSequenceRunning ? 'Showcase Running' : 'Director Standby'}</span
-        >
+        <span>
+          {isSequenceRunning ? 'Showcase Running' : 'Director Standby'}
+        </span>
       </div>
       {#if isSequenceRunning}
         <span class="step-counter">Act {activeStepIdx} / 12</span>
@@ -1845,9 +1845,9 @@
       title="Toggle promotional 16:00 (4:00 PM) clock vs live system clock"
     >
       <Clock size={13} />
-      <span
-        >{$simulatedClockStore ? 'Clock: 16:00 (Active)' : 'Clock: Live'}</span
-      >
+      <span>
+        {$simulatedClockStore ? 'Clock: 16:00 (Active)' : 'Clock: Live'}
+      </span>
     </button>
     <button
       class="maint-btn warning"
@@ -1870,13 +1870,18 @@
     <div class="toggle-group-title">
       <span>Pre-warm Pages</span>
       <div class="toggle-actions">
-        <button class="toggle-action-btn" onclick={() => toggleAllPrewarm(true)}
-          >All</button
-        >
         <button
           class="toggle-action-btn"
-          onclick={() => toggleAllPrewarm(false)}>None</button
+          onclick={() => toggleAllPrewarm(true)}
         >
+          All
+        </button>
+        <button
+          class="toggle-action-btn"
+          onclick={() => toggleAllPrewarm(false)}
+        >
+          None
+        </button>
       </div>
     </div>
 
@@ -1923,17 +1928,19 @@
     <div class="toggle-group-title" style="margin-top: 10px;">
       <span>Narrative Acts & Speeds</span>
       <div class="toggle-actions">
-        <button class="toggle-action-btn" onclick={() => toggleAllActs(true)}
-          >All</button
-        >
-        <button class="toggle-action-btn" onclick={() => toggleAllActs(false)}
-          >None</button
-        >
+        <button class="toggle-action-btn" onclick={() => toggleAllActs(true)}>
+          All
+        </button>
+        <button class="toggle-action-btn" onclick={() => toggleAllActs(false)}>
+          None
+        </button>
         <button
           class="toggle-action-btn"
           onclick={resetAllActSpeeds}
-          title="Reset all act speeds to 1.0x">Reset 1.0x</button
+          title="Reset all act speeds to 1.0x"
         >
+          Reset 1.0x
+        </button>
       </div>
     </div>
     <div class="acts-checklist">

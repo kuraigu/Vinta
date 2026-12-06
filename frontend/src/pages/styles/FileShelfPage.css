@@ -84,9 +84,9 @@
   height: 24px;
   padding: 0 9px;
   border-radius: var(--vinta-radius-pill);
-  background: var(--vinta-contrast-bg);
+  background: transparent;
   border: none;
-  box-shadow: var(--vinta-contrast-border);
+  box-shadow: none;
   color: var(--vinta-text-secondary);
   font-family: var(--vinta-font-family);
   font-size: 11px;
@@ -132,10 +132,10 @@
   height: 24px;
   padding: 0 8px;
   border-radius: var(--vinta-radius-pill);
-  background: var(--vinta-contrast-bg);
+  background: transparent;
   border: none;
-  box-shadow: var(--vinta-contrast-border);
-  color: var(--vinta-text-primary);
+  box-shadow: none;
+  color: var(--vinta-text-secondary);
   font-family: var(--vinta-font-family);
   font-size: 10.5px;
   font-weight: 600;
@@ -148,6 +148,7 @@
 
 .inline-pill-btn:hover:not(:disabled) {
   background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
   box-shadow: var(--vinta-contrast-border);
 }
 
@@ -174,9 +175,9 @@
   height: 24px;
   padding: 0;
   border-radius: 50%;
-  background: var(--vinta-contrast-bg);
+  background: transparent;
   border: none;
-  box-shadow: var(--vinta-contrast-border);
+  box-shadow: none;
   color: var(--vinta-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
@@ -210,6 +211,20 @@
   min-height: 0;
   width: 100%;
   position: relative;
+}
+
+:global(.shelf-scroll-area .empty-state-container) {
+  padding: 10px 16px;
+}
+
+:global(.shelf-scroll-area .empty-state-icon) {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+}
+
+:global(.shelf-scroll-area .empty-state-action) {
+  margin-top: 10px;
 }
 
 .shelf-cancel-overlay {
@@ -599,8 +614,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px 2px 10px;
-  min-height: 100%;
+  padding: 2px 2px 6px;
   box-sizing: border-box;
 }
 
@@ -638,8 +652,8 @@
   padding: 0 10px;
   gap: 5px;
   border-radius: var(--vinta-radius-button);
-  border: 1px solid var(--vinta-border);
-  background: var(--vinta-contrast-bg);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--vinta-text-secondary);
   font-family: var(--vinta-font-family);
   font-size: 11.5px;
@@ -651,6 +665,7 @@
 
 .snippet-action-btn:hover {
   background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
   color: var(--vinta-text-primary);
 }
 

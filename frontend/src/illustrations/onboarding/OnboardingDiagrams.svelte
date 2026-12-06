@@ -492,9 +492,9 @@
                       <span class="morph-tile-title">
                         <Music size={12} strokeWidth={2.2} />
                       </span>
-                      <span class="morph-tile-sub"
-                        >{$tStore('onboarding.diag_playing')}</span
-                      >
+                      <span class="morph-tile-sub">
+                        {$tStore('onboarding.diag_playing')}
+                      </span>
                     </div>
                   </div>
                   <div class="morph-dock-strip">

@@ -182,185 +182,191 @@
     <BentoCard variant="group">
       <SettingItem
         label={$tStore('settings.updates_check_label')}
-      description={!isOfficialBuild
-        ? $tStore('settings.updates_check_disabled_desc')
-        : $updateInfoStore?.status === 'error'
-          ? $updateInfoStore.message || $tStore('settings.updates_check_failed')
-          : $updateInfoStore?.checkedAt
-            ? $tStore('settings.updates_last_checked', {
-                time: $updateInfoStore.checkedAt
-              })
-            : $tStore('settings.updates_check_new_desc')}
-      icon={RefreshCw}
-      flexCol={true}
-    >
-      <SettingActionButton
-        variant="default"
-        fullWidth={true}
-        disabled={$updateCheckingStore}
-        onclick={handleCheckUpdates}
-      >
-        <RefreshCw
-          size={14}
-          strokeWidth={2}
-          class={$updateCheckingStore ? 'spinning' : ''}
-        />
-        <span
-          >{$updateCheckingStore
-            ? $tStore('settings.updates_checking_btn')
-            : $tStore('settings.updates_check_btn')}</span
-        >
-      </SettingActionButton>
-    </SettingItem>
-
-    <!-- Update Available & Download Card: standard Settings card -->
-    {#if $updateInfoStore?.updateAvailable}
-      <SettingItem
-        label={`Vinta ${$updateInfoStore.latestVersion}`}
-        description={$updateLifecycleStatusStore === 'ready'
-          ? $tStore('settings.updates_ready_desc')
-          : $updateLifecycleStatusStore === 'verifying'
-            ? $tStore('settings.updates_verifying_desc')
-            : $updateLifecycleStatusStore === 'downloading'
-              ? $tStore('settings.updates_downloading_desc')
-              : $updateLifecycleStatusStore === 'paused'
-                ? $tStore('settings.updates_paused_desc')
-                : $tStore('settings.updates_available_desc')}
-        icon={$updateLifecycleStatusStore === 'ready'
-          ? CheckCircle2
-          : $updateLifecycleStatusStore === 'verifying'
-            ? ShieldCheck
-            : Info}
+        description={!isOfficialBuild
+          ? $tStore('settings.updates_check_disabled_desc')
+          : $updateInfoStore?.status === 'error'
+            ? $updateInfoStore.message ||
+              $tStore('settings.updates_check_failed')
+            : $updateInfoStore?.checkedAt
+              ? $tStore('settings.updates_last_checked', {
+                  time: $updateInfoStore.checkedAt
+                })
+              : $tStore('settings.updates_check_new_desc')}
+        icon={RefreshCw}
         flexCol={true}
       >
-        <div class="update-card-body">
-
-        <!-- Progress Bar & Download Stats -->
-        {#if $updateLifecycleStatusStore === 'downloading' || $updateLifecycleStatusStore === 'paused' || $updateLifecycleStatusStore === 'verifying'}
-          <div class="progress-section">
-            <div
-              class="progress-bar-track"
-              role="progressbar"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow={Math.round($downloadProgressStore.percentage)}
-            >
-              <div
-                class="progress-bar-fill {$updateLifecycleStatusStore ===
-                'paused'
-                  ? 'paused'
-                  : ''}"
-                style="transform: scaleX({Math.min(
-                  1,
-                  Math.max(0, $downloadProgressStore.percentage / 100)
-                )});"
-              ></div>
-            </div>
-            <div class="progress-meta-row">
-              <span class="progress-text">
-                {#if $updateLifecycleStatusStore === 'verifying'}
-                  {$tStore('settings.updates_validating_checksum')}
-                {:else}
-                  {formatBytes($downloadProgressStore.downloadedBytes)} /
-                  {$downloadProgressStore.totalBytes > 0
-                    ? formatBytes($downloadProgressStore.totalBytes)
-                    : '...'}
-                  {#if $updateLifecycleStatusStore === 'downloading' && $downloadProgressStore.speedBytesPerSec > 0}
-                    ({formatBytes($downloadProgressStore.speedBytesPerSec)}/s)
-                  {/if}
-                {/if}
-              </span>
-              <span class="progress-percent">
-                {Math.round($downloadProgressStore.percentage)}%
-              </span>
-            </div>
-          </div>
-        {/if}
-
-        <!-- Action Buttons Row -->
-        <div class="update-actions-row">
-          {#if $updateLifecycleStatusStore === 'ready'}
-            <SettingActionButton variant="default" onclick={triggerApplyUpdate}>
-              <CheckCircle2 size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_restart_install')}</span>
-            </SettingActionButton>
-            <SettingActionButton
-              variant="default"
-              onclick={() => updateLifecycleStatusStore.set('available')}
-            >
-              <span>{$tStore('settings.updates_install_on_exit')}</span>
-            </SettingActionButton>
-          {:else if $updateLifecycleStatusStore === 'downloading'}
-            <SettingActionButton
-              variant="default"
-              onclick={triggerPauseDownload}
-            >
-              <Pause size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_pause')}</span>
-            </SettingActionButton>
-            <SettingActionButton
-              variant="default"
-              onclick={triggerCancelDownload}
-            >
-              <X size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_cancel')}</span>
-            </SettingActionButton>
-          {:else if $updateLifecycleStatusStore === 'paused'}
-            <SettingActionButton
-              variant="default"
-              onclick={triggerResumeDownload}
-            >
-              <Play size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_resume')}</span>
-            </SettingActionButton>
-            <SettingActionButton
-              variant="default"
-              onclick={triggerCancelDownload}
-            >
-              <X size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_cancel')}</span>
-            </SettingActionButton>
-          {:else if $updateLifecycleStatusStore === 'verifying'}
-            <SettingActionButton variant="default" disabled={true}>
-              <RefreshCw size={12} strokeWidth={2} class="spinning" />
-              <span>{$tStore('settings.updates_verifying_btn')}</span>
-            </SettingActionButton>
-          {:else}
-            <SettingActionButton
-              variant="default"
-              onclick={handleStartDownload}
-            >
-              <Download size={12} strokeWidth={2} />
-              <span>{$tStore('settings.updates_download_install')}</span>
-            </SettingActionButton>
-          {/if}
-
-          {#if $updateInfoStore.release?.htmlUrl}
-            <SettingActionButton
-              variant="default"
-              onclick={() => handleOpenURL($updateInfoStore.release.htmlUrl)}
-            >
-              <ArrowUpRight size={14} strokeWidth={2} />
-              <span>{$tStore('settings.updates_github')}</span>
-            </SettingActionButton>
-          {/if}
-        </div>
-
-        {#if $downloadProgressStore.error || ($updateInfoStore.status === 'error' && $updateInfoStore.message)}
-          <div class="update-error-banner" role="alert">
-            <AlertCircle size={14} />
-            <span>
-              {(
-                $downloadProgressStore.error ||
-                $updateInfoStore.message ||
-                ''
-              ).replace(/^RuntimeError:\s*/i, '')}
-            </span>
-          </div>
-        {/if}
-        </div>
+        <SettingActionButton
+          variant="default"
+          fullWidth={true}
+          disabled={$updateCheckingStore}
+          onclick={handleCheckUpdates}
+        >
+          <RefreshCw
+            size={14}
+            strokeWidth={2}
+            class={$updateCheckingStore ? 'spinning' : ''}
+          />
+          <span>
+            {$updateCheckingStore
+              ? $tStore('settings.updates_checking_btn')
+              : $tStore('settings.updates_check_btn')}
+          </span>
+        </SettingActionButton>
       </SettingItem>
-    {/if}
+
+      <!-- Update Available & Download Card: standard Settings card -->
+      {#if $updateInfoStore?.updateAvailable}
+        <SettingItem
+          label={`Vinta ${$updateInfoStore.latestVersion}`}
+          description={$updateLifecycleStatusStore === 'ready'
+            ? $tStore('settings.updates_ready_desc')
+            : $updateLifecycleStatusStore === 'verifying'
+              ? $tStore('settings.updates_verifying_desc')
+              : $updateLifecycleStatusStore === 'downloading'
+                ? $tStore('settings.updates_downloading_desc')
+                : $updateLifecycleStatusStore === 'paused'
+                  ? $tStore('settings.updates_paused_desc')
+                  : $tStore('settings.updates_available_desc')}
+          icon={$updateLifecycleStatusStore === 'ready'
+            ? CheckCircle2
+            : $updateLifecycleStatusStore === 'verifying'
+              ? ShieldCheck
+              : Info}
+          flexCol={true}
+        >
+          <div class="update-card-body">
+            <!-- Progress Bar & Download Stats -->
+            {#if $updateLifecycleStatusStore === 'downloading' || $updateLifecycleStatusStore === 'paused' || $updateLifecycleStatusStore === 'verifying'}
+              <div class="progress-section">
+                <div
+                  class="progress-bar-track"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={Math.round($downloadProgressStore.percentage)}
+                >
+                  <div
+                    class="progress-bar-fill {$updateLifecycleStatusStore ===
+                    'paused'
+                      ? 'paused'
+                      : ''}"
+                    style="transform: scaleX({Math.min(
+                      1,
+                      Math.max(0, $downloadProgressStore.percentage / 100)
+                    )});"
+                  ></div>
+                </div>
+                <div class="progress-meta-row">
+                  <span class="progress-text">
+                    {#if $updateLifecycleStatusStore === 'verifying'}
+                      {$tStore('settings.updates_validating_checksum')}
+                    {:else}
+                      {formatBytes($downloadProgressStore.downloadedBytes)} /
+                      {$downloadProgressStore.totalBytes > 0
+                        ? formatBytes($downloadProgressStore.totalBytes)
+                        : '...'}
+                      {#if $updateLifecycleStatusStore === 'downloading' && $downloadProgressStore.speedBytesPerSec > 0}
+                        ({formatBytes(
+                          $downloadProgressStore.speedBytesPerSec
+                        )}/s)
+                      {/if}
+                    {/if}
+                  </span>
+                  <span class="progress-percent">
+                    {Math.round($downloadProgressStore.percentage)}%
+                  </span>
+                </div>
+              </div>
+            {/if}
+
+            <!-- Action Buttons Row -->
+            <div class="update-actions-row">
+              {#if $updateLifecycleStatusStore === 'ready'}
+                <SettingActionButton
+                  variant="default"
+                  onclick={triggerApplyUpdate}
+                >
+                  <CheckCircle2 size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_restart_install')}</span>
+                </SettingActionButton>
+                <SettingActionButton
+                  variant="default"
+                  onclick={() => updateLifecycleStatusStore.set('available')}
+                >
+                  <span>{$tStore('settings.updates_install_on_exit')}</span>
+                </SettingActionButton>
+              {:else if $updateLifecycleStatusStore === 'downloading'}
+                <SettingActionButton
+                  variant="default"
+                  onclick={triggerPauseDownload}
+                >
+                  <Pause size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_pause')}</span>
+                </SettingActionButton>
+                <SettingActionButton
+                  variant="default"
+                  onclick={triggerCancelDownload}
+                >
+                  <X size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_cancel')}</span>
+                </SettingActionButton>
+              {:else if $updateLifecycleStatusStore === 'paused'}
+                <SettingActionButton
+                  variant="default"
+                  onclick={triggerResumeDownload}
+                >
+                  <Play size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_resume')}</span>
+                </SettingActionButton>
+                <SettingActionButton
+                  variant="default"
+                  onclick={triggerCancelDownload}
+                >
+                  <X size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_cancel')}</span>
+                </SettingActionButton>
+              {:else if $updateLifecycleStatusStore === 'verifying'}
+                <SettingActionButton variant="default" disabled={true}>
+                  <RefreshCw size={12} strokeWidth={2} class="spinning" />
+                  <span>{$tStore('settings.updates_verifying_btn')}</span>
+                </SettingActionButton>
+              {:else}
+                <SettingActionButton
+                  variant="default"
+                  onclick={handleStartDownload}
+                >
+                  <Download size={12} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_download_install')}</span>
+                </SettingActionButton>
+              {/if}
+
+              {#if $updateInfoStore.release?.htmlUrl}
+                <SettingActionButton
+                  variant="default"
+                  onclick={() =>
+                    handleOpenURL($updateInfoStore.release.htmlUrl)}
+                >
+                  <ArrowUpRight size={14} strokeWidth={2} />
+                  <span>{$tStore('settings.updates_github')}</span>
+                </SettingActionButton>
+              {/if}
+            </div>
+
+            {#if $downloadProgressStore.error || ($updateInfoStore.status === 'error' && $updateInfoStore.message)}
+              <div class="update-error-banner" role="alert">
+                <AlertCircle size={14} />
+                <span>
+                  {(
+                    $downloadProgressStore.error ||
+                    $updateInfoStore.message ||
+                    ''
+                  ).replace(/^RuntimeError:\s*/i, '')}
+                </span>
+              </div>
+            {/if}
+          </div>
+        </SettingItem>
+      {/if}
     </BentoCard>
 
     <!-- Current Installed Version Release Notes -->
@@ -418,11 +424,11 @@
             fullWidth={true}
             onclick={() => (showDevSimulation = !showDevSimulation)}
           >
-            <span
-              >{showDevSimulation
+            <span>
+              {showDevSimulation
                 ? $tStore('settings.updates_hide_controls')
-                : $tStore('settings.updates_show_controls')}</span
-            >
+                : $tStore('settings.updates_show_controls')}
+            </span>
           </SettingActionButton>
         </SettingItem>
 

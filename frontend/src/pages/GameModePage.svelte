@@ -20,9 +20,7 @@
   import BentoCard from '../components/BentoCard.svelte'
   import SettingItem from '../components/settings/SettingItem.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
-  import SettingsPage, {
-    config as settingsConfig
-  } from './SettingsPage.svelte'
+  import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import { getNativeAppIcon } from '../services/iconService'
   import {
     activeSettingsTabStore,
@@ -116,20 +114,22 @@
 
     {#snippet expandedContent()}
       <div class="gamemode-content">
-        <PageHeader title={$tStore('gamemode.title')}>
-          {#snippet actions()}
-            <HeaderActionButton
-              variant="ghost"
-              onclick={openSystemSettings}
-              tooltip={{ text: $tStore('gamemode.open_settings'), position: 'top' }}
-              ariaLabel={$tStore('gamemode.open_settings')}
-            >
-              <Settings size={16} />
-            </HeaderActionButton>
-          {/snippet}
-        </PageHeader>
-
         <ScrollView class="gamemode-scroll">
+          <PageHeader title={$tStore('gamemode.title')}>
+            {#snippet actions()}
+              <HeaderActionButton
+                variant="ghost"
+                onclick={openSystemSettings}
+                tooltip={{
+                  text: $tStore('gamemode.open_settings'),
+                  position: 'top'
+                }}
+                ariaLabel={$tStore('gamemode.open_settings')}
+              >
+                <Settings size={16} />
+              </HeaderActionButton>
+            {/snippet}
+          </PageHeader>
           <div class="gamemode-cards">
             <BentoCard variant="group">
               <div

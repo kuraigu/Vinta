@@ -847,17 +847,15 @@
                         {/if}
                       </div>
                       <span class="notif-item-app">{group.brandName}</span>
-                      <span class="notif-count-badge">{group.items.length}</span
-                      >
+                      <span class="notif-count-badge">
+                        {group.items.length}
+                      </span>
                     </div>
                     <div class="time-and-dismiss">
                       {#if !expandedGroups.has(group.groupKey)}
-                        <span class="notif-item-time"
-                          >{getRelativeTime(
-                            group.latestTimestamp,
-                            $tStore
-                          )}</span
-                        >
+                        <span class="notif-item-time">
+                          {getRelativeTime(group.latestTimestamp, $tStore)}
+                        </span>
                       {/if}
                       <div class="notif-actions">
                         <button
@@ -944,9 +942,9 @@
                         <div class="notif-item-content-col">
                           <div class="notif-item-body">
                             <div class="notif-item-title-row">
-                              <span class="notif-item-title"
-                                >{group.headerTitle}</span
-                              >
+                              <span class="notif-item-title">
+                                {group.headerTitle}
+                              </span>
                             </div>
                             {#if group.items[0].message}
                               <p class="notif-item-message is-visible">

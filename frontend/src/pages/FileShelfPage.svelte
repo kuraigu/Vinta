@@ -47,6 +47,7 @@
     ClipboardPaste
   } from 'lucide-svelte'
   import PageHeader from '../components/PageHeader.svelte'
+  import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import HorizontalTabSelection, {
     type TabItem
   } from '../components/HorizontalTabSelection.svelte'
@@ -827,9 +828,9 @@
               </div>
 
               <span class="tile-name">{item.name}</span>
-              <span class="tile-meta"
-                >{formatFileSize(item.size, item.isDir)}</span
-              >
+              <span class="tile-meta">
+                {formatFileSize(item.size, item.isDir)}
+              </span>
             </div>
           {/each}
         </div>
@@ -854,51 +855,49 @@
 
     {#snippet actions()}
       {#if activeTab === 'snippets'}
-        <button
-          type="button"
-          class="header-icon-btn"
-          use:islandTooltip={$tStore('fileshelf.save_clipboard')}
+        <HeaderActionButton
+          variant="ghost"
+          tooltip={$tStore('fileshelf.save_clipboard')}
           onclick={() => void handleSaveFromClipboard()}
-          aria-label={$tStore('fileshelf.save_clipboard')}
+          ariaLabel={$tStore('fileshelf.save_clipboard')}
         >
           <ClipboardPaste size={14} />
-        </button>
+        </HeaderActionButton>
 
         {#if $clipboardStackStore.length > 0}
-          <button
-            type="button"
-            class="header-icon-btn clear-btn"
-            use:islandTooltip={$tStore('fileshelf.clear_snippets')}
+          <HeaderActionButton
+            variant="ghost"
+            danger={true}
+            tooltip={$tStore('fileshelf.clear_snippets')}
             onclick={clearClipboardSnippets}
-            aria-label={$tStore('fileshelf.clear_snippets')}
+            ariaLabel={$tStore('fileshelf.clear_snippets')}
           >
             <Trash2 size={14} />
-          </button>
+          </HeaderActionButton>
         {/if}
       {:else}
-        <button
-          type="button"
-          class="header-icon-btn"
-          use:islandTooltip={$tStore('fileshelf.add_tooltip')}
+        <HeaderActionButton
+          variant="ghost"
+          tooltip={$tStore('fileshelf.add_tooltip')}
           onclick={() => void promptChooseShelfFiles()}
-          aria-label={$tStore('fileshelf.add_tooltip')}
+          ariaLabel={$tStore('fileshelf.add_tooltip')}
         >
-          <Plus size={14} />
-        </button>
+          <Plus size={16} />
+        </HeaderActionButton>
 
         {#if $fileShelfStore.items.length > 0}
-          <button
-            type="button"
-            class="header-icon-btn clear-btn"
-            use:islandTooltip={$tStore('fileshelf.clear_tooltip')}
+          <HeaderActionButton
+            variant="ghost"
+            danger={true}
+            tooltip={$tStore('fileshelf.clear_tooltip')}
             onclick={() => {
               rawSelectedPaths = []
               clearFileShelf()
             }}
-            aria-label={$tStore('fileshelf.clear_tooltip')}
+            ariaLabel={$tStore('fileshelf.clear_tooltip')}
           >
             <Trash2 size={14} />
-          </button>
+          </HeaderActionButton>
         {/if}
       {/if}
     {/snippet}

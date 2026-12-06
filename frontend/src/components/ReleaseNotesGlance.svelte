@@ -135,9 +135,9 @@
         <div class="glance-heading-col">
           <div class="glance-title-line">
             <span class="glance-brand-name">What's New in Vinta</span>
-            <span class="glance-version-pill"
-              >{formatVersion($appInfoStore?.version)}</span
-            >
+            <span class="glance-version-pill">
+              {formatVersion($appInfoStore?.version)}
+            </span>
           </div>
           <span class="glance-subtitle">{$tStore('release_notes.title')}</span>
         </div>

@@ -415,7 +415,9 @@
             <WeatherArt
               type={illustrationType}
               variant="hero"
-              paused={!expanded || !$weatherAnimationsStore || $effectiveLowSpecStore}
+              paused={!expanded ||
+                !$weatherAnimationsStore ||
+                $effectiveLowSpecStore}
             />
           </div>
         </div>
@@ -554,9 +556,9 @@
                 <span>{$tStore('weather.uv_index')}</span>
               </div>
               <div class="tile-body">
-                <span class="tile-val-num"
-                  >{parseFloat(weather.uvIndex) || weather.uvIndex}</span
-                >
+                <span class="tile-val-num">
+                  {parseFloat(weather.uvIndex) || weather.uvIndex}
+                </span>
                 <span class="tile-val-unit">UV</span>
               </div>
               <div class="tile-sub">
@@ -601,9 +603,9 @@
               </div>
               <div class="tile-body">
                 <span class="tile-val-num time-val">{formattedSunrise}</span>
-                <span class="tile-val-unit"
-                  >{$tStore('weather.sunrise_short')}</span
-                >
+                <span class="tile-val-unit">
+                  {$tStore('weather.sunrise_short')}
+                </span>
               </div>
               <div class="tile-sub">
                 {$tStore('weather.sunset_time', { time: formattedSunset })}
@@ -616,9 +618,9 @@
                 <span>{$tStore('weather.precipitation')}</span>
               </div>
               <div class="tile-body">
-                <span class="tile-val-num"
-                  >{weather.precipitationProbability}</span
-                >
+                <span class="tile-val-num">
+                  {weather.precipitationProbability}
+                </span>
                 <span class="tile-val-unit">%</span>
               </div>
               <div class="tile-sub">{$tStore('weather.peak_today')}</div>

@@ -592,9 +592,9 @@
             <Calculator size={18} />
           </div>
           <div class="omni-action-copy">
-            <span class="omni-action-title"
-              >= {mathEvaluation.result.display}</span
-            >
+            <span class="omni-action-title">
+              = {mathEvaluation.result.display}
+            </span>
             <span class="omni-action-sub">
               {copiedMathFeedback
                 ? $tStore('common.copied')
@@ -666,9 +666,9 @@
           <div class="empty-state">
             <Search size={22} class="empty-icon" />
             <span class="empty-title">{$tStore('apps.no_apps_found')}</span>
-            <span class="empty-desc"
-              >{$tStore('apps.no_apps_match', { query: searchQuery })}</span
-            >
+            <span class="empty-desc">
+              {$tStore('apps.no_apps_match', { query: searchQuery })}
+            </span>
           </div>
         {:else if $appsOverlayTabStore === 'island' && filteredApps.length > 0}
           <div class="apps-grid">

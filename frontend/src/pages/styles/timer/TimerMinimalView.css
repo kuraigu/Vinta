@@ -219,7 +219,8 @@
   position: relative;
   overflow: hidden;
   border-color: var(--vinta-accent-warning);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--vinta-accent-warning) 22%, transparent);
+  box-shadow: 0 0 16px
+    color-mix(in srgb, var(--vinta-accent-warning) 22%, transparent);
 }
 
 .minimal-ringing-pulse {

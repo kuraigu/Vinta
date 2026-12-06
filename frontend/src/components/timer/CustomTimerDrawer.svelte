@@ -140,183 +140,183 @@
   >
     <ScrollView class="drawer-content" enableSwipe={false}>
       <form class="drawer-form" onsubmit={handleSubmit}>
-      <div class="inline-time-hero" role="group" aria-label="Custom Duration">
-        <div
-          class="inline-time-unit"
-          onwheel={(e) => {
-            e.preventDefault()
-            stepHours(e.deltaY < 0 ? 1 : -1)
-          }}
-        >
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Increase hours"
-            onclick={() => stepHours(1)}
+        <div class="inline-time-hero" role="group" aria-label="Custom Duration">
+          <div
+            class="inline-time-unit"
+            onwheel={(e) => {
+              e.preventDefault()
+              stepHours(e.deltaY < 0 ? 1 : -1)
+            }}
           >
-            <ChevronUp size={14} />
-          </button>
-          <input
-            id="custom-timer-hours"
-            type="text"
-            inputmode="numeric"
-            maxlength="2"
-            class="inline-time-input"
-            aria-label="Hours"
-            value={hoursInputText}
-            onfocus={(e) => {
-              isEditingHours = true
-              e.currentTarget.select()
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Increase hours"
+              onclick={() => stepHours(1)}
+            >
+              <ChevronUp size={14} />
+            </button>
+            <input
+              id="custom-timer-hours"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              class="inline-time-input"
+              aria-label="Hours"
+              value={hoursInputText}
+              onfocus={(e) => {
+                isEditingHours = true
+                e.currentTarget.select()
+              }}
+              oninput={handleHoursInput}
+              onkeydown={(e) => {
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  stepHours(1)
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  stepHours(-1)
+                }
+              }}
+              onblur={() => {
+                isEditingHours = false
+                hoursInputText = String(customHours).padStart(2, '0')
+              }}
+            />
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Decrease hours"
+              onclick={() => stepHours(-1)}
+            >
+              <ChevronDown size={14} />
+            </button>
+            <span class="inline-unit-caption">hr</span>
+          </div>
+
+          <span class="inline-time-colon" aria-hidden="true">:</span>
+
+          <div
+            class="inline-time-unit"
+            onwheel={(e) => {
+              e.preventDefault()
+              stepMinutes(e.deltaY < 0 ? 1 : -1)
             }}
-            oninput={handleHoursInput}
-            onkeydown={(e) => {
-              if (e.key === 'ArrowUp') {
-                e.preventDefault()
-                stepHours(1)
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault()
-                stepHours(-1)
-              }
-            }}
-            onblur={() => {
-              isEditingHours = false
-              hoursInputText = String(customHours).padStart(2, '0')
-            }}
-          />
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Decrease hours"
-            onclick={() => stepHours(-1)}
           >
-            <ChevronDown size={14} />
-          </button>
-          <span class="inline-unit-caption">hr</span>
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Increase minutes"
+              onclick={() => stepMinutes(1)}
+            >
+              <ChevronUp size={14} />
+            </button>
+            <input
+              id="custom-timer-minutes"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              class="inline-time-input"
+              aria-label="Minutes"
+              value={minutesInputText}
+              onfocus={(e) => {
+                isEditingMinutes = true
+                e.currentTarget.select()
+              }}
+              oninput={handleMinutesInput}
+              onkeydown={(e) => {
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  stepMinutes(1)
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  stepMinutes(-1)
+                }
+              }}
+              onblur={() => {
+                isEditingMinutes = false
+                minutesInputText = String(customMinutes).padStart(2, '0')
+              }}
+            />
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Decrease minutes"
+              onclick={() => stepMinutes(-1)}
+            >
+              <ChevronDown size={14} />
+            </button>
+            <span class="inline-unit-caption">min</span>
+          </div>
+
+          <span class="inline-time-colon" aria-hidden="true">:</span>
+
+          <div
+            class="inline-time-unit"
+            onwheel={(e) => {
+              e.preventDefault()
+              stepSeconds(e.deltaY < 0 ? 1 : -1)
+            }}
+          >
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Increase seconds"
+              onclick={() => stepSeconds(1)}
+            >
+              <ChevronUp size={14} />
+            </button>
+            <input
+              id="custom-timer-seconds"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              class="inline-time-input"
+              aria-label="Seconds"
+              value={secondsInputText}
+              onfocus={(e) => {
+                isEditingSeconds = true
+                e.currentTarget.select()
+              }}
+              oninput={handleSecondsInput}
+              onkeydown={(e) => {
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  stepSeconds(1)
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  stepSeconds(-1)
+                }
+              }}
+              onblur={() => {
+                isEditingSeconds = false
+                secondsInputText = String(customSeconds).padStart(2, '0')
+              }}
+            />
+            <button
+              type="button"
+              class="inline-step-btn"
+              aria-label="Decrease seconds"
+              onclick={() => stepSeconds(-1)}
+            >
+              <ChevronDown size={14} />
+            </button>
+            <span class="inline-unit-caption">sec</span>
+          </div>
         </div>
 
-        <span class="inline-time-colon" aria-hidden="true">:</span>
-
-        <div
-          class="inline-time-unit"
-          onwheel={(e) => {
-            e.preventDefault()
-            stepMinutes(e.deltaY < 0 ? 1 : -1)
-          }}
-        >
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Increase minutes"
-            onclick={() => stepMinutes(1)}
-          >
-            <ChevronUp size={14} />
-          </button>
-          <input
-            id="custom-timer-minutes"
-            type="text"
-            inputmode="numeric"
-            maxlength="2"
-            class="inline-time-input"
-            aria-label="Minutes"
-            value={minutesInputText}
-            onfocus={(e) => {
-              isEditingMinutes = true
-              e.currentTarget.select()
-            }}
-            oninput={handleMinutesInput}
-            onkeydown={(e) => {
-              if (e.key === 'ArrowUp') {
-                e.preventDefault()
-                stepMinutes(1)
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault()
-                stepMinutes(-1)
-              }
-            }}
-            onblur={() => {
-              isEditingMinutes = false
-              minutesInputText = String(customMinutes).padStart(2, '0')
-            }}
-          />
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Decrease minutes"
-            onclick={() => stepMinutes(-1)}
-          >
-            <ChevronDown size={14} />
-          </button>
-          <span class="inline-unit-caption">min</span>
+        <div class="quick-seconds-row">
+          {#each QUICK_SECOND_PRESETS as qp (qp.secs)}
+            <button
+              type="button"
+              class="quick-sec-chip"
+              class:active={currentTotalSeconds === qp.secs}
+              onclick={() => setQuickSecondPreset(qp.secs)}
+            >
+              {qp.label}
+            </button>
+          {/each}
         </div>
-
-        <span class="inline-time-colon" aria-hidden="true">:</span>
-
-        <div
-          class="inline-time-unit"
-          onwheel={(e) => {
-            e.preventDefault()
-            stepSeconds(e.deltaY < 0 ? 1 : -1)
-          }}
-        >
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Increase seconds"
-            onclick={() => stepSeconds(1)}
-          >
-            <ChevronUp size={14} />
-          </button>
-          <input
-            id="custom-timer-seconds"
-            type="text"
-            inputmode="numeric"
-            maxlength="2"
-            class="inline-time-input"
-            aria-label="Seconds"
-            value={secondsInputText}
-            onfocus={(e) => {
-              isEditingSeconds = true
-              e.currentTarget.select()
-            }}
-            oninput={handleSecondsInput}
-            onkeydown={(e) => {
-              if (e.key === 'ArrowUp') {
-                e.preventDefault()
-                stepSeconds(1)
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault()
-                stepSeconds(-1)
-              }
-            }}
-            onblur={() => {
-              isEditingSeconds = false
-              secondsInputText = String(customSeconds).padStart(2, '0')
-            }}
-          />
-          <button
-            type="button"
-            class="inline-step-btn"
-            aria-label="Decrease seconds"
-            onclick={() => stepSeconds(-1)}
-          >
-            <ChevronDown size={14} />
-          </button>
-          <span class="inline-unit-caption">sec</span>
-        </div>
-      </div>
-
-      <div class="quick-seconds-row">
-        {#each QUICK_SECOND_PRESETS as qp (qp.secs)}
-          <button
-            type="button"
-            class="quick-sec-chip"
-            class:active={currentTotalSeconds === qp.secs}
-            onclick={() => setQuickSecondPreset(qp.secs)}
-          >
-            {qp.label}
-          </button>
-        {/each}
-      </div>
 
         <button type="submit" class="drawer-confirm-btn">
           <Check size={16} />
@@ -326,5 +326,3 @@
     </ScrollView>
   </DrawerPanel>
 {/if}
-
-

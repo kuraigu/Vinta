@@ -107,9 +107,7 @@ func (a *App) SetHitRects(rects []HitRect) {
 		if diff < 0 {
 			diff = -diff
 		}
-		if time.Now().Before(relocateGraceUntil) && diff > 4 {
-			// Keep pending relocation target until frontend catches up
-		} else {
+		if !time.Now().Before(relocateGraceUntil) || diff <= 4 {
 			if diff <= 4 {
 				relocateGraceUntil = time.Time{}
 			}

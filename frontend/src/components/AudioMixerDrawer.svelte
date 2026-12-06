@@ -196,9 +196,9 @@
                     oninput={handleMasterVolInput}
                   />
                 </div>
-                <span class="vol-readout-text"
-                  >{masterMuted ? 0 : Math.round(masterVol)}%</span
-                >
+                <span class="vol-readout-text">
+                  {masterMuted ? 0 : Math.round(masterVol)}%
+                </span>
               </div>
             </div>
 

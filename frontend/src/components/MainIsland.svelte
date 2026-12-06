@@ -191,9 +191,7 @@
   let prevMinimalW = $state<number | undefined>(undefined)
   let prevExpandedH = $state<number | undefined>(undefined)
 
-  let isGamingNow = $derived(
-    $gameModeEnabledStore && $gamingStateStore.active
-  )
+  let isGamingNow = $derived($gameModeEnabledStore && $gamingStateStore.active)
   let showModeIndicator = $derived(isGamingNow || $effectiveLowSpecStore)
   let modeTooltip = $derived.by(() => {
     if (!isGamingNow) return $tStore('gamemode.low_spec_active')

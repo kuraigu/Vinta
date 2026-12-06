@@ -159,18 +159,18 @@
   <!-- Signal Strength Quick Presets -->
   <div class="signal-presets-row">
     <span class="sub-label">Signal Level:</span>
-    <button class="signal-chip" onclick={() => setSignalPreset(100)}
-      >Full (100%)</button
-    >
-    <button class="signal-chip" onclick={() => setSignalPreset(75)}
-      >3 Bars (75%)</button
-    >
-    <button class="signal-chip" onclick={() => setSignalPreset(50)}
-      >2 Bars (50%)</button
-    >
-    <button class="signal-chip" onclick={() => setSignalPreset(25)}
-      >1 Bar (25%)</button
-    >
+    <button class="signal-chip" onclick={() => setSignalPreset(100)}>
+      Full (100%)
+    </button>
+    <button class="signal-chip" onclick={() => setSignalPreset(75)}>
+      3 Bars (75%)
+    </button>
+    <button class="signal-chip" onclick={() => setSignalPreset(50)}>
+      2 Bars (50%)
+    </button>
+    <button class="signal-chip" onclick={() => setSignalPreset(25)}>
+      1 Bar (25%)
+    </button>
     <button class="signal-chip" onclick={() => setSignalPreset(0)}>0%</button>
   </div>
 
