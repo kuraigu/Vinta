@@ -867,7 +867,7 @@
         {#if $clipboardStackStore.length > 0}
           <HeaderActionButton
             variant="ghost"
-            danger={true}
+            state="danger"
             tooltip={$tStore('fileshelf.clear_snippets')}
             onclick={clearClipboardSnippets}
             ariaLabel={$tStore('fileshelf.clear_snippets')}
@@ -888,7 +888,7 @@
         {#if $fileShelfStore.items.length > 0}
           <HeaderActionButton
             variant="ghost"
-            danger={true}
+            state="danger"
             tooltip={$tStore('fileshelf.clear_tooltip')}
             onclick={() => {
               rawSelectedPaths = []
