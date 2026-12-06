@@ -655,6 +655,8 @@
     "calendar_desc": "Termine & Ereignisse",
     "fileshelf_name": "Dateiablage",
     "fileshelf_desc": "Drag-and-Drop-Ablage",
+    "gamemode_name": "Game Mode",
+    "gamemode_desc": "Gaming & low spec mode",
     "home_name": "Startseite",
     "home_desc": "Widgets & Uhrzeit",
     "media_name": "Medien",
@@ -1304,5 +1306,28 @@
     "agents_cursor_desc": "Adds hooks to Cursor hooks.json.",
     "agents_footer_note": "Connect writes only Vinta's entries into each agent's config after saving a .vinta-backup copy. Disconnect removes only those entries. Hooks report locally to 127.0.0.1; nothing leaves your PC.",
     "agents_logo_disclaimer": "All product names, logos, and brands are property of their respective owners and are used for identification purposes only."
+  },
+  "gamemode": {
+    "title": "Game Mode",
+    "status_gaming": "Gaming: {app}",
+    "status_gaming_multi": "{count} games active",
+    "status_game_fallback": "Fullscreen app",
+    "status_listening": "Waiting for game",
+    "status_off": "Game Mode off",
+    "low_spec_active": "Low Spec Mode active",
+    "low_spec_inactive": "Standard visuals",
+    "badge_running": "Gaming",
+    "badge_low_spec": "Low Spec",
+    "badge_dnd": "DND",
+    "enable_label": "Game Mode",
+    "enable_desc": "Apply gaming settings when a fullscreen game runs.",
+    "auto_low_spec_label": "Low Spec while gaming",
+    "auto_low_spec_desc": "Disable blur and animations while a game is active.",
+    "auto_dnd_label": "Do Not Disturb while gaming",
+    "auto_dnd_desc": "Mute popup notifications until you exit the game.",
+    "low_spec_label": "Always use Low Spec Mode",
+    "low_spec_desc": "Disable glass blur and animations to save GPU and CPU.",
+    "open_settings": "System settings",
+    "turn_off": "Off"
   }
 }

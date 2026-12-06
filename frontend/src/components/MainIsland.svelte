@@ -6,7 +6,9 @@
 -->
 <script lang="ts">
   import { getContext, onMount, type Component } from 'svelte'
+  import { Gamepad2, Zap } from 'lucide-svelte'
   import { Events } from '$lib/events'
+  import { islandTooltip } from '../services/islandTooltip'
   import Dock from './Dock.svelte'
   import FileDropIndicator from './FileDropIndicator.svelte'
   import IslandHiddenPill from './island/IslandHiddenPill.svelte'
@@ -34,6 +36,9 @@
     privacyModeStore,
     pageVisibilityStore,
     animScaleStore,
+    effectiveLowSpecStore,
+    gameModeEnabledStore,
+    gamingStateStore,
     tStore,
     ISLAND_WIDTH_TIERS,
     type IslandConfig
@@ -185,6 +190,20 @@
   let prevActivePage = $state<unknown>(undefined)
   let prevMinimalW = $state<number | undefined>(undefined)
   let prevExpandedH = $state<number | undefined>(undefined)
+
+  let isGamingNow = $derived(
+    $gameModeEnabledStore && $gamingStateStore.active
+  )
+  let showModeIndicator = $derived(isGamingNow || $effectiveLowSpecStore)
+  let modeTooltip = $derived.by(() => {
+    if (!isGamingNow) return $tStore('gamemode.low_spec_active')
+    const base =
+      $gamingStateStore.appName || $tStore('gamemode.status_game_fallback')
+    const extra = Math.max(0, $gamingStateStore.games.length - 1)
+    return $tStore('gamemode.status_gaming', {
+      app: extra > 0 ? `${base} (+${extra})` : base
+    })
+  })
 
   $effect(function trackIslandMorphState() {
     const targetMinimalW = expanded ? undefined : currentMinimalW
@@ -683,13 +702,29 @@
     {#if !isPageDormant}
       <div
         class="view"
+        class:has-minimal-mode={!expanded && !isHidden && showModeIndicator}
         style="width: {targetViewW}px; height: {targetViewH}px; opacity: {isBlinking
           ? 0
           : 1}; transition: opacity {isBlinking
           ? '0s'
           : 'calc(0.42s * var(--vinta-anim-scale, 1)) cubic-bezier(0.18, 0.9, 0.32, 1)'};"
       >
-        <PageDeck activePage={activePage ?? undefined} {expanded} />
+        <div class="page-deck-host">
+          <PageDeck activePage={activePage ?? undefined} {expanded} />
+        </div>
+        {#if !expanded && !isHidden && showModeIndicator}
+          <div
+            class="global-minimal-mode-indicator"
+            use:islandTooltip={{ text: modeTooltip, position: 'bottom' }}
+            aria-label={modeTooltip}
+          >
+            {#if isGamingNow}
+              <Gamepad2 size={16} />
+            {:else}
+              <Zap size={16} />
+            {/if}
+          </div>
+        {/if}
       </div>
     {/if}
 
