@@ -794,7 +794,10 @@ func isHwndFullscreenOnMonitor(hwnd uintptr, m MonitorInfo, vintaHwnd uintptr) b
 	if (exStyle & WS_EX_TRANSPARENT) != 0 {
 		return false
 	}
-	if isFullscreenStyle(style) || (exStyle&WS_EX_TOPMOST) != 0 || isWindowAbove(hwnd, vintaHwnd) {
+	if (style&WS_CAPTION == WS_CAPTION) && (style&WS_MAXIMIZE != 0) {
+		return false
+	}
+	if isFullscreenStyle(style) {
 		return true
 	}
 	return isUnsupportedOverlayApp(hwnd, getWindowAppName(hwnd))
@@ -1249,7 +1252,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				return false, "", ""
 			}
 			isMaximizedStandard := (style&WS_CAPTION == WS_CAPTION) && (style&WS_MAXIMIZE != 0)
-			if isMaximizedStandard && (fgExStyle&WS_EX_TOPMOST) == 0 && !isWindowAbove(curFg, vintaHwnd) {
+			if isMaximizedStandard {
 				delete(evalCacheByMon, mon.ID)
 				return false, "", ""
 			}
@@ -1291,7 +1294,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				hideRes, reasonRes = true, "fullscreen_busy"
 			case isFramelessOrPopup && (fgExStyle&WS_EX_TOPMOST) != 0:
 				hideRes, reasonRes = true, "topmost_fullscreen"
-			case isWindowAbove(curFg, vintaHwnd):
+			case isFramelessOrPopup && isWindowAbove(curFg, vintaHwnd):
 				hideRes, reasonRes = true, "occluded_fullscreen"
 			case isFramelessOrPopup && hideBorderless:
 				hideRes, reasonRes = true, "borderless_fullscreen"
