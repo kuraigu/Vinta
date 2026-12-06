@@ -56,10 +56,16 @@
     dndStore,
     effectiveDndStore,
     mutedNotifAppsStore,
+    mutedNotifAppMetaStore,
+    activeSettingsTabStore,
     isIslandHiddenStore,
     tStore,
     t
   } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
+  import SettingsPage, {
+    config as settingsConfig
+  } from '../pages/SettingsPage.svelte'
   import { swipe } from '../utils/useSwipe'
   import { getContext, onMount } from 'svelte'
   import { SvelteSet, SvelteMap } from 'svelte/reactivity'
@@ -95,6 +101,43 @@
   const foldMinimizedNotification = getContext<(() => void) | undefined>(
     'foldMinimizedNotification'
   )
+  const navigate = getContext<
+    | ((page: unknown, pageConfig: IslandConfig, expand?: boolean) => void)
+    | undefined
+  >('navigate')
+
+  function openNotificationSettings() {
+    $activeSettingsTabStore = 'notifications'
+    navigate?.(SettingsPage, settingsConfig, true)
+  }
+
+  function muteNotifApp(
+    key: string,
+    label: string,
+    aumid?: string,
+    appName?: string
+  ) {
+    if (!key) return
+    mutedNotifAppsStore.update((prev) =>
+      prev.includes(key) ? prev : [...prev, key]
+    )
+    mutedNotifAppMetaStore.update((prev) => ({
+      ...prev,
+      [key]: {
+        name: label,
+        ...(aumid ? { aumid } : {}),
+        ...(appName ? { appName } : {})
+      }
+    }))
+    showUndoToast($tStore('notification.muted_toast', { app: label }), () => {
+      mutedNotifAppsStore.update((prev) => prev.filter((k) => k !== key))
+      mutedNotifAppMetaStore.update((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    })
+  }
 
   /**
    * Toggles single notification body expansion to view full message text.
@@ -722,6 +765,17 @@
                 {/if}
               </button>
             {/if}
+            {#if navigate}
+              <button
+                type="button"
+                class="dnd-btn"
+                onclick={openNotificationSettings}
+                use:islandTooltip={$tStore('settings.tabs.notifications')}
+                aria-label={$tStore('settings.tabs.notifications')}
+              >
+                <Settings size={14} />
+              </button>
+            {/if}
           </div>
         </div>
       {/if}
@@ -748,6 +802,15 @@
           onDragMove={(x) => itemDragOffsets.set(`item-${notif.id}`, x)}
           onDragEnd={() => itemDragOffsets.delete(`item-${notif.id}`)}
           onDismiss={dismiss}
+          onMuteApp={(item) => {
+            const key = (item.aumid || item.appName || brand.brandName)
+              .trim()
+              .toLowerCase()
+            const resolved = getDisplayBrand(item)
+            const label = resolved.name || brand.brandName || item.appName || key
+            muteNotifApp(key, label, item.aumid, item.appName)
+            dismiss(item.id)
+          }}
           onToggleExpand={toggleExpand}
           onToggleGroupExpand={toggleGroupExpand}
           {canRenderImage}
@@ -863,18 +926,25 @@
                           class="expand-indicator-btn"
                           onclick={(e) => {
                             e.stopPropagation()
+                            const firstItem = group.items[0]
                             const key = (
-                              group.items[0]?.aumid ||
-                              group.items[0]?.appName ||
+                              firstItem?.aumid ||
+                              firstItem?.appName ||
                               group.brandName
                             )
                               .trim()
                               .toLowerCase()
-                            if (key) {
-                              mutedNotifAppsStore.update((prev) =>
-                                prev.includes(key) ? prev : [...prev, key]
-                              )
-                            }
+                            const resolved = firstItem
+                              ? getDisplayBrand(firstItem)
+                              : undefined
+                            const label =
+                              resolved?.name || group.brandName || key
+                            muteNotifApp(
+                              key,
+                              label,
+                              firstItem?.aumid,
+                              firstItem?.appName
+                            )
                             dismissGroup(group.groupKey)
                           }}
                           use:islandTooltip={$tStore('notification.mute_app', {

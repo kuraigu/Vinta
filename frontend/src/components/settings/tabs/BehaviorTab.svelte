@@ -28,6 +28,7 @@
   import CustomSelect from '../../CustomSelect.svelte'
   import type { MonitorInfo } from '../../../../bindings/Vinta/backend/models.js'
   import {
+    autoHideStore,
     homeAutoHideStore,
     mediaAutoHideStore,
     clickOutsideMinimizeStore,
@@ -35,6 +36,7 @@
     autoHideDelayStore,
     feedbackTimeoutSecStore,
     autoHideDisplayStore,
+    hiddenPillPositionStore,
     wakeMethodStore,
     hiddenPillOffsetXStore,
     allowDragPositionStore,
@@ -59,6 +61,12 @@
   let fullscreenBehaviorOptions = $derived([
     { label: $tStore('settings.fullscreen_move_display'), value: 'relocate' },
     { label: $tStore('settings.fullscreen_hide_island'), value: 'hide' }
+  ])
+
+  let pillPositionOptions = $derived([
+    { label: $tStore('settings.pill_pos_left'), value: 'top-left' },
+    { label: $tStore('settings.pill_pos_center'), value: 'center' },
+    { label: $tStore('settings.pill_pos_right'), value: 'top-right' }
   ])
 
   let offsetResetStatus = $state<SettingButtonStatus>('idle')
@@ -113,6 +121,19 @@
       <ToggleSwitch
         bind:checked={$mediaAutoHideStore}
         ariaLabel={$tStore('settings.autohide_media_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.autohide_general_label')}
+      description={$tStore('settings.autohide_general_desc')}
+      icon={Layout}
+      isDefault={$autoHideStore === autoHideStore.defaultValue}
+      onReset={() => autoHideStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$autoHideStore}
+        ariaLabel={$tStore('settings.autohide_general_label')}
       />
     </SettingItem>
 
@@ -224,6 +245,28 @@
         fullWidth={true}
         options={wakeMethodOptions}
         bind:value={$wakeMethodStore}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.pill_position_label')}
+      description={$tStore('settings.pill_position_desc')}
+      icon={Layout}
+      flexCol={true}
+      isDefault={$hiddenPillPositionStore ===
+        hiddenPillPositionStore.defaultValue}
+      onReset={() => {
+        hiddenPillPositionStore.reset()
+        $hiddenPillOffsetXStore = 0
+      }}
+    >
+      <SegmentedControl
+        fullWidth={true}
+        options={pillPositionOptions}
+        bind:value={$hiddenPillPositionStore}
+        onchange={() => {
+          $hiddenPillOffsetXStore = 0
+        }}
       />
     </SettingItem>
 
