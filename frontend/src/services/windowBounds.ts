@@ -55,6 +55,11 @@ export class WindowBoundsManager {
   public getLiveOffsetY: () => number = () => 0
 
   /**
+   * Dynamic getter for the active UI scale factor.
+   */
+  public getUiScale: () => number = () => 1
+
+  /**
    * Dynamic getter to check if dragging is currently in progress.
    */
   public getIsDragging: () => boolean = () => false
@@ -499,7 +504,8 @@ export class WindowBoundsManager {
     islandNode?: HTMLElement | null,
     durationMs: number = 340,
     isHidden: boolean = false,
-    onSettled?: () => void
+    onSettled?: () => void,
+    offsetDeltaX: number = 0
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     this.stopTrackingTransition()
@@ -507,19 +513,19 @@ export class WindowBoundsManager {
     const node = this.activeIslandNode
     if (node && !isHidden) {
       const dpr = window.devicePixelRatio || 1
+      const uiScale = this.getUiScale() || 1
       const rect = node.getBoundingClientRect()
       if (rect.width > 0 && rect.height > 0) {
-        const centerX = rect.left + rect.width / 2
-        const unionW = Math.max(
-          rect.width,
-          this.currentOSBounds.w || rect.width
-        )
-        const unionH = Math.max(
-          rect.height + 4,
-          (this.currentOSBounds.h || rect.height) + 4
-        )
-        const l = Math.max(0, Math.floor((centerX - unionW / 2 - 2) * dpr))
-        const r = Math.ceil((centerX + unionW / 2 + 2) * dpr)
+        const curCenterX = rect.left + rect.width / 2
+        const nextCenterX = curCenterX + offsetDeltaX
+        const targetW = (this.currentOSBounds.w || 0) * uiScale
+        const targetH = (this.currentOSBounds.h || 0) * uiScale
+        const halfTargetW = (targetW || rect.width) / 2
+        const unionLeft = Math.min(rect.left, nextCenterX - halfTargetW)
+        const unionRight = Math.max(rect.right, nextCenterX + halfTargetW)
+        const unionH = Math.max(rect.height + 4, (targetH || rect.height) + 4)
+        const l = Math.max(0, Math.floor((unionLeft - 2) * dpr))
+        const r = Math.ceil((unionRight + 2) * dpr)
         const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
         const h = Math.ceil(unionH * dpr)
         // Include active satellites, context menus, and folder windows alongside the union rect
