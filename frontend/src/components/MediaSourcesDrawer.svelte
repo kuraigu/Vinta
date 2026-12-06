@@ -131,14 +131,14 @@
             use:islandTooltip={{
               text:
                 $pinnedMediaSourceStore === s.sourceApp
-                  ? $tStore('media.unpin_source')
-                  : $tStore('media.pin_source'),
+                  ? $tStore('media.unpin_source', { name: sBrand.name })
+                  : $tStore('media.pin_source', { name: sBrand.name }),
               position: 'top'
             }}
             onclick={(e) => handleTogglePin(s.sourceApp, e)}
             aria-label={$pinnedMediaSourceStore === s.sourceApp
-              ? $tStore('media.unpin_source')
-              : $tStore('media.pin_source')}
+              ? $tStore('media.unpin_source', { name: sBrand.name })
+              : $tStore('media.pin_source', { name: sBrand.name })}
           >
             <Pin size={12} />
           </button>
