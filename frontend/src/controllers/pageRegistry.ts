@@ -17,9 +17,9 @@ import {
   ListChecks,
   Music,
   Settings,
-  SlidersHorizontal,
   Terminal,
-  Timer
+  Timer,
+  ToggleRight
 } from 'lucide-svelte'
 import type { DockPinnedApps, IslandConfig, PageVisibility } from '../store'
 import Notification, {
@@ -213,7 +213,7 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     page: ActionCenterPage,
     config: actionCenterConfig,
     labelKey: 'apps.actioncenter_name',
-    icon: SlidersHorizontal,
+    icon: ToggleRight,
     visibilityKey: 'actioncenter',
     dockDynamic: true
   },

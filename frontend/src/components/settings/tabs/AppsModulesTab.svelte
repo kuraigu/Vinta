@@ -8,7 +8,7 @@
     FileText,
     Music,
     Bell,
-    SlidersHorizontal,
+    ToggleRight,
     Calculator,
     Timer,
     Calendar,
@@ -316,7 +316,7 @@
 
     <SettingItem
       label={$tStore('settings.modules_action_glance')}
-      icon={SlidersHorizontal}
+      icon={ToggleRight}
     >
       <ToggleSwitch
         checked={$homeWidgetsVisibilityStore.actionCenter}
@@ -381,10 +381,7 @@
   </SettingSectionHeader>
 
   <BentoCard variant="group">
-    <SettingItem
-      label={$tStore('apps.actioncenter_name')}
-      icon={SlidersHorizontal}
-    >
+    <SettingItem label={$tStore('apps.actioncenter_name')} icon={ToggleRight}>
       <ToggleSwitch
         checked={$pageVisibilityStore.actioncenter}
         onchange={() => togglePage('actioncenter')}

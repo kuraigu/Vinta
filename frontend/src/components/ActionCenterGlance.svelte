@@ -6,7 +6,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import {
-    SlidersHorizontal,
+    ToggleRight,
     Wifi,
     WifiOff,
     Bluetooth,
@@ -204,7 +204,7 @@
       isActionCenterEnabled && e.key === 'Enter' && handleOpenActionCenter()}
   >
     <div class="glance-title-group">
-      <IconBadge icon={SlidersHorizontal} color="surface" size="sm" />
+      <IconBadge icon={ToggleRight} color="surface" size="sm" />
       <span class="glance-title-text">{$tStore('quick_controls.title')}</span>
     </div>
     {#if isActionCenterEnabled}
