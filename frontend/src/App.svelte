@@ -774,15 +774,22 @@
     }
     $isUndockedStore = true
     const targetY =
-      initialY ?? Math.max(allowedYRange.min, $undockedPositionStore.y || 24)
+      initialY ?? Math.max(allowedYRange.min, $undockedPositionStore.y || 20)
     currentLiveOffsetY = Math.max(
       allowedYRange.min,
       Math.min(allowedYRange.max, targetY)
     )
     $undockedPositionStore = { x: clampedOffsetX, y: currentLiveOffsetY }
-    islandAnim = formatIslandAnim(0.45)
-    triggerDockSettle()
-    bounds.startTrackingTransition(islandNode, scaleAnimMs(500), false)
+    islandAnim = formatIslandAnim(0.38)
+    triggerGlow()
+    bounds.startTrackingTransition(
+      islandNode,
+      scaleAnimMs(420),
+      false,
+      undefined,
+      0,
+      currentLiveOffsetY
+    )
   }
 
   function dockIsland(animate: boolean = true) {
@@ -1620,10 +1627,13 @@
         Math.min(monAllowed.max, currentLiveOffsetX)
       )
       let restingY = 0
+      let signedDeltaY = 0
       let deltaY = 0
       if ($isUndockedStore) {
         if (currentLiveOffsetY <= 4) {
           $isUndockedStore = false
+          signedDeltaY = -currentLiveOffsetY
+          deltaY = Math.abs(signedDeltaY)
           currentLiveOffsetY = 0
           triggerDockSettle()
         } else {
@@ -1632,7 +1642,8 @@
             monYRange.min,
             Math.min(monYRange.max, currentLiveOffsetY)
           )
-          deltaY = Math.abs(restingY - currentLiveOffsetY)
+          signedDeltaY = restingY - currentLiveOffsetY
+          deltaY = Math.abs(signedDeltaY)
           currentLiveOffsetY = restingY
           $undockedPositionStore = { x: resting, y: restingY }
         }
@@ -1676,7 +1687,9 @@
               if ($isWebAppViewportOpenStore) {
                 Events.Emit('vinta:webapp-drag-state', { dragging: false })
               }
-            }
+            },
+            scaleAnimMs(480),
+            signedDeltaY
           )
         }
       } else {
@@ -2309,16 +2322,16 @@
             $isUndockedStore = true
             clearTimeout(hideTimeout)
             isTimeoutActive = false
-            triggerDockSettle()
+            triggerGlow()
           }
         }}
         onUndockPull={(progress) => {
           if (!islandNode) return
           if (progress > 0) {
-            const rubber = Math.pow(progress, 0.75)
+            const rubber = Math.pow(progress, 0.78)
             islandNode.classList.add('is-undock-pulling')
             islandNode.style.setProperty('--undock-pull', rubber.toFixed(3))
-            islandNode.style.transform = `translateY(${(rubber * 18).toFixed(1)}px) scaleY(${(1 + rubber * 0.22).toFixed(3)}) scaleX(${(1 - rubber * 0.06).toFixed(3)})`
+            islandNode.style.transform = `translateY(${(rubber * 16).toFixed(1)}px) scaleY(${(1 + rubber * 0.14).toFixed(3)}) scaleX(${(1 - rubber * 0.04).toFixed(3)})`
           } else {
             islandNode.classList.remove('is-undock-pulling')
             islandNode.style.removeProperty('--undock-pull')

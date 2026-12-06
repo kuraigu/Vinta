@@ -6,7 +6,7 @@
 <svelte:options />
 
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import {
     Calendar as CalendarIcon,
     ChevronLeft,
@@ -56,6 +56,8 @@
       .slice(0, 2)
   )
 
+  let lastSyncedValue = ''
+
   function syncViewFromValue() {
     if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
       const [y, m] = value.split('-').map(Number)
@@ -69,7 +71,13 @@
     jumpYearInput = String(viewYear)
   }
 
-  $effect(syncViewFromValue)
+  $effect(() => {
+    const v = value
+    if (v !== lastSyncedValue) {
+      lastSyncedValue = v
+      untrack(() => syncViewFromValue())
+    }
+  })
 
   function computeDisplayLabel(): string {
     if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -77,7 +85,10 @@
     }
     const [y, m, d] = value.split('-').map(Number)
     const target = new Date(y, m - 1, d)
-    return formatUserDate(target, $dateFormatStore, { includeWeekday: true })
+    return formatUserDate(target, $dateFormatStore, {
+      includeWeekday: true,
+      includeYear: true
+    })
   }
   let displayLabel = $derived.by(computeDisplayLabel)
 
@@ -182,18 +193,31 @@
     popoverPos = computeAnchoredPopoverPosition(containerRef, 280, 300, align)
   }
 
+  function emitOverlayBounds(node: HTMLElement): void {
+    const r = node.getBoundingClientRect()
+    Events.Emit('vinta:overlay', {
+      open: true,
+      x: r.left,
+      y: r.top,
+      w: r.width,
+      h: r.height
+    })
+  }
+
+  function syncOverlayBoundsEffect(): (() => void) | void {
+    const open = isOpen
+    const mode = viewMode
+    void mode
+    if (!open || !popoverRef) return
+    const node = popoverRef
+    const raf = requestAnimationFrame(() => emitOverlayBounds(node))
+    return () => cancelAnimationFrame(raf)
+  }
+  $effect(syncOverlayBoundsEffect)
+
   function mountDatePortal(node: HTMLElement) {
     return portal(node, {
-      onMount: () => {
-        const r = node.getBoundingClientRect()
-        Events.Emit('vinta:overlay', {
-          open: true,
-          x: r.left,
-          y: r.top,
-          w: r.width,
-          h: r.height
-        })
-      },
+      onMount: () => emitOverlayBounds(node),
       onDestroy: () => Events.Emit('vinta:overlay', { open: false })
     })
   }
@@ -272,6 +296,8 @@
       role="dialog"
       aria-label={effectiveAriaLabel}
       onclick={(e) => e.stopPropagation()}
+      onmousedown={(e) => e.stopPropagation()}
+      onpointerdown={(e) => e.stopPropagation()}
       onwheel={(e) => e.stopPropagation()}
     >
       <div class="popover-header">

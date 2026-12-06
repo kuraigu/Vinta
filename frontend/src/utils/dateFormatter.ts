@@ -44,7 +44,7 @@ export function normalizeDateFormat(format?: string | null): DateFormatOption {
 export function formatUserDate(
   input: Date | string,
   format: DateFormatOption = 'short',
-  options?: { includeWeekday?: boolean }
+  options?: { includeWeekday?: boolean; includeYear?: boolean }
 ): string {
   const normFormat = normalizeDateFormat(format)
   let date: Date
@@ -145,10 +145,14 @@ export function formatUserDate(
         ? `${wkFull}, ${day} ${mFull} ${year}`
         : `${day} ${mFull} ${year}`
     case 'full':
-      return `${wkFull}, ${mFull} ${day}`
+      return options?.includeYear
+        ? `${wkFull}, ${mFull} ${day}, ${year}`
+        : `${wkFull}, ${mFull} ${day}`
     case 'short':
     default:
-      return `${wkShort}, ${mShort} ${day}`
+      return options?.includeYear
+        ? `${wkShort}, ${mShort} ${day}, ${year}`
+        : `${wkShort}, ${mShort} ${day}`
   }
 }
 

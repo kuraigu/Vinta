@@ -174,12 +174,12 @@ export class WindowBoundsManager {
         }
       }
 
-      // Include active context menu if present
-      const contextMenu = document.querySelector<HTMLElement>(
-        '.ctx-menu, .context-menu'
+      // Include active context menu and portaled popovers if present
+      const floatingOverlays = document.querySelectorAll<HTMLElement>(
+        '.ctx-menu, .context-menu, .vinta-date-popover, .vinta-time-popover, .custom-select-menu'
       )
-      if (contextMenu) {
-        const rect = contextMenu.getBoundingClientRect()
+      for (const overlay of floatingOverlays) {
+        const rect = overlay.getBoundingClientRect()
         if (rect.width > 0 && rect.height > 0) {
           const l = Math.max(0, Math.floor(rect.left * dpr))
           const t = Math.max(0, Math.floor(rect.top * dpr))
@@ -505,7 +505,8 @@ export class WindowBoundsManager {
     durationMs: number = 340,
     isHidden: boolean = false,
     onSettled?: () => void,
-    offsetDeltaX: number = 0
+    offsetDeltaX: number = 0,
+    offsetDeltaY: number = 0
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     this.stopTrackingTransition()
@@ -523,10 +524,15 @@ export class WindowBoundsManager {
         const halfTargetW = (targetW || rect.width) / 2
         const unionLeft = Math.min(rect.left, nextCenterX - halfTargetW)
         const unionRight = Math.max(rect.right, nextCenterX + halfTargetW)
-        const unionH = Math.max(rect.height + 4, (targetH || rect.height) + 4)
+        const unionTop = Math.min(rect.top, rect.top + offsetDeltaY)
+        const unionBottom = Math.max(
+          rect.bottom,
+          rect.top + offsetDeltaY + (targetH || rect.height)
+        )
+        const unionH = Math.max(4, unionBottom - unionTop + 4)
         const l = Math.max(0, Math.floor((unionLeft - 2) * dpr))
         const r = Math.ceil((unionRight + 2) * dpr)
-        const t = Math.max(0, Math.floor((rect.top - 2) * dpr))
+        const t = Math.max(0, Math.floor((unionTop - 2) * dpr))
         const h = Math.ceil(unionH * dpr)
         // Include active satellites, context menus, and folder windows alongside the union rect
         // so satellite buttons and popovers remain clickable during island morphs.
@@ -658,11 +664,20 @@ export class WindowBoundsManager {
     _offset: number,
     _wrapperNode?: HTMLElement | null,
     islandNode?: HTMLElement | null,
-    onSettled?: () => void
+    onSettled?: () => void,
+    durationMs: number = 460,
+    offsetDeltaY: number = 0
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     this.currentOSBounds = { ...target }
-    this.startTrackingTransition(islandNode, 360, false, onSettled)
+    this.startTrackingTransition(
+      islandNode,
+      durationMs,
+      false,
+      onSettled,
+      0,
+      offsetDeltaY
+    )
   }
 
   /**

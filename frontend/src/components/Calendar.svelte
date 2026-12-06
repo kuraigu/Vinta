@@ -266,7 +266,7 @@
     if (viewMode === 'year') {
       return viewYear.toString()
     }
-    const startYear = Math.floor(viewYear / 10) * 10
+    const startYear = Math.floor(viewYear / 10) * 10 - 1
     return `${startYear} - ${startYear + 11}`
   }
   let headerTitle = $derived.by(computeHeaderTitle)
@@ -554,7 +554,15 @@
     formStartTime = '09:00'
     formEndTime = '10:00'
     formIsAllDay = false
-    formColor = 'indigo'
+    const eventColors: CalendarEvent['color'][] = [
+      'indigo',
+      'emerald',
+      'amber',
+      'purple',
+      'rose',
+      'sky'
+    ]
+    formColor = eventColors[Math.floor(Math.random() * eventColors.length)]
     formLocation = ''
     formDescription = ''
     isModalOpen = true
