@@ -2,6 +2,7 @@
   import { Events } from '$lib/events'
   import {
     ArrowUpRight,
+    BellOff,
     Calendar,
     ChevronDown,
     Gamepad2,
@@ -42,6 +43,7 @@
     onDragMove: (x: number) => void
     onDragEnd: () => void
     onDismiss: (id: number) => void
+    onMuteApp?: (notif: NotificationItem) => void
     onToggleExpand: (id: number) => void
     onToggleGroupExpand: (brandName: string) => void
     canRenderImage: (url: string | null | undefined) => boolean
@@ -63,6 +65,7 @@
     onDragMove,
     onDragEnd,
     onDismiss,
+    onMuteApp,
     onToggleExpand,
     onToggleGroupExpand,
     canRenderImage,
@@ -177,6 +180,24 @@
         {getRelativeTime(notif.timestamp, $tStore)}
       </span>
       <div class="notif-actions">
+        {#if !nested && onMuteApp}
+          <button
+            type="button"
+            class="expand-indicator-btn"
+            onclick={(e) => {
+              e.stopPropagation()
+              onMuteApp(notif)
+            }}
+            use:islandTooltip={$tStore('notification.mute_app', {
+              app: brandName || notif.appName
+            })}
+            aria-label={$tStore('notification.mute_app', {
+              app: brandName || notif.appName
+            })}
+          >
+            <BellOff size={14} />
+          </button>
+        {/if}
         <button
           type="button"
           class="expand-indicator-btn"

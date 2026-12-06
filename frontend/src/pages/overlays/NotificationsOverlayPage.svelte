@@ -3,7 +3,7 @@
   on top of the active workspace page without destroying workspace state.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, getContext } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import {
     Bell,
@@ -11,6 +11,7 @@
     ScrollText,
     CheckCheck,
     ArrowUpRight,
+    Settings,
     User,
     Trash2
   } from 'lucide-svelte'
@@ -38,16 +39,32 @@
     dndStore,
     appInfoStore,
     notificationsOverlayTabStore,
+    activeSettingsTabStore,
     tStore,
+    type IslandConfig,
     type NotificationsOverlayTab
   } from '../../store'
   import { nativeIconsStore, parseAumid } from '../../services/iconService'
+  import SettingsPage, {
+    config as settingsConfig
+  } from '../SettingsPage.svelte'
 
   interface Props {
     onClose: () => void
   }
 
   let { onClose }: Props = $props()
+
+  const navigate = getContext<
+    | ((page: unknown, pageConfig: IslandConfig, expand?: boolean) => void)
+    | undefined
+  >('navigate')
+
+  function openNotificationSettings() {
+    $activeSettingsTabStore = 'notifications'
+    onClose()
+    navigate?.(SettingsPage, settingsConfig, true)
+  }
 
   const MAX_ANNOUNCEMENTS = 10
 
@@ -276,6 +293,20 @@
           {#if isConfirmingClear}
             <span>{$tStore('notification.confirm_clear')}</span>
           {/if}
+        </button>
+      {/if}
+      {#if navigate}
+        <button
+          type="button"
+          class="overlay-action-btn"
+          onclick={openNotificationSettings}
+          use:islandTooltip={{
+            text: $tStore('settings.tabs.notifications'),
+            position: 'bottom'
+          }}
+          aria-label={$tStore('settings.tabs.notifications')}
+        >
+          <Settings size={16} />
         </button>
       {/if}
     {:else if $notificationsOverlayTabStore === 'announcements' && hasUnread}

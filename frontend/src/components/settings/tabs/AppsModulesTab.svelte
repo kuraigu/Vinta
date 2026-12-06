@@ -25,7 +25,10 @@
     GraduationCap,
     ListChecks,
     Pin,
-    Terminal
+    Terminal,
+    Globe,
+    Gamepad2,
+    ChevronDown
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -40,6 +43,7 @@
     defaultHomeWidgetsOrder,
     normalizeHomeWidgetsOrder,
     homeWidgetSizesStore,
+    defaultHomeWidgetSizes,
     homeWidgetMenuEnabledStore,
     dockPinnedAppsStore,
     defaultDockPinnedApps,
@@ -50,6 +54,16 @@
     type DockPinnedApps
   } from '../../../store'
   import { ALL_PINNABLE_DOCK_PAGES } from '../../../controllers/pageRegistry'
+
+  let dockPinnedExpanded = $state(false)
+  let pinnedDockCount = $derived(
+    ALL_PINNABLE_DOCK_PAGES.filter((def) => {
+      if (!def.pinKey) return false
+      return def.pinKey === 'webapps'
+        ? $dockPinnedAppsStore.webapps !== false
+        : Boolean($dockPinnedAppsStore[def.pinKey])
+    }).length
+  )
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
 
@@ -76,6 +90,7 @@
 
   let isHomeWidgetsDefault = $derived(
     isRecordEqual($homeWidgetsVisibilityStore, defaultHomeWidgetsVisibility) &&
+      isRecordEqual($homeWidgetSizesStore, defaultHomeWidgetSizes) &&
       $homeWidgetMenuEnabledStore === homeWidgetMenuEnabledStore.defaultValue &&
       isWidgetOrderDefault
   )
@@ -484,6 +499,30 @@
         ariaLabel={$tStore('habits.title')}
       />
     </SettingItem>
+
+    <SettingItem label={$tStore('dock.webapps')} icon={Globe}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.webapps !== false}
+        onchange={() => togglePage('webapps')}
+        ariaLabel={$tStore('dock.webapps')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('devhub.title')} icon={Terminal}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.devhub !== false}
+        onchange={() => togglePage('devhub')}
+        ariaLabel={$tStore('devhub.title')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('gamemode.title')} icon={Gamepad2}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.gamemode !== false}
+        onchange={() => togglePage('gamemode')}
+        ariaLabel={$tStore('gamemode.title')}
+      />
+    </SettingItem>
   </BentoCard>
 
   <SettingSectionHeader title={$tStore('settings.modules_dock_pinned')}>
@@ -502,22 +541,50 @@
   </SettingSectionHeader>
 
   <BentoCard variant="group">
-    {#each ALL_PINNABLE_DOCK_PAGES as def (def.id)}
-      {#if def.pinKey}
-        {@const pinKey = def.pinKey}
-        {@const isChecked =
-          pinKey === 'webapps'
-            ? $dockPinnedAppsStore.webapps !== false
-            : Boolean($dockPinnedAppsStore[pinKey])}
-        <SettingItem label={$tStore(def.labelKey)} icon={def.icon}>
-          <ToggleSwitch
-            checked={isChecked}
-            onchange={() => toggleDockPinned(pinKey)}
-            ariaLabel={$tStore(def.labelKey)}
-          />
-        </SettingItem>
-      {/if}
-    {/each}
+    <button
+      type="button"
+      class="dock-pins-collapse-trigger"
+      aria-expanded={dockPinnedExpanded}
+      onclick={() => (dockPinnedExpanded = !dockPinnedExpanded)}
+    >
+      <span class="dock-pins-collapse-label">
+        <Pin size={14} aria-hidden="true" />
+        <span>
+          {$tStore('settings.modules_dock_pinned_desc', {
+            count: pinnedDockCount
+          })}
+        </span>
+      </span>
+      <ChevronDown
+        size={14}
+        class={`dock-pins-chevron ${dockPinnedExpanded ? 'is-open' : ''}`}
+      />
+    </button>
+
+    {#if dockPinnedExpanded}
+      <div class="dock-pin-chips-grid">
+        {#each ALL_PINNABLE_DOCK_PAGES as def (def.id)}
+          {#if def.pinKey}
+            {@const pinKey = def.pinKey}
+            {@const IconComp = def.icon}
+            {@const isChecked =
+              pinKey === 'webapps'
+                ? $dockPinnedAppsStore.webapps !== false
+                : Boolean($dockPinnedAppsStore[pinKey])}
+            <button
+              type="button"
+              class="dock-pin-chip"
+              class:is-pinned={isChecked}
+              aria-pressed={isChecked}
+              onclick={() => toggleDockPinned(pinKey)}
+            >
+              <IconComp size={14} aria-hidden="true" />
+              <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
+            </button>
+          {/if}
+        {/each}
+      </div>
+    {/if}
   </BentoCard>
 </div>
 

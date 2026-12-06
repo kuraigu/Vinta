@@ -39,13 +39,55 @@
     alarmVolumeStore,
     alarmSnoozeMinutesStore,
     alarmMaxRingSecondsStore,
+    mutedNotifAppsStore,
+    mutedNotifAppMetaStore,
     notifData,
     tStore
   } from '../../../store'
   import {
+    nativeIconsStore,
+    requestNativeAppIcon,
+    parseAumid
+  } from '../../../services/iconService'
+  import {
     previewAlarmSound,
     type AlarmSoundPreset
   } from '../../../services/audioService'
+
+  function resolveMutedAppInfo(appKey: string) {
+    const meta = $mutedNotifAppMetaStore[appKey]
+    const rawInput = meta?.appName || meta?.aumid || appKey
+    const parsed = parseAumid(rawInput)
+    const searchApp = (parsed.processName || meta?.appName || '').trim()
+    const searchAumid = (meta?.aumid || appKey).trim()
+    const iconKey = `${searchApp.toLowerCase()}|${searchAumid.toLowerCase()}`
+    const displayName = meta?.name || parsed.displayName || appKey
+    return { displayName, searchApp, searchAumid, iconKey }
+  }
+
+  $effect(function syncMutedAppIcons() {
+    for (const key of $mutedNotifAppsStore) {
+      const { searchApp, searchAumid, iconKey } = resolveMutedAppInfo(key)
+      if ((searchApp || searchAumid) && !$nativeIconsStore[iconKey]) {
+        requestNativeAppIcon(searchApp, searchAumid)
+      }
+    }
+  })
+
+  function unmuteApp(key: string) {
+    mutedNotifAppsStore.update((prev) => prev.filter((item) => item !== key))
+    mutedNotifAppMetaStore.update((prev) => {
+      if (!(key in prev)) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  function unmuteAllApps() {
+    mutedNotifAppsStore.set([])
+    mutedNotifAppMetaStore.set({})
+  }
 
   const alarmSoundOptions: { value: AlarmSoundPreset; label: string }[] =
     $derived([
@@ -359,6 +401,60 @@
       {$tStore('settings.notif_clear_label')}
     </SettingActionButton>
   </SettingItem>
+
+  <SettingSectionHeader title={$tStore('settings.notif_muted_section')}>
+    {#snippet actions()}
+      {#if $mutedNotifAppsStore.length > 1}
+        <button
+          type="button"
+          class="muted-unmute-all-btn"
+          onclick={unmuteAllApps}
+        >
+          {$tStore('settings.notif_unmute_all')}
+        </button>
+      {/if}
+    {/snippet}
+  </SettingSectionHeader>
+
+  <BentoCard variant="group">
+    {#if $mutedNotifAppsStore.length === 0}
+      <div class="muted-apps-empty">
+        <BellOff size={14} aria-hidden="true" />
+        <span>{$tStore('settings.notif_muted_empty')}</span>
+      </div>
+    {:else}
+      {#each $mutedNotifAppsStore as appKey (appKey)}
+        {@const info = resolveMutedAppInfo(appKey)}
+        {@const appIcon = $nativeIconsStore[info.iconKey]}
+        {#if appIcon}
+          <SettingItem label={info.displayName}>
+            {#snippet iconSlot()}
+              <img src={appIcon} alt="" class="muted-app-icon" />
+            {/snippet}
+            <button
+              type="button"
+              class="muted-unmute-btn"
+              onclick={() => unmuteApp(appKey)}
+            >
+              <Bell size={14} aria-hidden="true" />
+              <span>{$tStore('settings.notif_unmute_btn')}</span>
+            </button>
+          </SettingItem>
+        {:else}
+          <SettingItem label={info.displayName} icon={BellOff}>
+            <button
+              type="button"
+              class="muted-unmute-btn"
+              onclick={() => unmuteApp(appKey)}
+            >
+              <Bell size={14} aria-hidden="true" />
+              <span>{$tStore('settings.notif_unmute_btn')}</span>
+            </button>
+          </SettingItem>
+        {/if}
+      {/each}
+    {/if}
+  </BentoCard>
 </div>
 
 <style src="../../styles/settings/NotificationsTab.css"></style>

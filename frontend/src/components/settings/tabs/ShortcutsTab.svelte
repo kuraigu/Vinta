@@ -574,9 +574,6 @@
   <SettingSectionHeader title={$tStore('settings.shortcut_nav_section')} />
 
   <BentoCard variant="group">
-    {#each SHORTCUT_DEFS.filter((d) => !d.isGlobal) as sc (sc.id)}
-      {@render shortcutRow(sc)}
-    {/each}
     <SettingItem
       label={$tStore('settings.shortcut_nav_dismiss')}
       description={$tStore('settings.shortcut_nav_dismiss_desc')}

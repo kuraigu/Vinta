@@ -726,7 +726,6 @@ export const followWindowsDndStore = persistentWritable<boolean>(
 )
 export const notifAutoWakeStore = persistentWritable<boolean>('vinta_notif_autowake', true)
 export const notifSatelliteEnabledStore = persistentWritable<boolean>('vinta_notif_satellite_enabled', true)
-export const mediaAutoWakeStore = persistentWritable<boolean>('vinta_media_autowake', true)
 export type NotifMinimalStyle = 'banner' | 'icon_only'
 
 export const notifSoundStore = persistentWritable<boolean>('vinta_notif_sound', true)
@@ -735,6 +734,15 @@ export const notifMinimalStyleStore = persistentWritable<NotifMinimalStyle>('vin
 export const privacyModeStore = persistentWritable<boolean>('vinta_privacy_mode', false)
 export const autoPrivacyModeStore = persistentWritable<boolean>('vinta_auto_privacy_mode', true)
 export const mutedNotifAppsStore = persistentWritable<string[]>('vinta_muted_notif_apps', [])
+export interface MutedNotifAppMeta {
+  name: string
+  aumid?: string
+  appName?: string
+}
+export const mutedNotifAppMetaStore = persistentWritable<Record<string, MutedNotifAppMeta>>(
+  'vinta_muted_notif_apps_meta',
+  {}
+)
 export interface LauncherUsageEntry {
   count: number
   lastUsedAt: number
@@ -769,7 +777,6 @@ export const alarmSoundPresetStore = persistentWritable<AlarmSoundPreset>('vinta
 export const alarmVolumeStore = persistentWritable<number>('vinta_alarm_volume', 0.85)
 export const alarmSnoozeMinutesStore = persistentWritable<number>('vinta_alarm_snooze_minutes', 5)
 export const alarmMaxRingSecondsStore = persistentWritable<number>('vinta_alarm_max_ring_seconds', 30)
-export const reminderSoundPresetStore = persistentWritable<AlarmSoundPreset>('vinta_reminder_sound_preset', 'chime')
 
 // ============================================================================
 // 4. Time, Date & Localization
@@ -972,7 +979,6 @@ export const effectiveLowSpecStore = derived(
 export const autoCheckUpdatesStore = persistentWritable<boolean>('autoCheckUpdates', true)
 export type UpdateChannel = 'stable' | 'prerelease' | 'testing'
 export const updateChannelStore = persistentWritable<UpdateChannel>('vinta_update_channel', 'stable')
-export const customUpdateRepoStore = persistentWritable<string>('vinta_custom_update_repo', '')
 export const hasCompletedOnboardingStore = persistentWritable<boolean>('vinta_has_completed_onboarding', false)
 /**
  * Resolves the initial display language by checking host system language preferences.
@@ -1145,6 +1151,20 @@ function sanitizeSettingsPayload(raw: Record<string, unknown>): Record<string, u
         sanitized[key] = Array.isArray(val)
           ? normalizeHomeWidgetsOrder(val.filter((x): x is string => typeof x === 'string'))
           : defaultHomeWidgetsOrder
+        continue
+      }
+
+      if (key === 'vinta_muted_notif_apps') {
+        sanitized[key] = Array.isArray(val)
+          ? Array.from(
+              new Set(
+                val
+                  .filter((x): x is string => typeof x === 'string')
+                  .map((x) => x.trim().toLowerCase())
+                  .filter(Boolean)
+              )
+            )
+          : []
         continue
       }
 
