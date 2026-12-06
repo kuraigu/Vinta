@@ -144,7 +144,9 @@ export class IslandGestureController {
   private dragStartY = 0
   private dragStartOffset = 0
   private dragStartOffsetY = 0
+  private undockAnchorY = 0
   private isUndockedDrag = false
+  private detachedThisDrag = false
   private hasPointerCaptured = false
   private dragResetTimeout: number | undefined
   private dragWatchdogTimeout: number | undefined
@@ -235,6 +237,8 @@ export class IslandGestureController {
     this.dragStartY = e.screenY
     this.dragStartOffset = currentOffsetX
     this.dragStartOffsetY = currentOffsetY
+    this.undockAnchorY = 0
+    this.detachedThisDrag = false
     this.dragHistory = [{ x: e.screenX, y: e.screenY, time: performance.now() }]
 
     // Immediately apply the 100% full-width runway corridor before pointer motion begins
@@ -262,7 +266,13 @@ export class IslandGestureController {
       return
     }
 
-    if (!this.isUndockedDrag) {
+    if (this.isUndockedDrag) {
+      const now = performance.now()
+      this.dragHistory.push({ x: e.screenX, y: e.screenY, time: now })
+      if (this.dragHistory.length > 35) {
+        this.dragHistory.shift()
+      }
+    } else {
       const now = performance.now()
       this.dragHistory.push({ x: e.screenX, y: e.screenY, time: now })
       if (this.dragHistory.length > 35) {
@@ -277,16 +287,18 @@ export class IslandGestureController {
       Math.hypot(dx, dy)
     )
 
-    const UNDOCK_THRESHOLD = 96
+    const UNDOCK_THRESHOLD = 48
     let pullProgress = 0
     if (!this.isUndockedDrag && onUndockDrag) {
       if (dy > UNDOCK_THRESHOLD && dy > Math.abs(dx) * 1.1) {
         this.isUndockedDrag = true
+        this.detachedThisDrag = true
+        this.undockAnchorY = Math.max(0, dy - 16)
         this.pendingPullProgress = 0
         onUndockPull?.(0)
         onUndockDrag()
-      } else if (dy > 8 && dy > Math.abs(dx) * 0.85) {
-        pullProgress = Math.min(1, (dy - 8) / (UNDOCK_THRESHOLD - 8))
+      } else if (dy > 6 && dy > Math.abs(dx) * 0.85) {
+        pullProgress = Math.min(1, (dy - 6) / (UNDOCK_THRESHOLD - 6))
       }
     }
 
@@ -314,7 +326,13 @@ export class IslandGestureController {
         Math.min(virtualMaxX, targetOffsetX)
       )
       const clampedY = this.isUndockedDrag
-        ? Math.max(0, Math.min(virtualMaxY, this.dragStartOffsetY + dy))
+        ? Math.max(
+            0,
+            Math.min(
+              virtualMaxY,
+              this.dragStartOffsetY + dy - this.undockAnchorY
+            )
+          )
         : 0
 
       this.pendingMovePos = { x: clampedX, y: clampedY }
@@ -376,8 +394,9 @@ export class IslandGestureController {
 
     this.isDragging = false
     const undocked = this.isUndockedDrag
+    const detachedNow = this.detachedThisDrag
 
-    if (undocked) {
+    if (detachedNow) {
       this.stopInertia()
       onComplete()
       return
@@ -421,7 +440,7 @@ export class IslandGestureController {
       this.isInertia = true
       this.isTrackRegionActive = true
 
-      const friction = 0.0028
+      const friction = undocked ? 0.0052 : 0.0028
       let lastFrameTime = performance.now()
       let liveX = currentX
       let liveY = currentY
@@ -536,6 +555,8 @@ export class IslandGestureController {
     this.isSettling = false
     this.isTrackRegionActive = false
     this.hasExpandedRunway = false
+    this.undockAnchorY = 0
+    this.detachedThisDrag = false
     this.onExpandRunwayCallback = undefined
 
     onComplete?.()
@@ -578,6 +599,8 @@ export class IslandGestureController {
     this.isSettling = false
     this.isTrackRegionActive = false
     this.hasExpandedRunway = false
+    this.undockAnchorY = 0
+    this.detachedThisDrag = false
     this.onExpandRunwayCallback = undefined
   }
 }

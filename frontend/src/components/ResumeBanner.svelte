@@ -50,6 +50,12 @@
     }, 6000)
     return () => clearTimeout(timer)
   })
+  function handleBannerKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      onDismiss()
+    }
+  }
 </script>
 
 {#if targetMeta && $resumeBannerEnabledStore && !$undoToastStore}
@@ -67,6 +73,7 @@
       class:is-paused={isPaused}
       role="status"
       aria-live="polite"
+      onkeydown={handleBannerKeydown}
       onmouseenter={() => {
         isPaused = true
       }}
@@ -108,15 +115,17 @@
       >
         <X size={12} />
       </button>
-      <div
-        class="resume-banner-progress"
-        aria-hidden="true"
-        onanimationend={(e) => {
-          if (e.animationName.includes('vintaResumeCountdown')) {
-            onDismiss()
-          }
-        }}
-      ></div>
+      {#key targetId}
+        <div
+          class="resume-banner-progress"
+          aria-hidden="true"
+          onanimationend={(e) => {
+            if (e.animationName.includes('vintaResumeCountdown')) {
+              onDismiss()
+            }
+          }}
+        ></div>
+      {/key}
     </div>
   </div>
 {/if}
