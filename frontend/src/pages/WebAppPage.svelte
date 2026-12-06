@@ -17,6 +17,7 @@
   import { islandTooltip } from '../services/islandTooltip'
   import {
     ArrowLeft,
+    ChevronDown,
     ExternalLink,
     Globe,
     Info,
@@ -74,15 +75,20 @@
   let ctxOpen = $state(false)
   let ctxCoords = $state({ x: 0, y: 0 })
   let ctxApp = $state<WebAppItem | null>(null)
-  let ctxMode = $state<'tile' | 'tab'>('tile')
+  let ctxMode = $state<'tile' | 'tab' | 'picker'>('tile')
   let activeViewportId = $state('')
 
   let openWebApps = $derived(
     $webAppsStore.filter((a) => openWebAppIds.includes(a.id))
   )
+  let closedWebApps = $derived(
+    $webAppsStore.filter((a) => !openWebAppIds.includes(a.id))
+  )
 
   let isViewportObscured = $derived(modalOpen || $activeOverlayStore !== null)
-  let isTransientlyObscured = $derived(ctxOpen && ctxMode === 'tab')
+  let isTransientlyObscured = $derived(
+    ctxOpen && (ctxMode === 'tab' || ctxMode === 'picker')
+  )
 
   function getScreenBounds(el: HTMLElement) {
     const rect = el.getBoundingClientRect()
@@ -198,9 +204,30 @@
     }
 
     let cancelled = false
+    let resizeRaf: number | undefined
+    let lastSyncedBounds: { x: number; y: number; w: number; h: number } | null =
+      null
+
+    const syncBoundsDedup = (targetEl: HTMLElement) => {
+      if (!activeViewportId || !expanded || $isIslandHiddenStore) return
+      const b = getScreenBounds(targetEl)
+      if (
+        lastSyncedBounds &&
+        lastSyncedBounds.x === b.x &&
+        lastSyncedBounds.y === b.y &&
+        lastSyncedBounds.w === b.w &&
+        lastSyncedBounds.h === b.h
+      ) {
+        return
+      }
+      lastSyncedBounds = b
+      void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h)
+    }
+
     const timer = setTimeout(() => {
       if (cancelled) return
       const b = getScreenBounds(el)
+      lastSyncedBounds = b
       activeViewportId = app.id
       $isWebAppViewportOpenStore = true
       void OpenWebAppViewport(
@@ -216,16 +243,19 @@
     }, 60)
 
     const ro = new ResizeObserver(() => {
-      if (!activeViewportId || !viewportEl) return
-      const b = getScreenBounds(viewportEl)
-      void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h)
+      if (!activeViewportId || !viewportEl || resizeRaf !== undefined) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = undefined
+        if (viewportEl && !isViewportObscured) {
+          syncBoundsDedup(viewportEl)
+        }
+      })
     })
     ro.observe(el)
 
     const unsubMove = Events.OnGlobal('vinta:webapp-sync-bounds', () => {
       if (!activeViewportId || !viewportEl) return
-      const b = getScreenBounds(viewportEl)
-      void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h)
+      syncBoundsDedup(viewportEl)
     })
 
     const unsubDrag = Events.OnGlobal(
@@ -246,6 +276,7 @@
           requestAnimationFrame(() => {
             if (!activeViewportId || !viewportEl) return
             const b = getScreenBounds(viewportEl)
+            lastSyncedBounds = b
             void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h).then(() => {
               if (
                 !isViewportObscured &&
@@ -263,6 +294,10 @@
     return () => {
       cancelled = true
       clearTimeout(timer)
+      if (resizeRaf !== undefined) {
+        cancelAnimationFrame(resizeRaf)
+        resizeRaf = undefined
+      }
       ro.disconnect()
       unsubMove()
       unsubDrag()
@@ -314,15 +349,16 @@
         )
       )
     } else {
-      webAppsStore.update((prev) => [
-        ...prev,
-        {
-          id: targetId,
-          name: data.name,
-          url: data.url,
-          createdAt: Date.now()
-        }
-      ])
+      const newApp: WebAppItem = {
+        id: targetId,
+        name: data.name,
+        url: data.url,
+        createdAt: Date.now()
+      }
+      webAppsStore.update((prev) => [...prev, newApp])
+      if (activeWebApp) {
+        openWebApp(newApp)
+      }
     }
 
     modalOpen = false
@@ -365,7 +401,32 @@
     }
   }
 
+  function openPickerMenu(e: MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    ctxMode = 'picker'
+    ctxApp = null
+    ctxCoords = { x: Math.round(rect.left), y: Math.round(rect.bottom + 6) }
+    ctxOpen = true
+    if (activeViewportId) {
+      if (typeof SetWebAppViewportTransientVisible === 'function') {
+        void SetWebAppViewportTransientVisible(false)
+      } else {
+        void SetWebAppViewportVisible(false)
+      }
+    }
+  }
+
   function getContextMenuItems(): ContextMenuItem[] {
+    if (ctxMode === 'picker') {
+      return closedWebApps.map((app) => ({
+        label: app.name,
+        icon: Globe,
+        iconUrl: app.iconDataUrl,
+        action: () => openWebApp(app)
+      }))
+    }
     if (!ctxApp) return []
     const target = ctxApp
     if (ctxMode === 'tab') {
@@ -493,11 +554,7 @@
               >
                 {#each openWebApps as openApp (openApp.id)}
                   {@const isTabActive = openApp.id === activeWebApp.id}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isTabActive}
-                    aria-label={openApp.name}
+                  <div
                     class="webapp-open-pill"
                     class:is-active={isTabActive}
                     class:is-icon-only={!isTabActive}
@@ -505,22 +562,64 @@
                       ? undefined
                       : { text: openApp.name, position: 'top' }}
                     oncontextmenu={(e) => handleTabContextMenu(e, openApp)}
-                    onclick={() => openWebApp(openApp)}
                   >
-                    {#if openApp.iconDataUrl}
-                      <img
-                        src={openApp.iconDataUrl}
-                        alt=""
-                        class="webapp-viewer-favicon"
-                      />
-                    {:else}
-                      <Globe size={12} class="webapp-viewer-icon" />
-                    {/if}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={isTabActive}
+                      aria-label={openApp.name}
+                      class="webapp-open-pill-trigger"
+                      onclick={() => openWebApp(openApp)}
+                    >
+                      {#if openApp.iconDataUrl}
+                        <img
+                          src={openApp.iconDataUrl}
+                          alt=""
+                          class="webapp-viewer-favicon"
+                        />
+                      {:else}
+                        <Globe size={12} class="webapp-viewer-icon" />
+                      {/if}
+                      {#if isTabActive}
+                        <span class="webapp-open-pill-name">{openApp.name}</span>
+                      {/if}
+                    </button>
                     {#if isTabActive}
-                      <span class="webapp-open-pill-name">{openApp.name}</span>
+                      <button
+                        type="button"
+                        class="webapp-open-pill-close"
+                        aria-label={$tStore('common.close')}
+                        onclick={(e) => {
+                          e.stopPropagation()
+                          closeOpenWebApp(openApp.id)
+                        }}
+                      >
+                        <X size={12} />
+                      </button>
                     {/if}
-                  </button>
+                  </div>
                 {/each}
+              </div>
+              <div class="webapp-add-group">
+                <HeaderActionButton
+                  variant="ghost"
+                  onclick={openAddModal}
+                  tooltip={{ text: $tStore('apps.add_web_app'), position: 'top' }}
+                  ariaLabel={$tStore('apps.add_web_app')}
+                >
+                  <Plus size={14} />
+                </HeaderActionButton>
+                {#if closedWebApps.length > 0}
+                  <span class="webapp-add-divider" aria-hidden="true"></span>
+                  <HeaderActionButton
+                    variant="ghost"
+                    onclick={openPickerMenu}
+                    tooltip={{ text: $tStore('apps.ctx_open'), position: 'top' }}
+                    ariaLabel={$tStore('apps.ctx_open')}
+                  >
+                    <ChevronDown size={12} />
+                  </HeaderActionButton>
+                {/if}
               </div>
             </div>
 
@@ -584,9 +683,9 @@
               </HeaderActionButton>
               <HeaderActionButton
                 variant="ghost"
-                onclick={() => activeWebApp && closeOpenWebApp(activeWebApp.id)}
-                tooltip={{ text: $tStore('common.close'), position: 'top' }}
-                ariaLabel={$tStore('common.close')}
+                onclick={closeAllWebApps}
+                tooltip={{ text: $tStore('apps.web_close_all'), position: 'top' }}
+                ariaLabel={$tStore('apps.web_close_all')}
               >
                 <X size={16} />
               </HeaderActionButton>
@@ -624,6 +723,27 @@
                 <p class="webapp-notice-desc">
                   {$tStore('apps.web_warning_desc')}
                 </p>
+              </div>
+              <div class="webapp-add-group">
+                <HeaderActionButton
+                  variant="ghost"
+                  onclick={openAddModal}
+                  tooltip={{ text: $tStore('apps.add_web_app'), position: 'top' }}
+                  ariaLabel={$tStore('apps.add_web_app')}
+                >
+                  <Plus size={14} />
+                </HeaderActionButton>
+                {#if closedWebApps.length > 0}
+                  <span class="webapp-add-divider" aria-hidden="true"></span>
+                  <HeaderActionButton
+                    variant="ghost"
+                    onclick={openPickerMenu}
+                    tooltip={{ text: $tStore('apps.ctx_open'), position: 'top' }}
+                    ariaLabel={$tStore('apps.ctx_open')}
+                  >
+                    <ChevronDown size={12} />
+                  </HeaderActionButton>
+                {/if}
               </div>
             </div>
           </BentoCard>

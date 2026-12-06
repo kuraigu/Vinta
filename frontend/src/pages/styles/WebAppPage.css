@@ -158,7 +158,7 @@
   align-items: center;
   gap: 4px;
   min-inline-size: 0;
-  flex: 1;
+  flex: 0 1 auto;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -167,28 +167,86 @@
   display: none;
 }
 
+.webapp-add-group {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 2px;
+  border-radius: var(--vinta-radius-pill);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-bg);
+  flex-shrink: 0;
+}
+
+.webapp-add-group :global(.vinta-header-btn.variant-ghost) {
+  min-inline-size: 0;
+  min-block-size: 0;
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.webapp-add-divider {
+  width: 1px;
+  height: 12px;
+  background: var(--vinta-border);
+  flex-shrink: 0;
+}
+
 .webapp-open-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   height: 26px;
-  max-width: 112px;
-  padding: 0 8px;
+  max-width: 132px;
+  padding: 0 5px 0 8px;
   border-radius: var(--vinta-radius-pill);
   border: 1px solid var(--vinta-border);
   background: var(--vinta-contrast-bg);
   color: var(--vinta-text-secondary);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
   flex-shrink: 0;
 }
 
 .webapp-open-pill.is-icon-only {
   width: 26px;
   padding: 0;
+}
+
+.webapp-open-pill-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.webapp-open-pill-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.webapp-open-pill-close:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
 }
 
 .webapp-open-pill:hover {

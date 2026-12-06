@@ -13,6 +13,7 @@
     label: string
     action: () => void
     icon?: ComponentType<any>
+    iconUrl?: string
     danger?: boolean
     divider?: boolean
     disabled?: boolean
@@ -118,7 +119,9 @@
         }}
         tabindex="-1"
       >
-        {#if item.icon}
+        {#if item.iconUrl}
+          <img src={item.iconUrl} alt="" class="ctx-item-img" />
+        {:else if item.icon}
           {@const IconComp = item.icon}
           <IconComp size={14} class="ctx-item-icon" />
         {/if}
