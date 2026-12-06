@@ -44,11 +44,23 @@ var (
 		Data3: 0x416D,
 		Data4: [8]byte{0xAA, 0x0C, 0x43, 0x7A, 0x9C, 0x72, 0x78, 0x57},
 	}
+	iidICoreWebView2_8 = windows.GUID{
+		Data1: 0xE9632730,
+		Data2: 0x6E1E,
+		Data3: 0x43AB,
+		Data4: [8]byte{0xB7, 0xB8, 0x7B, 0x2C, 0x9E, 0x62, 0xE0, 0x94},
+	}
 	iidICoreWebView2_13 = windows.GUID{
 		Data1: 0xF75F09A8,
 		Data2: 0x667E,
 		Data3: 0x4983,
 		Data4: [8]byte{0x88, 0xD6, 0xC8, 0x77, 0x3F, 0x31, 0x5E, 0x84},
+	}
+	iidICoreWebView2_19 = windows.GUID{
+		Data1: 0x6921F954,
+		Data2: 0x79B0,
+		Data3: 0x437F,
+		Data4: [8]byte{0xA9, 0x97, 0xC8, 0x58, 0x11, 0x89, 0x7C, 0x68},
 	}
 	iidICoreWebView2Profile2 = windows.GUID{
 		Data1: 0xFA740D4B,
@@ -346,12 +358,17 @@ type webAppHost struct {
 	controller  uintptr
 	webview     uintptr
 	webview3    uintptr
+	webview8    uintptr
+	webview19   uintptr
 	url         string
 	zoom        float64
 	visible     bool
 	suspended   bool
 	closed      bool
 	bounds      win32Rect
+	lastX       int
+	lastY       int
+	hasLastPos  bool
 	onSuspended func()
 }
 
@@ -400,7 +417,6 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 			return
 		}
 		host.hwnd = hwnd
-		_, _, _ = procShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
 
 		initErr = ensureWebAppEnvironment(func(env uintptr) {
 			if env == 0 {
@@ -428,10 +444,25 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 				var wv uintptr
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 25), ctrl, uintptr(unsafe.Pointer(&wv))) // GetCoreWebView2
 				wv3 := comQueryInterfacePtr(wv, &iidICoreWebView2_3)
+				wv8 := comQueryInterfacePtr(wv, &iidICoreWebView2_8)
+				wv19 := comQueryInterfacePtr(wv, &iidICoreWebView2_19)
+
+				if wv != 0 {
+					var settings uintptr
+					if hr, _, _ := syscall.SyscallN(comSlot(wv, 3), wv, uintptr(unsafe.Pointer(&settings))); hr == 0 && settings != 0 { // GetSettings
+						_, _, _ = syscall.SyscallN(comSlot(settings, 10), settings, 0) // PutIsStatusBarEnabled(false)
+						if BuildType == "Official" || BuildType == "Release" {
+							_, _, _ = syscall.SyscallN(comSlot(settings, 12), settings, 0) // PutAreDevToolsEnabled(false)
+						}
+						comReleasePtr(settings)
+					}
+				}
 
 				host.mu.Lock()
 				if host.closed {
 					host.mu.Unlock()
+					comReleasePtr(wv19)
+					comReleasePtr(wv8)
 					comReleasePtr(wv3)
 					comReleasePtr(wv)
 					_, _, _ = syscall.SyscallN(comSlot(ctrl, 24), ctrl) // Close
@@ -441,6 +472,8 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 				host.controller = ctrl
 				host.webview = wv
 				host.webview3 = wv3
+				host.webview8 = wv8
+				host.webview19 = wv19
 				bounds := host.bounds
 				z := host.zoom
 				vis := host.visible
@@ -452,6 +485,7 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 				visFlag := uintptr(0)
 				if vis {
 					visFlag = 1
+					_, _, _ = procShowWindow.Call(targetHwnd, 4) // SW_SHOWNOACTIVATE
 				}
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, visFlag) // PutIsVisible
 				if wv != 0 && navURL != "" {
@@ -504,8 +538,15 @@ func (h *webAppHost) setBounds(x, y, w, hPx int) {
 		h.mu.Unlock()
 		return
 	}
+	if h.hasLastPos && h.lastX == x && h.lastY == y && h.bounds.Right == int32(w) && h.bounds.Bottom == int32(hPx) {
+		h.mu.Unlock()
+		return
+	}
 	hwnd := h.hwnd
 	ctrl := h.controller
+	h.lastX = x
+	h.lastY = y
+	h.hasLastPos = true
 	h.bounds = win32Rect{Left: 0, Top: 0, Right: int32(w), Bottom: int32(hPx)}
 	bounds := h.bounds
 	h.mu.Unlock()
@@ -537,6 +578,8 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 	hwnd := h.hwnd
 	ctrl := h.controller
 	wv3 := h.webview3
+	wv8 := h.webview8
+	wv19 := h.webview19
 	wasSuspended := h.suspended
 	if !visible && allowSuspend {
 		h.suspended = true
@@ -551,10 +594,18 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 		_, _, _ = procShowWindow.Call(hwnd, 0) // SW_HIDE
 	}
 
-	if ctrl != 0 || wv3 != 0 {
+	if ctrl != 0 || wv3 != 0 || wv8 != 0 || wv19 != 0 {
 		application.InvokeAsync(func() {
-			if visible && wasSuspended && wv3 != 0 {
-				_, _, _ = syscall.SyscallN(comSlot(wv3, 69), wv3) // Resume
+			if visible {
+				if wv19 != 0 {
+					_, _, _ = syscall.SyscallN(comSlot(wv19, 120), wv19, 0) // PutMemoryUsageTargetLevel(NORMAL)
+				}
+				if wv8 != 0 {
+					_, _, _ = syscall.SyscallN(comSlot(wv8, 84), wv8, 0) // PutIsMuted(false)
+				}
+				if wasSuspended && wv3 != 0 {
+					_, _, _ = syscall.SyscallN(comSlot(wv3, 69), wv3) // Resume
+				}
 			}
 			if ctrl != 0 {
 				visFlag := uintptr(0)
@@ -562,6 +613,14 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 					visFlag = 1
 				}
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, visFlag) // PutIsVisible
+			}
+			if !visible && allowSuspend {
+				if wv8 != 0 {
+					_, _, _ = syscall.SyscallN(comSlot(wv8, 84), wv8, 1) // PutIsMuted(true)
+				}
+				if wv19 != 0 {
+					_, _, _ = syscall.SyscallN(comSlot(wv19, 120), wv19, 1) // PutMemoryUsageTargetLevel(LOW)
+				}
 			}
 			if !visible && allowSuspend && wv3 != 0 {
 				h.mu.Lock()
@@ -667,13 +726,19 @@ func (h *webAppHost) close() {
 	ctrl := h.controller
 	wv := h.webview
 	wv3 := h.webview3
+	wv8 := h.webview8
+	wv19 := h.webview19
 	h.hwnd = 0
 	h.controller = 0
 	h.webview = 0
 	h.webview3 = 0
+	h.webview8 = 0
+	h.webview19 = 0
 	h.mu.Unlock()
 
 	application.InvokeAsync(func() {
+		comReleasePtr(wv19)
+		comReleasePtr(wv8)
 		comReleasePtr(wv3)
 		comReleasePtr(wv)
 		if ctrl != 0 {

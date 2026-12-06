@@ -56,6 +56,14 @@
   opacity: 0.85;
 }
 
+.ctx-item-img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
 .ctx-divider {
   height: 1px;
   background: var(--vinta-border);
