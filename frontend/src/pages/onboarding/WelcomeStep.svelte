@@ -22,14 +22,16 @@
 
 <div class="onboarding-inputs-grid">
   <BentoCard variant="bento" class="onboarding-field-card">
-    <span class="field-card-label">
+    <label for="onboarding-locale-select" class="field-card-label">
       {$tStore('settings.language_label')}
-    </span>
-    <CustomSelect
-      options={localeOptions}
-      bind:value={$localeStore}
-      fullWidth={true}
-    />
+    </label>
+    <div id="onboarding-locale-select">
+      <CustomSelect
+        options={localeOptions}
+        bind:value={$localeStore}
+        fullWidth={true}
+      />
+    </div>
   </BentoCard>
 
   <BentoCard variant="bento" class="onboarding-field-card">
@@ -48,7 +50,7 @@
         bind:value={$userNameStore}
         onblur={() => {
           if (!$userNameStore || !$userNameStore.trim()) {
-            $userNameStore = 'User'
+            $userNameStore = $tStore('appearance.user_placeholder')
           } else {
             $userNameStore = $userNameStore.trim()
           }

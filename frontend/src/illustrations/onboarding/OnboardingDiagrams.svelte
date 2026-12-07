@@ -551,8 +551,8 @@
           <!-- Miniature Right-Click Context Menu Popover -->
           <div class="morph-context-menu" aria-hidden="true">
             <div class="morph-ctx-item">
-              <Pin size={12} strokeWidth={2.2} />
-              <span>{$tStore('onboarding.diag_ctx_pin')}</span>
+              <Move size={12} strokeWidth={2.2} />
+              <span>{$tStore('onboarding.diag_ctx_undock')}</span>
             </div>
             <div class="morph-ctx-item">
               <LayoutGrid size={12} strokeWidth={2.2} />

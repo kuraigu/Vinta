@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Gamepad2, Monitor, ShieldAlert } from 'lucide-svelte'
   import {
+    appsLauncherHotkeyStore,
+    desktopAppsHotkeyStore,
     globalHotkeyStore,
     modeSwitchHotkeyStore,
     quickNotesHotkeyStore,
@@ -24,6 +26,16 @@
   <BentoCard variant="bento" class="hotkey-chip-card">
     <span class="hotkey-chip-label">{$tStore('onboarding.hotkey_notes')}</span>
     <kbd class="kbd-pill">{$quickNotesHotkeyStore || 'Alt+Shift+N'}</kbd>
+  </BentoCard>
+
+  <BentoCard variant="bento" class="hotkey-chip-card">
+    <span class="hotkey-chip-label">{$tStore('onboarding.hotkey_apps')}</span>
+    <kbd class="kbd-pill">{$appsLauncherHotkeyStore || 'Alt+Shift+K'}</kbd>
+  </BentoCard>
+
+  <BentoCard variant="bento" class="hotkey-chip-card">
+    <span class="hotkey-chip-label">{$tStore('onboarding.hotkey_desktop')}</span>
+    <kbd class="kbd-pill">{$desktopAppsHotkeyStore || 'Alt+Shift+A'}</kbd>
   </BentoCard>
 
   <BentoCard variant="bento" class="hotkey-chip-card">
