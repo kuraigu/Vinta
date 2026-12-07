@@ -122,6 +122,7 @@
     devPinnedStore,
     activePageIdStore,
     activeOverlayStore,
+    skipOverlayAnimationStore,
     appsOverlayTabStore,
     clickOutsideMinimizeStore,
     resumeBannerEnabledStore,
@@ -1081,12 +1082,14 @@
       appsTab?: AppsOverlayTab
       feedbackKind?: FeedbackOverlayKind
       collapseOnClose?: boolean
+      skipAnimation?: boolean
     }
   ) {
     if (!overlay) {
       closeOverlay()
       return
     }
+    skipOverlayAnimationStore.set(Boolean(options?.skipAnimation))
     if (options?.tab) {
       $notificationsOverlayTabStore = options.tab
     }
@@ -1131,6 +1134,7 @@
 
   function closeOverlay() {
     if ($activeOverlayStore === null) return
+    skipOverlayAnimationStore.set(false)
     $activeOverlayStore = null
     if (collapseOnOverlayClose) {
       collapseOnOverlayClose = false
@@ -1174,7 +1178,8 @@
       }
       openOverlay('notifications', {
         tab: 'notifications',
-        collapseOnClose: !expanded && activePage === Notification
+        collapseOnClose: !expanded && activePage === Notification,
+        skipAnimation: !expanded && activePage === Notification
       })
       return
     }
@@ -1710,7 +1715,8 @@
     if (activePage === Notification) {
       openOverlay('notifications', {
         tab: 'notifications',
-        collapseOnClose: true
+        collapseOnClose: true,
+        skipAnimation: true
       })
       return
     }

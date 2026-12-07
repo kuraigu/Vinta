@@ -34,6 +34,10 @@
     cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.overlay-page-card[data-skip-anim='true'] {
+  animation: none;
+}
+
 @keyframes vintaOverlaySlideUp {
   from {
     opacity: 0;

@@ -51,6 +51,7 @@ import {
   autoPrivacyModeStore,
   mutedNotifAppsStore,
   screenShareDetectedStore,
+  activeOverlayStore,
   pageVisibilityStore,
   homeWidgetsVisibilityStore,
   activeSettingsTabStore,
@@ -566,11 +567,14 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       const mediaIsActive =
         currentPage === MediaPage && get(globalMediaStore).isPlaying
 
+      const isNotifOverlayOpen = get(activeOverlayStore) === 'notifications'
+
       const shouldShowSatellite =
         !get(effectiveDndStore) &&
         isNotifEnabled &&
         get(notifSatelliteEnabledStore) &&
-        currentPage !== HomePage &&
+        (isExpanded || mediaIsActive) &&
+        !isNotifOverlayOpen &&
         currentPage !== Notification
 
       if (shouldShowSatellite) {

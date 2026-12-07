@@ -4,10 +4,17 @@
   `data-vinta-widget` theme hooks, CSS layout/style containment, and optional hover menu trigger.
 -->
 <script lang="ts">
-  import type { Snippet } from 'svelte'
-  import { MoreHorizontal, GripVertical } from 'lucide-svelte'
+  import { getContext, type Snippet } from 'svelte'
+  import { MoreHorizontal, GripVertical, EyeOff } from 'lucide-svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import { tStore, type WidgetSizePreset } from '../../store'
+
+  interface HomeCustomizeContext {
+    isCustomizing: () => boolean
+    cycleSize: (id: string) => void
+    hideWidget: (id: string) => void
+    canResize: (id: string) => boolean
+  }
 
   interface Props {
     id: string
@@ -28,6 +35,14 @@
     oncontextmenu = undefined,
     children
   }: Props = $props()
+
+  const homeCustomize = getContext<HomeCustomizeContext | undefined>(
+    'homeCustomize'
+  )
+  let isCustomizing = $derived(Boolean(homeCustomize?.isCustomizing()))
+  let canShowDragHandle = $derived(
+    isCustomizing && reorderable && Boolean(onreorder)
+  )
 
   let frameEl = $state<HTMLDivElement | null>(null)
   let isDragging = $state(false)
@@ -84,7 +99,8 @@
 <div
   bind:this={frameEl}
   class="vinta-widget-frame span-{size}"
-  class:has-drag-handle={reorderable && Boolean(onreorder)}
+  class:has-drag-handle={canShowDragHandle}
+  class:is-customizing={isCustomizing}
   class:is-dragging={isDragging}
   class:is-drop-target={isDropTarget}
   data-vinta-widget={id}
@@ -96,7 +112,7 @@
 >
   {@render children()}
 
-  {#if reorderable && onreorder}
+  {#if canShowDragHandle}
     <span
       class="widget-drag-trigger no-swipe no-drag"
       draggable="true"
@@ -108,7 +124,41 @@
     </span>
   {/if}
 
-  {#if showMenuButton && oncontextmenu}
+  {#if isCustomizing && homeCustomize}
+    <div class="widget-customize-bar no-swipe no-drag">
+      {#if homeCustomize.canResize(id)}
+        <button
+          type="button"
+          class="widget-customize-pill"
+          onclick={(e) => {
+            e.stopPropagation()
+            homeCustomize.cycleSize(id)
+          }}
+          use:islandTooltip={{
+            text: $tStore('home.widget_options'),
+            position: 'top'
+          }}
+        >
+          <span>{size}</span>
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="widget-customize-hide"
+        aria-label={$tStore('home.widget_hide')}
+        use:islandTooltip={{
+          text: $tStore('home.widget_hide'),
+          position: 'top'
+        }}
+        onclick={(e) => {
+          e.stopPropagation()
+          homeCustomize.hideWidget(id)
+        }}
+      >
+        <EyeOff size={12} />
+      </button>
+    </div>
+  {:else if showMenuButton && oncontextmenu}
     <button
       type="button"
       class="widget-menu-trigger no-swipe no-drag"
