@@ -23,7 +23,17 @@
   let googleError = $state('')
   let isGitHubBusy = $state(false)
   let githubUserCode = $state('')
+  let githubCodeCopied = $state(false)
   let githubError = $state('')
+
+  function handleCopyGitHubCode() {
+    if (!githubUserCode) return
+    navigator.clipboard?.writeText(githubUserCode).catch(() => {})
+    githubCodeCopied = true
+    setTimeout(() => {
+      githubCodeCopied = false
+    }, 1500)
+  }
   let busyAgentId = $state<string | null>(null)
   let agentError = $state('')
 
@@ -79,10 +89,6 @@
     }
   }
 </script>
-
-<p class="onboarding-accounts-note">
-  {$tStore('onboarding.accounts_optional_note')}
-</p>
 
 <BentoCard variant="group">
   {#if $googleAccountStore.connected}
@@ -178,6 +184,13 @@
           <code class="onboarding-device-code-value">
             {githubUserCode}
           </code>
+          <button
+            type="button"
+            class="onboarding-account-ghost-btn"
+            onclick={handleCopyGitHubCode}
+          >
+            {githubCodeCopied ? $tStore('common.copied') : $tStore('common.copy')}
+          </button>
         </div>
       {/if}
     </SettingItem>

@@ -419,23 +419,6 @@
           <header class="pane-header">
             <div class="pane-header-top">
               <h1 class="pane-title">{$tStore(stepData.titleKey)}</h1>
-              <div
-                class="pane-step-pills"
-                role="group"
-                aria-label={$tStore('onboarding.progress_aria')}
-              >
-                {#each steps as s, idx (s.id)}
-                  <button
-                    type="button"
-                    class="step-progress-pill"
-                    class:active={currentStep === idx}
-                    class:completed={idx < currentStep}
-                    aria-current={currentStep === idx ? 'step' : undefined}
-                    onclick={() => navigateToStep(idx)}
-                    aria-label={$tStore(s.navKey)}
-                  ></button>
-                {/each}
-              </div>
             </div>
           </header>
 
