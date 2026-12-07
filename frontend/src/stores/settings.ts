@@ -105,7 +105,8 @@ export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
   devhub: false
 }
 
-export type WidgetSizePreset = '1x1' | '2x1' | '2x2'
+export type WidgetSizePreset = '1x1' | '1x2' | '2x1' | '2x2'
+export type HomeLayoutPreset = 'balanced' | 'dense'
 
 export const defaultHomeWidgetsOrder: string[] = [
   'media',
@@ -864,6 +865,7 @@ export const homeWidgetsOrderStore = persistentWritable<string[]>(
 )
 export const homeWidgetSizesStore = persistentWritable<Record<string, WidgetSizePreset>>('vinta_home_widget_sizes', defaultHomeWidgetSizes)
 export const homeWidgetMenuEnabledStore = persistentWritable<boolean>('vinta_home_widget_menu_enabled', true)
+export const homeLayoutPresetStore = persistentWritable<HomeLayoutPreset>('vinta_home_layout_preset', 'balanced')
 
 /**
  * Normalizes a persisted Home widget order array against known default widget IDs.
@@ -1237,6 +1239,11 @@ function sanitizeSettingsPayload(raw: Record<string, unknown>): Record<string, u
           } else if (
             key === 'vinta_weather_unit' &&
             (val === 'celsius' || val === 'fahrenheit' || val === 'kelvin')
+          ) {
+            sanitized[key] = val
+          } else if (
+            key === 'vinta_home_layout_preset' &&
+            (val === 'balanced' || val === 'dense')
           ) {
             sanitized[key] = val
           } else if (

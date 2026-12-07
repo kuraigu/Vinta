@@ -24,15 +24,32 @@
    * widget content overflows the viewport.
    */
 
-  import { onMount, onDestroy, getContext } from 'svelte'
+  import { onMount, onDestroy, getContext, setContext } from 'svelte'
   import {
     SlidersHorizontal,
     ArrowUp,
     ArrowDown,
     ArrowUpToLine,
     ArrowUpRight,
-    Download
+    Check,
+    RotateCcw,
+    Download,
+    CloudSun,
+    Compass,
+    Music,
+    Megaphone,
+    Bell,
+    Calendar,
+    ToggleRight,
+    GraduationCap,
+    ListChecks,
+    FileText,
+    Activity,
+    Terminal,
+    Columns2,
+    Columns3
   } from 'lucide-svelte'
+  import { islandTooltip } from '../services/islandTooltip'
   import { OpenURL } from '../../bindings/Vinta/backend/app'
   import BentoCard from '../components/BentoCard.svelte'
   import HomeMinimalView from './home/HomeMinimalView.svelte'
@@ -62,8 +79,10 @@
     reorderHomeWidgets,
     homeWidgetSizesStore,
     homeWidgetMenuEnabledStore,
+    homeLayoutPresetStore,
     pageVisibilityStore,
     type WidgetSizePreset,
+    type HomeLayoutPreset,
     homeMeasuredHeightStore,
     userNameStore,
     timeFormatStore,
@@ -265,14 +284,93 @@
 
   const WIDGET_SUPPORTED_SIZES: Record<string, WidgetSizePreset[]> = {
     brief: ['2x1', '2x2'],
-    media: ['1x1', '2x1', '2x2'],
-    actionCenter: ['1x1', '2x1'],
-    flashcards: ['1x1', '2x1'],
-    habits: ['1x1', '2x1'],
-    pinnedNote: ['1x1', '2x1'],
-    systemStats: ['1x1', '2x1', '2x2'],
-    devhub: ['1x1', '2x1']
+    media: ['1x1', '1x2', '2x1', '2x2'],
+    actionCenter: ['1x1', '1x2', '2x1'],
+    flashcards: ['1x1', '1x2', '2x1'],
+    habits: ['1x1', '1x2', '2x1'],
+    pinnedNote: ['1x1', '1x2', '2x1'],
+    systemStats: ['1x1', '1x2', '2x1', '2x2'],
+    devhub: ['1x1', '1x2', '2x1']
   }
+
+  let isCustomizing = $state(false)
+
+  $effect(function resetCustomizingOnCollapse() {
+    if (!expanded) {
+      isCustomizing = false
+    }
+  })
+
+  function cycleWidgetSize(id: string) {
+    const allowed = WIDGET_SUPPORTED_SIZES[id] || ['2x1']
+    if (allowed.length <= 1) return
+    const current = getWidgetSize(id)
+    const nextIdx = (allowed.indexOf(current) + 1) % allowed.length
+    setWidgetSize(id, allowed[nextIdx])
+  }
+
+  function setHomeWidgetVisible(id: string, visible: boolean) {
+    if (id === 'brief') {
+      homeWidgetsVisibilityStore.update((vis) => ({
+        ...vis,
+        announcements: visible,
+        notifications: visible,
+        calendar: visible
+      }))
+      return
+    }
+    homeWidgetsVisibilityStore.update((vis) => ({
+      ...vis,
+      [id]: visible
+    }))
+  }
+
+  function isHomeWidgetVisible(id: string): boolean {
+    const vis = $homeWidgetsVisibilityStore
+    if (id === 'brief') {
+      return Boolean(vis.announcements !== false || vis.calendar || vis.notifications !== false)
+    }
+    if (id === 'media' || id === 'spotlight' || id === 'flashcards' || id === 'habits' || id === 'pinnedNote' || id === 'weather') {
+      return vis[id] !== false
+    }
+    return Boolean(vis[id as keyof typeof vis])
+  }
+
+  function resetHomeLayout() {
+    homeWidgetsVisibilityStore.reset()
+    homeWidgetSizesStore.reset()
+    homeWidgetsOrderStore.reset()
+    homeLayoutPresetStore.reset()
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const HOME_SHELF_WIDGETS: { id: string; labelKey: string; icon: any }[] = [
+    { id: 'weather', labelKey: 'settings.modules_weather_forecast', icon: CloudSun },
+    { id: 'spotlight', labelKey: 'settings.modules_spotlight', icon: Compass },
+    { id: 'media', labelKey: 'settings.modules_now_playing', icon: Music },
+    { id: 'announcements', labelKey: 'settings.modules_announcements', icon: Megaphone },
+    { id: 'notifications', labelKey: 'settings.modules_notifications_glance', icon: Bell },
+    { id: 'calendar', labelKey: 'settings.modules_calendar_date', icon: Calendar },
+    { id: 'actionCenter', labelKey: 'settings.modules_action_glance', icon: ToggleRight },
+    { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
+    { id: 'habits', labelKey: 'habits.title', icon: ListChecks },
+    { id: 'pinnedNote', labelKey: 'apps.notes_name', icon: FileText },
+    { id: 'systemStats', labelKey: 'settings.modules_stats_glance', icon: Activity },
+    { id: 'devhub', labelKey: 'devhub.title', icon: Terminal }
+  ]
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const HOME_LAYOUT_PRESETS: { id: HomeLayoutPreset; labelKey: string; icon: any }[] = [
+    { id: 'balanced', labelKey: 'home.layout_balanced', icon: Columns2 },
+    { id: 'dense', labelKey: 'home.layout_dense', icon: Columns3 }
+  ]
+
+  setContext('homeCustomize', {
+    isCustomizing: () => isCustomizing,
+    cycleSize: (id: string) => cycleWidgetSize(id),
+    hideWidget: (id: string) => setHomeWidgetVisible(id, false),
+    canResize: (id: string) => (WIDGET_SUPPORTED_SIZES[id]?.length ?? 0) > 1
+  })
 
   let ctxOpen = $state(false)
   let ctxCoords = $state({ x: 0, y: 0 })
@@ -318,6 +416,7 @@
     const allowed = WIDGET_SUPPORTED_SIZES[id] || ['2x1']
     const sizeLabels: Record<WidgetSizePreset, string> = {
       '1x1': $tStore('home.widget_size_1x1'),
+      '1x2': $tStore('home.widget_size_1x2'),
       '2x1': $tStore('home.widget_size_2x1'),
       '2x2': $tStore('home.widget_size_2x2')
     }
@@ -627,6 +726,81 @@
               </section>
             {/if}
 
+            <!-- Customize Toolbar & Inline Widget Shelf -->
+            <div class="home-customize-toolbar">
+              {#if isCustomizing}
+                <div class="home-layout-pills" role="group" aria-label={$tStore('home.customize_btn')}>
+                  {#each HOME_LAYOUT_PRESETS as preset (preset.id)}
+                    {@const LayoutIcon = preset.icon}
+                    <button
+                      type="button"
+                      class="home-layout-icon-btn"
+                      class:is-active={$homeLayoutPresetStore === preset.id}
+                      aria-label={$tStore(preset.labelKey)}
+                      aria-pressed={$homeLayoutPresetStore === preset.id}
+                      use:islandTooltip={{
+                        text: $tStore(preset.labelKey),
+                        position: 'top'
+                      }}
+                      onclick={() => ($homeLayoutPresetStore = preset.id)}
+                    >
+                      <LayoutIcon size={14} aria-hidden="true" />
+                    </button>
+                  {/each}
+                  <button
+                    type="button"
+                    class="home-layout-icon-btn"
+                    onclick={resetHomeLayout}
+                    aria-label={$tStore('common.reset')}
+                    use:islandTooltip={{
+                      text: $tStore('common.reset'),
+                      position: 'top'
+                    }}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              {/if}
+
+              <button
+                type="button"
+                class="home-customize-toggle"
+                class:is-active={isCustomizing}
+                onclick={() => (isCustomizing = !isCustomizing)}
+              >
+                {#if isCustomizing}
+                  <Check size={14} aria-hidden="true" />
+                  <span>{$tStore('home.customize_done')}</span>
+                {:else}
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span>{$tStore('home.customize_btn')}</span>
+                {/if}
+              </button>
+            </div>
+
+            {#if isCustomizing}
+              <div class="home-widget-shelf" role="group" aria-label={$tStore('home.customize_btn')}>
+                {#each HOME_SHELF_WIDGETS as w (w.id)}
+                  {@const active = isHomeWidgetVisible(w.id)}
+                  {@const WidgetIcon = w.icon}
+                  <button
+                    type="button"
+                    class="home-shelf-icon-btn"
+                    class:is-active={active}
+                    aria-pressed={active}
+                    aria-label={$tStore(w.labelKey)}
+                    use:islandTooltip={{
+                      text: $tStore(w.labelKey),
+                      position: 'top'
+                    }}
+                    onclick={() => setHomeWidgetVisible(w.id, !active)}
+                  >
+                    <WidgetIcon size={14} aria-hidden="true" />
+                  </button>
+                {/each}
+              </div>
+            {/if}
+
             <!-- Modular Bento Widget Grid -->
             {#if allHomeWidgetsDisabled}
               <BentoCard variant="bento" class="home-empty-widgets-card">
@@ -652,7 +826,10 @@
                 </button>
               </BentoCard>
             {:else}
-              <div class="home-widgets-bento">
+              <div
+                class="home-widgets-bento"
+                data-layout={$homeLayoutPresetStore}
+              >
                 {#each orderedWidgetIds as widgetId (widgetId)}
                   {#if widgetId === 'media' && $homeWidgetsVisibilityStore.media !== false}
                     <MediaGlanceWidget

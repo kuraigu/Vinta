@@ -202,12 +202,30 @@
     return 'Notification'
   })
 
+  const openOverlay = getContext<
+    | ((
+        overlay: 'notifications' | 'apps' | null,
+        opts?: {
+          tab?: 'notifications' | 'announcements' | 'releases'
+          skipAnimation?: boolean
+        }
+      ) => void)
+    | undefined
+  >('openOverlay')
+
   /**
    * Navigates to the Notification Center and dismisses the satellite circle.
    */
   function handleCircleClick() {
-    if ($pageVisibilityStore.notifications !== false && navigate) {
-      navigate(Notification, notifConfig, true)
+    if ($pageVisibilityStore.notifications !== false) {
+      if (openOverlay) {
+        openOverlay('notifications', {
+          tab: 'notifications',
+          skipAnimation: true
+        })
+      } else if (navigate) {
+        navigate(Notification, notifConfig, true)
+      }
     }
     dismissSatelliteNotification()
   }

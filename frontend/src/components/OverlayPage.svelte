@@ -7,7 +7,7 @@
   import type { Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { tStore } from '../store'
+  import { skipOverlayAnimationStore, tStore } from '../store'
 
   interface Props {
     title?: string
@@ -48,7 +48,10 @@
     }
   }}
 >
-  <div class="overlay-page-card">
+  <div
+    class="overlay-page-card"
+    data-skip-anim={$skipOverlayAnimationStore ? 'true' : 'false'}
+  >
     <header class="overlay-page-header">
       <div class="overlay-header-left">
         {#if headerLeft}

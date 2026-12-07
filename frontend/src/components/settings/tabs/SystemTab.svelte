@@ -286,6 +286,7 @@
     'vinta_home_widgets_order',
     'vinta_home_widget_sizes',
     'vinta_home_widget_menu_enabled',
+    'vinta_home_layout_preset',
     'vinta_page_visibility',
     'vinta_dock_pinned_apps',
     'vinta_autostart',
