@@ -1,6 +1,13 @@
 # Vinta
 
-[![Go Version](https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go)](https://go.dev/) [![Svelte Version](https://img.shields.io/badge/Svelte-v5-FF3E00?style=flat&logo=svelte)](https://svelte.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/) [![Wails Framework](https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails)](https://wails.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+<p align="center">
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go" alt="Go Version" /></a>
+  <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/Svelte-v5-FF3E00?style=flat&logo=svelte" alt="Svelte Version" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript" alt="TypeScript" /></a>
+  <a href="https://wails.io/"><img src="https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails" alt="Wails Framework" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome" /></a>
+</p>
 
 <p align="center">
   <img src="./docs/images/Vinta%20Banner.svg" alt="Vinta" width="500" />
@@ -16,9 +23,12 @@ Download the latest Windows 10/11 (64-bit) installer:
 
 [![Download Vinta](./docs/images/DownloadLatest.svg)](https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe)
 
+> [!NOTE]
+> Vinta is not yet code-signed, so Windows SmartScreen may show a warning when running the installer. Select **More info** > **Run anyway** to continue, or verify the binary against `SHA256SUMS.txt` on the release page.
+
 ### WinGet
 
-*Coming soon after pre-release:*
+_Coming soon after pre-release:_
 
 ```powershell
 winget install FreeMatrixStudios.Vinta
