@@ -1,0 +1,7 @@
+<svg width="260" height="54" viewBox="0 0 260 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="258" height="52" rx="13" fill="#111925" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="12" y="11" width="32" height="32" rx="8" fill="#F59E0B" fill-opacity="0.14"/>
+  <path d="M28 19V30M28 30L23.5 25.5M28 30L32.5 25.5M22 34H34" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="56" y="25" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Download Latest</text>
+  <text x="56" y="40" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500">Windows 10/11 (x64)</text>
+</svg>
