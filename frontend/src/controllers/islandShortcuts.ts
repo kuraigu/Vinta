@@ -34,7 +34,7 @@ export interface IslandHotkeyContext {
   navigateTo: (page: Component, config: IslandConfig, expand?: boolean) => void
   openOverlay: (
     overlay: OverlayPageId,
-    options?: { appsTab?: AppsOverlayTab }
+    options?: { appsTab?: AppsOverlayTab; skipAnimation?: boolean }
   ) => void
   closeOverlay: () => void
   syncMinimalBounds: () => void
@@ -50,7 +50,7 @@ export interface WindowKeydownContext {
   navigateTo: (page: Component, config: IslandConfig, expand?: boolean) => void
   openOverlay: (
     overlay: OverlayPageId,
-    options?: { appsTab?: AppsOverlayTab }
+    options?: { appsTab?: AppsOverlayTab; skipAnimation?: boolean }
   ) => void
   closeOverlay: () => void
   goBack: () => void
@@ -132,7 +132,7 @@ export function createWindowKeydownHandler(ctx: WindowKeydownContext) {
         appsOverlayTabStore.set('island')
         Events.Emit('vinta:focus-apps-search')
       } else {
-        ctx.openOverlay('apps', { appsTab: 'island' })
+        ctx.openOverlay('apps', { appsTab: 'island', skipAnimation: true })
       }
       return
     }
@@ -259,7 +259,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
     if (ctx.getIsHidden()) {
       ctx.showWidget()
     }
-    ctx.openOverlay('apps', { appsTab: 'island' })
+    ctx.openOverlay('apps', { appsTab: 'island', skipAnimation: true })
     FocusWindow().catch(() => {})
     Events.Emit('vinta:focus-apps-search')
   }
@@ -283,7 +283,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
     if (ctx.getIsHidden()) {
       ctx.showWidget()
     }
-    ctx.openOverlay('apps', { appsTab: 'desktop' })
+    ctx.openOverlay('apps', { appsTab: 'desktop', skipAnimation: true })
     FocusWindow().catch(() => {})
   }
 
