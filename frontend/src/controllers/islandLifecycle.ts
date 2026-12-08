@@ -75,7 +75,7 @@ export interface IslandLifecycleContext {
   navigateTo: (page: Component, config: IslandConfig, expand?: boolean) => void
   openOverlay: (
     overlay: OverlayPageId,
-    options?: { appsTab?: AppsOverlayTab }
+    options?: { appsTab?: AppsOverlayTab; skipAnimation?: boolean }
   ) => void
   closeOverlay: () => void
   goBack: () => void
