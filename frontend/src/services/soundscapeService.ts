@@ -62,25 +62,30 @@ function createProceduralBuffer(
   preset: SoundscapePreset
 ): AudioBuffer {
   const sampleRate = ctx.sampleRate
-  const durationSeconds = 5
+  const durationSeconds = 15
   const frameCount = sampleRate * durationSeconds
+  const fadeSamples = Math.min(
+    Math.floor(sampleRate * 0.5),
+    Math.floor(frameCount / 4)
+  )
+  const totalSamples = frameCount + fadeSamples
   const buffer = ctx.createBuffer(2, frameCount, sampleRate)
 
   for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel)
+    const raw = new Float32Array(totalSamples)
 
     if (preset === 'brown') {
       let lastOut = 0.0
-      for (let i = 0; i < frameCount; i++) {
+      for (let i = 0; i < totalSamples; i++) {
         const white = Math.random() * 2 - 1
         lastOut = (lastOut + 0.02 * white) / 1.02
-        data[i] = lastOut * 3.2
+        raw[i] = lastOut * 3.2
       }
     } else if (preset === 'rain') {
       let b0 = 0
       let b1 = 0
       let b2 = 0
-      for (let i = 0; i < frameCount; i++) {
+      for (let i = 0; i < totalSamples; i++) {
         const white = Math.random() * 2 - 1
         b0 = 0.99886 * b0 + white * 0.0555179
         b1 = 0.99332 * b1 + white * 0.0750759
@@ -90,27 +95,30 @@ function createProceduralBuffer(
         if (Math.random() < 0.0007) {
           pink += (Math.random() - 0.5) * 1.6
         }
-        data[i] = pink * 0.16
+        raw[i] = pink * 0.16
       }
     } else if (preset === 'static') {
       let b0 = 0
       let b1 = 0
       let b2 = 0
-      for (let i = 0; i < frameCount; i++) {
+      for (let i = 0; i < totalSamples; i++) {
         const white = Math.random() * 2 - 1
         b0 = 0.99886 * b0 + white * 0.0555179
         b1 = 0.99332 * b1 + white * 0.0750759
         b2 = 0.969 * b2 + white * 0.153852
-        data[i] = (b0 + b1 + b2) * 0.12
+        raw[i] = (b0 + b1 + b2) * 0.12
       }
     }
 
-    // Apply seamless crossfade envelope at seam to eliminate loop boundary clicks
-    const fadeSamples = Math.min(2200, Math.floor(frameCount / 4))
+    const data = buffer.getChannelData(channel)
+    data.set(raw.subarray(0, frameCount))
+
+    // Equal-power overlap-add crossfade at the loop seam to maintain constant loudness
     for (let i = 0; i < fadeSamples; i++) {
-      const envelope = 0.5 * (1 - Math.cos((Math.PI * i) / fadeSamples))
-      data[i] *= envelope
-      data[frameCount - 1 - i] *= envelope
+      const t = i / fadeSamples
+      const fadeIn = Math.sin(t * Math.PI * 0.5)
+      const fadeOut = Math.cos(t * Math.PI * 0.5)
+      data[i] = raw[i] * fadeIn + raw[frameCount + i] * fadeOut
     }
   }
 
