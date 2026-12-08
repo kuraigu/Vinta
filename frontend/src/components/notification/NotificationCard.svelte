@@ -84,8 +84,7 @@
       lowerUrl.includes('/avatars/') ||
       lowerUrl.includes('/avatar/') ||
       lowerUrl.includes('avatar') ||
-      lowerUrl.includes('profile') ||
-      lowerUrl.includes('user')
+      lowerUrl.includes('profile')
     ) {
       return true
     }

@@ -141,8 +141,7 @@ static std::string ExtractXmlAttr(const std::string& tag, const char* attrName) 
 }
 
 static bool IsAvatarPath(const std::string& src) {
-    return FindCI(src, "avatar") != std::string::npos || FindCI(src, "profile") != std::string::npos ||
-           FindCI(src, "user") != std::string::npos;
+    return FindCI(src, "avatar") != std::string::npos || FindCI(src, "profile") != std::string::npos;
 }
 
 /**
@@ -165,12 +164,12 @@ static void ParseToastXmlPayload(const std::string& payload, DbToastInfo& outInf
         std::string placement = ExtractXmlAttr(tag, "placement");
         std::string crop = ExtractXmlAttr(tag, "hint-crop");
 
-        if (FindCI(placement, "applogo") != std::string::npos || FindCI(crop, "circle") != std::string::npos ||
-            IsAvatarPath(src)) {
+        if (FindCI(placement, "hero") != std::string::npos) {
+            outInfo.heroImage = src;
+        } else if (FindCI(placement, "applogo") != std::string::npos || FindCI(crop, "circle") != std::string::npos ||
+                   IsAvatarPath(src)) {
             if (outInfo.appLogoOverride.empty())
                 outInfo.appLogoOverride = src;
-        } else if (FindCI(placement, "hero") != std::string::npos) {
-            outInfo.heroImage = src;
         } else {
             outInfo.inlineImages.push_back(src);
         }
@@ -541,13 +540,19 @@ static void NotificationWorker() {
                 dbInfo = ExtractToastFromDb(id, title, aumid);
 
             std::string icon, appLogo, heroImage;
-            auto classifyImg = [&](const std::string& src, bool isOverride) {
+            auto classifyImg = [&](const std::string& src, bool isOverride, bool isExplicitHero = false) {
                 if (src.empty())
                     return;
                 ProcessedImage img = ProcessImageSource(Utf8ToUtf16(src), pfn);
                 if (img.dataUri.empty())
                     return;
-                if (isOverride) {
+                if (isExplicitHero) {
+                    if (IsAvatarPath(src) && icon.empty()) {
+                        icon = img.dataUri;
+                    } else if (heroImage.empty()) {
+                        heroImage = img.dataUri;
+                    }
+                } else if (isOverride) {
                     if (img.isAvatarSize() || IsAvatarPath(src)) {
                         icon = img.dataUri;
                         if (!IsAvatarPath(src))
@@ -563,7 +568,7 @@ static void NotificationWorker() {
             };
 
             classifyImg(dbInfo.appLogoOverride, true);
-            classifyImg(dbInfo.heroImage, false);
+            classifyImg(dbInfo.heroImage, false, true);
             for (const auto& s : dbInfo.inlineImages)
                 classifyImg(s, false);
 

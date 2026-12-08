@@ -387,8 +387,7 @@
           notif.heroImage.includes('/avatars/') ||
           notif.heroImage.includes('/avatar/') ||
           notif.heroImage.includes('avatar') ||
-          notif.heroImage.includes('profile') ||
-          notif.heroImage.includes('user')
+          notif.heroImage.includes('profile')
         const sizing = imageSizingCache.get(notif.heroImage)
         if (isAvatarUrl || sizing === 'avatar') {
           notif.icon = notif.heroImage
