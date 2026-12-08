@@ -174,7 +174,7 @@
       onReset={() => autoHideDelayStore.reset()}
     >
       <SettingSlider
-        min={5}
+        min={1}
         max={30}
         step={1}
         unit="s"

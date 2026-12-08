@@ -1204,7 +1204,7 @@ function sanitizeSettingsPayload(raw: Record<string, unknown>): Record<string, u
       if (typeof val === typeof defaultVal && val !== null) {
         if (typeof defaultVal === 'number') {
           if (key === 'vinta_autohide_delay') {
-            sanitized[key] = Math.max(3, Math.min(60, Number(val)))
+            sanitized[key] = Math.max(1, Math.min(60, Number(val)))
           } else if (key === 'vinta_anim_scale') {
             sanitized[key] = Math.max(0, Math.min(2.0, Number(val)))
           } else if (key.startsWith('vinta_opacity_')) {
