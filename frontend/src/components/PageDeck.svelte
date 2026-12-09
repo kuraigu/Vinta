@@ -12,8 +12,8 @@
 <script lang="ts">
   import { untrack, type Component } from 'svelte'
   import Notification from './Notification.svelte'
-  import OnboardingPage from '../pages/OnboardingPage.svelte'
   import HomePage from '../pages/HomePage.svelte'
+  import { activePageIdStore } from '../store'
 
   interface Props {
     activePage?: Component
@@ -22,12 +22,16 @@
 
   let { activePage, expanded = false }: Props = $props()
 
-  const MAX_WARM_PAGES = 6
+  const MAX_WARM_PAGES = 3
   let mountedPages = $state<Component[]>([])
   let lruOrder: Component[] = []
 
   function isTransientPage(page: Component | undefined): boolean {
-    return !page || page === Notification || page === OnboardingPage
+    return (
+      !page ||
+      page === Notification ||
+      $activePageIdStore === 'onboarding'
+    )
   }
 
   function syncMountedPagePoolEffect() {

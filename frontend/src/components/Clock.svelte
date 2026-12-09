@@ -4,14 +4,14 @@
   and date subtitles.
 -->
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte'
   import {
     timeFormatStore,
     timezoneStore,
     dateFormatStore,
     formatUserDate,
     getCachedDateTimeFormat,
-    simulatedClockStore
+    simulatedClockStore,
+    isIslandHiddenStore
   } from '../store'
 
   interface Props {
@@ -21,17 +21,16 @@
   let { expanded = false }: Props = $props()
 
   let internalTime = $state(new Date())
-  let timer: ReturnType<typeof setInterval>
 
-  onMount(() => {
-    timer = setInterval(() => {
+  function syncClockTicker() {
+    if ($isIslandHiddenStore) return
+    internalTime = new Date()
+    const timer = setInterval(() => {
       internalTime = new Date()
     }, 1000)
-  })
-
-  onDestroy(() => {
-    clearInterval(timer)
-  })
+    return () => clearInterval(timer)
+  }
+  $effect(syncClockTicker)
 
   let time = $derived($simulatedClockStore ?? internalTime)
 

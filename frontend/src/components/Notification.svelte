@@ -311,7 +311,18 @@
 
   let filteredNotifications = $derived.by(computeFilteredNotifications)
 
+  const MAX_IMAGE_SIZING_CACHE = 200
   const imageSizingCache = new SvelteMap<string, 'avatar' | 'hero'>()
+
+  function cacheImageSizing(url: string, kind: 'avatar' | 'hero') {
+    if (imageSizingCache.size >= MAX_IMAGE_SIZING_CACHE && !imageSizingCache.has(url)) {
+      const oldestKey = imageSizingCache.keys().next().value
+      if (oldestKey !== undefined) {
+        imageSizingCache.delete(oldestKey)
+      }
+    }
+    imageSizingCache.set(url, kind)
+  }
 
   /**
    * Asynchronously inspects the natural dimensions of an incoming hero image.
@@ -326,7 +337,7 @@
       if (w > 0 && h > 0) {
         const ratio = w / h
         const isAvatar = ratio >= 0.75 && ratio <= 1.33
-        imageSizingCache.set(url, isAvatar ? 'avatar' : 'hero')
+        cacheImageSizing(url, isAvatar ? 'avatar' : 'hero')
         notifData.update((items) => {
           let changed = false
           for (const it of items) {
@@ -351,7 +362,7 @@
       }
     }
     img.onerror = () => {
-      imageSizingCache.set(url, 'hero')
+      cacheImageSizing(url, 'hero')
     }
     img.src = url
   }

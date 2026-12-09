@@ -24,7 +24,7 @@
    * widget content overflows the viewport.
    */
 
-  import { onMount, onDestroy, getContext, setContext } from 'svelte'
+  import { getContext, setContext } from 'svelte'
   import {
     SlidersHorizontal,
     ArrowUp,
@@ -73,6 +73,7 @@
   import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import {
     homeWidgetsVisibilityStore,
+    isIslandHiddenStore,
     homeWidgetsOrderStore,
     normalizeHomeWidgetsOrder,
     moveHomeWidget,
@@ -512,17 +513,16 @@
 
   let internalTime = $state(new Date())
   let time = $derived($simulatedClockStore ?? internalTime)
-  let timer: ReturnType<typeof setInterval>
 
-  onMount(() => {
-    timer = setInterval(() => {
+  function syncHomeClockTicker() {
+    if ($isIslandHiddenStore) return
+    internalTime = new Date()
+    const timer = setInterval(() => {
       internalTime = new Date()
     }, 10000)
-  })
-
-  onDestroy(() => {
-    clearInterval(timer)
-  })
+    return () => clearInterval(timer)
+  }
+  $effect(syncHomeClockTicker)
 
   /**
    * Computes the active timezone identifier, falling back to system local.

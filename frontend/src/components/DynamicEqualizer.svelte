@@ -5,6 +5,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte'
   import { isIslandHiddenStore } from '../store'
+  import { observeElementVisibility } from '../utils/visibility'
 
   interface Props {
     isPlaying?: boolean
@@ -25,6 +26,7 @@
   }: Props = $props()
 
   let canvasRef = $state<HTMLCanvasElement | null>(null)
+  let isVisibleInViewport = $state(true)
   let animFrame: number = 0
   let resizeObserver: ResizeObserver | null = null
 
@@ -113,8 +115,22 @@
     }
   }
 
+  function syncVisibilityEffect() {
+    if (!canvasRef) return
+    return observeElementVisibility(canvasRef, (visible) => {
+      isVisibleInViewport = visible
+    })
+  }
+  $effect(syncVisibilityEffect)
+
   function handlePlayStateEffect() {
-    if (isPlaying && !$isIslandHiddenStore && cssWidth > 0 && cssHeight > 0) {
+    if (
+      isPlaying &&
+      !$isIslandHiddenStore &&
+      isVisibleInViewport &&
+      cssWidth > 0 &&
+      cssHeight > 0
+    ) {
       if (!animFrame && !animTimer) {
         animFrame = requestAnimationFrame(renderLoop)
       }
@@ -142,19 +158,21 @@
       cssWidth === 0 ||
       cssHeight === 0 ||
       $isIslandHiddenStore ||
+      !isVisibleInViewport ||
       document.hidden
     ) {
       stopLoop()
       return
     }
     drawFrame(time)
-    if (isPlaying && !$isIslandHiddenStore) {
+    if (isPlaying && !$isIslandHiddenStore && isVisibleInViewport) {
       const intervalMs = variant === 'minimal' ? 80 : FRAME_INTERVAL_MS
       animTimer = window.setTimeout(() => {
         animTimer = 0
         if (
           isPlaying &&
           !$isIslandHiddenStore &&
+          isVisibleInViewport &&
           !document.hidden &&
           cssWidth > 0 &&
           cssHeight > 0 &&
