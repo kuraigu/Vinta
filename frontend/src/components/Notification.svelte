@@ -34,6 +34,9 @@
   import { flip } from 'svelte/animate'
   import { fade, slide } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
+  import VintaNotifIconBadge, {
+    isVintaSemanticIcon
+  } from './notification/VintaNotifIconBadge.svelte'
   import {
     Bell,
     BellOff,
@@ -1004,17 +1007,24 @@
                   {#if !expandedGroups.has(group.groupKey)}
                     <div class="notif-group-preview">
                       <div class="notif-item-layout">
-                        {#if canRenderImage(group.items[0].icon) && !isGenericAppLogo(group.items[0])}
+                        {#if (canRenderImage(group.items[0].icon) || isVintaSemanticIcon(group.items[0].icon)) && !isGenericAppLogo(group.items[0])}
                           <div class="notif-item-avatar-col">
                             <div class="icon-wrapper">
                               <div class="notif-avatar-icon">
-                                <img
-                                  src={group.items[0].icon}
-                                  alt={group.brandName}
-                                  class="notif-img-icon"
-                                  onerror={() =>
-                                    markImageFailed(group.items[0].icon)}
-                                />
+                                {#if isVintaSemanticIcon(group.items[0].icon)}
+                                  <VintaNotifIconBadge
+                                    icon={group.items[0].icon}
+                                    size={18}
+                                  />
+                                {:else}
+                                  <img
+                                    src={group.items[0].icon}
+                                    alt={group.brandName}
+                                    class="notif-img-icon"
+                                    onerror={() =>
+                                      markImageFailed(group.items[0].icon)}
+                                  />
+                                {/if}
                               </div>
                             </div>
                           </div>

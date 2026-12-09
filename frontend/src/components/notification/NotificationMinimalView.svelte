@@ -19,6 +19,9 @@
     tStore
   } from '../../store'
   import type { NotificationItem } from '../Notification.svelte'
+  import VintaNotifIconBadge, {
+    isVintaSemanticIcon
+  } from './VintaNotifIconBadge.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
 
   interface DisplayBrand {
@@ -69,7 +72,11 @@
               onerror={() => markImageFailed(brand.icon)}
             />
           {:else if brand.icon && !isImageUrl(brand.icon)}
-            <span class="icon-text">{brand.icon}</span>
+            {#if isVintaSemanticIcon(brand.icon)}
+              <VintaNotifIconBadge icon={brand.icon} size={14} />
+            {:else}
+              <span class="icon-text">{brand.icon}</span>
+            {/if}
           {:else if canRenderImage(brand.appIcon)}
             <img
               src={brand.appIcon}

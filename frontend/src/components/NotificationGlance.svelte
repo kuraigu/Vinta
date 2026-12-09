@@ -22,6 +22,9 @@
   } from '../services/iconService'
   import { islandTooltip } from '../services/islandTooltip'
   import BentoCard from './BentoCard.svelte'
+  import VintaNotifIconBadge, {
+    isVintaSemanticIcon
+  } from './notification/VintaNotifIconBadge.svelte'
   import appIcon from '@appicon'
 
   const navigate =
@@ -244,16 +247,20 @@
     <div class="glance-content-preview" class:has-avatar={!!bodyAvatar}>
       {#if bodyAvatar}
         <div class="glance-avatar-bubble">
-          <img
-            src={bodyAvatar}
-            alt=""
-            class="glance-avatar-img"
-            onerror={(e) => {
-              const target = e.currentTarget as HTMLImageElement
-              if (target.parentElement)
-                target.parentElement.style.display = 'none'
-            }}
-          />
+          {#if isVintaSemanticIcon(bodyAvatar)}
+            <VintaNotifIconBadge icon={bodyAvatar} size={14} />
+          {:else}
+            <img
+              src={bodyAvatar}
+              alt=""
+              class="glance-avatar-img"
+              onerror={(e) => {
+                const target = e.currentTarget as HTMLImageElement
+                if (target.parentElement)
+                  target.parentElement.style.display = 'none'
+              }}
+            />
+          {/if}
         </div>
       {/if}
       <div class="glance-text-col">

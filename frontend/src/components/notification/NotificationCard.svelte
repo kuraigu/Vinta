@@ -20,6 +20,9 @@
   } from '../../../bindings/Vinta/backend/app.js'
   import { tStore } from '../../store'
   import type { NotificationItem } from '../Notification.svelte'
+  import VintaNotifIconBadge, {
+    isVintaSemanticIcon
+  } from './VintaNotifIconBadge.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import { swipe } from '../../utils/useSwipe'
 
@@ -267,7 +270,11 @@
                 onerror={() => markImageFailed(displayBrand.appIcon)}
               />
             {:else if iconUrl && !isImageUrl(iconUrl)}
-              <span class="icon-text">{iconUrl}</span>
+              {#if isVintaSemanticIcon(iconUrl)}
+                <VintaNotifIconBadge icon={iconUrl} size={18} />
+              {:else}
+                <span class="icon-text">{iconUrl}</span>
+              {/if}
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'communication'}
               <MessageCircle size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'productivity'}
