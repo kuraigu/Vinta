@@ -29,9 +29,6 @@
   import DevHubPage, { config as devHubConfig } from './pages/DevHubPage.svelte'
   import FileShelfPage from './pages/FileShelfPage.svelte'
   import WebAppPage from './pages/WebAppPage.svelte'
-  import OnboardingPage, {
-    config as onboardingConfig
-  } from './pages/OnboardingPage.svelte'
   import {
     PAGE_MAPPINGS,
     PAGE_ID_BY_COMPONENT,
@@ -151,15 +148,44 @@
   let islandWrapperNode = $state<HTMLDivElement | null>(null)
   let islandNode = $state<HTMLDivElement | null>(null)
 
+  const onboardingConfig: IslandConfig = {
+    minimal: { w: 320, h: 36, r: 18 },
+    expanded: {
+      w: ISLAND_WIDTH_TIERS.wide,
+      h: 495,
+      r: 30,
+      minH: 440,
+      maxH: 520
+    },
+    borderColor: 'var(--vinta-border)',
+    glowColor: 'transparent'
+  }
+  let onboardingComponent = $state<Component | null>(null)
+  let isOnboardingLoading = false
+
+  function ensureOnboardingLoaded(): void {
+    if (onboardingComponent || isOnboardingLoading) return
+    isOnboardingLoading = true
+    void import('./pages/OnboardingPage.svelte')
+      .then((mod) => {
+        onboardingComponent = mod.default
+      })
+      .finally(() => {
+        isOnboardingLoading = false
+      })
+  }
+
   // Core Island State & Dynamic Routing
-  let activePage = $state<Component>(
-    $hasCompletedOnboardingStore ? HomePage : OnboardingPage
-  )
+  let activePage = $state<Component>(HomePage)
   let islandConfig = $state<IslandConfig>(
     $hasCompletedOnboardingStore ? homeConfig : onboardingConfig
   )
   let expanded = $state(!$hasCompletedOnboardingStore)
-  let isDockVisible = $derived(expanded && activePage !== OnboardingPage)
+  let isOnboardingActive = $derived(
+    (onboardingComponent !== null && activePage === onboardingComponent) ||
+      !$hasCompletedOnboardingStore
+  )
+  let isDockVisible = $derived(expanded && !isOnboardingActive)
 
   let isHidden = $state(false)
   let isBlinking = $state(false)
@@ -714,7 +740,7 @@
    * Notifications always auto-dismiss, while Home and Media follow user settings.
    */
   let shouldCurrentPageAutoHide = $derived.by(() => {
-    if (activePage === OnboardingPage) return false
+    if (isOnboardingActive) return false
     if (activePage === Notification) return true
     if (activePage === HomePage) return $homeAutoHideStore
     if (activePage === MediaPage) {
@@ -914,7 +940,7 @@
       activePage &&
       activePage !== HomePage &&
       activePage !== Notification &&
-      activePage !== OnboardingPage
+      !isOnboardingActive
     ) {
       lastPageBeforeMinimize = {
         page: activePage,
@@ -1187,7 +1213,7 @@
       $activeOverlayStore = null
       collapseOnOverlayClose = false
     }
-    if (page === HomePage && activePage === OnboardingPage) {
+    if (page === HomePage && isOnboardingActive) {
       hasCompletedOnboardingStore.set(true)
       try {
         localStorage.setItem(
@@ -1198,7 +1224,7 @@
       syncSettingsToDisk(true)
     } else if (
       !$hasCompletedOnboardingStore &&
-      page !== OnboardingPage &&
+      page !== onboardingComponent &&
       page !== HomePage
     ) {
       return
@@ -1244,7 +1270,7 @@
       !expand &&
       activePage &&
       activePage !== HomePage &&
-      activePage !== OnboardingPage &&
+      !isOnboardingActive &&
       page !== activePage
     ) {
       const prevId = PAGE_ID_BY_COMPONENT.get(activePage as Component)
@@ -1496,7 +1522,7 @@
     const restoreExpanded = shouldRestoreManualWorkspace
       ? lastWorkspaceBeforeHide!.expanded
       : wasExpandedBeforeHide &&
-        (!$hasCompletedOnboardingStore || activePage === OnboardingPage)
+        (!$hasCompletedOnboardingStore || isOnboardingActive)
 
     if (shouldRestoreManualWorkspace && lastWorkspaceBeforeHide) {
       activePage = lastWorkspaceBeforeHide.page
@@ -1791,6 +1817,12 @@
   setContext('foldMinimizedNotification', foldMinimizedNotification)
 
   // Reactive Effects
+  $effect(function handleHiddenBodyClassEffect() {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('vinta-hidden', isHidden)
+    }
+  })
+
   $effect(function handleDebugBoundsOverlayEffect() {
     const enabled = $debugBoundsOverlay
     if (typeof document !== 'undefined') {
@@ -1805,14 +1837,19 @@
 
   $effect(function handleOnboardingSync() {
     if (!$hasCompletedOnboardingStore) {
-      if (activePage !== OnboardingPage) {
-        activePage = OnboardingPage
+      ensureOnboardingLoaded()
+      $activePageIdStore = 'onboarding'
+      if (onboardingComponent && activePage !== onboardingComponent) {
+        activePage = onboardingComponent
         islandConfig = onboardingConfig
         expanded = true
         isPageDormant = false
         isHidden = false
       }
-    } else if (activePage === OnboardingPage) {
+    } else if (
+      onboardingComponent !== null &&
+      activePage === onboardingComponent
+    ) {
       activePage = HomePage
       islandConfig = homeConfig
       expanded = false
@@ -1961,7 +1998,7 @@
     if (lastSyncedAlignment !== align) {
       lastSyncedAlignment = align
       untrack(() =>
-        applyAlignment(align, activeMonitor, activePage === OnboardingPage)
+        applyAlignment(align, activeMonitor, isOnboardingActive)
       )
     }
   })
@@ -2381,7 +2418,7 @@
         <NotificationSatellite
           active={!isQuitting &&
             !isHidden &&
-            activePage !== OnboardingPage &&
+            !isOnboardingActive &&
             $hasCompletedOnboardingStore}
           primaryCenter={displayLayout.primaryCenter / getWindowDpr()}
           {clampedOffsetX}

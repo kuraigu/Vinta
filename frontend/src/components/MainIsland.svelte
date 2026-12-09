@@ -23,9 +23,6 @@
   import FileShelfPage, {
     config as fileShelfConfig
   } from '../pages/FileShelfPage.svelte'
-  import NotificationsOverlayPage from '../pages/overlays/NotificationsOverlayPage.svelte'
-  import AppsOverlayPage from '../pages/overlays/AppsOverlayPage.svelte'
-  import FeedbackOverlayPage from '../pages/overlays/FeedbackOverlayPage.svelte'
   import {
     type OverlayPageId,
     allowDragPositionStore,
@@ -727,11 +724,17 @@
     {/if}
 
     {#if expanded && !isPageDormant && activeOverlay === 'notifications'}
-      <NotificationsOverlayPage onClose={onCloseOverlay} />
+      {#await import('../pages/overlays/NotificationsOverlayPage.svelte') then { default: NotificationsOverlayPage }}
+        <NotificationsOverlayPage onClose={onCloseOverlay} />
+      {/await}
     {:else if expanded && !isPageDormant && activeOverlay === 'apps'}
-      <AppsOverlayPage onClose={onCloseOverlay} />
+      {#await import('../pages/overlays/AppsOverlayPage.svelte') then { default: AppsOverlayPage }}
+        <AppsOverlayPage onClose={onCloseOverlay} />
+      {/await}
     {:else if expanded && !isPageDormant && activeOverlay === 'feedback'}
-      <FeedbackOverlayPage onClose={onCloseOverlay} />
+      {#await import('../pages/overlays/FeedbackOverlayPage.svelte') then { default: FeedbackOverlayPage }}
+        <FeedbackOverlayPage onClose={onCloseOverlay} />
+      {/await}
     {/if}
 
     {#if !isPageDormant}

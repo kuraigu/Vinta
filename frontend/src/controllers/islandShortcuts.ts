@@ -8,7 +8,6 @@ import { Events } from '$lib/events'
 import { FocusWindow } from '../../bindings/Vinta/backend/app.js'
 import HomePage from '../pages/HomePage.svelte'
 import NotesPage, { config as notesConfig } from '../pages/NotesPage.svelte'
-import OnboardingPage from '../pages/OnboardingPage.svelte'
 import {
   activeOverlayStore,
   activePageIdStore,
@@ -195,7 +194,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
   const handleHotkeyToggle = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
-      ctx.getActivePage() === OnboardingPage
+      get(activePageIdStore) === 'onboarding'
     ) {
       if (ctx.getIsHidden()) {
         ctx.showWidget()
@@ -222,7 +221,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
   const handleQuickNotesHotkey = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
-      ctx.getActivePage() === OnboardingPage ||
+      get(activePageIdStore) === 'onboarding' ||
       get(pageVisibilityStore).notes === false
     ) {
       return
@@ -243,7 +242,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
   const handleAppsLauncherHotkey = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
-      ctx.getActivePage() === OnboardingPage
+      get(activePageIdStore) === 'onboarding'
     ) {
       return
     }
@@ -267,7 +266,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
   const handleDesktopAppsHotkey = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
-      ctx.getActivePage() === OnboardingPage
+      get(activePageIdStore) === 'onboarding'
     ) {
       return
     }

@@ -17,6 +17,8 @@
   min-width: 0;
   position: relative;
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: 80px 84px;
 }
 
 .app-tile:hover:not(.is-disabled),

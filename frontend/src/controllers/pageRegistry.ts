@@ -50,7 +50,6 @@ import ActionCenterPage, {
 import PerformancePage, {
   config as performanceConfig
 } from '../pages/PerformancePage.svelte'
-import OnboardingPage from '../pages/OnboardingPage.svelte'
 import FlashcardsPage, {
   config as flashcardsConfig
 } from '../pages/FlashcardsPage.svelte'
@@ -101,8 +100,7 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
-  [GameModePage, 'gamemode'],
-  [OnboardingPage, 'onboarding']
+  [GameModePage, 'gamemode']
 ])
 
 export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<

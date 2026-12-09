@@ -130,7 +130,8 @@
   visibility: hidden;
 }
 
-:global(.island.is-hidden *) {
+:global(.island.is-hidden *),
+:global(body.vinta-hidden *) {
   animation-play-state: paused !important;
 }
 

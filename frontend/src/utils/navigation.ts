@@ -30,9 +30,6 @@ import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import PerformancePage, {
   config as performanceConfig
 } from '../pages/PerformancePage.svelte'
-import OnboardingPage, {
-  config as onboardingConfig
-} from '../pages/OnboardingPage.svelte'
 import {
   globalMediaStore,
   pageVisibilityStore,
@@ -55,7 +52,7 @@ export function getFallbackPage(): {
   config: IslandConfig
 } {
   if (!get(hasCompletedOnboardingStore)) {
-    return { page: OnboardingPage, config: onboardingConfig }
+    return { page: HomePage, config: homeConfig }
   }
 
   const timerState = get(timerAppStore)
