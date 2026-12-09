@@ -113,9 +113,7 @@ export async function notifyAutoHidden(params: {
       : 'Hid Vinta while presentation mode is active.'
   } else if (
     reason === 'unsupported_app' ||
-    reason === 'fullscreen_busy' ||
-    reason === 'topmost_fullscreen' ||
-    reason === 'occluded_fullscreen'
+    reason === 'fullscreen_busy'
   ) {
     message = appName
       ? `Hid Vinta because ${appName} doesn't support overlays.`
@@ -140,11 +138,11 @@ export async function notifyAutoHidden(params: {
 /**
  * Sends a notice when Vinta relocates to another monitor to avoid fullscreen conflicts.
  */
-export function notifyDisplayRelocated(params: {
+export async function notifyDisplayRelocated(params: {
   targetName: string
   appName?: string
   reason?: string
-}): void {
+}): Promise<void> {
   const targetName = params.targetName || 'Secondary Display'
   const appName = params.appName?.trim() || ''
   const reason = params.reason || ''
@@ -155,13 +153,15 @@ export function notifyDisplayRelocated(params: {
 
   if (
     reason === 'unsupported_app' ||
-    reason === 'fullscreen_busy' ||
-    reason === 'topmost_fullscreen' ||
-    reason === 'occluded_fullscreen'
+    reason === 'fullscreen_busy'
   ) {
     message = appName
       ? `Moved to ${targetName} because ${appName} doesn't support overlays.`
       : `Moved to ${targetName} because the active app doesn't support overlays.`
+  } else if (reason === 'borderless_fullscreen') {
+    message = appName
+      ? `Moved to ${targetName} while ${appName} is in borderless fullscreen.`
+      : `Moved to ${targetName} while borderless fullscreen is active.`
   } else if (reason === 'exclusive_fullscreen') {
     message = appName
       ? `Moved to ${targetName} while ${appName} is in exclusive fullscreen.`
@@ -172,9 +172,12 @@ export function notifyDisplayRelocated(params: {
       : `Moved to ${targetName} while presentation mode is active.`
   }
 
+  const avatarIcon = appName ? await getNativeAppIcon(appName) : ''
+
   sendVintaNotification({
     title: `Moved to ${targetName}`,
     message,
+    icon: avatarIcon || undefined,
     dedupeKey: 'display-relocate'
   })
 }

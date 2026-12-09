@@ -694,7 +694,18 @@ func (a *App) getHwnd() uintptr {
 }
 
 func isDesktopOrShell(hwnd uintptr) bool {
-	return isIgnoredShellWindow(hwnd)
+	if hwnd == 0 {
+		return false
+	}
+	switch winClass(hwnd) {
+	case "WorkerW", "Progman", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow":
+		return true
+	}
+	switch strings.ToLower(getProcessExe(winPID(hwnd))) {
+	case "explorer.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe", "searchhost.exe", "searchui.exe", "lockapp.exe":
+		return true
+	}
+	return false
 }
 
 func isScreenClippingHost(hwnd uintptr) bool {
@@ -1350,10 +1361,6 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				hideRes, reasonRes = true, "exclusive_fullscreen"
 			case ret == 0 && qState == QUNS_RUNNING_D3D_FULL_SCREEN && isFramelessOrPopup:
 				hideRes, reasonRes = true, "fullscreen_busy"
-			case isFramelessOrPopup && (fgExStyle&WS_EX_TOPMOST) != 0:
-				hideRes, reasonRes = true, "topmost_fullscreen"
-			case isFramelessOrPopup && isWindowAbove(curFg, vintaHwnd):
-				hideRes, reasonRes = true, "occluded_fullscreen"
 			case isFramelessOrPopup && hideBorderless:
 				hideRes, reasonRes = true, "borderless_fullscreen"
 			default:
