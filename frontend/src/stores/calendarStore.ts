@@ -796,6 +796,7 @@ export function checkCalendarEventReminders(): void {
       sendVintaNotification({
         title: habit.title,
         message: 'Daily habit reminder',
+        icon: 'vinta-icon:habit',
         dedupeKey: `habit-reminder:${habit.id}`
       })
     }

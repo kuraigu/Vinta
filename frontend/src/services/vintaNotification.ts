@@ -13,10 +13,15 @@ import {
   effectiveDndStore,
   notifSoundStore,
   notifVolumeStore,
+  notifSatelliteEnabledStore,
+  pageVisibilityStore,
+  activeOverlayStore,
+  activePageIdStore,
   suppressExternalNotifications,
   MAX_NOTIFICATIONS,
   t
 } from '../store'
+import { showSatelliteNotification } from '../stores/notificationSatellite'
 import { playNotifChime } from './audioService'
 import { getNativeAppIcon } from './iconService'
 
@@ -76,6 +81,16 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     return [newItem, ...filtered].slice(0, MAX_NOTIFICATIONS)
   })
 
+  if (
+    !get(effectiveDndStore) &&
+    get(pageVisibilityStore).notifications &&
+    get(notifSatelliteEnabledStore) &&
+    get(activeOverlayStore) !== 'notifications' &&
+    get(activePageIdStore) !== 'notifications'
+  ) {
+    showSatelliteNotification(newItem)
+  }
+
   if (emitNativeToast) {
     try {
       Events.Emit('send-native-notification', { title, message })
@@ -129,7 +144,7 @@ export async function notifyAutoHidden(params: {
   sendVintaNotification({
     title: 'Auto-Hidden',
     message,
-    icon: avatarIcon || undefined,
+    icon: avatarIcon || 'vinta-icon:autohide',
     dedupeKey: `auto-hide:${appName || 'Vinta'}`,
     playSound: false
   })
@@ -177,7 +192,7 @@ export async function notifyDisplayRelocated(params: {
   sendVintaNotification({
     title: `Moved to ${targetName}`,
     message,
-    icon: avatarIcon || undefined,
+    icon: avatarIcon || 'vinta-icon:display',
     dedupeKey: 'display-relocate'
   })
 }
@@ -189,6 +204,7 @@ export function notifyUpdateAvailable(latestVersion: string): void {
   sendVintaNotification({
     title: t('update_alerts.available_title', { version: latestVersion }),
     message: t('update_alerts.available_body'),
+    icon: 'vinta-icon:update',
     canOpen: true,
     isUpdate: true,
     playSound: false,
@@ -204,6 +220,7 @@ export function notifyPostUpdateInstalled(newVersion: string): void {
   sendVintaNotification({
     title: t('update_alerts.installed_title', { version: newVersion }),
     message: t('update_alerts.installed_body'),
+    icon: 'vinta-icon:updated',
     canOpen: true,
     isUpdate: true,
     playSound: false,
@@ -226,6 +243,7 @@ export function notifyCalendarEvent(params: {
   sendVintaNotification({
     title: params.title?.trim() || 'Calendar Event',
     message: fullMessage,
+    icon: 'vinta-icon:calendar',
     canOpen: Boolean(params.meetingUrl)
   })
 }
@@ -234,5 +252,5 @@ export function notifyCalendarEvent(params: {
  * Sends a timer, alarm, or reminder alert under the unified Vinta sender.
  */
 export function notifyTimerAlert(title: string, message: string): void {
-  sendVintaNotification({ title, message })
+  sendVintaNotification({ title, message, icon: 'vinta-icon:timer' })
 }

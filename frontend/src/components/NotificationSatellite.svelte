@@ -8,6 +8,9 @@
   import { getContext } from 'svelte'
   import { Bell, X } from 'lucide-svelte'
   import SatelliteHost from './SatelliteHost.svelte'
+  import VintaNotifIconBadge, {
+    isVintaSemanticIcon
+  } from './notification/VintaNotifIconBadge.svelte'
   import {
     satelliteNotification,
     dismissSatelliteNotification,
@@ -320,20 +323,24 @@
       <div class="satellite-core">
         <div class="satellite-avatar-wrap">
           {#if resolvedIcon}
-            <img
-              src={resolvedIcon}
-              alt=""
-              class="satellite-icon-img"
-              onerror={(e) => {
-                const target = e.currentTarget as HTMLImageElement
-                target.style.display = 'none'
-                const fallback = target.nextElementSibling as HTMLElement
-                if (fallback) fallback.style.display = 'flex'
-              }}
-            />
-            <div class="satellite-icon-fallback" style="display: none;">
-              <Bell size={14} />
-            </div>
+            {#if isVintaSemanticIcon(resolvedIcon)}
+              <VintaNotifIconBadge icon={resolvedIcon} size={16} />
+            {:else}
+              <img
+                src={resolvedIcon}
+                alt=""
+                class="satellite-icon-img"
+                onerror={(e) => {
+                  const target = e.currentTarget as HTMLImageElement
+                  target.style.display = 'none'
+                  const fallback = target.nextElementSibling as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }}
+              />
+              <div class="satellite-icon-fallback" style="display: none;">
+                <Bell size={14} />
+              </div>
+            {/if}
           {:else}
             <div class="satellite-icon-fallback">
               <Bell size={14} />
