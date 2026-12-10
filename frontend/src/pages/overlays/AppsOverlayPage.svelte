@@ -48,6 +48,7 @@
   import {
     createBuiltInApps,
     createQuickCommands,
+    type AppCategory,
     type DesktopAppItem
   } from './apps/appsRegistry'
   import { ALL_PINNABLE_DOCK_PAGES } from '../../controllers/pageRegistry'
@@ -269,6 +270,36 @@
       'island:'
     ).slice(0, 4)
   })
+
+  const APP_CATEGORY_ORDER: AppCategory[] = [
+    'productivity',
+    'media',
+    'developer',
+    'system'
+  ]
+
+  const categorizedIslandApps = $derived.by(() => {
+    const groups: {
+      category: AppCategory
+      labelKey: string
+      items: typeof resolvedApps
+    }[] = []
+    for (const cat of APP_CATEGORY_ORDER) {
+      const items = resolvedApps.filter((a) => a.category === cat)
+      if (items.length > 0) {
+        groups.push({
+          category: cat,
+          labelKey: `apps.cat_${cat}`,
+          items
+        })
+      }
+    }
+    return groups
+  })
+
+  const orderedCategoryApps = $derived(
+    categorizedIslandApps.flatMap((g) => g.items)
+  )
 
   const pinnedDesktop = $derived.by(() => {
     if (trimmedQuery) return []
@@ -792,40 +823,43 @@
           </div>
         {/if}
 
-        <div class="launcher-section-label">
-          {$tStore('apps.section_island_tools')}
-        </div>
-        <div class="apps-grid">
-          {#each resolvedApps as app, i (app.id)}
-            {@const isEnabled =
-              !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-            <AppTileCard
-              variant="island"
-              id={app.id}
-              name={app.name}
-              icon={app.icon}
-              {isEnabled}
-              isSelected={i === selectedIndex}
-              isOmniItem={true}
-              badgeCount={app.badge ? $notifData.length : 0}
-              hasUpdateDot={app.id === 'updates' &&
-                Boolean($updateInfoStore?.updateAvailable)}
-              tooltipText={isEnabled
-                ? ''
-                : `${app.desc} (${$tStore('common.disabled')})`}
-              onPointerEnter={() => {
-                if (selectedIndex !== -1) selectedIndex = -1
-              }}
-              onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
-              onClick={(e) => {
-                e.stopPropagation()
-                if (isEnabled) {
-                  launchIslandApp(app)
-                }
-              }}
-            />
-          {/each}
-        </div>
+        {#each categorizedIslandApps as group (group.category)}
+          <div class="launcher-section-label">
+            {$tStore(group.labelKey)}
+          </div>
+          <div class="apps-grid">
+            {#each group.items as app (app.id)}
+              {@const isEnabled =
+                !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
+              {@const i = orderedCategoryApps.indexOf(app)}
+              <AppTileCard
+                variant="island"
+                id={app.id}
+                name={app.name}
+                icon={app.icon}
+                {isEnabled}
+                isSelected={i === selectedIndex}
+                isOmniItem={true}
+                badgeCount={app.badge ? $notifData.length : 0}
+                hasUpdateDot={app.id === 'updates' &&
+                  Boolean($updateInfoStore?.updateAvailable)}
+                tooltipText={isEnabled
+                  ? ''
+                  : `${app.desc} (${$tStore('common.disabled')})`}
+                onPointerEnter={() => {
+                  if (selectedIndex !== -1) selectedIndex = -1
+                }}
+                onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (isEnabled) {
+                    launchIslandApp(app)
+                  }
+                }}
+              />
+            {/each}
+          </div>
+        {/each}
       {:else}
         {#if desktopLoading && desktopApps.length === 0}
           <div class="empty-state">

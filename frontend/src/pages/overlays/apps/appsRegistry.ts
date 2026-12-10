@@ -45,7 +45,6 @@ import NotesPage, { config as notesConfig } from '../../NotesPage.svelte'
 import CalculatorPage, {
   config as calculatorConfig
 } from '../../CalculatorPage.svelte'
-import TimerPage, { config as timerConfig } from '../../TimerPage.svelte'
 import CalendarPage, {
   config as calendarConfig
 } from '../../CalendarPage.svelte'
@@ -64,23 +63,20 @@ import FlashcardsPage, {
   config as flashcardsConfig
 } from '../../FlashcardsPage.svelte'
 import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
-import DevHubPage, { config as devhubConfig } from '../../DevHubPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../../GameModePage.svelte'
-import { devHubActiveTabStore } from '../../../stores/devIntegrationsStore'
 import {
-  activeSettingsTabStore,
   appsOverlayTabStore,
-  notificationsOverlayTabStore,
   dndStore,
   privacyModeStore,
-  setActiveTimerTab,
+  type AppsOverlayTab,
   type IslandConfig,
   type PageVisibility,
   type OverlayPageId,
   type NotificationsOverlayTab
 } from '../../../store'
+import { navigateToTarget } from '../../../utils/deepLink'
 
 export interface DesktopAppItem {
   id: string
@@ -101,10 +97,13 @@ export interface QuickCommandDef {
   action: () => void
 }
 
+export type AppCategory = 'productivity' | 'media' | 'developer' | 'system'
+
 export interface AppItemDef {
   id: string
   nameKey: string
   descKey: string
+  category: AppCategory
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon: any
   badge?: boolean
@@ -116,7 +115,10 @@ export interface RegistryCallbacks {
   openWorkspace: (page: unknown, pageConfig: IslandConfig) => void
   openOverlay: (
     overlay: OverlayPageId,
-    options?: { tab?: NotificationsOverlayTab }
+    options?: {
+      tab?: NotificationsOverlayTab
+      appsTab?: AppsOverlayTab
+    }
   ) => void
   onClose: () => void
 }
@@ -125,35 +127,37 @@ export function createBuiltInApps({
   openWorkspace,
   openOverlay
 }: RegistryCallbacks): AppItemDef[] {
+  const ctx = { openWorkspace, openOverlay }
   return [
     {
       id: 'about',
       nameKey: 'apps.about_name',
       descKey: 'apps.about_desc',
+      category: 'system',
       icon: Info,
-      action: () => {
-        activeSettingsTabStore.set('about')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
+      action: () => navigateToTarget('settings:about', ctx)
     },
     {
       id: 'announcements',
       nameKey: 'apps.announcements_name',
       descKey: 'apps.announcements_desc',
+      category: 'system',
       icon: Megaphone,
-      action: () => openOverlay('notifications', { tab: 'announcements' })
+      action: () => navigateToTarget('notifications:announcements', ctx)
     },
     {
       id: 'releasenotes',
       nameKey: 'apps.releasenotes_name',
       descKey: 'apps.releasenotes_desc',
+      category: 'system',
       icon: ScrollText,
-      action: () => openOverlay('notifications', { tab: 'releases' })
+      action: () => navigateToTarget('notifications:releases', ctx)
     },
     {
       id: 'actioncenter',
       nameKey: 'apps.actioncenter_name',
       descKey: 'apps.actioncenter_desc',
+      category: 'system',
       icon: ToggleRight,
       visibilityKey: 'actioncenter',
       action: () => openWorkspace(ActionCenterPage, actionCenterConfig)
@@ -162,17 +166,16 @@ export function createBuiltInApps({
       id: 'ai-usage',
       nameKey: 'apps.ai_usage_name',
       descKey: 'apps.ai_usage_desc',
+      category: 'developer',
       icon: Cpu,
       visibilityKey: 'devhub',
-      action: () => {
-        devHubActiveTabStore.set('ai')
-        openWorkspace(DevHubPage, devhubConfig)
-      }
+      action: () => navigateToTarget('devhub:ai', ctx)
     },
     {
       id: 'calculator',
       nameKey: 'apps.calculator_name',
       descKey: 'apps.calculator_desc',
+      category: 'productivity',
       icon: Calculator,
       visibilityKey: 'calculator',
       action: () => openWorkspace(CalculatorPage, calculatorConfig)
@@ -181,6 +184,7 @@ export function createBuiltInApps({
       id: 'desktop-apps',
       nameKey: 'apps.tab_desktop',
       descKey: 'apps.desktop_apps_desc',
+      category: 'system',
       icon: AppWindow,
       action: () => appsOverlayTabStore.set('desktop')
     },
@@ -188,6 +192,7 @@ export function createBuiltInApps({
       id: 'calendar',
       nameKey: 'apps.calendar_name',
       descKey: 'apps.calendar_desc',
+      category: 'productivity',
       icon: CalendarIcon,
       visibilityKey: 'calendar',
       action: () => openWorkspace(CalendarPage, calendarConfig)
@@ -196,6 +201,7 @@ export function createBuiltInApps({
       id: 'fileshelf',
       nameKey: 'apps.fileshelf_name',
       descKey: 'apps.fileshelf_desc',
+      category: 'productivity',
       icon: FolderDown,
       visibilityKey: 'fileshelf',
       action: () => openWorkspace(FileShelfPage, fileShelfConfig)
@@ -204,6 +210,7 @@ export function createBuiltInApps({
       id: 'gamemode',
       nameKey: 'apps.gamemode_name',
       descKey: 'apps.gamemode_desc',
+      category: 'system',
       icon: Gamepad2,
       visibilityKey: 'gamemode',
       action: () => openWorkspace(GameModePage, gameModeConfig)
@@ -212,6 +219,7 @@ export function createBuiltInApps({
       id: 'webapps',
       nameKey: 'apps.webapps_name',
       descKey: 'apps.webapps_desc',
+      category: 'productivity',
       icon: Globe,
       visibilityKey: 'webapps',
       action: () => openWorkspace(WebAppPage, webAppConfig)
@@ -220,6 +228,7 @@ export function createBuiltInApps({
       id: 'home',
       nameKey: 'apps.home_name',
       descKey: 'apps.home_desc',
+      category: 'system',
       icon: House,
       action: () => openWorkspace(HomePage, homeConfig)
     },
@@ -227,6 +236,7 @@ export function createBuiltInApps({
       id: 'media',
       nameKey: 'apps.media_name',
       descKey: 'apps.media_desc',
+      category: 'media',
       icon: Music,
       visibilityKey: 'media',
       action: () => openWorkspace(MediaPage, mediaConfig)
@@ -235,17 +245,16 @@ export function createBuiltInApps({
       id: 'audio-mixer',
       nameKey: 'apps.audio_mixer_name',
       descKey: 'apps.audio_mixer_desc',
+      category: 'media',
       icon: SlidersHorizontal,
       visibilityKey: 'media',
-      action: () => {
-        openWorkspace(MediaPage, mediaConfig)
-        setTimeout(() => Events.Emit('vinta:open-audio-mixer'), 60)
-      }
+      action: () => navigateToTarget('media:mixer', ctx)
     },
     {
       id: 'notes',
       nameKey: 'apps.notes_name',
       descKey: 'apps.notes_desc',
+      category: 'productivity',
       icon: FileText,
       visibilityKey: 'notes',
       action: () => openWorkspace(NotesPage, notesConfig)
@@ -254,18 +263,17 @@ export function createBuiltInApps({
       id: 'notifications',
       nameKey: 'apps.notifs_name',
       descKey: 'apps.notifs_desc',
+      category: 'system',
       icon: Bell,
       badge: true,
       visibilityKey: 'notifications',
-      action: () => {
-        notificationsOverlayTabStore.set('notifications')
-        openOverlay('notifications', { tab: 'notifications' })
-      }
+      action: () => navigateToTarget('notifications:notifications', ctx)
     },
     {
       id: 'performance',
       nameKey: 'apps.performance_name',
       descKey: 'apps.performance_desc',
+      category: 'developer',
       icon: Activity,
       visibilityKey: 'performance',
       action: () => openWorkspace(PerformancePage, performanceConfig)
@@ -274,6 +282,7 @@ export function createBuiltInApps({
       id: 'settings',
       nameKey: 'apps.settings_name',
       descKey: 'apps.settings_desc',
+      category: 'system',
       icon: Settings,
       action: () => openWorkspace(SettingsPage, settingsConfig)
     },
@@ -281,60 +290,51 @@ export function createBuiltInApps({
       id: 'timer',
       nameKey: 'apps.timer_name',
       descKey: 'apps.timer_desc',
+      category: 'productivity',
       icon: Timer,
       visibilityKey: 'timer',
-      action: () => {
-        setActiveTimerTab('timer')
-        openWorkspace(TimerPage, timerConfig)
-      }
+      action: () => navigateToTarget('timer:timer', ctx)
     },
     {
       id: 'pomodoro',
       nameKey: 'apps.pomodoro_name',
       descKey: 'apps.pomodoro_desc',
+      category: 'productivity',
       icon: Flame,
       visibilityKey: 'timer',
-      action: () => {
-        setActiveTimerTab('focus')
-        openWorkspace(TimerPage, timerConfig)
-      }
+      action: () => navigateToTarget('timer:focus', ctx)
     },
     {
       id: 'stopwatch',
       nameKey: 'apps.stopwatch_name',
       descKey: 'apps.stopwatch_desc',
+      category: 'productivity',
       icon: Gauge,
       visibilityKey: 'timer',
-      action: () => {
-        setActiveTimerTab('stopwatch')
-        openWorkspace(TimerPage, timerConfig)
-      }
+      action: () => navigateToTarget('timer:stopwatch', ctx)
     },
     {
       id: 'alarms',
       nameKey: 'apps.alarms_name',
       descKey: 'apps.alarms_desc',
+      category: 'productivity',
       icon: AlarmClock,
       visibilityKey: 'timer',
-      action: () => {
-        setActiveTimerTab('alarms')
-        openWorkspace(TimerPage, timerConfig)
-      }
+      action: () => navigateToTarget('timer:alarms', ctx)
     },
     {
       id: 'updates',
       nameKey: 'apps.updates_name',
       descKey: 'apps.updates_desc',
+      category: 'system',
       icon: Download,
-      action: () => {
-        activeSettingsTabStore.set('updates')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
+      action: () => navigateToTarget('settings:updates', ctx)
     },
     {
       id: 'weather',
       nameKey: 'apps.weather_name',
       descKey: 'apps.weather_desc',
+      category: 'media',
       icon: CloudSun,
       visibilityKey: 'weather',
       action: () => openWorkspace(WeatherPage, weatherConfig)
@@ -343,6 +343,7 @@ export function createBuiltInApps({
       id: 'flashcards',
       nameKey: 'flashcards.title',
       descKey: 'flashcards.desc',
+      category: 'productivity',
       icon: GraduationCap,
       visibilityKey: 'flashcards',
       action: () => openWorkspace(FlashcardsPage, flashcardsConfig)
@@ -351,6 +352,7 @@ export function createBuiltInApps({
       id: 'habits',
       nameKey: 'habits.title',
       descKey: 'habits.desc',
+      category: 'productivity',
       icon: ListChecks,
       visibilityKey: 'habits',
       action: () => openWorkspace(HabitsPage, habitsConfig)
@@ -359,20 +361,20 @@ export function createBuiltInApps({
       id: 'devhub',
       nameKey: 'devhub.title',
       descKey: 'devhub.desc',
+      category: 'developer',
       icon: Terminal,
       visibilityKey: 'devhub',
-      action: () => {
-        devHubActiveTabStore.set('github')
-        openWorkspace(DevHubPage, devhubConfig)
-      }
+      action: () => navigateToTarget('devhub:github', ctx)
     }
   ]
 }
 
 export function createQuickCommands({
   openWorkspace,
+  openOverlay,
   onClose
 }: RegistryCallbacks): QuickCommandDef[] {
+  const ctx = { openWorkspace, openOverlay }
   return [
     {
       id: 'dnd',
@@ -402,10 +404,7 @@ export function createQuickCommands({
       titleKey: 'apps.audio_mixer_name',
       descKey: 'apps.audio_mixer_desc',
       icon: SlidersHorizontal,
-      action: () => {
-        openWorkspace(MediaPage, mediaConfig)
-        setTimeout(() => Events.Emit('vinta:open-audio-mixer'), 60)
-      }
+      action: () => navigateToTarget('media:mixer', ctx)
     },
     {
       id: 'backup',
@@ -413,18 +412,7 @@ export function createQuickCommands({
       titleKey: 'apps.cmd_backup',
       descKey: 'apps.cmd_backup_desc',
       icon: Database,
-      action: () => {
-        activeSettingsTabStore.set('system')
-        openWorkspace(SettingsPage, settingsConfig)
-      }
-    },
-    {
-      id: 'settings',
-      keywords: 'settings preferences config',
-      titleKey: 'apps.settings_name',
-      descKey: 'apps.settings_desc',
-      icon: Settings,
-      action: () => openWorkspace(SettingsPage, settingsConfig)
+      action: () => navigateToTarget('settings:system', ctx)
     },
     {
       id: 'hide',
