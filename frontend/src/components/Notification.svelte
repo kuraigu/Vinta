@@ -31,7 +31,6 @@
 </script>
 
 <script lang="ts">
-  import { flip } from 'svelte/animate'
   import { fade, slide } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
   import VintaNotifIconBadge, {
@@ -70,7 +69,7 @@
     config as settingsConfig
   } from '../pages/SettingsPage.svelte'
   import { swipe } from '../utils/useSwipe'
-  import { getContext, onMount } from 'svelte'
+  import { getContext } from 'svelte'
   import { SvelteSet, SvelteMap } from 'svelte/reactivity'
   import {
     nativeIconsStore,
@@ -423,17 +422,15 @@
 
   let processedNotifications = $derived.by(computeProcessedNotifications)
 
-  let hasMounted = $state(false)
-
-  onMount(() => {
-    const t = setTimeout(() => {
-      hasMounted = true
-    }, 350)
-    return () => clearTimeout(t)
-  })
-
   function probeNotificationImageSizingEffect() {
-    const items = filteredNotifications
+    const items = expanded
+      ? visibleGroups.flatMap((g) =>
+          g.items.slice(
+            0,
+            expandedGroups.has(g.groupKey) ? getGroupItemLimit(g.groupKey) : 1
+          )
+        )
+      : [latest]
     const timer = setTimeout(() => {
       for (const notif of items) {
         if (
@@ -504,6 +501,40 @@
     return Object.values(groups).sort(
       (a, b) => b.latestTimestamp - a.latestTimestamp
     )
+  })
+
+  const VISIBLE_GROUP_BATCH = 8
+  const VISIBLE_ITEM_BATCH = 5
+  let visibleGroupLimit = $state(VISIBLE_GROUP_BATCH)
+  let groupItemLimits = $state<Record<string, number>>({})
+  let visibleGroups = $derived(groupedNotifications.slice(0, visibleGroupLimit))
+  let remainingGroupCount = $derived(
+    Math.max(0, groupedNotifications.length - visibleGroupLimit)
+  )
+  let hasMoreGroups = $derived(remainingGroupCount > 0)
+
+  function loadMoreGroups() {
+    visibleGroupLimit += VISIBLE_GROUP_BATCH
+  }
+
+  function getGroupItemLimit(groupKey: string): number {
+    return groupItemLimits[groupKey] ?? VISIBLE_ITEM_BATCH
+  }
+
+  function loadMoreGroupItems(groupKey: string) {
+    groupItemLimits = {
+      ...groupItemLimits,
+      [groupKey]: getGroupItemLimit(groupKey) + VISIBLE_ITEM_BATCH
+    }
+  }
+
+  $effect(function resetVisibleGroupLimitWhenSmall() {
+    if (
+      groupedNotifications.length <= VISIBLE_GROUP_BATCH &&
+      visibleGroupLimit !== VISIBLE_GROUP_BATCH
+    ) {
+      visibleGroupLimit = VISIBLE_GROUP_BATCH
+    }
   })
 
   // For the pill (minimized view), prefer the most recent IDENTIFIED notification.
@@ -835,11 +866,10 @@
       {/snippet}
 
       <ScrollView class="notif-list">
-        {#each groupedNotifications as group (group.groupKey)}
+        {#each visibleGroups as group (group.groupKey)}
           <div
-            animate:flip={{ duration: hasMounted ? 220 : 0 }}
-            out:fade={{ duration: 150 }}
-            style="width: 100%; display: flex; flex-direction: column;"
+            class="notif-group-row"
+            out:fade|local={{ duration: 150 }}
           >
             {#if group.items.length === 1}
               {@render renderNotifItem(group.items[0], group, false)}
@@ -1049,19 +1079,50 @@
                 </div>
 
                 {#if expandedGroups.has(group.groupKey)}
+                  {@const itemLimit = getGroupItemLimit(group.groupKey)}
+                  {@const visibleItems = group.items.slice(0, itemLimit)}
+                  {@const remainingItems = Math.max(
+                    0,
+                    group.items.length - itemLimit
+                  )}
                   <div
                     class="notif-group-items"
-                    transition:slide={{ duration: 250, easing: cubicOut }}
+                    transition:slide|local={{ duration: 250, easing: cubicOut }}
                   >
-                    {#each group.items as notif (notif.id)}
+                    {#each visibleItems as notif (notif.id)}
                       {@render renderNotifItem(notif, group, true)}
                     {/each}
+                    {#if remainingItems > 0}
+                      <button
+                        type="button"
+                        class="notif-load-more-btn is-nested"
+                        onclick={(e) => {
+                          e.stopPropagation()
+                          loadMoreGroupItems(group.groupKey)
+                        }}
+                      >
+                        {$tStore('notification.show_more_count', {
+                          count: remainingItems
+                        })}
+                      </button>
+                    {/if}
                   </div>
                 {/if}
               </div>
             {/if}
           </div>
         {/each}
+        {#if hasMoreGroups}
+          <button
+            type="button"
+            class="notif-load-more-btn"
+            onclick={loadMoreGroups}
+          >
+            {$tStore('notification.show_more_count', {
+              count: remainingGroupCount
+            })}
+          </button>
+        {/if}
         {#if activeNotifications.length === 0}
           <EmptyState
             icon={Bell}

@@ -197,6 +197,7 @@
     "page_title": "Mga Notification",
     "empty_title": "All Caught Up Ka Na",
     "empty_desc": "Walang bagong notification sa ngayon.",
+    "show_more_count": "Show more ({count})",
     "clear_all": "I-clear Lahat",
     "confirm_clear": "Kumpirmahin",
     "fold": "Itiklop",

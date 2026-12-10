@@ -197,6 +197,7 @@
     "page_title": "Benachrichtigungen",
     "empty_title": "Alles erledigt",
     "empty_desc": "Momentan keine neuen Benachrichtigungen.",
+    "show_more_count": "Show more ({count})",
     "clear_all": "Alle löschen",
     "confirm_clear": "Bestätigen",
     "fold": "Einklappen",

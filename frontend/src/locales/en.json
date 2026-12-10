@@ -197,6 +197,7 @@
     "page_title": "Notifications",
     "empty_title": "All Caught Up",
     "empty_desc": "No new notifications right now.",
+    "show_more_count": "Show more ({count})",
     "clear_all": "Clear All",
     "confirm_clear": "Confirm",
     "fold": "Fold",
