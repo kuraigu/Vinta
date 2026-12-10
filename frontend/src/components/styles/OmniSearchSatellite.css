@@ -114,7 +114,6 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--vinta-item-bg);
   color: var(--vinta-accent-primary);
   display: inline-flex;
   align-items: center;
@@ -123,6 +122,10 @@
   overflow: hidden;
   border: 1px solid var(--vinta-border-light);
   box-sizing: border-box;
+}
+
+.omni-item-icon:not(.app-brand) {
+  background: var(--vinta-item-bg);
 }
 
 .omni-item-icon.app-brand {
