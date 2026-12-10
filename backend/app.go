@@ -345,6 +345,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		modeSwitchHk := "Alt+Shift+D"
 		desktopAppsHk := "Alt+Shift+A"
 		appsLauncherHk := "Alt+Shift+K"
+		omniSearchHk := "Alt+Shift+P"
 
 		if settingsJSON, err := a.GetSettings(); err == nil && settingsJSON != "" && settingsJSON != "{}" {
 			var m map[string]any
@@ -364,6 +365,9 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 				if hk, ok := m["vinta_hotkey_apps_launcher"].(string); ok && strings.TrimSpace(hk) != "" {
 					appsLauncherHk = strings.TrimSpace(hk)
 				}
+				if hk, ok := m["vinta_hotkey_omni_search"].(string); ok && strings.TrimSpace(hk) != "" {
+					omniSearchHk = strings.TrimSpace(hk)
+				}
 			}
 		}
 		_, _ = a.RegisterNamedGlobalShortcut("toggle", toggleHk)
@@ -371,6 +375,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		_, _ = a.RegisterNamedGlobalShortcut("mode_switch", modeSwitchHk)
 		_, _ = a.RegisterNamedGlobalShortcut("desktop_apps", desktopAppsHk)
 		_, _ = a.RegisterNamedGlobalShortcut("apps_launcher", appsLauncherHk)
+		_, _ = a.RegisterNamedGlobalShortcut("omni_search", omniSearchHk)
 	}()
 
 	if wailsApp != nil {

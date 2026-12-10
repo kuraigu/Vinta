@@ -422,7 +422,7 @@ export function createQuickCommands({
       icon: EyeOff,
       action: () => {
         onClose()
-        Events.Emit('vinta:collapse-island')
+        Events.Emit('vinta:hide-island')
       }
     }
   ]

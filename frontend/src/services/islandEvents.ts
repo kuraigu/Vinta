@@ -109,6 +109,7 @@ export interface IslandEventCallbacks {
   onModeSwitchHotkey?: () => void
   onAppsLauncherHotkey?: () => void
   onDesktopAppsHotkey?: () => void
+  onOmniSearchHotkey?: () => void
 }
 
 /**
@@ -195,6 +196,10 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
   onEvent('hotkey-desktop-apps', () => {
     callbacks.onDesktopAppsHotkey?.()
+  })
+
+  onEvent('hotkey-omni-search', () => {
+    callbacks.onOmniSearchHotkey?.()
   })
 
   // Track last auto-hide notification timestamp per application to prevent spamming

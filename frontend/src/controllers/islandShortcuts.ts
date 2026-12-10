@@ -13,6 +13,7 @@ import {
   activePageIdStore,
   appsLauncherHotkeyStore,
   appsOverlayTabStore,
+  omniSearchHotkeyStore,
   hasCompletedOnboardingStore,
   pageVisibilityStore,
   type AppsOverlayTab,
@@ -37,6 +38,7 @@ export interface IslandHotkeyContext {
   ) => void
   closeOverlay: () => void
   syncMinimalBounds: () => void
+  toggleOmniSearch?: () => void
 }
 
 export interface WindowKeydownContext {
@@ -55,6 +57,7 @@ export interface WindowKeydownContext {
   goBack: () => void
   goForward: () => void
   collapseMinimal: () => void
+  toggleOmniSearch?: () => void
 }
 
 /**
@@ -114,17 +117,14 @@ export function disableBrowserShortcuts(e: KeyboardEvent): void {
 export function createWindowKeydownHandler(ctx: WindowKeydownContext) {
   return (e: KeyboardEvent) => {
     if (e.defaultPrevented) return
-    const isQuickCommandShortcut =
-      e.altKey &&
-      e.shiftKey &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      e.key.toLowerCase() === 'p'
+    if (matchesAccelerator(e, get(omniSearchHotkeyStore))) {
+      e.preventDefault()
+      if (ctx.getIsHidden()) ctx.showWidget()
+      ctx.toggleOmniSearch?.()
+      return
+    }
 
-    if (
-      matchesAccelerator(e, get(appsLauncherHotkeyStore)) ||
-      isQuickCommandShortcut
-    ) {
+    if (matchesAccelerator(e, get(appsLauncherHotkeyStore))) {
       e.preventDefault()
       if (ctx.getIsHidden()) ctx.showWidget()
       if (get(activeOverlayStore) === 'apps') {
@@ -263,6 +263,20 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
     Events.Emit('vinta:focus-apps-search')
   }
 
+  const handleOmniSearchHotkey = () => {
+    if (
+      !get(hasCompletedOnboardingStore) ||
+      get(activePageIdStore) === 'onboarding'
+    ) {
+      return
+    }
+    if (ctx.getIsHidden()) {
+      ctx.showWidget()
+    }
+    ctx.toggleOmniSearch?.()
+    FocusWindow().catch(() => {})
+  }
+
   const handleDesktopAppsHotkey = () => {
     if (
       !get(hasCompletedOnboardingStore) ||
@@ -314,6 +328,7 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
     handleQuickNotesHotkey,
     handleAppsLauncherHotkey,
     handleDesktopAppsHotkey,
-    handleModeSwitchHotkey
+    handleModeSwitchHotkey,
+    handleOmniSearchHotkey
   }
 }

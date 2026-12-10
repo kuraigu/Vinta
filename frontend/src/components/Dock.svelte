@@ -20,7 +20,8 @@
     SlidersHorizontal,
     Trash2,
     Gamepad2,
-    Zap
+    Zap,
+    Search
   } from 'lucide-svelte'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
@@ -630,6 +631,16 @@
 
     <!-- Trailing Settings Anchor -->
     <div class="dock-group settings-group">
+      <DockButton
+        tooltip={$tStore('dock.omni_search')}
+        tooltipPosition="bottom"
+        onclick={(e: MouseEvent) => {
+          e.stopPropagation()
+          Events.Emit('vinta:toggle-omni-search')
+        }}
+      >
+        <Search size={16} />
+      </DockButton>
       <DockButton
         tooltip={$tStore('dock.settings')}
         tooltipPosition="bottom"
