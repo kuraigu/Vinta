@@ -944,6 +944,7 @@ export const quickNotesHotkeyStore = persistentWritable<string>('vinta_hotkey_qu
 export const modeSwitchHotkeyStore = persistentWritable<string>('vinta_hotkey_mode_switch', 'Alt+Shift+D')
 export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Alt+Shift+K')
 export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+A')
+export const omniSearchHotkeyStore = persistentWritable<string>('vinta_hotkey_omni_search', 'Alt+Shift+P')
 
 // ============================================================================
 // 7. System Integration & Updates

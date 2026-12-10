@@ -255,6 +255,7 @@
     'vinta_hotkey_mode_switch',
     'vinta_hotkey_apps_launcher',
     'vinta_hotkey_desktop_apps',
+    'vinta_hotkey_omni_search',
     'vinta_pinned_media_source',
     'vinta_pinned_home_note',
     'vinta_dnd',

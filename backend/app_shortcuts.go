@@ -50,6 +50,8 @@ func (a *App) RegisterNamedGlobalShortcut(name string, accelerator string) (bool
 		eventName = "hotkey-desktop-apps"
 	case "apps_launcher":
 		eventName = "hotkey-apps-launcher"
+	case "omni_search":
+		eventName = "hotkey-omni-search"
 	default:
 		eventName = "hotkey-toggle-island"
 	}

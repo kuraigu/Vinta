@@ -50,7 +50,7 @@
   onclick={onClick}
 >
   <div
-    class="tile-icon-box"
+    class={variant === 'island' ? `tile-icon-box app-brand app-${id}` : 'tile-icon-box'}
     class:desktop-icon-box={variant === 'desktop' || variant === 'web'}
   >
     {#if variant === 'island' && IconComp}

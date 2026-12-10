@@ -42,6 +42,7 @@
   import MainIsland from './components/MainIsland.svelte'
   import ControlsSatellite from './components/ControlsSatellite.svelte'
   import NotificationSatellite from './components/NotificationSatellite.svelte'
+  import OmniSearchSatellite from './components/OmniSearchSatellite.svelte'
   import CustomTooltip from './components/CustomTooltip.svelte'
 
   // Services & Utils
@@ -952,6 +953,7 @@
 
   function handleOutsideClick() {
     clearClickOutsideBlur()
+    isOmniSearchOpen = false
     if (
       !expanded ||
       isHidden ||
@@ -2119,6 +2121,17 @@
   })
 
   let isTestMode = $state(false)
+  let isOmniSearchOpen = $state(false)
+
+  Events.On('vinta:toggle-omni-search', () => {
+    if (
+      !get(hasCompletedOnboardingStore) ||
+      get(activePageIdStore) === 'onboarding'
+    ) {
+      return
+    }
+    isOmniSearchOpen = !isOmniSearchOpen
+  })
 
   // Mount & Window Lifecycle
   onMount(() => {
@@ -2216,6 +2229,9 @@
       handleOutsideClick,
       collapseForOutsideClick,
       recoverBoundsIfIdle,
+      toggleOmniSearch: () => {
+        isOmniSearchOpen = !isOmniSearchOpen
+      },
       clearTimersOnUnmount: () => {
         clearHoverGrace()
         clearTimeout(glowTimeout)
@@ -2442,6 +2458,23 @@
           {clampedOffsetX}
           uiScale={effectiveUiScale}
           active={!isQuitting && !isHidden}
+          onmouseenter={handleSatelliteMouseEnter}
+          onmouseleave={handleSatelliteMouseLeave}
+        />
+      {/if}
+      {#if !isQuitting}
+        <OmniSearchSatellite
+          isOpen={isOmniSearchOpen &&
+            !isOnboardingActive &&
+            $hasCompletedOnboardingStore}
+          activeMonitorWidth={activeMonitor.width / getWindowDpr()}
+          uiScale={effectiveUiScale}
+          openWorkspace={(page, cfg) => navigateTo(page as Component, cfg, true)}
+          {openOverlay}
+          onClose={() => {
+            isOmniSearchOpen = false
+            isSatelliteHovering = false
+          }}
           onmouseenter={handleSatelliteMouseEnter}
           onmouseleave={handleSatelliteMouseLeave}
         />

@@ -82,6 +82,7 @@ export interface IslandLifecycleContext {
   goForward: () => void
   collapseMinimal: () => void
   syncMinimalBounds: () => void
+  toggleOmniSearch?: () => void
   triggerGlow: (color?: string, duration?: number) => void
   handleOutsideClick: () => void
   collapseForOutsideClick: () => void
@@ -294,7 +295,8 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     closeOverlay: ctx.closeOverlay,
     goBack: ctx.goBack,
     goForward: ctx.goForward,
-    collapseMinimal: ctx.collapseMinimal
+    collapseMinimal: ctx.collapseMinimal,
+    toggleOmniSearch: ctx.toggleOmniSearch
   })
 
   const handleWindowFocus = () => {
@@ -306,7 +308,8 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     handleQuickNotesHotkey,
     handleAppsLauncherHotkey,
     handleDesktopAppsHotkey,
-    handleModeSwitchHotkey
+    handleModeSwitchHotkey,
+    handleOmniSearchHotkey
   } = createIslandHotkeyHandlers({
     getActivePage: ctx.getActivePage,
     setActivePage: ctx.setActivePage,
@@ -318,7 +321,8 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     navigateTo: ctx.navigateTo,
     openOverlay: ctx.openOverlay,
     closeOverlay: ctx.closeOverlay,
-    syncMinimalBounds: ctx.syncMinimalBounds
+    syncMinimalBounds: ctx.syncMinimalBounds,
+    toggleOmniSearch: ctx.toggleOmniSearch
   })
 
   const unsubOverlay = Events.OnGlobal('vinta:overlay', handleOverlayChange)
@@ -381,6 +385,9 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     'vinta:collapse-island',
     ctx.collapseForOutsideClick
   )
+  const unsubHideIsland = Events.OnGlobal('vinta:hide-island', () => {
+    ctx.hideWidget('manual')
+  })
 
   const cleanupEvents = initIslandEvents({
     showWidget: ctx.showWidget,
@@ -437,7 +444,8 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     onQuickNotesHotkey: handleQuickNotesHotkey,
     onModeSwitchHotkey: handleModeSwitchHotkey,
     onAppsLauncherHotkey: handleAppsLauncherHotkey,
-    onDesktopAppsHotkey: handleDesktopAppsHotkey
+    onDesktopAppsHotkey: handleDesktopAppsHotkey,
+    onOmniSearchHotkey: handleOmniSearchHotkey
   })
 
   try {
@@ -481,6 +489,7 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     unsubSwitchMonitor()
     unsubClickOutside()
     unsubCollapseIsland()
+    unsubHideIsland()
     window.removeEventListener('resize', handleResize)
     window.removeEventListener('blur', handleGlobalDragFailsafe)
     window.removeEventListener('pointercancel', handleGlobalDragFailsafe)

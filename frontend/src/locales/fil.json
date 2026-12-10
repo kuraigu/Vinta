@@ -550,6 +550,8 @@
     "shortcut_nav_apps_launcher_desc": "Opens the Apps overlay on the Island tab with instant search, math, and commands",
     "shortcut_nav_desktop_apps": "Open Desktop Apps",
     "shortcut_nav_desktop_apps_desc": "Opens the Apps overlay directly on the Desktop Apps tab",
+    "shortcut_nav_omni_search": "Open Omni-Search",
+    "shortcut_nav_omni_search_desc": "Opens the floating Omni-Search bar below the island from anywhere, even when Vinta is not focused",
     "shortcut_nav_launcher_tab": "Switch Launcher Tab",
     "shortcut_nav_launcher_tab_desc": "Toggles between Island and Desktop Apps while the Apps overlay is open",
     "shortcut_err_modifier": "Kailangan may Ctrl, Alt, o Shift ang shortcut",
@@ -646,6 +648,7 @@
     "settings": "Settings",
     "more": "Higit pa sa Dock",
     "dock_aria": "Quick Access Dock",
+    "omni_search": "Omni-Search",
     "open_audio_mixer": "Open Audio Mixer",
     "pause_timer": "Pause Timer",
     "resume_timer": "Resume Timer",
@@ -1354,5 +1357,19 @@
     "low_spec_desc": "Disable glass blur and animations to save GPU and CPU.",
     "open_settings": "System settings",
     "turn_off": "Off"
+  },
+  "omni_search": {
+    "placeholder": "Search apps, settings, >commands, ?web, or =math...",
+    "close_label": "Close Omni-Search",
+    "no_results": "No matching apps, settings, or commands.",
+    "badge_app": "App",
+    "badge_settings": "Settings",
+    "badge_command": "Command",
+    "badge_desktop": "Desktop",
+    "badge_math": "Math",
+    "badge_web": "Web",
+    "settings_subtitle": "Open Settings section",
+    "desktop_subtitle": "Launch desktop application",
+    "web_search_hint": "Search the web in your default browser"
   }
 }

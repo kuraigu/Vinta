@@ -38,6 +38,7 @@
     modeSwitchHotkeyStore,
     appsLauncherHotkeyStore,
     desktopAppsHotkeyStore,
+    omniSearchHotkeyStore,
     tStore
   } from '../../../store'
 
@@ -48,6 +49,7 @@
       | 'mode_switch'
       | 'apps_launcher'
       | 'desktop_apps'
+      | 'omni_search'
     label: string
     description: string
     defaultKey: string
@@ -96,6 +98,14 @@
       defaultKey: 'Alt+Shift+A',
       isGlobal: true,
       icon: AppWindow
+    },
+    {
+      id: 'omni_search',
+      label: $tStore('settings.shortcut_nav_omni_search'),
+      description: $tStore('settings.shortcut_nav_omni_search_desc'),
+      defaultKey: 'Alt+Shift+P',
+      isGlobal: true,
+      icon: Search
     }
   ])
 
@@ -156,6 +166,7 @@
     if (id === 'mode_switch') return $modeSwitchHotkeyStore
     if (id === 'apps_launcher') return $appsLauncherHotkeyStore
     if (id === 'desktop_apps') return $desktopAppsHotkeyStore
+    if (id === 'omni_search') return $omniSearchHotkeyStore
     return ''
   }
 
@@ -171,6 +182,7 @@
     else if (id === 'mode_switch') $modeSwitchHotkeyStore = val
     else if (id === 'apps_launcher') $appsLauncherHotkeyStore = val
     else if (id === 'desktop_apps') $desktopAppsHotkeyStore = val
+    else if (id === 'omni_search') $omniSearchHotkeyStore = val
   }
 
   /**
