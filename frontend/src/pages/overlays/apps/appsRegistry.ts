@@ -5,6 +5,7 @@
 import {
   House,
   Bell,
+  Camera,
   Music,
   Settings,
   Info,
@@ -66,9 +67,6 @@ import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../../GameModePage.svelte'
-import AudioMixerPage, {
-  config as audioMixerConfig
-} from '../../AudioMixerPage.svelte'
 import {
   appsOverlayTabStore,
   dndStore,
@@ -251,7 +249,16 @@ export function createBuiltInApps({
       category: 'media',
       icon: SlidersHorizontal,
       visibilityKey: 'audiomixer',
-      action: () => openWorkspace(AudioMixerPage, audioMixerConfig)
+      action: () => navigateToTarget('audiomixer:devices', ctx)
+    },
+    {
+      id: 'camera-check',
+      nameKey: 'apps.camera_check_name',
+      descKey: 'apps.camera_check_desc',
+      category: 'media',
+      icon: Camera,
+      visibilityKey: 'audiomixer',
+      action: () => navigateToTarget('audiomixer:camera', ctx)
     },
     {
       id: 'notes',

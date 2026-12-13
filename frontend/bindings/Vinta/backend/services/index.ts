@@ -5,6 +5,8 @@ export {
     AppAudioSession,
     AudioEndpoint,
     BatteryStatus,
+    MasterVolumeState,
+    MicState,
     SystemTelemetry,
     WirelessStatus
 } from "./models.js";

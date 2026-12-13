@@ -19,27 +19,31 @@ import (
 )
 
 var (
-	dllHandle                         syscall.Handle
-	procStartNativeWinRTServices      uintptr
-	procStopNativeWinRTServices       uintptr
-	procSendNativeMediaCommand        uintptr
-	procSetNativeRadioState           uintptr
-	procGetNativeRadiosStatus         uintptr
-	procSelectNativeMediaSession      uintptr
-	procFocusNativeMediaApp           uintptr
-	procFocusNativeApp                uintptr
-	procExtractAppIconToFile          uintptr
-	procClearNativeMediaArtCache      uintptr
-	procRequeryNativeMediaArtwork     uintptr
-	procForceEmitNativeMediaState     uintptr
-	procSendNativeToast               uintptr
-	procGetNativeAudioSessions        uintptr
-	procSetNativeSessionVolume        uintptr
-	procSetNativeSessionMute          uintptr
-	procGetNativeAudioEndpoints       uintptr
-	procSetNativeDefaultAudioEndpoint uintptr
-	procSetNativeMasterAudioVolume    uintptr
-	procToggleNativeMasterAudioMute   uintptr
+	dllHandle                          syscall.Handle
+	procStartNativeWinRTServices       uintptr
+	procStopNativeWinRTServices        uintptr
+	procSendNativeMediaCommand         uintptr
+	procSetNativeRadioState            uintptr
+	procGetNativeRadiosStatus          uintptr
+	procSelectNativeMediaSession       uintptr
+	procFocusNativeMediaApp            uintptr
+	procFocusNativeApp                 uintptr
+	procExtractAppIconToFile           uintptr
+	procClearNativeMediaArtCache       uintptr
+	procRequeryNativeMediaArtwork      uintptr
+	procForceEmitNativeMediaState      uintptr
+	procSendNativeToast                uintptr
+	procGetNativeAudioSessions         uintptr
+	procSetNativeSessionVolume         uintptr
+	procSetNativeSessionMute           uintptr
+	procGetNativeAudioEndpoints        uintptr
+	procGetNativeAudioCaptureEndpoints uintptr
+	procSetNativeDefaultAudioEndpoint  uintptr
+	procGetNativeMasterAudioVolume     uintptr
+	procSetNativeMasterAudioVolume     uintptr
+	procToggleNativeMasterAudioMute    uintptr
+	procGetNativeMicState              uintptr
+	procToggleNativeMicMute            uintptr
 
 	mediaCallbackPtr uintptr
 	notifCallbackPtr uintptr
@@ -127,9 +131,13 @@ func ensureDLLLoadedLocked() bool {
 	procSetNativeSessionVolume, _ = syscall.GetProcAddress(dllHandle, "SetNativeSessionVolume")
 	procSetNativeSessionMute, _ = syscall.GetProcAddress(dllHandle, "SetNativeSessionMute")
 	procGetNativeAudioEndpoints, _ = syscall.GetProcAddress(dllHandle, "GetNativeAudioEndpoints")
+	procGetNativeAudioCaptureEndpoints, _ = syscall.GetProcAddress(dllHandle, "GetNativeAudioCaptureEndpoints")
 	procSetNativeDefaultAudioEndpoint, _ = syscall.GetProcAddress(dllHandle, "SetNativeDefaultAudioEndpoint")
+	procGetNativeMasterAudioVolume, _ = syscall.GetProcAddress(dllHandle, "GetNativeMasterAudioVolume")
 	procSetNativeMasterAudioVolume, _ = syscall.GetProcAddress(dllHandle, "SetNativeMasterAudioVolume")
 	procToggleNativeMasterAudioMute, _ = syscall.GetProcAddress(dllHandle, "ToggleNativeMasterAudioMute")
+	procGetNativeMicState, _ = syscall.GetProcAddress(dllHandle, "GetNativeMicState")
+	procToggleNativeMicMute, _ = syscall.GetProcAddress(dllHandle, "ToggleNativeMicMute")
 	return true
 }
 
@@ -201,9 +209,13 @@ func StopServicesListener() {
 		procSetNativeSessionVolume = 0
 		procSetNativeSessionMute = 0
 		procGetNativeAudioEndpoints = 0
+		procGetNativeAudioCaptureEndpoints = 0
 		procSetNativeDefaultAudioEndpoint = 0
+		procGetNativeMasterAudioVolume = 0
 		procSetNativeMasterAudioVolume = 0
 		procToggleNativeMasterAudioMute = 0
+		procGetNativeMicState = 0
+		procToggleNativeMicMute = 0
 	}
 
 	isStarted = false
@@ -687,11 +699,24 @@ type AppAudioSession struct {
 }
 
 // AudioEndpoint represents an active audio playback or capture device.
+// AudioEndpoint represents a playback or capture audio device.
 type AudioEndpoint struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	IsDefault bool   `json:"isDefault"`
 	Flow      string `json:"flow"`
+}
+
+// MasterVolumeState represents the system master output volume (0-100) and mute state.
+type MasterVolumeState struct {
+	Volume  int  `json:"volume"`
+	IsMuted bool `json:"isMuted"`
+}
+
+// MicState represents the default microphone mute state and live peak level.
+type MicState struct {
+	IsMuted bool    `json:"isMuted"`
+	Peak    float32 `json:"peak"`
 }
 
 // GetNativeAudioSessions retrieves active per-app audio sessions from the CoreAudio bridge.
@@ -829,6 +854,32 @@ func SetNativeDefaultAudioEndpoint(endpointID string) bool {
 	return ret > 0
 }
 
+// GetNativeMasterVolumeState reads the actual system master output volume (0-100) and mute state.
+func GetNativeMasterVolumeState() (MasterVolumeState, bool) {
+	serviceMu.Lock()
+	if !ensureDLLLoadedLocked() || procGetNativeMasterAudioVolume == 0 {
+		serviceMu.Unlock()
+		return MasterVolumeState{}, false
+	}
+	proc := procGetNativeMasterAudioVolume
+	serviceMu.Unlock()
+
+	var percent int32
+	var muted int32
+	ret, _, _ := syscall.SyscallN(
+		proc,
+		uintptr(unsafe.Pointer(&percent)),
+		uintptr(unsafe.Pointer(&muted)),
+	)
+	if ret == 0 {
+		return MasterVolumeState{}, false
+	}
+	return MasterVolumeState{
+		Volume:  int(percent),
+		IsMuted: muted != 0,
+	}, true
+}
+
 // SetNativeMasterVolume changes the master playback volume.
 func SetNativeMasterVolume(percent float32) bool {
 	serviceMu.Lock()
@@ -862,6 +913,78 @@ func ToggleNativeMasterMute() bool {
 		return false
 	}
 	proc := procToggleNativeMasterAudioMute
+	serviceMu.Unlock()
+
+	ret, _, _ := syscall.SyscallN(proc)
+	return ret > 0
+}
+
+// GetNativeAudioCaptureEndpoints retrieves active capture (microphone) endpoints.
+func GetNativeAudioCaptureEndpoints() ([]AudioEndpoint, error) {
+	serviceMu.Lock()
+	if !ensureDLLLoadedLocked() || procGetNativeAudioCaptureEndpoints == 0 {
+		serviceMu.Unlock()
+		return nil, fmt.Errorf("audio capture service unavailable")
+	}
+	proc := procGetNativeAudioCaptureEndpoints
+	serviceMu.Unlock()
+
+	buf := make([]byte, 16384)
+	ret, _, _ := syscall.SyscallN(
+		proc,
+		uintptr(unsafe.Pointer(&buf[0])),
+		uintptr(len(buf)),
+	)
+	if ret == 0 {
+		return []AudioEndpoint{}, nil
+	}
+
+	n := 0
+	for n < len(buf) && buf[n] != 0 {
+		n++
+	}
+
+	var endpoints []AudioEndpoint
+	if err := json.Unmarshal(buf[:n], &endpoints); err != nil {
+		return []AudioEndpoint{}, err
+	}
+	return endpoints, nil
+}
+
+// GetNativeMicState reads the default microphone mute state and live peak meter value.
+func GetNativeMicState() MicState {
+	serviceMu.Lock()
+	if !ensureDLLLoadedLocked() || procGetNativeMicState == 0 {
+		serviceMu.Unlock()
+		return MicState{}
+	}
+	proc := procGetNativeMicState
+	serviceMu.Unlock()
+
+	var muted int32
+	var peak float32
+	ret, _, _ := syscall.SyscallN(
+		proc,
+		uintptr(unsafe.Pointer(&muted)),
+		uintptr(unsafe.Pointer(&peak)),
+	)
+	if ret == 0 {
+		return MicState{}
+	}
+	return MicState{
+		IsMuted: muted != 0,
+		Peak:    peak,
+	}
+}
+
+// ToggleNativeMicMute toggles the default microphone mute state.
+func ToggleNativeMicMute() bool {
+	serviceMu.Lock()
+	if !ensureDLLLoadedLocked() || procToggleNativeMicMute == 0 {
+		serviceMu.Unlock()
+		return false
+	}
+	proc := procToggleNativeMicMute
 	serviceMu.Unlock()
 
 	ret, _, _ := syscall.SyscallN(proc)
