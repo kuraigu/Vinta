@@ -654,6 +654,10 @@ export const clickOutsideMinimizeStore = persistentWritable<boolean>(
   'vinta_click_outside_minimize',
   true
 )
+export const lyricsEnabledStore = persistentWritable<boolean>(
+  'vinta_lyrics_enabled',
+  true
+)
 export const expandOnLastPageStore = persistentWritable<boolean>(
   'vinta_expand_on_last_page',
   false

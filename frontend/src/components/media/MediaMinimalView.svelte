@@ -7,6 +7,12 @@
     type MediaData,
     type WidgetSizePreset
   } from '../../store'
+  import {
+    getActiveWordIndex,
+    getLyricTokens,
+    pickLyricChunkWithWindow,
+    splitLyricByWidth
+  } from '../../services/lyricsService'
   import { islandTooltip } from '../../services/islandTooltip'
   import Clock from '../Clock.svelte'
   import DynamicEqualizer from '../DynamicEqualizer.svelte'
@@ -25,6 +31,10 @@
     miniTitleNode: HTMLElement | null
     isDraggingSeek: boolean
     progressPercent: number
+    currentLyricLine?: string
+    lyricStartMs?: number
+    lyricEndMs?: number
+    lyricPosMs?: number
     onImgError: () => void
     onControl: (action: string, e: MouseEvent) => void
     onTogglePinSource: (e: MouseEvent) => void
@@ -44,10 +54,66 @@
     miniTitleNode = $bindable(null),
     isDraggingSeek,
     progressPercent,
+    currentLyricLine = '',
+    lyricStartMs = 0,
+    lyricEndMs = 0,
+    lyricPosMs = 0,
     onImgError,
     onControl,
     onTogglePinSource
   }: Props = $props()
+
+  let lyricSlotNode = $state<HTMLElement | null>(null)
+  let lyricChunks = $state<string[]>([])
+  let measureCtx: CanvasRenderingContext2D | null = null
+
+  function recomputeLyricChunksEffect() {
+    const text = currentLyricLine
+    const el = lyricSlotNode
+    if (!text) {
+      lyricChunks = []
+      return
+    }
+    if (!el || typeof document === 'undefined') {
+      lyricChunks = [text]
+      return
+    }
+    const width = Math.max(0, el.clientWidth - 2)
+    if (!measureCtx) {
+      const canvas = document.createElement('canvas')
+      measureCtx = canvas.getContext('2d')
+    }
+    if (!measureCtx || width <= 0) {
+      lyricChunks = [text]
+      return
+    }
+    const style = window.getComputedStyle(el)
+    measureCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const ctx = measureCtx
+    lyricChunks = splitLyricByWidth(text, width, (s) => ctx.measureText(s).width)
+  }
+  $effect(recomputeLyricChunksEffect)
+
+  let activeChunkWindow = $derived(
+    lyricChunks.length > 0
+      ? pickLyricChunkWithWindow(
+          lyricChunks,
+          lyricStartMs,
+          lyricEndMs,
+          lyricPosMs
+        )
+      : { text: currentLyricLine, startMs: lyricStartMs, endMs: lyricEndMs }
+  )
+  let activeChunkIsSpaced = $derived(activeChunkWindow.text.includes(' '))
+  let activeChunkTokens = $derived(getLyricTokens(activeChunkWindow.text))
+  let activeWordIdx = $derived(
+    getActiveWordIndex(
+      activeChunkTokens,
+      activeChunkWindow.startMs,
+      activeChunkWindow.endMs,
+      lyricPosMs
+    )
+  )
 </script>
 
 <!-- Compact Minimal View with Spinning Vinyl Disc, Track Info, Clock/Controls, and Audio Wave Bars -->
@@ -104,7 +170,18 @@
         {/if}
       </span>
     </div>
-    {#if media.artist}
+    {#if currentLyricLine}
+      <span bind:this={lyricSlotNode} class="artist-name-mini is-lyric-line">
+        {#key activeChunkWindow.text}
+          {#each activeChunkTokens as token, i (`${activeChunkWindow.startMs}-${i}`)}
+            <span
+              class="lyric-word"
+              class:is-lit={i <= activeWordIdx}
+            >{token}</span>{#if activeChunkIsSpaced && i < activeChunkTokens.length - 1}&nbsp;{/if}
+          {/each}
+        {/key}
+      </span>
+    {:else if media.artist}
       <span class="artist-name-mini">{media.artist}</span>
     {:else if !media.title}
       <span class="artist-name-mini">Connect Media Player</span>

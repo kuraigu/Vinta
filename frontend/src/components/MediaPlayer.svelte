@@ -27,6 +27,7 @@
   import MediaExpandedView from './media/MediaExpandedView.svelte'
   import {
     globalMediaStore,
+    lyricsEnabledStore,
     pinnedMediaSourceStore,
     isIslandHiddenStore,
     isMediaDrawerOpenStore,
@@ -37,6 +38,7 @@
 
   import { resolveAppBrand, nativeIconsStore } from '../services/iconService'
   import { enhanceArtwork } from '../utils/imageUpscaler'
+  import { fetchLyrics, type LyricLine } from '../services/lyricsService'
   import { getTrackTextureStyle } from './media/mediaHelpers'
 
   interface Props {
@@ -85,7 +87,61 @@
   let volLockTimer: ReturnType<typeof setTimeout> | null = null
   let isSessionMenuOpen = $state(false)
   let isAudioMixerOpen = $state(false)
+  let isLyricsOpen = $state(false)
+  let syncedLyricLines = $state<LyricLine[]>([])
   let lastNonZeroVol = $state(50)
+
+  let currentLyricInfo = $derived.by(() => {
+    if (!$lyricsEnabledStore || syncedLyricLines.length === 0 || !media.isPlaying) {
+      return { text: '', startMs: 0, endMs: 0 }
+    }
+    let idx = -1
+    for (let i = 0; i < syncedLyricLines.length; i++) {
+      if (currentPos >= syncedLyricLines[i].timeMs) {
+        idx = i
+      } else {
+        break
+      }
+    }
+    if (idx < 0) return { text: '', startMs: 0, endMs: 0 }
+    const line = syncedLyricLines[idx]
+    if (!line.text || line.text === '···') {
+      return { text: '', startMs: 0, endMs: 0 }
+    }
+    const endMs =
+      idx + 1 < syncedLyricLines.length
+        ? syncedLyricLines[idx + 1].timeMs
+        : Math.max(durationMsState, line.timeMs + 4000)
+    return { text: line.text, startMs: line.timeMs, endMs }
+  })
+
+  function loadMinimalLyricsEffect() {
+    const enabled = $lyricsEnabledStore
+    const title = media.title || ''
+    const artist = media.artist || ''
+    const duration = Number(media.durationMs || 0)
+    if (!enabled || !title.trim()) {
+      syncedLyricLines = []
+      if (!enabled && isLyricsOpen) {
+        isLyricsOpen = false
+      }
+      return
+    }
+    const controller = new AbortController()
+    void fetchLyrics(title, artist, duration, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          syncedLyricLines = res.lines
+        }
+      })
+      .catch(() => {
+        // Ignore aborted requests on rapid track skip
+      })
+    return () => {
+      controller.abort()
+    }
+  }
+  $effect(loadMinimalLyricsEffect)
 
   /**
    * Dispatches a native Win32 window focus request to bring the active media player to foreground.
@@ -114,6 +170,7 @@
     isSessionMenuOpen = !isSessionMenuOpen
     if (isSessionMenuOpen) {
       isAudioMixerOpen = false
+      isLyricsOpen = false
     }
   }
 
@@ -140,11 +197,36 @@
     isAudioMixerOpen = !isAudioMixerOpen
     if (isAudioMixerOpen) {
       isSessionMenuOpen = false
+      isLyricsOpen = false
     }
   }
 
+  /**
+   * Toggles the embedded lyrics drawer for the active track.
+   *
+   * @param e - Click event.
+   */
+  function toggleLyrics(e: MouseEvent) {
+    e.stopPropagation()
+    isLyricsOpen = !isLyricsOpen
+    if (isLyricsOpen) {
+      isSessionMenuOpen = false
+      isAudioMixerOpen = false
+    }
+  }
+
+  function handleSeekToMs(timeMs: number) {
+    const clamped = Math.max(0, Math.round(timeMs))
+    localPosMs = clamped
+    seekVal = clamped
+    const sessionTarget = media.activeSessionId || media.sourceApp || ''
+    SendMediaControl(`seek:${clamped}:${sessionTarget}`)
+  }
+
   function handleMediaDrawerStateEffect() {
-    $isMediaDrawerOpenStore = Boolean(isSessionMenuOpen || isAudioMixerOpen)
+    $isMediaDrawerOpenStore = Boolean(
+      isSessionMenuOpen || isAudioMixerOpen || isLyricsOpen
+    )
     return () => {
       $isMediaDrawerOpenStore = false
     }
@@ -156,6 +238,7 @@
       if (!glanceMode) {
         isAudioMixerOpen = true
         isSessionMenuOpen = false
+        isLyricsOpen = false
       }
     })
     return () => {
@@ -197,6 +280,14 @@
           !target.closest('.mixer-btn')
         ) {
           isAudioMixerOpen = false
+        }
+      }
+      if (isLyricsOpen) {
+        if (
+          !target.closest('.vinta-drawer-panel') &&
+          !target.closest('.lyrics-btn')
+        ) {
+          isLyricsOpen = false
         }
       }
     }
@@ -875,6 +966,10 @@
       bind:miniTitleNode
       {isDraggingSeek}
       {progressPercent}
+      currentLyricLine={currentLyricInfo.text}
+      lyricStartMs={currentLyricInfo.startMs}
+      lyricEndMs={currentLyricInfo.endMs}
+      lyricPosMs={currentPos}
       onImgError={handleImgError}
       onControl={handleControl}
       onTogglePinSource={togglePinCurrentSource}
@@ -892,6 +987,7 @@
       {appBrand}
       bind:isSessionMenuOpen
       bind:isAudioMixerOpen
+      bind:isLyricsOpen
       {isExpandedArtistOverflowing}
       {expandedArtistDuration}
       bind:expandedArtistNode
@@ -911,6 +1007,8 @@
       onTogglePinSource={togglePinCurrentSource}
       onToggleSessionMenu={toggleSessionMenu}
       onToggleAudioMixer={toggleAudioMixer}
+      onToggleLyrics={toggleLyrics}
+      onSeekToMs={handleSeekToMs}
       onVolPointerDown={handleVolPointerDown}
       onVolPointerUp={handleVolPointerUp}
       onVolInput={handleVolInput}
