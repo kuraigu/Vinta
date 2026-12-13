@@ -66,6 +66,9 @@ import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../../GameModePage.svelte'
+import AudioMixerPage, {
+  config as audioMixerConfig
+} from '../../AudioMixerPage.svelte'
 import {
   appsOverlayTabStore,
   dndStore,
@@ -247,8 +250,8 @@ export function createBuiltInApps({
       descKey: 'apps.audio_mixer_desc',
       category: 'media',
       icon: SlidersHorizontal,
-      visibilityKey: 'media',
-      action: () => navigateToTarget('media:mixer', ctx)
+      visibilityKey: 'audiomixer',
+      action: () => openWorkspace(AudioMixerPage, audioMixerConfig)
     },
     {
       id: 'notes',

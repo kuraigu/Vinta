@@ -28,6 +28,7 @@
     Terminal,
     Globe,
     Gamepad2,
+    SlidersHorizontal,
     ChevronDown
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
@@ -521,6 +522,14 @@
         checked={$pageVisibilityStore.gamemode !== false}
         onchange={() => togglePage('gamemode')}
         ariaLabel={$tStore('gamemode.title')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('mixer.title')} icon={SlidersHorizontal}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.audiomixer !== false}
+        onchange={() => togglePage('audiomixer')}
+        ariaLabel={$tStore('mixer.title')}
       />
     </SettingItem>
   </BentoCard>

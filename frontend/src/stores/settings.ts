@@ -150,6 +150,7 @@ export interface PageVisibility {
   devhub?: boolean
   webapps?: boolean
   gamemode?: boolean
+  audiomixer?: boolean
 }
 
 export const defaultPageVisibility: PageVisibility = {
@@ -168,7 +169,8 @@ export const defaultPageVisibility: PageVisibility = {
   habits: true,
   devhub: true,
   webapps: true,
-  gamemode: true
+  gamemode: true,
+  audiomixer: true
 }
 
 export interface DockPinnedApps {
@@ -185,6 +187,7 @@ export interface DockPinnedApps {
   habits?: boolean
   devhub?: boolean
   gamemode?: boolean
+  audiomixer?: boolean
   media?: boolean
 }
 
@@ -202,6 +205,7 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   habits: false,
   devhub: false,
   gamemode: false,
+  audiomixer: false,
   media: false
 }
 
