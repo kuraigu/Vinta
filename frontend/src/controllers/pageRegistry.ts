@@ -17,6 +17,7 @@ import {
   ListChecks,
   Music,
   Settings,
+  SlidersHorizontal,
   Terminal,
   Timer,
   ToggleRight
@@ -59,6 +60,9 @@ import DevHubPage, { config as devHubConfig } from '../pages/DevHubPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../pages/GameModePage.svelte'
+import AudioMixerPage, {
+  config as audioMixerConfig
+} from '../pages/AudioMixerPage.svelte'
 
 export const PAGE_MAPPINGS: Record<
   string,
@@ -80,7 +84,8 @@ export const PAGE_MAPPINGS: Record<
   habits: { page: HabitsPage, config: habitsConfig },
   webapps: { page: WebAppPage, config: webAppConfig },
   devhub: { page: DevHubPage, config: devHubConfig },
-  gamemode: { page: GameModePage, config: gameModeConfig }
+  gamemode: { page: GameModePage, config: gameModeConfig },
+  audiomixer: { page: AudioMixerPage, config: audioMixerConfig }
 }
 
 export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
@@ -100,7 +105,8 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
-  [GameModePage, 'gamemode']
+  [GameModePage, 'gamemode'],
+  [AudioMixerPage, 'audiomixer']
 ])
 
 export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
@@ -121,7 +127,8 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [ActionCenterPage, 'actioncenter'],
   [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
-  [GameModePage, 'gamemode']
+  [GameModePage, 'gamemode'],
+  [AudioMixerPage, 'audiomixer']
 ])
 
 export interface PageMeta {
@@ -265,6 +272,16 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     icon: Gamepad2,
     pinKey: 'gamemode',
     visibilityKey: 'gamemode',
+    dockDynamic: true
+  },
+  {
+    id: 'audiomixer',
+    page: AudioMixerPage,
+    config: audioMixerConfig,
+    labelKey: 'mixer.title',
+    icon: SlidersHorizontal,
+    pinKey: 'audiomixer',
+    visibilityKey: 'audiomixer',
     dockDynamic: true
   }
 ]
