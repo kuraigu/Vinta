@@ -9,6 +9,13 @@ import SettingsPage, {
   config as settingsConfig
 } from '../pages/SettingsPage.svelte'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
+import AudioMixerPage, {
+  config as audioMixerConfig
+} from '../pages/AudioMixerPage.svelte'
+import {
+  audioMixerActiveTabStore,
+  type AudioMixerTab
+} from '../stores/audioMixer'
 import { devHubActiveTabStore } from '../stores/devIntegrationsStore'
 import {
   activeSettingsTabStore,
@@ -25,6 +32,7 @@ export type DeepLinkTarget =
   | `settings:${string}`
   | `timer:${'focus' | 'timer' | 'stopwatch' | 'alarms'}`
   | `devhub:${'github' | 'ai'}`
+  | `audiomixer:${AudioMixerTab}`
   | `notifications:${NotificationsOverlayTab}`
   | `apps:${AppsOverlayTab}`
   | 'media:mixer'
@@ -148,6 +156,16 @@ export function navigateToTarget(
   if (scope === 'devhub') {
     devHubActiveTabStore.set(rawSub as 'github' | 'ai')
     ctx.openWorkspace(DevHubPage, devhubConfig)
+    return
+  }
+
+  if (scope === 'audiomixer') {
+    const validTabs: AudioMixerTab[] = ['devices', 'apps', 'camera']
+    const nextTab = validTabs.includes(rawSub as AudioMixerTab)
+      ? (rawSub as AudioMixerTab)
+      : 'devices'
+    audioMixerActiveTabStore.set(nextTab)
+    ctx.openWorkspace(AudioMixerPage, audioMixerConfig)
     return
   }
 

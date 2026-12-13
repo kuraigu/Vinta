@@ -129,8 +129,16 @@ extern "C" BRIDGE_API int GetNativeAudioEndpoints(char* outJson, int maxLen) {
     return SafeInvokeInt([&]() { return GetAudioEndpointsJson(outJson, maxLen); });
 }
 
+extern "C" BRIDGE_API int GetNativeAudioCaptureEndpoints(char* outJson, int maxLen) {
+    return SafeInvokeInt([&]() { return GetAudioCaptureEndpointsJson(outJson, maxLen); });
+}
+
 extern "C" BRIDGE_API int SetNativeDefaultAudioEndpoint(const wchar_t* endpointId) {
     return SafeInvokeInt([&]() { return endpointId ? SetDefaultAudioEndpoint(endpointId) : 0; });
+}
+
+extern "C" BRIDGE_API int GetNativeMasterAudioVolume(int* outPercent, int* outMuted) {
+    return SafeInvokeInt([&]() { return GetMasterVolumeNative(outPercent, outMuted); });
 }
 
 extern "C" BRIDGE_API int SetNativeMasterAudioVolume(int percent) {
@@ -139,4 +147,12 @@ extern "C" BRIDGE_API int SetNativeMasterAudioVolume(int percent) {
 
 extern "C" BRIDGE_API int ToggleNativeMasterAudioMute(void) {
     return SafeInvokeInt([]() { return ToggleMasterMuteNative(); });
+}
+
+extern "C" BRIDGE_API int GetNativeMicState(int* outMuted, float* outPeak) {
+    return SafeInvokeInt([&]() { return GetMicStateNative(outMuted, outPeak); });
+}
+
+extern "C" BRIDGE_API int ToggleNativeMicMute(void) {
+    return SafeInvokeInt([]() { return ToggleMicMuteNative(); });
 }

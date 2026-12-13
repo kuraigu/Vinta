@@ -1917,7 +1917,8 @@ int SetAppAudioMuteByPID(uint32_t pid, bool mute) {
     return ModifyAudioSessionByPID(pid, false, 0, mute);
 }
 
-int GetAudioEndpointsJson(char* outBuf, int maxLen) {
+static int GetAudioEndpointsByFlow(EDataFlow flow, const char* flowName, const char* fallbackName, char* outBuf,
+                                   int maxLen) {
     if (!outBuf || maxLen <= 0)
         return 0;
     ComInitScope com;
@@ -1932,7 +1933,7 @@ int GetAudioEndpointsJson(char* outBuf, int maxLen) {
 
     std::wstring defaultId;
     IMMDevice* pDefDev = nullptr;
-    if (SUCCEEDED(pEnumerator->GetDefaultAudioEndpoint(eRender, eMultimedia, &pDefDev)) && pDefDev) {
+    if (SUCCEEDED(pEnumerator->GetDefaultAudioEndpoint(flow, eMultimedia, &pDefDev)) && pDefDev) {
         LPWSTR pStr = nullptr;
         if (SUCCEEDED(pDefDev->GetId(&pStr)) && pStr) {
             defaultId = pStr;
@@ -1942,7 +1943,7 @@ int GetAudioEndpointsJson(char* outBuf, int maxLen) {
     }
 
     IMMDeviceCollection* pCollection = nullptr;
-    if (FAILED(pEnumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &pCollection)) || !pCollection) {
+    if (FAILED(pEnumerator->EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE, &pCollection)) || !pCollection) {
         pEnumerator->Release();
         std::snprintf(outBuf, maxLen, "[]");
         return 0;
@@ -1980,13 +1981,13 @@ int GetAudioEndpointsJson(char* outBuf, int maxLen) {
                 pProps->Release();
             }
             if (friendlyName.empty())
-                friendlyName = "Audio Output Device";
+                friendlyName = fallbackName;
 
             if (!first)
                 json << ",";
             first = false;
             json << "{\"id\":\"" << EscapeJsonString(idStr) << "\",\"name\":\"" << EscapeJsonString(friendlyName)
-                 << "\",\"isDefault\":" << (isDef ? "true" : "false") << ",\"flow\":\"render\"}";
+                 << "\",\"isDefault\":" << (isDef ? "true" : "false") << ",\"flow\":\"" << flowName << "\"}";
             pEndpoint->Release();
         }
     }
@@ -2002,6 +2003,99 @@ int GetAudioEndpointsJson(char* outBuf, int maxLen) {
     return static_cast<int>(out.length());
 }
 
+int GetAudioEndpointsJson(char* outBuf, int maxLen) {
+    return GetAudioEndpointsByFlow(eRender, "render", "Audio Output Device", outBuf, maxLen);
+}
+
+int GetAudioCaptureEndpointsJson(char* outBuf, int maxLen) {
+    return GetAudioEndpointsByFlow(eCapture, "capture", "Audio Input Device", outBuf, maxLen);
+}
+
+static IMMDevice* AcquireDefaultCaptureDevice() {
+    IMMDeviceEnumerator* pEnumerator = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
+                                __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&pEnumerator))) ||
+        !pEnumerator) {
+        return nullptr;
+    }
+    IMMDevice* pDevice = nullptr;
+    HRESULT hr = pEnumerator->GetDefaultAudioEndpoint(eCapture, eCommunications, &pDevice);
+    if (FAILED(hr) || !pDevice) {
+        hr = pEnumerator->GetDefaultAudioEndpoint(eCapture, eMultimedia, &pDevice);
+    }
+    pEnumerator->Release();
+    if (FAILED(hr) || !pDevice)
+        return nullptr;
+    return pDevice;
+}
+
+int GetMicStateNative(int* outMuted, float* outPeak) {
+    if (outMuted)
+        *outMuted = 0;
+    if (outPeak)
+        *outPeak = 0.0f;
+
+    ComInitScope com;
+    IMMDevice* pDevice = AcquireDefaultCaptureDevice();
+    if (!pDevice)
+        return 0;
+
+    int ok = 0;
+    if (outMuted) {
+        IAudioEndpointVolume* pEndVol = nullptr;
+        if (SUCCEEDED(pDevice->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_INPROC_SERVER, nullptr,
+                                        reinterpret_cast<void**>(&pEndVol))) &&
+            pEndVol) {
+            BOOL muted = FALSE;
+            if (SUCCEEDED(pEndVol->GetMute(&muted))) {
+                *outMuted = muted ? 1 : 0;
+                ok = 1;
+            }
+            pEndVol->Release();
+        }
+    }
+
+    if (outPeak) {
+        IAudioMeterInformation* pMeter = nullptr;
+        if (SUCCEEDED(pDevice->Activate(__uuidof(IAudioMeterInformation), CLSCTX_INPROC_SERVER, nullptr,
+                                        reinterpret_cast<void**>(&pMeter))) &&
+            pMeter) {
+            float peak = 0.0f;
+            if (SUCCEEDED(pMeter->GetPeakValue(&peak))) {
+                *outPeak = peak;
+                ok = 1;
+            }
+            pMeter->Release();
+        }
+    }
+
+    pDevice->Release();
+    return ok;
+}
+
+int ToggleMicMuteNative() {
+    ComInitScope com;
+    IMMDevice* pDevice = AcquireDefaultCaptureDevice();
+    if (!pDevice)
+        return 0;
+
+    int result = 0;
+    IAudioEndpointVolume* pEndVol = nullptr;
+    if (SUCCEEDED(pDevice->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_INPROC_SERVER, nullptr,
+                                    reinterpret_cast<void**>(&pEndVol))) &&
+        pEndVol) {
+        BOOL muted = FALSE;
+        if (SUCCEEDED(pEndVol->GetMute(&muted))) {
+            if (SUCCEEDED(pEndVol->SetMute(!muted, nullptr))) {
+                result = 1;
+            }
+        }
+        pEndVol->Release();
+    }
+    pDevice->Release();
+    return result;
+}
+
 int SetDefaultAudioEndpoint(const wchar_t* endpointId) {
     if (!endpointId || !*endpointId)
         return 0;
@@ -2015,6 +2109,36 @@ int SetDefaultAudioEndpoint(const wchar_t* endpointId) {
         pPolicyConfig->SetDefaultEndpoint(endpointId, eCommunications);
         pPolicyConfig->Release();
         return 1;
+    }
+    return 0;
+}
+
+int GetMasterVolumeNative(int* outPercent, int* outMuted) {
+    if (outPercent)
+        *outPercent = 0;
+    if (outMuted)
+        *outMuted = 0;
+
+    ComInitScope com;
+    if (IAudioEndpointVolume* pEndVol = AcquireMasterEndpointVolume()) {
+        int ok = 0;
+        if (outPercent) {
+            float scalar = 0.0f;
+            if (SUCCEEDED(pEndVol->GetMasterVolumeLevelScalar(&scalar))) {
+                int pct = static_cast<int>(std::round(scalar * 100.0f));
+                *outPercent = std::max(0, std::min(100, pct));
+                ok = 1;
+            }
+        }
+        if (outMuted) {
+            BOOL muted = FALSE;
+            if (SUCCEEDED(pEndVol->GetMute(&muted))) {
+                *outMuted = muted ? 1 : 0;
+                ok = 1;
+            }
+        }
+        pEndVol->Release();
+        return ok;
     }
     return 0;
 }

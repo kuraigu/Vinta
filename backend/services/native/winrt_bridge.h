@@ -92,14 +92,26 @@ BRIDGE_API int SetNativeSessionMute(uint32_t pid, int mute);
 /** @brief Writes available audio output endpoints as JSON into outJson. */
 BRIDGE_API int GetNativeAudioEndpoints(char* outJson, int maxLen);
 
-/** @brief Switches the system default audio output device to the given endpoint ID. */
+/** @brief Writes available audio capture (microphone) endpoints as JSON into outJson. */
+BRIDGE_API int GetNativeAudioCaptureEndpoints(char* outJson, int maxLen);
+
+/** @brief Switches the system default audio output or capture device to the given endpoint ID. */
 BRIDGE_API int SetNativeDefaultAudioEndpoint(const wchar_t* endpointId);
+
+/** @brief Reads the master system output volume (0-100) and mute state. */
+BRIDGE_API int GetNativeMasterAudioVolume(int* outPercent, int* outMuted);
 
 /** @brief Sets the master system output volume (0-100). */
 BRIDGE_API int SetNativeMasterAudioVolume(int percent);
 
 /** @brief Toggles the master system output mute state. */
 BRIDGE_API int ToggleNativeMasterAudioMute(void);
+
+/** @brief Reads the default microphone mute state and live peak value. */
+BRIDGE_API int GetNativeMicState(int* outMuted, float* outPeak);
+
+/** @brief Toggles the default microphone mute state. */
+BRIDGE_API int ToggleNativeMicMute(void);
 
 #ifdef __cplusplus
 }

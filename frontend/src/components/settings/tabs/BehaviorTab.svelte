@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import {
+    AlignLeft,
     Layout,
     Home,
     Music,
@@ -31,6 +32,7 @@
     autoHideStore,
     homeAutoHideStore,
     mediaAutoHideStore,
+    lyricsEnabledStore,
     clickOutsideMinimizeStore,
     expandOnLastPageStore,
     resumeBannerEnabledStore,
@@ -122,6 +124,19 @@
       <ToggleSwitch
         bind:checked={$mediaAutoHideStore}
         ariaLabel={$tStore('settings.autohide_media_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.lyrics_enabled_label')}
+      description={$tStore('settings.lyrics_enabled_desc')}
+      icon={AlignLeft}
+      isDefault={$lyricsEnabledStore === lyricsEnabledStore.defaultValue}
+      onReset={() => lyricsEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$lyricsEnabledStore}
+        ariaLabel={$tStore('settings.lyrics_enabled_label')}
       />
     </SettingItem>
 

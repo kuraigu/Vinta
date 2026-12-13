@@ -7,6 +7,7 @@
 
 import { get, writable } from 'svelte/store'
 import { isIslandHiddenStore } from './ui'
+import * as AppApi from '../../bindings/Vinta/backend/app.js'
 import {
   GetAppAudioSessions,
   SetAppAudioVolume,
@@ -18,10 +19,36 @@ import {
 } from '../../bindings/Vinta/backend/app.js'
 import type { AppAudioSession, AudioEndpoint } from '../../bindings/Vinta/backend/services/models.js'
 
+export type AudioMixerTab = 'devices' | 'apps' | 'camera'
+
+export interface MasterVolumeState {
+  volume: number
+  isMuted: boolean
+}
+
+export interface MicState {
+  isMuted: boolean
+  peak: number
+}
+
+interface AudioMixerExtendedApi {
+  GetMasterAudioState?: () => Promise<MasterVolumeState>
+  GetAudioCaptureEndpoints?: () => Promise<AudioEndpoint[]>
+  SetDefaultAudioCaptureEndpoint?: (endpointID: string) => Promise<boolean>
+  GetMasterMicState?: () => Promise<MicState>
+  ToggleMasterMicMute?: () => Promise<boolean>
+}
+
+const extendedAudioApi = AppApi as unknown as AudioMixerExtendedApi
+
+export const audioMixerActiveTabStore = writable<AudioMixerTab>('devices')
 export const audioSessionsStore = writable<AppAudioSession[]>([])
 export const audioEndpointsStore = writable<AudioEndpoint[]>([])
+export const captureEndpointsStore = writable<AudioEndpoint[]>([])
 export const masterVolumeStore = writable<number>(100)
 export const masterMuteStore = writable<boolean>(false)
+export const micMutedStore = writable<boolean>(false)
+export const micPeakStore = writable<number>(0)
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let pollSubscriberCount = 0
@@ -139,6 +166,141 @@ export async function toggleMasterMute(): Promise<void> {
 }
 
 /**
+ * Fetches active audio capture (microphone) endpoints via native bridge, with
+ * WebRTC device enumeration fallback when bindings are not yet regenerated.
+ */
+export async function refreshCaptureEndpoints(): Promise<void> {
+  if (typeof extendedAudioApi.GetAudioCaptureEndpoints === 'function') {
+    try {
+      const endpoints = await extendedAudioApi.GetAudioCaptureEndpoints()
+      if (endpoints && endpoints.length > 0) {
+        captureEndpointsStore.set(endpoints)
+        return
+      }
+    } catch {
+      // Fall through to browser enumeration
+    }
+  }
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
+    return
+  }
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    const mics = devices
+      .filter((d) => d.kind === 'audioinput')
+      .map((d, idx) => ({
+        id: d.deviceId || `mic-${idx}`,
+        name: d.label || `Microphone ${idx + 1}`,
+        isDefault: d.deviceId === 'default' || idx === 0,
+        flow: 'capture'
+      }))
+    captureEndpointsStore.set(mics)
+  } catch {
+    // Ignore enumeration errors
+  }
+}
+
+/**
+ * Switches the system default capture (microphone) endpoint.
+ */
+export async function switchDefaultCaptureEndpoint(endpointId: string): Promise<void> {
+  captureEndpointsStore.update((list) =>
+    list.map((ep) => ({
+      ...ep,
+      isDefault: ep.id === endpointId
+    }))
+  )
+  if (typeof extendedAudioApi.SetDefaultAudioCaptureEndpoint === 'function') {
+    try {
+      await extendedAudioApi.SetDefaultAudioCaptureEndpoint(endpointId)
+      setTimeout(refreshCaptureEndpoints, 300)
+    } catch {
+      // Ignore IPC error
+    }
+  }
+}
+
+/**
+ * Reads the current default microphone mute state and peak level.
+ */
+export async function refreshMicState(): Promise<void> {
+  if (typeof extendedAudioApi.GetMasterMicState !== 'function') return
+  try {
+    const state = await extendedAudioApi.GetMasterMicState()
+    if (state) {
+      micMutedStore.set(Boolean(state.isMuted))
+      micPeakStore.set(Number(state.peak) || 0)
+    }
+  } catch {
+    // Ignore IPC error
+  }
+}
+
+/**
+ * Toggles the system default microphone mute state.
+ */
+export async function toggleMicMute(): Promise<void> {
+  micMutedStore.update((m) => !m)
+  if (typeof extendedAudioApi.ToggleMasterMicMute === 'function') {
+    try {
+      await extendedAudioApi.ToggleMasterMicMute()
+      setTimeout(refreshMicState, 120)
+    } catch {
+      // Ignore IPC error
+    }
+  }
+}
+
+/**
+ * Plays a gentle dual-tone chime through the active default output device.
+ */
+export function playSpeakerTestChime(): void {
+  if (typeof window === 'undefined') return
+  const AudioCtx =
+    window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioCtx) return
+  try {
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const freqs = [523.25, 659.25]
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(freq, now + i * 0.14)
+      gain.gain.setValueAtTime(0.001, now + i * 0.14)
+      gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.14 + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.42)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + i * 0.14)
+      osc.stop(now + i * 0.14 + 0.45)
+    })
+    setTimeout(() => {
+      void ctx.close()
+    }, 900)
+  } catch {
+    // Ignore audio context errors
+  }
+}
+
+/**
+ * Reads the actual Windows master output volume and mute state.
+ */
+export async function refreshMasterAudioState(): Promise<void> {
+  if (typeof extendedAudioApi.GetMasterAudioState !== 'function') return
+  try {
+    const state = await extendedAudioApi.GetMasterAudioState()
+    if (state) {
+      masterVolumeStore.set(Math.max(0, Math.min(100, Number(state.volume) || 0)))
+      masterMuteStore.set(Boolean(state.isMuted))
+    }
+  } catch {
+    // Ignore IPC error
+  }
+}
+
+/**
  * Starts periodic polling when an audio mixer UI is opened.
  */
 export function startMixerPolling(): () => void {
@@ -146,9 +308,13 @@ export function startMixerPolling(): () => void {
   if (pollSubscriberCount === 1) {
     void refreshAudioSessions()
     void refreshAudioEndpoints()
+    void refreshCaptureEndpoints()
+    void refreshMasterAudioState()
+    void refreshMicState()
     pollTimer = setInterval(() => {
       if (!get(isIslandHiddenStore)) {
         void refreshAudioSessions()
+        void refreshMicState()
       }
     }, 1200)
   }

@@ -38,6 +38,12 @@ func (a *App) SetDefaultAudioEndpoint(endpointID string) bool {
 	return services.SetNativeDefaultAudioEndpoint(endpointID)
 }
 
+// GetMasterAudioState returns the system master output volume (0-100) and mute state.
+func (a *App) GetMasterAudioState() services.MasterVolumeState {
+	state, _ := services.GetNativeMasterVolumeState()
+	return state
+}
+
 // SetMasterAudioVolume sets the system master volume level (0-100).
 func (a *App) SetMasterAudioVolume(percent float64) bool {
 	return services.SetNativeMasterVolume(float32(percent))
@@ -46,4 +52,28 @@ func (a *App) SetMasterAudioVolume(percent float64) bool {
 // ToggleMasterAudioMute toggles the master audio mute state.
 func (a *App) ToggleMasterAudioMute() bool {
 	return services.ToggleNativeMasterMute()
+}
+
+// GetAudioCaptureEndpoints returns active audio input (microphone) devices.
+func (a *App) GetAudioCaptureEndpoints() []services.AudioEndpoint {
+	endpoints, _ := services.GetNativeAudioCaptureEndpoints()
+	if endpoints == nil {
+		return []services.AudioEndpoint{}
+	}
+	return endpoints
+}
+
+// SetDefaultAudioCaptureEndpoint switches the active default recording device.
+func (a *App) SetDefaultAudioCaptureEndpoint(endpointID string) bool {
+	return services.SetNativeDefaultAudioEndpoint(endpointID)
+}
+
+// GetMasterMicState returns the default microphone mute state and live peak meter value.
+func (a *App) GetMasterMicState() services.MicState {
+	return services.GetNativeMicState()
+}
+
+// ToggleMasterMicMute toggles the default microphone mute state.
+func (a *App) ToggleMasterMicMute() bool {
+	return services.ToggleNativeMicMute()
 }

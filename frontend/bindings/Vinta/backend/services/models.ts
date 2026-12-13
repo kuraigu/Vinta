@@ -59,6 +59,7 @@ export class AppAudioSession {
 
 /**
  * AudioEndpoint represents an active audio playback or capture device.
+ * AudioEndpoint represents a playback or capture audio device.
  */
 export class AudioEndpoint {
     "id": string;
@@ -138,6 +139,62 @@ export class BatteryStatus {
     static createFrom($$source: any = {}): BatteryStatus {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new BatteryStatus($$parsedSource as Partial<BatteryStatus>);
+    }
+}
+
+/**
+ * MasterVolumeState represents the system master output volume (0-100) and mute state.
+ */
+export class MasterVolumeState {
+    "volume": number;
+    "isMuted": boolean;
+
+    /** Creates a new MasterVolumeState instance. */
+    constructor($$source: Partial<MasterVolumeState> = {}) {
+        if (!("volume" in $$source)) {
+            this["volume"] = 0;
+        }
+        if (!("isMuted" in $$source)) {
+            this["isMuted"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MasterVolumeState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MasterVolumeState {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MasterVolumeState($$parsedSource as Partial<MasterVolumeState>);
+    }
+}
+
+/**
+ * MicState represents the default microphone mute state and live peak level.
+ */
+export class MicState {
+    "isMuted": boolean;
+    "peak": number;
+
+    /** Creates a new MicState instance. */
+    constructor($$source: Partial<MicState> = {}) {
+        if (!("isMuted" in $$source)) {
+            this["isMuted"] = false;
+        }
+        if (!("peak" in $$source)) {
+            this["peak"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicState {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MicState($$parsedSource as Partial<MicState>);
     }
 }
 

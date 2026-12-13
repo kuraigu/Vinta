@@ -134,3 +134,8 @@
   background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
   --glow-color: rgba(251, 191, 36, 0.45);
 }
+
+.app-brand.app-camera-check {
+  background: linear-gradient(135deg, #818cf8 0%, #4f46e5 100%);
+  --glow-color: rgba(129, 140, 248, 0.45);
+}

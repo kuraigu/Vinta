@@ -5,6 +5,7 @@
 import {
   House,
   Bell,
+  Camera,
   Music,
   Settings,
   Info,
@@ -251,7 +252,16 @@ export function createBuiltInApps({
       category: 'media',
       icon: SlidersHorizontal,
       visibilityKey: 'audiomixer',
-      action: () => openWorkspace(AudioMixerPage, audioMixerConfig)
+      action: () => navigateToTarget('audiomixer:devices', ctx)
+    },
+    {
+      id: 'camera-check',
+      nameKey: 'apps.camera_check_name',
+      descKey: 'apps.camera_check_desc',
+      category: 'media',
+      icon: Camera,
+      visibilityKey: 'audiomixer',
+      action: () => navigateToTarget('audiomixer:camera', ctx)
     },
     {
       id: 'notes',

@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    AlignLeft,
     ListMusic,
     Pin,
     Repeat,
@@ -14,6 +15,7 @@
   import { SelectMediaSession } from '../../../bindings/Vinta/backend/app.js'
   import {
     audioPeakStore,
+    lyricsEnabledStore,
     pinnedMediaSourceStore,
     tStore,
     type MediaData
@@ -25,6 +27,7 @@
   } from '../../stores/audioMixer'
   import { islandTooltip } from '../../services/islandTooltip'
   import AudioMixerDrawer from '../AudioMixerDrawer.svelte'
+  import LyricsDrawer from './LyricsDrawer.svelte'
   import Clock from '../Clock.svelte'
   import DynamicEqualizer from '../DynamicEqualizer.svelte'
   import MediaSourcesDrawer from '../MediaSourcesDrawer.svelte'
@@ -40,6 +43,7 @@
     appBrand: { name: string; icon?: string }
     isSessionMenuOpen: boolean
     isAudioMixerOpen: boolean
+    isLyricsOpen: boolean
     isExpandedArtistOverflowing: boolean
     expandedArtistDuration: number
     expandedArtistNode: HTMLElement | null
@@ -59,6 +63,8 @@
     onTogglePinSource: (e: MouseEvent) => void
     onToggleSessionMenu: (e: MouseEvent) => void
     onToggleAudioMixer: (e: MouseEvent) => void
+    onToggleLyrics: (e: MouseEvent) => void
+    onSeekToMs: (timeMs: number) => void
     onVolPointerDown: () => void
     onVolPointerUp: () => void
     onVolInput: (e: Event) => void
@@ -81,6 +87,7 @@
     appBrand,
     isSessionMenuOpen = $bindable(false),
     isAudioMixerOpen = $bindable(false),
+    isLyricsOpen = $bindable(false),
     isExpandedArtistOverflowing,
     expandedArtistDuration,
     expandedArtistNode = $bindable(null),
@@ -100,6 +107,8 @@
     onTogglePinSource,
     onToggleSessionMenu,
     onToggleAudioMixer,
+    onToggleLyrics,
+    onSeekToMs,
     onVolPointerDown,
     onVolPointerUp,
     onVolInput,
@@ -292,7 +301,9 @@
 <!-- Expanded Player Content -->
 <div
   class="expanded-card"
-  class:has-active-drawer={isSessionMenuOpen || isAudioMixerOpen}
+  class:has-active-drawer={isSessionMenuOpen ||
+    isAudioMixerOpen ||
+    isLyricsOpen}
 >
   {#if isSessionMenuOpen && media.sessions && media.sessions.length > 0}
     <MediaSourcesDrawer
@@ -308,6 +319,15 @@
     />
   {:else if isAudioMixerOpen}
     <AudioMixerDrawer onClose={() => (isAudioMixerOpen = false)} />
+  {:else if isLyricsOpen}
+    <LyricsDrawer
+      title={media.title || ''}
+      artist={media.artist || ''}
+      durationMs={media.durationMs || 0}
+      currentPosMs={currentPos}
+      onSeek={onSeekToMs}
+      onClose={() => (isLyricsOpen = false)}
+    />
   {:else}
     <!-- Middle Row: Left-aligned Artist (Line 1) + Track Title (Line 2) + Hero Play/Pause Button -->
     <div class="middle-section">
@@ -495,6 +515,20 @@
         >
           <SlidersHorizontal size={14} />
         </button>
+
+        {#if $lyricsEnabledStore}
+          <button
+            class="action-btn lyrics-btn"
+            class:is-active={isLyricsOpen}
+            use:islandTooltip={{
+              text: $tStore('media.lyrics_title')
+            }}
+            aria-label={$tStore('media.lyrics_title')}
+            onclick={onToggleLyrics}
+          >
+            <AlignLeft size={14} />
+          </button>
+        {/if}
       </div>
 
       <!-- Volume Slider Control -->
