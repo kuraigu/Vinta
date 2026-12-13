@@ -650,6 +650,10 @@ export const clickOutsideMinimizeStore = persistentWritable<boolean>(
   'vinta_click_outside_minimize',
   true
 )
+export const expandOnLastPageStore = persistentWritable<boolean>(
+  'vinta_expand_on_last_page',
+  false
+)
 export const resumeBannerEnabledStore = persistentWritable<boolean>(
   'vinta_resume_banner_enabled',
   true

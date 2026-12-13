@@ -399,6 +399,8 @@
     "autohide_media_label": "Awtomatikong Itago ang Media Widget",
     "click_outside_minimize_label": "Minimize on Click Outside",
     "click_outside_minimize_desc": "Collapse the expanded island when clicking another window unless pinned",
+    "expand_on_last_page_label": "Expand on Last Page",
+    "expand_on_last_page_desc": "Return directly to the last page you minimized from and disable return banners",
     "resume_banner_label": "Show Return Banner",
     "resume_banner_desc": "Show a quick return banner after minimizing a page to an active widget",
     "autohide_delay_label": "Tagal Bago Itago",

@@ -32,6 +32,7 @@
     homeAutoHideStore,
     mediaAutoHideStore,
     clickOutsideMinimizeStore,
+    expandOnLastPageStore,
     resumeBannerEnabledStore,
     autoHideDelayStore,
     feedbackTimeoutSecStore,
@@ -152,6 +153,20 @@
     </SettingItem>
 
     <SettingItem
+      label={$tStore('settings.expand_on_last_page_label')}
+      description={$tStore('settings.expand_on_last_page_desc')}
+      icon={RotateCcw}
+      isDefault={$expandOnLastPageStore ===
+        expandOnLastPageStore.defaultValue}
+      onReset={() => expandOnLastPageStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$expandOnLastPageStore}
+        ariaLabel={$tStore('settings.expand_on_last_page_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
       label={$tStore('settings.resume_banner_label')}
       description={$tStore('settings.resume_banner_desc')}
       icon={RotateCcw}
@@ -161,6 +176,7 @@
     >
       <ToggleSwitch
         bind:checked={$resumeBannerEnabledStore}
+        disabled={$expandOnLastPageStore}
         ariaLabel={$tStore('settings.resume_banner_label')}
       />
     </SettingItem>

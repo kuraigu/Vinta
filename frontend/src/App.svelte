@@ -123,6 +123,7 @@
     skipOverlayAnimationStore,
     appsOverlayTabStore,
     clickOutsideMinimizeStore,
+    expandOnLastPageStore,
     resumeBannerEnabledStore,
     overlayPinnedStore,
     overlayPinOverrideStore,
@@ -937,6 +938,7 @@
     }
     collapseOnOverlayClose = false
     if (
+      $expandOnLastPageStore &&
       expanded &&
       activePage &&
       activePage !== HomePage &&
@@ -1265,8 +1267,21 @@
     const expandedChanged = expanded !== expand
     if (expand) {
       lastPageBeforeMinimize = null
+    } else if (
+      $expandOnLastPageStore &&
+      expanded &&
+      activePage &&
+      activePage !== HomePage &&
+      activePage !== Notification &&
+      !isOnboardingActive
+    ) {
+      lastPageBeforeMinimize = {
+        page: activePage,
+        config: islandConfig
+      }
     }
     if (
+      !$expandOnLastPageStore &&
       $resumeBannerEnabledStore &&
       expanded &&
       !expand &&
@@ -1284,6 +1299,7 @@
         }
       }
     } else if (
+      $expandOnLastPageStore ||
       (resumeBannerTarget && page === resumeBannerTarget.page) ||
       (expanded &&
         expand &&
@@ -1748,11 +1764,14 @@
       })
       return
     }
-    if (lastPageBeforeMinimize) {
+    if ($expandOnLastPageStore && lastPageBeforeMinimize) {
       const target = lastPageBeforeMinimize
       lastPageBeforeMinimize = null
       navigateTo(target.page, target.config, true)
       return
+    }
+    if (!$expandOnLastPageStore && lastPageBeforeMinimize) {
+      lastPageBeforeMinimize = null
     }
     if (isHidden) {
       isHidden = false

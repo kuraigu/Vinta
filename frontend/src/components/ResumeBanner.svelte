@@ -9,7 +9,12 @@
   import { ArrowLeft, X } from 'lucide-svelte'
   import { undoToastStore } from '../stores/undoToastStore'
   import { PAGE_META_BY_ID } from '../controllers/pageRegistry'
-  import { animScaleStore, resumeBannerEnabledStore, tStore } from '../store'
+  import {
+    animScaleStore,
+    expandOnLastPageStore,
+    resumeBannerEnabledStore,
+    tStore
+  } from '../store'
 
   interface Props {
     targetId: string | null
@@ -33,6 +38,7 @@
   $effect(function autoDismissFallbackForReducedMotion() {
     if (
       !targetMeta ||
+      $expandOnLastPageStore ||
       !$resumeBannerEnabledStore ||
       $undoToastStore ||
       isPaused
@@ -58,7 +64,7 @@
   }
 </script>
 
-{#if targetMeta && $resumeBannerEnabledStore && !$undoToastStore}
+{#if targetMeta && !$expandOnLastPageStore && $resumeBannerEnabledStore && !$undoToastStore}
   {@const BannerIcon = targetMeta.icon}
   <div
     class="resume-banner-slot"
