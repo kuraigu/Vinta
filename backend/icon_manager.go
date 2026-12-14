@@ -169,31 +169,42 @@ func normalizeIconFile(filePath string) {
 			c01 := nrgba.NRGBAAt(x0, y1)
 			c11 := nrgba.NRGBAAt(x1, y1)
 
-			lerp := func(a, b, t float64) uint8 {
-				v := math.Round(a*(1-t) + b*t)
-				if v < 0 {
+			clampByte := func(v float64) uint8 {
+				r := math.Round(v)
+				if r < 0 {
 					return 0
 				}
-				if v > 255 {
+				if r > 255 {
 					return 255
 				}
-				return uint8(v)
+				return uint8(r)
 			}
-			topR := float64(c00.R)*(1-wx) + float64(c10.R)*wx
-			topG := float64(c00.G)*(1-wx) + float64(c10.G)*wx
-			topB := float64(c00.B)*(1-wx) + float64(c10.B)*wx
-			topA := float64(c00.A)*(1-wx) + float64(c10.A)*wx
 
-			botR := float64(c01.R)*(1-wx) + float64(c11.R)*wx
-			botG := float64(c01.G)*(1-wx) + float64(c11.G)*wx
-			botB := float64(c01.B)*(1-wx) + float64(c11.B)*wx
-			botA := float64(c01.A)*(1-wx) + float64(c11.A)*wx
+			// Interpolate in premultiplied alpha space to avoid dark/colored edge halos.
+			a00, a10 := float64(c00.A)/255.0, float64(c10.A)/255.0
+			a01, a11 := float64(c01.A)/255.0, float64(c11.A)/255.0
+
+			topA := a00*(1-wx) + a10*wx
+			topR := (float64(c00.R)*a00)*(1-wx) + (float64(c10.R)*a10)*wx
+			topG := (float64(c00.G)*a00)*(1-wx) + (float64(c10.G)*a10)*wx
+			topB := (float64(c00.B)*a00)*(1-wx) + (float64(c10.B)*a10)*wx
+
+			botA := a01*(1-wx) + a11*wx
+			botR := (float64(c01.R)*a01)*(1-wx) + (float64(c11.R)*a11)*wx
+			botG := (float64(c01.G)*a01)*(1-wx) + (float64(c11.G)*a11)*wx
+			botB := (float64(c01.B)*a01)*(1-wx) + (float64(c11.B)*a11)*wx
+
+			outA := topA*(1-wy) + botA*wy
+			if outA <= 0.0 {
+				dst.SetNRGBA(dx, dy, color.NRGBA{})
+				continue
+			}
 
 			dst.SetNRGBA(dx, dy, color.NRGBA{
-				R: lerp(topR, botR, wy),
-				G: lerp(topG, botG, wy),
-				B: lerp(topB, botB, wy),
-				A: lerp(topA, botA, wy),
+				R: clampByte((topR*(1-wy) + botR*wy) / outA),
+				G: clampByte((topG*(1-wy) + botG*wy) / outA),
+				B: clampByte((topB*(1-wy) + botB*wy) / outA),
+				A: clampByte(outA * 255.0),
 			})
 		}
 	}

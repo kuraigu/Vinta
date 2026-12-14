@@ -38,7 +38,6 @@
   color: var(--vinta-text-primary);
   background: var(--vinta-contrast-hover);
   border-color: transparent;
-  transform: scale(1.08);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 

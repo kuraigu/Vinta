@@ -22,6 +22,7 @@ export const SPLIT_CAPABLE_PAGE_IDS = [
 
 const GROUPS_STORAGE_KEY = 'vinta_split_groups'
 const ACTIVE_STORAGE_KEY = 'vinta_active_split'
+const ACTIVE_PAIR_STORAGE_KEY = 'vinta_active_split_pair'
 
 function loadSavedGroups(): SplitGroupPair[] {
   if (typeof window === 'undefined') return []
@@ -77,7 +78,49 @@ function persistActiveSplit(secondaryId: string | null): void {
   }
 }
 
+function loadActivePair(): SplitGroupPair | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_PAIR_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 2 &&
+      typeof parsed[0] === 'string' &&
+      typeof parsed[1] === 'string' &&
+      parsed[0] !== parsed[1] &&
+      isSplitCapablePageId(parsed[0]) &&
+      isSplitCapablePageId(parsed[1])
+    ) {
+      return [parsed[0], parsed[1]]
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function persistActivePair(pair: SplitGroupPair | null): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (
+      pair &&
+      pair[0] !== pair[1] &&
+      isSplitCapablePageId(pair[0]) &&
+      isSplitCapablePageId(pair[1])
+    ) {
+      window.localStorage.setItem(ACTIVE_PAIR_STORAGE_KEY, JSON.stringify(pair))
+    } else {
+      window.localStorage.removeItem(ACTIVE_PAIR_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export const splitSecondaryPageIdStore = writable<string | null>(loadActiveSplit())
+export const splitPairStore = writable<SplitGroupPair | null>(loadActivePair())
 export const savedSplitGroupsStore = writable<SplitGroupPair[]>(loadSavedGroups())
 
 /**
@@ -101,11 +144,18 @@ export function isSplitGroupSaved(primaryId: string, secondaryId: string): boole
 
 /**
  * Opens a secondary split pane and persists it as the active split view.
+ * When primaryId is provided, records the full ordered pair so shell chrome
+ * (such as the Dock) can restore and render the group while minimized or on Home.
  */
-export function openSplit(secondaryId: string): void {
+export function openSplit(secondaryId: string, primaryId?: string): void {
   if (!isSplitCapablePageId(secondaryId)) return
   splitSecondaryPageIdStore.set(secondaryId)
   persistActiveSplit(secondaryId)
+  if (primaryId && isSplitCapablePageId(primaryId) && primaryId !== secondaryId) {
+    const pair: SplitGroupPair = [primaryId, secondaryId]
+    splitPairStore.set(pair)
+    persistActivePair(pair)
+  }
 }
 
 /**
@@ -143,4 +193,6 @@ export function removeSavedSplitGroup(primaryId: string, secondaryId: string): v
 export function closeSplit(): void {
   splitSecondaryPageIdStore.set(null)
   persistActiveSplit(null)
+  splitPairStore.set(null)
+  persistActivePair(null)
 }

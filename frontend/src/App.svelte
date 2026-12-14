@@ -745,7 +745,9 @@
     const r = isHid
       ? hiddenBounds.r
       : isExp
-        ? effectiveConfig.expanded.r
+        ? $activeOverlayStore !== null
+          ? OVERLAY_DIMENSIONS.r
+          : effectiveConfig.expanded.r
         : effectiveConfig.minimal.r
 
     return { w, h, r }

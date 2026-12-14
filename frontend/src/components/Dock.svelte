@@ -50,6 +50,7 @@
     isSplitCapablePageId,
     openSplit,
     savedSplitGroupsStore,
+    splitPairStore,
     splitSecondaryPageIdStore
   } from '../stores/splitView'
   import { fileShelfStore } from '../stores/fileShelf'
@@ -274,15 +275,37 @@
   let canSplitActivePage = $derived(
     isSplitCapablePageId(activePageId) && $activeOverlayStore === null
   )
-  let splitSecondaryMeta = $derived.by(() => {
+  let isSplitActiveOnCurrentPage = $derived.by(() => {
     const id = $splitSecondaryPageIdStore
-    if (!id || id === activePageId) return null
-    return PAGE_META_BY_ID.get(id) ?? null
+    return (
+      Boolean(id) &&
+      Boolean(activePageId) &&
+      isSplitCapablePageId(activePageId) &&
+      id !== activePageId &&
+      Boolean(PAGE_META_BY_ID.get(id!))
+    )
   })
-  let splitPrimaryMeta = $derived.by(() => {
-    if (!splitSecondaryMeta || !activePageId) return null
-    return PAGE_META_BY_ID.get(activePageId) ?? null
+  let resolvedSplitPair = $derived.by((): [string, string] | null => {
+    if (isSplitActiveOnCurrentPage && activePageId && $splitSecondaryPageIdStore) {
+      return [activePageId, $splitSecondaryPageIdStore]
+    }
+    const persisted = $splitPairStore
+    if (
+      persisted &&
+      persisted[0] !== persisted[1] &&
+      PAGE_META_BY_ID.get(persisted[0]) &&
+      PAGE_META_BY_ID.get(persisted[1])
+    ) {
+      return [persisted[0], persisted[1]]
+    }
+    return null
   })
+  let splitPrimaryMeta = $derived(
+    resolvedSplitPair ? PAGE_META_BY_ID.get(resolvedSplitPair[0]) ?? null : null
+  )
+  let splitSecondaryMeta = $derived(
+    resolvedSplitPair ? PAGE_META_BY_ID.get(resolvedSplitPair[1]) ?? null : null
+  )
   let splitChoices = $derived.by(() => {
     if (!activePageId) return []
     return DYNAMIC_DOCK_PAGE_LIST.filter(
@@ -293,10 +316,17 @@
     )
   })
   let groupedPairIds = $derived(
-    splitSecondaryMeta && activePageId
-      ? new Set([activePageId, splitSecondaryMeta.id])
+    resolvedSplitPair
+      ? new Set([resolvedSplitPair[0], resolvedSplitPair[1]])
       : new Set<string>()
   )
+
+  function restoreSplitGroup(e: MouseEvent) {
+    e.stopPropagation()
+    if (!splitPrimaryMeta || !splitSecondaryMeta) return
+    openSplit(splitSecondaryMeta.id, splitPrimaryMeta.id)
+    navigate(splitPrimaryMeta.page, splitPrimaryMeta.config, true)
+  }
 
   const partitionedMiddle = $derived.by(() => {
     const fixedButtons = (canGoBack ? 3 : 2) + 2 + (canSplitActivePage ? 1 : 0)
@@ -595,8 +625,8 @@
             <DockButton
               tooltip={$tStore(splitPrimaryMeta.labelKey)}
               tooltipPosition="bottom"
-              active={true}
-              onclick={(e: MouseEvent) => e.stopPropagation()}
+              active={isSplitActiveOnCurrentPage}
+              onclick={restoreSplitGroup}
             >
               <PrimaryIcon size={16} />
             </DockButton>
@@ -604,8 +634,8 @@
             <DockButton
               tooltip={$tStore(splitSecondaryMeta.labelKey)}
               tooltipPosition="bottom"
-              active={true}
-              onclick={(e: MouseEvent) => e.stopPropagation()}
+              active={isSplitActiveOnCurrentPage}
+              onclick={restoreSplitGroup}
             >
               <SecondaryIcon size={16} />
             </DockButton>
@@ -716,7 +746,7 @@
           </DockButton>
           {#if splitMenuOpen}
             <div class="dock-overflow-popover" role="menu">
-              {#if splitSecondaryMeta && activePageId}
+              {#if isSplitActiveOnCurrentPage && splitSecondaryMeta && activePageId}
                 <button
                   type="button"
                   class="dock-overflow-item"
@@ -726,7 +756,7 @@
                     splitMenuOpen = false
                     const nextMeta = PAGE_META_BY_ID.get(splitSecondaryMeta.id)
                     if (nextMeta) {
-                      splitSecondaryPageIdStore.set(activePageId)
+                      openSplit(activePageId, nextMeta.id)
                       navigate(nextMeta.page, nextMeta.config, true)
                     }
                   }}
@@ -753,7 +783,7 @@
                 </button>
                 <div class="dock-split-menu-sep" aria-hidden="true"></div>
               {/if}
-              {#if $savedSplitGroupsStore.length > 0 && !splitSecondaryMeta}
+              {#if $savedSplitGroupsStore.length > 0 && !isSplitActiveOnCurrentPage}
                 <div class="dock-split-menu-header">
                   {$tStore('dock.split_saved_groups')}
                 </div>
@@ -768,7 +798,7 @@
                       onclick={(e: MouseEvent) => {
                         e.stopPropagation()
                         splitMenuOpen = false
-                        openSplit(rightMeta.id)
+                        openSplit(rightMeta.id, leftMeta.id)
                         navigate(leftMeta.page, leftMeta.config, true)
                       }}
                     >
@@ -790,7 +820,7 @@
                   onclick={(e: MouseEvent) => {
                     e.stopPropagation()
                     splitMenuOpen = false
-                    openSplit(choice.id)
+                    openSplit(choice.id, activePageId ?? undefined)
                   }}
                 >
                   <ChoiceIcon size={16} />

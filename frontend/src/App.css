@@ -149,10 +149,6 @@
   animation: none !important;
 }
 
-:global(svg) {
-  shape-rendering: geometricPrecision;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :global(*),
   :global(*::before),

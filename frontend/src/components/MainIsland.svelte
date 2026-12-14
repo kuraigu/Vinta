@@ -474,7 +474,7 @@
     if (!currentPrimaryId || !secondaryId) return
     const nextPrimary = PAGE_MAPPINGS[secondaryId]
     if (!nextPrimary) return
-    openSplit(currentPrimaryId)
+    openSplit(currentPrimaryId, secondaryId)
     navigate?.(nextPrimary.page, nextPrimary.config, true)
   }
 
@@ -880,20 +880,6 @@
       </div>
     {/if}
 
-    {#if expanded && !isPageDormant && activeOverlay === 'notifications'}
-      {#await import('../pages/overlays/NotificationsOverlayPage.svelte') then { default: NotificationsOverlayPage }}
-        <NotificationsOverlayPage onClose={onCloseOverlay} />
-      {/await}
-    {:else if expanded && !isPageDormant && activeOverlay === 'apps'}
-      {#await import('../pages/overlays/AppsOverlayPage.svelte') then { default: AppsOverlayPage }}
-        <AppsOverlayPage onClose={onCloseOverlay} />
-      {/await}
-    {:else if expanded && !isPageDormant && activeOverlay === 'feedback'}
-      {#await import('../pages/overlays/FeedbackOverlayPage.svelte') then { default: FeedbackOverlayPage }}
-        <FeedbackOverlayPage onClose={onCloseOverlay} />
-      {/await}
-    {/if}
-
     {#if !isPageDormant}
       <div
         class="dock-overlay-wrapper"
@@ -911,6 +897,20 @@
       </div>
     {/if}
   </div>
+
+  {#if expanded && !isHidden && !isPageDormant && activeOverlay === 'notifications'}
+    {#await import('../pages/overlays/NotificationsOverlayPage.svelte') then { default: NotificationsOverlayPage }}
+      <NotificationsOverlayPage onClose={onCloseOverlay} />
+    {/await}
+  {:else if expanded && !isHidden && !isPageDormant && activeOverlay === 'apps'}
+    {#await import('../pages/overlays/AppsOverlayPage.svelte') then { default: AppsOverlayPage }}
+      <AppsOverlayPage onClose={onCloseOverlay} />
+    {/await}
+  {:else if expanded && !isHidden && !isPageDormant && activeOverlay === 'feedback'}
+    {#await import('../pages/overlays/FeedbackOverlayPage.svelte') then { default: FeedbackOverlayPage }}
+      <FeedbackOverlayPage onClose={onCloseOverlay} />
+    {/await}
+  {/if}
 
   <!-- Shrinking Timeout Bar -->
   {#if isTimeoutActive && (shouldCurrentPageAutoHide || (activePage !== HomePage && (activePage !== MediaPage || !isMediaActive) && (activePage !== TimerPage || !isTimerActive))) && !expanded && !isHidden}
