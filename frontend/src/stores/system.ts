@@ -114,6 +114,8 @@ export interface MediaData {
   audioPeak?: number
   positionMs: number
   durationMs: number
+  playbackRate?: number
+  capturedAtMs?: number
   volume?: number
   isMuted?: boolean
   canGoNext: boolean

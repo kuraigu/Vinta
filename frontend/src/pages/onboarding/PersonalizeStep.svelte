@@ -225,6 +225,10 @@
         {
           value: '1.3',
           label: $tStore('appearance.anim_smooth')
+        },
+        {
+          value: '1.65',
+          label: $tStore('appearance.anim_relaxed')
         }
       ]}
       value={animPresetValue}

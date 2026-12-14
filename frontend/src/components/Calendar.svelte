@@ -289,7 +289,9 @@
       }
     })
     timer = setInterval(() => {
-      realToday = new Date()
+      if (!document.hidden) {
+        realToday = new Date()
+      }
     }, 60000)
   })
 

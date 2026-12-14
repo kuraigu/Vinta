@@ -526,12 +526,6 @@ func onNativeMedia(cStr *byte) uintptr {
 		}
 		mediaMu.Unlock()
 
-		// When the island is in hidden mode, avoid emitting high-frequency timeline
-		// scrub ticks into WebView2. Only notify when track changes or play state toggles.
-		if hidden && !trackChanged && !playStateChanged {
-			return 0
-		}
-
 		cachedMediaStateMu.Lock()
 		if art != "" {
 			cachedMediaState = payload
@@ -550,6 +544,12 @@ func onNativeMedia(cStr *byte) uintptr {
 			cachedMediaState = payload
 		}
 		cachedMediaStateMu.Unlock()
+
+		// When the island is in hidden mode, avoid emitting high-frequency timeline
+		// scrub ticks into WebView2. Only notify when track changes or play state toggles.
+		if hidden && !trackChanged && !playStateChanged {
+			return 0
+		}
 
 		if !isFrontendReady.Load() {
 			return 0

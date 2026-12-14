@@ -39,7 +39,7 @@
   import ScrollView from '../components/ScrollView.svelte'
   import BentoCard from '../components/BentoCard.svelte'
   import CustomSelect from '../components/CustomSelect.svelte'
-  import { tStore } from '../store'
+  import { isIslandHiddenStore, tStore } from '../store'
   import { islandTooltip } from '../services/islandTooltip'
   import { resolveAppBrand } from '../services/iconService'
   import {
@@ -424,14 +424,18 @@
   }
   $effect(manageCameraLifecycleEffect)
 
+  function manageMixerPollingEffect() {
+    if (!expanded || $isIslandHiddenStore) return
+    return startMixerPolling()
+  }
+  $effect(manageMixerPollingEffect)
+
   onMount(() => {
-    const stopPolling = startMixerPolling()
     return () => {
       if (masterVolLockTimer) clearTimeout(masterVolLockTimer)
       if (speakerTestTimer) clearTimeout(speakerTestTimer)
       stopMicTest()
       stopCameraStream()
-      stopPolling()
     }
   })
 

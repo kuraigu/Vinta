@@ -215,12 +215,25 @@
     }
   }
 
+  function lockSeekTarget(clampedMs: number) {
+    const sessionTarget = media.activeSessionId || media.sourceApp || ''
+    localPosMs = clampedMs
+    seekVal = clampedMs
+    targetSeekPos = clampedMs
+    driftError = 0
+    isSeekingLocked = true
+    SendMediaControl(`seek:${clampedMs}:${sessionTarget}`)
+    if (seekLockTimer) clearTimeout(seekLockTimer)
+    seekLockTimer = setTimeout(() => {
+      isSeekingLocked = false
+      seekLockTimer = null
+    }, 2500)
+  }
+
   function handleSeekToMs(timeMs: number) {
     const clamped = Math.max(0, Math.round(timeMs))
-    localPosMs = clamped
-    seekVal = clamped
-    const sessionTarget = media.activeSessionId || media.sourceApp || ''
-    SendMediaControl(`seek:${clamped}:${sessionTarget}`)
+    isDraggingSeek = false
+    lockSeekTarget(clamped)
   }
 
   function handleMediaDrawerStateEffect() {
@@ -325,13 +338,29 @@
 
   let isPlayingState = $derived(Boolean(media.isPlaying))
   let durationMsState = $derived(Number(media.durationMs || 0))
+  let playbackRateState = $derived(
+    typeof media.playbackRate === 'number' &&
+      media.playbackRate > 0.05 &&
+      media.playbackRate <= 8
+      ? media.playbackRate
+      : 1
+  )
+
+  function getCompensatedBackendPos(): number {
+    const raw = Number(media.positionMs || 0)
+    const captured = Number(media.capturedAtMs || 0)
+    if (!media.isPlaying || captured <= 0) return raw
+    const latencyMs = Math.max(0, Math.min(2000, Date.now() - captured))
+    const projected = raw + latencyMs * playbackRateState
+    return durationMsState > 0 ? Math.min(durationMsState, projected) : projected
+  }
 
   function handleMediaSyncEffect() {
     const curTitle = media.title || ''
     const curArtist = media.artist || ''
     const curSessionId = media.activeSessionId || ''
     const curSourceApp = media.sourceApp || ''
-    const backendPos = media.positionMs || 0
+    const backendPos = getCompensatedBackendPos()
     const playing = Boolean(media.isPlaying)
 
     const isTrackChanged =
@@ -342,8 +371,6 @@
 
     if (!isDraggingSeek) {
       if (isTrackChanged || (!playing && !isSeekingLocked)) {
-        // Track change, session switch, or paused (not actively seeking):
-        // sync directly to backend snapshot
         localPosMs = backendPos
         seekVal = backendPos
         driftError = 0
@@ -353,31 +380,29 @@
           seekLockTimer = null
         }
       } else if (isSeekingLocked) {
-        // While locked after a seek, wait for external player to arrive near target
-        if (Math.abs(backendPos - targetSeekPos) < 2000) {
+        if (Math.abs(backendPos - targetSeekPos) < 350) {
           isSeekingLocked = false
           if (seekLockTimer) {
             clearTimeout(seekLockTimer)
             seekLockTimer = null
           }
-          const currentLocal = untrack(() => localPosMs)
-          driftError = backendPos - currentLocal
-        }
-      } else {
-        // While actively playing, calculate drift between backend and local playhead
-        const currentLocal = untrack(() => localPosMs)
-        const diff = backendPos - currentLocal
-
-        if (Math.abs(diff) > 3000 || (currentLocal === 0 && backendPos > 0)) {
-          // Major seek or skip: snap immediately
           localPosMs = backendPos
           seekVal = backendPos
           driftError = 0
-        } else if (Math.abs(diff) > 40) {
-          // Routine drift: assign to driftError for smooth damping
-          driftError = diff
+        }
+      } else {
+        const currentLocal = untrack(() => localPosMs)
+        const diff = backendPos - currentLocal
+
+        if (Math.abs(diff) > 1200 || (currentLocal === 0 && backendPos > 0)) {
+          localPosMs = backendPos
+          seekVal = backendPos
+          driftError = 0
+        } else if (Math.abs(diff) > 35) {
+          localPosMs = currentLocal + diff * 0.5
+          seekVal = localPosMs
+          driftError = diff * 0.5
         } else {
-          // In sync within 40ms
           driftError = 0
         }
       }
@@ -572,31 +597,32 @@
   }
 
   // Smooth local timeline progression between backend SMTC updates.
-  // Uses a 1s cadence paired with compositor transform interpolation.
+  // Smooth monotonic rAF interpolation while playing so short lyric words
+  // and chunks never get skipped by coarse 1s interval steps.
   function handleTimelineProgressEffect() {
     if (!active || !isPlayingState || isDraggingSeek || $isIslandHiddenStore)
       return
 
+    let rafId = 0
     let lastTick = performance.now()
-    const timer = setInterval(() => {
-      const now = performance.now()
-      const elapsed = now - lastTick
+    const step = (now: number) => {
+      const elapsed = Math.max(0, now - lastTick)
       lastTick = now
-
       const totalDur = untrack(() => durationMsState)
-      if (!isDraggingSeek && totalDur > 0) {
-        const nextPos = Math.min(
-          totalDur,
-          Math.max(0, localPosMs + elapsed + driftError)
-        )
-        driftError = 0
-        localPosMs = nextPos
-        seekVal = nextPos
-      }
-    }, 1000)
+      const rate = untrack(() => playbackRateState)
+      const current = untrack(() => localPosMs)
+      const pendingDrift = untrack(() => driftError)
+      const rawNext = Math.max(0, current + elapsed * rate + pendingDrift)
+      const nextPos = totalDur > 0 ? Math.min(totalDur, rawNext) : rawNext
+      driftError = 0
+      localPosMs = nextPos
+      seekVal = nextPos
+      rafId = requestAnimationFrame(step)
+    }
+    rafId = requestAnimationFrame(step)
 
     return () => {
-      clearInterval(timer)
+      cancelAnimationFrame(rafId)
     }
   }
   $effect(handleTimelineProgressEffect)
@@ -733,21 +759,8 @@
     }
     lastCommittedTime = now
     lastCommittedSeek = val
-
-    seekVal = val
-    localPosMs = val
-    targetSeekPos = val
-    driftError = 0
     isDraggingSeek = false
-    isSeekingLocked = true
-    const sessionTarget = media.activeSessionId || media.sourceApp || ''
-    SendMediaControl(`seek:${Math.round(val)}:${sessionTarget}`)
-
-    if (seekLockTimer) clearTimeout(seekLockTimer)
-    seekLockTimer = setTimeout(() => {
-      isSeekingLocked = false
-      seekLockTimer = null
-    }, 2500)
+    lockSeekTarget(Math.round(val))
   }
 
   let volThrottleTimer: ReturnType<typeof setTimeout> | null = null

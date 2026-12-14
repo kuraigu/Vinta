@@ -25,10 +25,32 @@
   function syncClockTicker() {
     if ($isIslandHiddenStore) return
     internalTime = new Date()
-    const timer = setInterval(() => {
-      internalTime = new Date()
-    }, 1000)
-    return () => clearInterval(timer)
+    if (expanded) {
+      const timer = setInterval(() => {
+        if (!document.hidden) {
+          internalTime = new Date()
+        }
+      }, 1000)
+      return () => clearInterval(timer)
+    }
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    const scheduleNextMinute = () => {
+      const now = new Date()
+      const msToNextMin = (60 - now.getSeconds()) * 1000 - now.getMilliseconds()
+      timeoutId = setTimeout(
+        () => {
+          if (!document.hidden) {
+            internalTime = new Date()
+          }
+          scheduleNextMinute()
+        },
+        Math.max(250, msToNextMin + 50)
+      )
+    }
+    scheduleNextMinute()
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+    }
   }
   $effect(syncClockTicker)
 

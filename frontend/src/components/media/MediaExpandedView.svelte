@@ -671,7 +671,6 @@
           class="scrub-input"
           onpointerdown={onSeekStart}
           oninput={onSeekInput}
-          onpointerup={onSeekCommit}
           onchange={onSeekCommit}
         />
       </div>

@@ -86,16 +86,22 @@
 
   let selectedScale = $state('1')
   let lastSyncedMonitorKey = ''
+  let syncingMonitor = false
 
   function syncScaleFromMonitor() {
     if (monitorKey !== lastSyncedMonitorKey) {
       lastSyncedMonitorKey = monitorKey
+      syncingMonitor = true
       selectedScale = String(activeMonitorScale)
+      queueMicrotask(() => {
+        syncingMonitor = false
+      })
     }
   }
   $effect(syncScaleFromMonitor)
 
   function handleScaleEffect() {
+    if (syncingMonitor) return
     const val = parseFloat(selectedScale)
     if (!isNaN(val) && val >= 1.0) {
       const clamped = Math.max(1.0, Math.min(maxAllowedScale, val))
