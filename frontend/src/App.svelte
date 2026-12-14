@@ -1162,6 +1162,7 @@
     isPageDormant = false
     clearTimeout(hideTimeout)
     isTimeoutActive = false
+    triggerBlink()
     $activeOverlayStore = overlay
     expanded = true
     const nextBounds = getBoundsForState(islandConfig, true, false)
@@ -1174,8 +1175,8 @@
       $hiddenPillOffsetXStore = targetOffset
     }
     bounds.currentOSBounds = { ...nextBounds }
-    islandAnim = formatIslandAnim(0.65)
-    bounds.startTrackingTransition(islandNode, scaleAnimMs(660), false, () =>
+    islandAnim = formatIslandAnim(0.28, 'cubic-bezier(0.22, 1, 0.36, 1)')
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(300), false, () =>
       recoverBoundsIfIdle()
     )
     triggerGlow()
@@ -1184,6 +1185,7 @@
   function closeOverlay() {
     if ($activeOverlayStore === null) return
     skipOverlayAnimationStore.set(false)
+    triggerBlink()
     $activeOverlayStore = null
     if (collapseOnOverlayClose) {
       collapseOnOverlayClose = false
@@ -1198,15 +1200,15 @@
         $hiddenPillOffsetXStore = targetOffset
       }
       bounds.currentOSBounds = { ...nextBounds }
-      islandAnim = formatIslandAnim(0.54)
-      bounds.startTrackingTransition(islandNode, scaleAnimMs(550), false)
+      islandAnim = formatIslandAnim(0.24, 'cubic-bezier(0.22, 1, 0.36, 1)')
+      bounds.startTrackingTransition(islandNode, scaleAnimMs(260), false)
       resetHideTimer()
       return
     }
     const nextBounds = getBoundsForState(islandConfig, expanded, false)
     bounds.currentOSBounds = { ...nextBounds }
-    islandAnim = formatIslandAnim(0.56)
-    bounds.startTrackingTransition(islandNode, scaleAnimMs(570), false)
+    islandAnim = formatIslandAnim(0.24, 'cubic-bezier(0.22, 1, 0.36, 1)')
+    bounds.startTrackingTransition(islandNode, scaleAnimMs(260), false)
   }
 
   // Navigation, Show/Hide & Drag Gestures

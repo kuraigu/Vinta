@@ -6,7 +6,10 @@
   flex-direction: column;
   border-radius: inherit;
   overflow: hidden;
-  background: transparent;
+  background: var(
+    --vinta-bg-opaque,
+    var(--vinta-surface-elevated, var(--vinta-bg))
+  );
   color: var(--vinta-text-primary);
   contain: layout paint;
 }
@@ -18,29 +21,34 @@
   min-height: 0;
   width: 100%;
   overflow: hidden;
-  background: var(
-    --vinta-bg-opaque,
-    var(--vinta-surface-elevated, var(--vinta-bg))
-  );
+  background: inherit;
   border-radius: inherit;
   contain: layout paint;
+}
+
+.overlay-page-card:not([data-skip-anim='true']) .overlay-page-header,
+.overlay-page-card:not([data-skip-anim='true']) .overlay-page-body {
   will-change: transform, opacity;
-  animation: vintaOverlaySlideUp calc(0.22s * var(--vinta-anim-scale, 1))
-    cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: vintaOverlayContentIn calc(0.18s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1) calc(0.05s * var(--vinta-anim-scale, 1))
+    both;
 }
 
-.overlay-page-card[data-skip-anim='true'] {
-  animation: none;
-}
-
-@keyframes vintaOverlaySlideUp {
+@keyframes vintaOverlayContentIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay-page-card:not([data-skip-anim='true']) .overlay-page-header,
+  .overlay-page-card:not([data-skip-anim='true']) .overlay-page-body {
+    animation: none;
   }
 }
 
