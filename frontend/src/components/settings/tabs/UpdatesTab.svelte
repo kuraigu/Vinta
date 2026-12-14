@@ -30,6 +30,7 @@
     updateInfoStore,
     updateCheckingStore,
     autoCheckUpdatesStore,
+    anonymousStatsStore,
     updateChannelStore,
     downloadProgressStore,
     updateLifecycleStatusStore,
@@ -404,6 +405,23 @@
           disabled={!isOfficialBuild}
           bind:checked={$autoCheckUpdatesStore}
           ariaLabel={$tStore('settings.updates_auto_check_label')}
+        />
+      </SettingItem>
+
+      <SettingItem
+        label={$tStore('settings.updates_stats_label')}
+        description={!isOfficialBuild
+          ? $tStore('settings.updates_stats_disabled_desc')
+          : $tStore('settings.updates_stats_desc')}
+        icon={ShieldCheck}
+        disabled={!isOfficialBuild}
+        isDefault={$anonymousStatsStore === anonymousStatsStore.defaultValue}
+        onReset={() => anonymousStatsStore.reset()}
+      >
+        <ToggleSwitch
+          disabled={!isOfficialBuild}
+          bind:checked={$anonymousStatsStore}
+          ariaLabel={$tStore('settings.updates_stats_label')}
         />
       </SettingItem>
     </BentoCard>

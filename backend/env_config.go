@@ -16,6 +16,7 @@ var (
 	buildFirebaseProjectID  = ""
 	buildGoogleClientID     = ""
 	buildGitHubClientID     = ""
+	buildStatsURL           = ""
 )
 
 // IntegrationCapabilities reports which optional OAuth and cloud backends are configured.
@@ -90,6 +91,8 @@ func GetEnvConfig(key string) string {
 		return strings.TrimSpace(buildGoogleClientID)
 	case "VINTA_GITHUB_CLIENT_ID":
 		return strings.TrimSpace(buildGitHubClientID)
+	case "VINTA_STATS_URL":
+		return strings.TrimSpace(buildStatsURL)
 	default:
 		return ""
 	}

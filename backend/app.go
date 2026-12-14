@@ -336,6 +336,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 	}()
 
 	a.StartBackgroundUpdateChecker()
+	a.StartBackgroundUsagePing()
 	go a.SyncAutostartOnBoot()
 
 	go func() {

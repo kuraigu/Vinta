@@ -185,6 +185,7 @@ jobs:
           VINTA_FIREBASE_API_KEY: ${{ secrets.VINTA_FIREBASE_API_KEY }}
           VINTA_FIREBASE_AUTH_DOMAIN: ${{ secrets.VINTA_FIREBASE_AUTH_DOMAIN }}
           VINTA_FIREBASE_PROJECT_ID: ${{ secrets.VINTA_FIREBASE_PROJECT_ID }}
+          VINTA_STATS_URL: ${{ secrets.VINTA_STATS_URL }}
         run: |
           $version = "$env:RELEASE_VERSION"
           $buildDate = (Get-Date -Format 'yy.MMdd')
@@ -193,7 +194,8 @@ jobs:
           $firebaseApiKey = if ($env:VINTA_FIREBASE_API_KEY) { $env:VINTA_FIREBASE_API_KEY.Trim() } else { "" }
           $firebaseAuthDomain = if ($env:VINTA_FIREBASE_AUTH_DOMAIN) { $env:VINTA_FIREBASE_AUTH_DOMAIN.Trim() } else { "" }
           $firebaseProjectId = if ($env:VINTA_FIREBASE_PROJECT_ID) { $env:VINTA_FIREBASE_PROJECT_ID.Trim() } else { "" }
-          $ldflags = "-w -s -H windowsgui -X 'Vinta/backend.BuildType=Official' -X 'Vinta/backend.AppVersion=$version' -X 'Vinta/backend.GitCommit=${{ github.sha }}' -X 'Vinta/backend.BuildTime=$buildDate' -X 'Vinta/backend.buildGitHubClientID=$githubClientId' -X 'Vinta/backend.buildGoogleClientID=$googleClientId' -X 'Vinta/backend.buildFirebaseAPIKey=$firebaseApiKey' -X 'Vinta/backend.buildFirebaseAuthDomain=$firebaseAuthDomain' -X 'Vinta/backend.buildFirebaseProjectID=$firebaseProjectId' -X 'backend.BuildType=Official' -X 'backend.AppVersion=$version' -X 'backend.GitCommit=${{ github.sha }}' -X 'backend.BuildTime=$buildDate'"
+          $statsUrl = if ($env:VINTA_STATS_URL) { $env:VINTA_STATS_URL.Trim() } else { "" }
+          $ldflags = "-w -s -H windowsgui -X 'Vinta/backend.BuildType=Official' -X 'Vinta/backend.AppVersion=$version' -X 'Vinta/backend.GitCommit=${{ github.sha }}' -X 'Vinta/backend.BuildTime=$buildDate' -X 'Vinta/backend.buildGitHubClientID=$githubClientId' -X 'Vinta/backend.buildGoogleClientID=$googleClientId' -X 'Vinta/backend.buildFirebaseAPIKey=$firebaseApiKey' -X 'Vinta/backend.buildFirebaseAuthDomain=$firebaseAuthDomain' -X 'Vinta/backend.buildFirebaseProjectID=$firebaseProjectId' -X 'Vinta/backend.buildStatsURL=$statsUrl' -X 'backend.BuildType=Official' -X 'backend.AppVersion=$version' -X 'backend.GitCommit=${{ github.sha }}' -X 'backend.BuildTime=$buildDate'"
 
           # 1. Build Frontend
           cmd.exe /c "cd frontend && npm run build"

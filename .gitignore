@@ -85,3 +85,10 @@ build/*.vcxproj*
 build/*.slnx
 build/vintaservices.dir/
 build/x64/
+
+# -------------------------------------------------------------------
+# Cloudflare Worker (Local Config & State)
+# -------------------------------------------------------------------
+infra/stats-worker/wrangler.toml
+infra/stats-worker/.wrangler/
+.dev.vars
