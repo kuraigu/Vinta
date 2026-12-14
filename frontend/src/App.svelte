@@ -1003,6 +1003,7 @@
       !$clickOutsideMinimizeStore ||
       $overlayPinnedStore ||
       $devPinnedStore ||
+      $isWebAppViewportOpenStore ||
       hasProtectedInteractionOpen()
     ) {
       return
@@ -1017,6 +1018,7 @@
         !$clickOutsideMinimizeStore ||
         $overlayPinnedStore ||
         $devPinnedStore ||
+        $isWebAppViewportOpenStore ||
         isHovering ||
         isSatelliteHovering ||
         document.hasFocus() ||

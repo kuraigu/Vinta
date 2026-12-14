@@ -385,3 +385,13 @@ func (a *App) StopSystemTelemetry() bool {
 	services.StopTelemetryStream()
 	return true
 }
+
+// GetDisplayBrightness queries the current display brightness level via WMI.
+func (a *App) GetDisplayBrightness() services.DisplayBrightnessStatus {
+	return services.GetDisplayBrightness()
+}
+
+// SetDisplayBrightness adjusts the primary internal display brightness (0-100) via WMI.
+func (a *App) SetDisplayBrightness(level int) bool {
+	return services.SetDisplayBrightness(level)
+}

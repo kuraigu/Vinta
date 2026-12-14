@@ -56,19 +56,33 @@
   letter-spacing: -0.01em;
 }
 
+.glance-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .glance-unread-pill {
-  font-size: 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  font-size: 0.65rem;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 9999px;
+  line-height: 1.2;
   background: var(--vinta-accent-primary);
   color: var(--vinta-text-on-accent);
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 :global(.glance-nav-chevron) {
   color: var(--vinta-text-muted);
   opacity: 0.6;
+  width: 22px;
   flex-shrink: 0;
   transition:
     transform 0.15s ease,

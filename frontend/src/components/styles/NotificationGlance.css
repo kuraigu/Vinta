@@ -71,16 +71,20 @@
 }
 
 .glance-count-badge {
-  font-size: 0.68rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  font-size: 0.65rem;
   font-weight: 700;
-  color: var(--vinta-text-on-accent, #ffffff);
-  background: var(--vinta-accent-primary, #38bdf8);
+  color: var(--vinta-text-on-accent);
+  background: var(--vinta-accent-primary);
   border: none;
-  border-radius: 999px;
-  padding: 1px 6px;
+  border-radius: 9999px;
+  padding: 2px 6px;
   line-height: 1.2;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
 }
 
 .glance-actions-group {

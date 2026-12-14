@@ -882,7 +882,11 @@
     "airplane_mode": "Flugmodus",
     "radios_disabled": "Alle Funkverbindungen deaktiviert",
     "radios_normal": "Funkverbindungen arbeiten normal",
-    "open_airplane": "Windows-Flugmoduseinstellungen öffnen"
+    "open_airplane": "Windows-Flugmoduseinstellungen öffnen",
+    "battery_saver": "Battery Saver",
+    "dnd": "Do Not Disturb",
+    "brightness": "Brightness",
+    "volume": "Volume"
   },
   "media": {
     "title": "Medien-Player",

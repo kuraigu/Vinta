@@ -882,7 +882,11 @@
     "airplane_mode": "Airplane Mode",
     "radios_disabled": "Naka-disable lahat ng wireless connection",
     "radios_normal": "Normal ang takbo ng wireless connections",
-    "open_airplane": "Buksan ang Windows Airplane Mode Settings"
+    "open_airplane": "Buksan ang Windows Airplane Mode Settings",
+    "battery_saver": "Battery Saver",
+    "dnd": "Do Not Disturb",
+    "brightness": "Brightness",
+    "volume": "Volume"
   },
   "media": {
     "title": "Media Player",

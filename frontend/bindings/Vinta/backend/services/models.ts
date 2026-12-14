@@ -143,6 +143,34 @@ export class BatteryStatus {
 }
 
 /**
+ * DisplayBrightnessStatus reports whether internal display brightness control is available and its level.
+ */
+export class DisplayBrightnessStatus {
+    "supported": boolean;
+    "level": number;
+
+    /** Creates a new DisplayBrightnessStatus instance. */
+    constructor($$source: Partial<DisplayBrightnessStatus> = {}) {
+        if (!("supported" in $$source)) {
+            this["supported"] = false;
+        }
+        if (!("level" in $$source)) {
+            this["level"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DisplayBrightnessStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DisplayBrightnessStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DisplayBrightnessStatus($$parsedSource as Partial<DisplayBrightnessStatus>);
+    }
+}
+
+/**
  * MasterVolumeState represents the system master output volume (0-100) and mute state.
  */
 export class MasterVolumeState {

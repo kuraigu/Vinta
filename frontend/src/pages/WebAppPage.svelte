@@ -538,14 +538,6 @@
         <div class="webapp-viewer">
           <div class="webapp-viewer-bar">
             <div class="webapp-viewer-left">
-              <HeaderActionButton
-                variant="ghost"
-                onclick={returnToLibrary}
-                tooltip={{ text: $tStore('common.back'), position: 'top' }}
-                ariaLabel={$tStore('common.back')}
-              >
-                <ArrowLeft size={16} />
-              </HeaderActionButton>
               <div
                 class="webapp-open-tabs"
                 role="tablist"
@@ -672,6 +664,15 @@
                   <Plus size={14} />
                 </HeaderActionButton>
               </div>
+              <span class="webapp-viewer-divider" aria-hidden="true"></span>
+              <HeaderActionButton
+                variant="ghost"
+                onclick={returnToLibrary}
+                tooltip={{ text: $tStore('common.back'), position: 'top' }}
+                ariaLabel={$tStore('common.back')}
+              >
+                <ArrowLeft size={14} />
+              </HeaderActionButton>
               <HeaderActionButton
                 variant="ghost"
                 onclick={() => void ReloadWebAppViewport()}
@@ -744,33 +745,6 @@
                     {$tStore('apps.web_warning_desc')}
                   </p>
                 </div>
-                <div class="webapp-add-group">
-                  <HeaderActionButton
-                    variant="ghost"
-                    onclick={openAddModal}
-                    tooltip={{
-                      text: $tStore('apps.add_web_app'),
-                      position: 'top'
-                    }}
-                    ariaLabel={$tStore('apps.add_web_app')}
-                  >
-                    <Plus size={14} />
-                  </HeaderActionButton>
-                  {#if closedWebApps.length > 0}
-                    <span class="webapp-add-divider" aria-hidden="true"></span>
-                    <HeaderActionButton
-                      variant="ghost"
-                      onclick={openPickerMenu}
-                      tooltip={{
-                        text: $tStore('apps.ctx_open'),
-                        position: 'top'
-                      }}
-                      ariaLabel={$tStore('apps.ctx_open')}
-                    >
-                      <ChevronDown size={12} />
-                    </HeaderActionButton>
-                  {/if}
-                </div>
               </div>
             </BentoCard>
             {#if $webAppsStore.length === 0}
@@ -801,6 +775,18 @@
                     onClick={() => openWebApp(wApp)}
                   />
                 {/each}
+                <button
+                  type="button"
+                  class="webapp-add-tile"
+                  aria-label={$tStore('apps.add_web_app')}
+                  use:islandTooltip={{
+                    text: $tStore('apps.add_web_app'),
+                    position: 'top'
+                  }}
+                  onclick={openAddModal}
+                >
+                  <Plus size={20} />
+                </button>
               </div>
             {/if}
           </ScrollView>

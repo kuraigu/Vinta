@@ -224,14 +224,14 @@
           {/key}
         </div>
         <span class="glance-app-name">{appDisplayName}</span>
+      </div>
+
+      <div class="glance-actions-group">
         {#if unreadCount > 1}
           <span class="glance-count-badge">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         {/if}
-      </div>
-
-      <div class="glance-actions-group">
         <button
           type="button"
           class="glance-action-btn dismiss"

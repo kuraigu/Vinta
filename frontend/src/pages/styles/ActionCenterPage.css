@@ -5,51 +5,92 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--vinta-dock-clearance, 46px) 16px 12px 16px;
-  gap: 6px;
+  gap: 8px;
   overflow: hidden;
   user-select: none;
 }
 
-/* Scrollable Cards Grid */
-:global(.action-grid) {
+:global(.action-scroll) {
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+}
+
+/* 2x3 Phone Control Center Tile Grid */
+.cc-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding-right: 4px;
+  margin-bottom: 10px;
 }
 
-/* Bento Card Style */
-:global(.bento-action-card) {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 12px 14px !important;
-  gap: 12px;
-  cursor: pointer;
-}
-
-.card-left {
+.cc-tile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-bg);
+  color: var(--vinta-text-primary);
+  text-align: left;
+  cursor: pointer;
+  min-inline-size: 0;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.14s ease;
 }
 
-.card-info {
+.cc-tile:hover:not(:disabled) {
+  background: var(--vinta-hover);
+}
+
+.cc-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cc-tile:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cc-tile:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
+.cc-tile.is-active {
+  background: var(--vinta-surface-elevated);
+  border-color: var(--vinta-border-light);
+}
+
+.cc-tile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
+  flex-shrink: 0;
+}
+
+.cc-tile.is-active .cc-tile-icon {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.cc-tile-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  text-align: left;
+  min-inline-size: 0;
   flex: 1;
 }
 
-.card-primary-text {
-  font-size: 12.5px;
+.cc-tile-title {
+  font-size: 12px;
   font-weight: 700;
   color: var(--vinta-text-primary);
   white-space: nowrap;
@@ -57,32 +98,102 @@
   text-overflow: ellipsis;
 }
 
-.card-controls-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.card-secondary-text {
+.cc-tile-sub {
   font-size: 10.5px;
   color: var(--vinta-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
-.device-battery-badge {
-  display: inline-flex;
+/* Tactile Pill Sliders */
+.cc-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-pill-slider {
+  display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  font-size: 9.5px;
-  font-weight: 700;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid var(--vinta-border);
   background: var(--vinta-contrast-bg);
+  box-sizing: border-box;
+}
+
+.cc-slider-icon,
+.cc-slider-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  flex-shrink: 0;
+}
+
+.cc-slider-icon-btn {
+  cursor: pointer;
+}
+
+.cc-slider-icon-btn:hover {
+  background: var(--vinta-hover);
   color: var(--vinta-text-primary);
+}
+
+.cc-slider-icon-btn.is-muted {
+  color: var(--vinta-accent-warning);
+}
+
+.cc-slider-track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--vinta-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.cc-slider-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--vinta-accent-primary);
+  transform-origin: left center;
+  transition: transform 0.08s linear;
+  pointer-events: none;
+}
+
+.cc-slider-fill.is-muted {
+  background: var(--vinta-text-muted);
+}
+
+.cc-slider-input {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.cc-slider-pct {
+  width: 34px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
