@@ -94,10 +94,16 @@
     navigate(page, pageConfig, true)
   }
 
+  const DESKTOP_BATCH_SIZE = 35
+  const DESKTOP_SEARCH_LIMIT = 25
+  const APPS_GRID_COLUMNS = 5
+
   let searchQuery = $state('')
   let selectedIndex = $state(-1)
   let desktopApps = $state<DesktopAppItem[]>([])
   let desktopLoading = $state(false)
+  let visibleDesktopCount = $state(DESKTOP_BATCH_SIZE)
+  let desktopSentinelEl = $state<HTMLDivElement | null>(null)
   let copiedMathFeedback = $state(false)
   let gridHostEl = $state<HTMLDivElement | null>(null)
   let searchInputRef = $state<{ focus: () => void } | null>(null)
@@ -301,6 +307,51 @@
     categorizedIslandApps.flatMap((g) => g.items)
   )
 
+  const orderedIndexById = $derived.by(() => {
+    const map: Record<string, number> = {}
+    orderedCategoryApps.forEach((app, idx) => {
+      map[app.id] = idx
+    })
+    return map
+  })
+
+  const visibleDesktopApps = $derived(
+    desktopApps.slice(0, visibleDesktopCount)
+  )
+
+  function resetDesktopBatchOnFilterOrTab() {
+    void $appsOverlayTabStore
+    void trimmedQuery
+    visibleDesktopCount = DESKTOP_BATCH_SIZE
+  }
+  $effect(resetDesktopBatchOnFilterOrTab)
+
+  function observeDesktopSentinel() {
+    if (
+      $appsOverlayTabStore !== 'desktop' ||
+      trimmedQuery.length > 0 ||
+      !desktopSentinelEl ||
+      visibleDesktopCount >= desktopApps.length ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          visibleDesktopCount = Math.min(
+            desktopApps.length,
+            visibleDesktopCount + DESKTOP_BATCH_SIZE
+          )
+        }
+      },
+      { root: gridHostEl, rootMargin: '120px 0px' }
+    )
+    observer.observe(desktopSentinelEl)
+    return () => observer.disconnect()
+  }
+  $effect(observeDesktopSentinel)
+
   const pinnedDesktop = $derived.by(() => {
     if (trimmedQuery) return []
     return sortByPinAndUsage(
@@ -345,8 +396,8 @@
   $effect(function prefetchDesktopIcons() {
     if ($appsOverlayTabStore !== 'desktop') return
     const rawCandidates = trimmedQuery
-      ? filteredDesktopApps
-      : [...pinnedDesktop, ...recentDesktop, ...desktopApps]
+      ? filteredDesktopApps.slice(0, DESKTOP_SEARCH_LIMIT)
+      : [...pinnedDesktop, ...recentDesktop, ...visibleDesktopApps]
     const seenKeys: Record<string, true> = {}
     const missing: DesktopAppItem[] = []
     for (const app of rawCandidates) {
@@ -582,13 +633,16 @@
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       selectedIndex =
-        selectedIndex < 0 ? 0 : Math.min(len - 1, selectedIndex + 4)
+        selectedIndex < 0
+          ? 0
+          : Math.min(len - 1, selectedIndex + APPS_GRID_COLUMNS)
       requestAnimationFrame(scrollSelectedTileIntoView)
       return
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault()
-      selectedIndex = selectedIndex < 0 ? 0 : Math.max(0, selectedIndex - 4)
+      selectedIndex =
+        selectedIndex < 0 ? 0 : Math.max(0, selectedIndex - APPS_GRID_COLUMNS)
       requestAnimationFrame(scrollSelectedTileIntoView)
     }
   }
@@ -755,7 +809,7 @@
           </div>
         {:else if $appsOverlayTabStore === 'desktop' && filteredDesktopApps.length > 0}
           <div class="apps-grid">
-            {#each filteredDesktopApps.slice(0, 24) as dApp, j (dApp.id)}
+            {#each filteredDesktopApps.slice(0, DESKTOP_SEARCH_LIMIT) as dApp, j (dApp.id)}
               <AppTileCard
                 variant="desktop"
                 id={dApp.id}
@@ -831,7 +885,7 @@
             {#each group.items as app (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-              {@const i = orderedCategoryApps.indexOf(app)}
+              {@const i = orderedIndexById[app.id] ?? -1}
               <AppTileCard
                 variant="island"
                 id={app.id}
@@ -922,7 +976,7 @@
             {$tStore('apps.section_desktop_apps')}
           </div>
           <div class="apps-grid">
-            {#each desktopApps as dApp, i (dApp.id)}
+            {#each visibleDesktopApps as dApp, i (dApp.id)}
               <AppTileCard
                 variant="desktop"
                 id={dApp.id}
@@ -940,6 +994,13 @@
               />
             {/each}
           </div>
+          {#if visibleDesktopCount < desktopApps.length}
+            <div
+              bind:this={desktopSentinelEl}
+              class="desktop-grid-sentinel"
+              aria-hidden="true"
+            ></div>
+          {/if}
         {/if}
       {/if}
     </ScrollView>

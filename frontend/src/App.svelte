@@ -105,6 +105,7 @@
     glowIntensityStore,
     globalMediaStore,
     ISLAND_WIDTH_TIERS,
+    OVERLAY_DIMENSIONS,
     type IslandConfig,
     homeWidgetsVisibilityStore,
     pageVisibilityStore,
@@ -437,7 +438,7 @@
         : activePage === MediaPage && $isMediaDrawerOpenStore
           ? 335
           : islandConfig.expanded.h
-    return $activeOverlayStore !== null ? Math.max(baseH, 380) : baseH
+    return $activeOverlayStore !== null ? OVERLAY_DIMENSIONS.h : baseH
   })
 
   let currentIslandW = $derived(
@@ -446,7 +447,7 @@
       : Math.min(
           expanded
             ? $activeOverlayStore !== null
-              ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
+              ? OVERLAY_DIMENSIONS.w
               : islandConfig.expanded.w
             : currentMinimalW,
           activeMonitor.width ? activeMonitor.width - 24 : 1920
@@ -706,7 +707,7 @@
     const baseW = isValidSplit
       ? rawBaseW + 1 + splitSecondaryEntry!.config.expanded.w
       : !isHid && isExp && $activeOverlayStore !== null
-        ? Math.max(rawBaseW, ISLAND_WIDTH_TIERS.standard)
+        ? OVERLAY_DIMENSIONS.w
         : rawBaseW
 
     const rawBaseH = isHid
@@ -734,7 +735,7 @@
     const baseH = isValidSplit
       ? Math.max(rawBaseH, splitSecondaryEntry!.config.expanded.h)
       : !isHid && isExp && $activeOverlayStore !== null
-        ? Math.max(rawBaseH, 380)
+        ? OVERLAY_DIMENSIONS.h
         : rawBaseH
 
     const maxMonW = activeMonitor?.width ? activeMonitor.width - 24 : 1920

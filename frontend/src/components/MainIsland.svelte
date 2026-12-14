@@ -58,7 +58,7 @@
     gameModeEnabledStore,
     gamingStateStore,
     tStore,
-    ISLAND_WIDTH_TIERS,
+    OVERLAY_DIMENSIONS,
     type IslandConfig
   } from '../store'
   import type { IslandGestureController } from '../services/islandGestures'
@@ -297,7 +297,7 @@
         ? splitSecondaryMeta
           ? islandConfig.expanded.w + 1 + splitSecondaryMeta.config.expanded.w
           : activeOverlay !== null
-            ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
+            ? OVERLAY_DIMENSIONS.w
             : islandConfig.expanded.w
         : currentMinimalW,
       activeMonitorWidth ? activeMonitorWidth - 24 : 1920
@@ -311,7 +311,9 @@
             currentExpandedH ?? islandConfig.expanded.h,
             splitSecondaryMeta.config.expanded.h
           )
-        : (currentExpandedH ?? islandConfig.expanded.h)
+        : activeOverlay !== null
+          ? OVERLAY_DIMENSIONS.h
+          : (currentExpandedH ?? islandConfig.expanded.h)
       : islandConfig.minimal.h
   )
 
@@ -717,7 +719,9 @@
     --island-r: {isHidden
     ? hiddenBounds.r
     : expanded
-      ? islandConfig.expanded.r
+      ? activeOverlay !== null
+        ? OVERLAY_DIMENSIONS.r
+        : islandConfig.expanded.r
       : islandConfig.minimal.r}px;
     border-radius: {isUndocked
     ? 'var(--island-r)'
@@ -780,6 +784,7 @@
         <div
           class="page-deck-host"
           class:is-split={expanded && activeOverlay === null && Boolean(splitSecondaryMeta)}
+          inert={expanded && activeOverlay !== null}
         >
           {#if expanded && activeOverlay === null && splitSecondaryMeta}
             {@const SecondaryPage = splitSecondaryMeta.page}
@@ -892,8 +897,9 @@
     {#if !isPageDormant}
       <div
         class="dock-overlay-wrapper"
-        class:is-visible={expanded && isDockVisible}
-        aria-hidden={!(expanded && isDockVisible)}
+        class:is-visible={expanded && isDockVisible && activeOverlay === null}
+        aria-hidden={!(expanded && isDockVisible && activeOverlay === null)}
+        inert={expanded && activeOverlay !== null}
       >
         <Dock
           {activePage}

@@ -46,6 +46,12 @@ export const ISLAND_WIDTH_TIERS = {
   wide: 600
 } as const
 
+export const OVERLAY_DIMENSIONS = {
+  w: ISLAND_WIDTH_TIERS.standard,
+  h: 480,
+  r: 28
+} as const
+
 export type IslandConfig = {
   minimal: { w: number; h: number; r: number }
   expanded: {
