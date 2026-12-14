@@ -28,7 +28,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--vinta-dock-popover-bg);
-  border: 1px solid var(--vinta-border);
+  border: 1px solid transparent;
   box-shadow: 0 0 8px 1px
     var(--vinta-island-glow-notification, rgba(56, 189, 248, 0.35));
   display: flex;
@@ -36,6 +36,10 @@
   justify-content: center;
   position: relative;
   z-index: 1;
+}
+
+:global(.satellite-host[data-border='true']) .satellite-core {
+  border-color: var(--vinta-border);
 }
 
 .satellite-arrival-pulse {

@@ -22,6 +22,14 @@ import (
 const (
 	webAppHostClassName = "VintaWebAppHost"
 	edgeClientStateKey  = `Software\Microsoft\EdgeUpdate\ClientState\`
+	win32WSChild        = 0x40000000
+	win32WSClipSiblings = 0x04000000
+	win32WSClipChildren = 0x02000000
+	win32WMMouseAct     = 0x0021
+	win32MAActivate     = 1
+	win32HWNDTop        = 0
+	win32SWPNoMove      = 0x0002
+	win32SWPNoSize      = 0x0001
 )
 
 var webAppChannelUUIDs = []string{
@@ -32,6 +40,12 @@ var webAppChannelUUIDs = []string{
 }
 
 var (
+	iidICoreWebView2Controller2 = windows.GUID{
+		Data1: 0xC979903E,
+		Data2: 0xD4CA,
+		Data3: 0x4228,
+		Data4: [8]byte{0x92, 0xEB, 0x47, 0xEE, 0x3F, 0xA9, 0x6E, 0xAB},
+	}
 	iidICoreWebView2Environment10 = windows.GUID{
 		Data1: 0xEE0EB9DF,
 		Data2: 0x6F12,
@@ -77,6 +91,7 @@ var (
 	procDefWindowProcW   = user32.NewProc("DefWindowProcW")
 	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
 	procCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
+	webAppHostWndProcPtr = syscall.NewCallback(webAppHostWndProc)
 )
 
 type wndClassExW struct {
@@ -92,6 +107,14 @@ type wndClassExW struct {
 	lpszMenuName  *uint16
 	lpszClassName *uint16
 	hIconSm       uintptr
+}
+
+func webAppHostWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
+	if msg == win32WMMouseAct {
+		return win32MAActivate
+	}
+	ret, _, _ := procDefWindowProcW.Call(hwnd, msg, wParam, lParam)
+	return ret
 }
 
 type win32Rect struct {
@@ -342,7 +365,7 @@ func registerWebAppHostClass() {
 		bgBrush, _, _ := procCreateSolidBrush.Call(0x001B1818) // #18181B
 		wc := wndClassExW{
 			cbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
-			lpfnWndProc:   procDefWindowProcW.Addr(),
+			lpfnWndProc:   webAppHostWndProcPtr,
 			hInstance:     hInst,
 			hbrBackground: bgBrush,
 			lpszClassName: classPtr,
@@ -351,25 +374,28 @@ func registerWebAppHostClass() {
 	})
 }
 
-// webAppHost manages an isolated Win32 HWND + WebView2 controller for an embedded Web App.
+// webAppHost manages a WS_CHILD Win32 HWND + WebView2 controller parented directly inside
+// Vinta's main island HWND so Windows DWM composites them atomically above the primary WebView2.
 type webAppHost struct {
-	mu          sync.Mutex
-	hwnd        uintptr
-	controller  uintptr
-	webview     uintptr
-	webview3    uintptr
-	webview8    uintptr
-	webview19   uintptr
-	url         string
-	zoom        float64
-	visible     bool
-	suspended   bool
-	closed      bool
-	bounds      win32Rect
-	lastX       int
-	lastY       int
-	hasLastPos  bool
-	onSuspended func()
+	mu           sync.Mutex
+	hwnd         uintptr
+	controller   uintptr
+	webview      uintptr
+	webview3     uintptr
+	webview8     uintptr
+	webview19    uintptr
+	url          string
+	zoom         float64
+	visible      bool
+	ready        bool
+	suspended    bool
+	closed       bool
+	bounds       win32Rect
+	lastX        int
+	lastY        int
+	hasLastPos   bool
+	onSuspended  func()
+	releaseNavCB func()
 }
 
 func sanitizeWebAppProfileName(appID string) string {
@@ -377,7 +403,10 @@ func sanitizeWebAppProfileName(appID string) string {
 	return "app_" + hex.EncodeToString(sum[:8])
 }
 
-func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w, h int, zoom float64) (*webAppHost, error) {
+func newWebAppHost(parentHwnd uintptr, profileName, rawURL string, x, y, w, h int, zoom float64) (*webAppHost, error) {
+	if parentHwnd == 0 {
+		return nil, fmt.Errorf("main window handle not ready")
+	}
 	host := &webAppHost{
 		url:     rawURL,
 		zoom:    zoom,
@@ -388,6 +417,9 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 			Right:  int32(w),
 			Bottom: int32(h),
 		},
+		lastX:      x,
+		lastY:      y,
+		hasLastPos: true,
 	}
 
 	var initErr error
@@ -395,28 +427,36 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 		registerWebAppHostClass()
 		hInst, _, _ := procGetModuleHandleW.Call(0)
 		classPtr, _ := windows.UTF16PtrFromString(webAppHostClassName)
-		titlePtr, _ := windows.UTF16PtrFromString(title)
+		titlePtr, _ := windows.UTF16PtrFromString("Vinta Web App")
 
-		const wsExTopmost = 0x00000008
 		hwnd, _, err := procCreateWindowExW.Call(
-			uintptr(WS_EX_TOOLWINDOW|wsExTopmost),
+			0,
 			uintptr(unsafe.Pointer(classPtr)),
 			uintptr(unsafe.Pointer(titlePtr)),
-			uintptr(WS_POPUP),
+			uintptr(win32WSChild|win32WSClipSiblings|win32WSClipChildren),
 			uintptr(x),
 			uintptr(y),
 			uintptr(w),
 			uintptr(h),
-			ownerHwnd,
+			parentHwnd,
 			0,
 			hInst,
 			0,
 		)
 		if hwnd == 0 {
-			initErr = fmt.Errorf("failed to create WebApp host window: %v", err)
+			initErr = fmt.Errorf("failed to create WS_CHILD WebApp host window: %v", err)
 			return
 		}
 		host.hwnd = hwnd
+		_, _, _ = procSetWindowPos.Call(
+			hwnd,
+			win32HWNDTop,
+			uintptr(x),
+			uintptr(y),
+			uintptr(w),
+			uintptr(h),
+			SWP_NOACTIVATE,
+		)
 
 		initErr = ensureWebAppEnvironment(func(env uintptr) {
 			if env == 0 {
@@ -480,17 +520,64 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 				navURL := host.url
 				host.mu.Unlock()
 
+				if ctrl2 := comQueryInterfacePtr(ctrl, &iidICoreWebView2Controller2); ctrl2 != 0 {
+					bg := [4]byte{0xFF, 0x18, 0x18, 0x1B} // opaque #18181B (A, R, G, B)
+					col := *(*uint32)(unsafe.Pointer(&bg[0]))
+					_, _, _ = syscall.SyscallN(comSlot(ctrl2, 27), ctrl2, uintptr(col)) // PutDefaultBackgroundColor
+					comReleasePtr(ctrl2)
+				}
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds))) // PutBounds
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 8), ctrl, uintptr(math.Float64bits(z)))     // PutZoomFactor
-				visFlag := uintptr(0)
-				if vis {
-					visFlag = 1
-					_, _, _ = procShowWindow.Call(targetHwnd, 4) // SW_SHOWNOACTIVATE
-				}
-				_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, visFlag) // PutIsVisible
 				if wv != 0 && navURL != "" {
+					var navToken int64
+					var releaseNavCB func()
+					var navCB uintptr
+					navCB, releaseNavCB = newCOMCallback(func(_, _ uintptr) uintptr {
+						host.mu.Lock()
+						if host.closed {
+							host.mu.Unlock()
+							return 0
+						}
+						host.ready = true
+						shouldShow := host.visible
+						hwnd := host.hwnd
+						c := host.controller
+						host.mu.Unlock()
+						if shouldShow && hwnd != 0 {
+							_, _, _ = procShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
+							_, _, _ = procSetWindowPos.Call(hwnd, win32HWNDTop, 0, 0, 0, 0, win32SWPNoMove|win32SWPNoSize|SWP_NOACTIVATE)
+							if c != 0 {
+								_, _, _ = syscall.SyscallN(comSlot(c, 4), c, 1) // PutIsVisible(true)
+							}
+						}
+						return 0
+					})
+					if addHR, _, _ := syscall.SyscallN(comSlot(wv, 15), wv, navCB, uintptr(unsafe.Pointer(&navToken))); addHR == 0 {
+						host.mu.Lock()
+						host.releaseNavCB = releaseNavCB
+						host.mu.Unlock()
+					} else {
+						releaseNavCB()
+						host.mu.Lock()
+						host.ready = true
+						host.mu.Unlock()
+						if vis {
+							_, _, _ = procShowWindow.Call(targetHwnd, 4) // SW_SHOWNOACTIVATE
+							_, _, _ = procSetWindowPos.Call(targetHwnd, win32HWNDTop, 0, 0, 0, 0, win32SWPNoMove|win32SWPNoSize|SWP_NOACTIVATE)
+							_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, 1) // PutIsVisible(true)
+						}
+					}
 					if uPtr, uErr := windows.UTF16PtrFromString(navURL); uErr == nil {
 						_, _, _ = syscall.SyscallN(comSlot(wv, 5), wv, uintptr(unsafe.Pointer(uPtr))) // Navigate
+					}
+				} else {
+					host.mu.Lock()
+					host.ready = true
+					host.mu.Unlock()
+					if vis {
+						_, _, _ = procShowWindow.Call(targetHwnd, 4) // SW_SHOWNOACTIVATE
+						_, _, _ = procSetWindowPos.Call(targetHwnd, win32HWNDTop, 0, 0, 0, 0, win32SWPNoMove|win32SWPNoSize|SWP_NOACTIVATE)
+						_, _, _ = syscall.SyscallN(comSlot(ctrl, 4), ctrl, 1) // PutIsVisible(true)
 					}
 				}
 				return 0
@@ -533,12 +620,13 @@ func newWebAppHost(ownerHwnd uintptr, profileName, title, rawURL string, x, y, w
 }
 
 func (h *webAppHost) setBounds(x, y, w, hPx int) {
+	inner := win32Rect{Left: 0, Top: 0, Right: int32(w), Bottom: int32(hPx)}
 	h.mu.Lock()
 	if h.closed || h.hwnd == 0 {
 		h.mu.Unlock()
 		return
 	}
-	if h.hasLastPos && h.lastX == x && h.lastY == y && h.bounds.Right == int32(w) && h.bounds.Bottom == int32(hPx) {
+	if h.hasLastPos && h.lastX == x && h.lastY == y && h.bounds == inner {
 		h.mu.Unlock()
 		return
 	}
@@ -547,23 +635,21 @@ func (h *webAppHost) setBounds(x, y, w, hPx int) {
 	h.lastX = x
 	h.lastY = y
 	h.hasLastPos = true
-	h.bounds = win32Rect{Left: 0, Top: 0, Right: int32(w), Bottom: int32(hPx)}
-	bounds := h.bounds
+	h.bounds = inner
 	h.mu.Unlock()
 
-	const swpNoZOrder = 0x0004
 	_, _, _ = procSetWindowPos.Call(
 		hwnd,
-		0,
+		win32HWNDTop,
 		uintptr(x),
 		uintptr(y),
 		uintptr(w),
 		uintptr(hPx),
-		swpNoZOrder|SWP_NOACTIVATE,
+		SWP_NOACTIVATE,
 	)
 	if ctrl != 0 {
 		application.InvokeAsync(func() {
-			_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds)))
+			_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&inner)))
 		})
 	}
 }
@@ -575,6 +661,7 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 		return
 	}
 	h.visible = visible
+	isReady := h.ready
 	hwnd := h.hwnd
 	ctrl := h.controller
 	wv3 := h.webview3
@@ -588,9 +675,10 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 	}
 	h.mu.Unlock()
 
-	if visible {
+	if visible && isReady {
 		_, _, _ = procShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
-	} else {
+		_, _, _ = procSetWindowPos.Call(hwnd, win32HWNDTop, 0, 0, 0, 0, win32SWPNoMove|win32SWPNoSize|SWP_NOACTIVATE)
+	} else if !visible {
 		_, _, _ = procShowWindow.Call(hwnd, 0) // SW_HIDE
 	}
 
@@ -728,15 +816,20 @@ func (h *webAppHost) close() {
 	wv3 := h.webview3
 	wv8 := h.webview8
 	wv19 := h.webview19
+	releaseNavCB := h.releaseNavCB
 	h.hwnd = 0
 	h.controller = 0
 	h.webview = 0
 	h.webview3 = 0
 	h.webview8 = 0
 	h.webview19 = 0
+	h.releaseNavCB = nil
 	h.mu.Unlock()
 
 	application.InvokeAsync(func() {
+		if releaseNavCB != nil {
+			releaseNavCB()
+		}
 		comReleasePtr(wv19)
 		comReleasePtr(wv8)
 		comReleasePtr(wv3)

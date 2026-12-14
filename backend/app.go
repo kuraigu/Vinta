@@ -421,6 +421,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		systray.SetMenu(menu)
 
 		wailsApp.OnShutdown(func() {
+			a.CloseWebAppViewport()
 			services.SetFrontendReady(false)
 			services.StopServicesListener()
 		})
@@ -449,6 +450,7 @@ func (a *App) Shutdown(_ context.Context) {
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}
+	a.CloseWebAppViewport()
 	services.StopServicesListener()
 }
 
@@ -462,6 +464,7 @@ func (a *App) Quit() {
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}
+	a.CloseWebAppViewport()
 	services.StopServicesListener()
 
 	go func() {

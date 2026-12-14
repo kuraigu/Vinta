@@ -33,6 +33,7 @@
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import ScrollView from '../components/ScrollView.svelte'
+  import DrawerPanel from '../components/DrawerPanel.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
@@ -53,7 +54,6 @@
   } from '../../bindings/Vinta/backend/app.js'
   import {
     activeOverlayStore,
-    displayLayoutStore,
     isIslandHiddenStore,
     isWebAppViewportOpenStore,
     tStore,
@@ -85,10 +85,11 @@
     $webAppsStore.filter((a) => !openWebAppIds.includes(a.id))
   )
 
-  let isViewportObscured = $derived(modalOpen || $activeOverlayStore !== null)
-  let isTransientlyObscured = $derived(
-    ctxOpen && (ctxMode === 'tab' || ctxMode === 'picker')
+  let pickerOpen = $state(false)
+  let isViewportObscured = $derived(
+    modalOpen || pickerOpen || $activeOverlayStore !== null
   )
+  let isTransientlyObscured = $derived(ctxOpen && ctxMode === 'tab')
 
   function getScreenBounds(el: HTMLElement) {
     const rect = el.getBoundingClientRect()
@@ -96,10 +97,9 @@
       typeof window !== 'undefined' && window.devicePixelRatio > 0
         ? window.devicePixelRatio
         : 1
-    const layout = $displayLayoutStore
     return {
-      x: Math.round(layout.virtualLeft + rect.left * dpr),
-      y: Math.round(layout.virtualTop + rect.top * dpr),
+      x: Math.round(rect.left * dpr),
+      y: Math.round(rect.top * dpr),
       w: Math.max(200, Math.round(rect.width * dpr)),
       h: Math.max(160, Math.round(rect.height * dpr))
     }
@@ -262,6 +262,28 @@
       syncBoundsDedup(viewportEl)
     })
 
+    let dragSyncRaf: number | undefined
+    let isDraggingSync = false
+
+    const stopDragSync = () => {
+      isDraggingSync = false
+      if (dragSyncRaf !== undefined) {
+        cancelAnimationFrame(dragSyncRaf)
+        dragSyncRaf = undefined
+      }
+    }
+
+    const runDragSyncFrame = () => {
+      if (!isDraggingSync || !activeViewportId || !viewportEl) {
+        dragSyncRaf = undefined
+        return
+      }
+      if (!isViewportObscured && !isTransientlyObscured && !$isIslandHiddenStore) {
+        syncBoundsDedup(viewportEl)
+      }
+      dragSyncRaf = requestAnimationFrame(runDragSyncFrame)
+    }
+
     const unsubDrag = Events.OnGlobal(
       'vinta:webapp-drag-state',
       (rawEv: unknown) => {
@@ -271,25 +293,15 @@
           (rawEv as { dragging?: boolean })
         const dragging = Boolean(payload?.dragging)
         if (dragging) {
-          if (typeof SetWebAppViewportTransientVisible === 'function') {
-            void SetWebAppViewportTransientVisible(false)
-          } else {
-            void SetWebAppViewportVisible(false)
+          if (!isDraggingSync) {
+            isDraggingSync = true
+            dragSyncRaf = requestAnimationFrame(runDragSyncFrame)
           }
         } else {
+          stopDragSync()
           requestAnimationFrame(() => {
             if (!activeViewportId || !viewportEl) return
-            const b = getScreenBounds(viewportEl)
-            lastSyncedBounds = b
-            void SyncWebAppViewportBounds(b.x, b.y, b.w, b.h).then(() => {
-              if (
-                !isViewportObscured &&
-                !isTransientlyObscured &&
-                !$isIslandHiddenStore
-              ) {
-                void SetWebAppViewportVisible(true)
-              }
-            })
+            syncBoundsDedup(viewportEl)
           })
         }
       }
@@ -298,6 +310,7 @@
     return () => {
       cancelled = true
       clearTimeout(timer)
+      stopDragSync()
       if (resizeRaf !== undefined) {
         cancelAnimationFrame(resizeRaf)
         resizeRaf = undefined
@@ -396,30 +409,13 @@
     ctxApp = app
     ctxCoords = { x: e.clientX, y: e.clientY }
     ctxOpen = true
-    if (activeViewportId) {
-      if (typeof SetWebAppViewportTransientVisible === 'function') {
-        void SetWebAppViewportTransientVisible(false)
-      } else {
-        void SetWebAppViewportVisible(false)
-      }
-    }
   }
 
   function openPickerMenu(e: MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    ctxMode = 'picker'
-    ctxApp = null
-    ctxCoords = { x: Math.round(rect.left), y: Math.round(rect.bottom + 6) }
-    ctxOpen = true
-    if (activeViewportId) {
-      if (typeof SetWebAppViewportTransientVisible === 'function') {
-        void SetWebAppViewportTransientVisible(false)
-      } else {
-        void SetWebAppViewportVisible(false)
-      }
-    }
+    ctxOpen = false
+    pickerOpen = !pickerOpen
   }
 
   function getContextMenuItems(): ContextMenuItem[] {
@@ -708,7 +704,12 @@
             </div>
           </div>
 
-          <div class="webapp-viewport" bind:this={viewportEl}></div>
+          <div class="webapp-viewport" bind:this={viewportEl}>
+            <div class="webapp-loading" aria-live="polite">
+              <span class="webapp-loading-spinner" aria-hidden="true"></span>
+              <span>{$tStore('common.loading')}</span>
+            </div>
+          </div>
         </div>
       {:else}
         <div class="webapp-library">
@@ -801,6 +802,49 @@
         }}
         onSave={handleSaveWebApp}
       />
+      {#if pickerOpen}
+        <DrawerPanel
+          variant="overlay"
+          title={$tStore('apps.ctx_open')}
+          closeTooltip={$tStore('apps.web_cancel')}
+          onClose={() => {
+            pickerOpen = false
+          }}
+        >
+          <div class="webapp-grid">
+            {#each closedWebApps as wApp (wApp.id)}
+              <AppTileCard
+                variant="web"
+                id={wApp.id}
+                name={wApp.name}
+                iconUri={wApp.iconDataUrl ?? null}
+                hasUpdateDot={false}
+                tooltipText={wApp.url}
+                onContextMenu={(e) => handleTileContextMenu(e, wApp)}
+                onClick={() => {
+                  pickerOpen = false
+                  openWebApp(wApp)
+                }}
+              />
+            {/each}
+            <button
+              type="button"
+              class="webapp-add-tile"
+              aria-label={$tStore('apps.add_web_app')}
+              use:islandTooltip={{
+                text: $tStore('apps.add_web_app'),
+                position: 'top'
+              }}
+              onclick={() => {
+                pickerOpen = false
+                openAddModal()
+              }}
+            >
+              <Plus size={20} />
+            </button>
+          </div>
+        </DrawerPanel>
+      {/if}
     {/snippet}
   </IslandPage>
 </div>

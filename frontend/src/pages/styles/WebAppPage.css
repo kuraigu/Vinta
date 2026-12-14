@@ -369,4 +369,39 @@
   background: var(--vinta-bg-opaque);
   border: 1px solid var(--vinta-border);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.webapp-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vinta-text-secondary);
+  user-select: none;
+}
+
+.webapp-loading-spinner {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--vinta-border);
+  border-top-color: var(--vinta-accent-primary);
+  box-sizing: border-box;
+  animation: webapp-spin 0.85s linear infinite;
+}
+
+@keyframes webapp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .webapp-loading-spinner {
+    animation: none;
+  }
 }
