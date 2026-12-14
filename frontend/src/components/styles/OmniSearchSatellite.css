@@ -11,6 +11,10 @@
   pointer-events: auto;
 }
 
+:global(.satellite-host[data-border='true']) .omni-search-shell {
+  box-shadow: inset 0 0 0 1px var(--vinta-border);
+}
+
 .omni-search-input-row {
   display: flex;
   align-items: center;

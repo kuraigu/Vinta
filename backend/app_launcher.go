@@ -371,7 +371,7 @@ func normalizeWebAppURL(raw string) (*url.URL, error) {
 
 // OpenWebAppViewport opens or switches to a user-added website inside an isolated,
 // Vinta-owned WebView2 host positioned flush inside WebAppPage's viewport bounds.
-func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom float64) error {
+func (a *App) OpenWebAppViewport(id, _, rawURL string, x, y, w, h int, zoom float64) error {
 	if a.wailsApp == nil {
 		return fmt.Errorf("application not ready")
 	}
@@ -397,10 +397,6 @@ func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom f
 	} else if zoom > 1.5 {
 		zoom = 1.5
 	}
-	title := strings.TrimSpace(name)
-	if title == "" {
-		title = parsed.Hostname()
-	}
 
 	a.webAppMu.Lock()
 	if a.webAppWindows == nil {
@@ -423,7 +419,7 @@ func (a *App) OpenWebAppViewport(id, name, rawURL string, x, y, w, h int, zoom f
 		return nil
 	}
 
-	host, err := newWebAppHost(a.getHwnd(), sanitizeWebAppProfileName(appID), title, parsed.String(), x, y, w, h, zoom)
+	host, err := newWebAppHost(a.getHwnd(), sanitizeWebAppProfileName(appID), parsed.String(), x, y, w, h, zoom)
 	if err != nil {
 		return err
 	}
@@ -593,7 +589,7 @@ func (a *App) ClearWebAppData() error {
 	webAppEnvMu.Unlock()
 
 	if hasEnv {
-		tempHost, hostErr := newWebAppHost(a.getHwnd(), "", "", "about:blank", -32000, -32000, 100, 100, 1.0)
+		tempHost, hostErr := newWebAppHost(a.getHwnd(), "", "about:blank", -32000, -32000, 100, 100, 1.0)
 		if hostErr == nil {
 			tempHost.setVisible(false, false)
 			defer tempHost.close()
@@ -648,7 +644,7 @@ func (a *App) ClearWebAppSiteData(id, rawURL string) error {
 		return nil
 	}
 
-	tempHost, hostErr := newWebAppHost(a.getHwnd(), profileName, "", "about:blank", -32000, -32000, 100, 100, 1.0)
+	tempHost, hostErr := newWebAppHost(a.getHwnd(), profileName, "about:blank", -32000, -32000, 100, 100, 1.0)
 	if hostErr != nil {
 		return hostErr
 	}
