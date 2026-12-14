@@ -866,8 +866,15 @@ function inferDefaultHolidayCountry(): string {
 }
 
 export type HolidaySourceMode = 'auto' | 'nager' | 'google' | 'off'
+export type CalendarFirstDay = 'sunday' | 'monday'
+export type CalendarDefaultView = 'month' | 'week' | 'workWeek' | 'day' | 'agenda'
+
 export const holidaySourceStore = persistentWritable<HolidaySourceMode>('vinta_holiday_source', 'auto')
 export const holidayCountryStore = persistentWritable<string>('vinta_holiday_country', inferDefaultHolidayCountry())
+export const calendarFirstDayStore = persistentWritable<CalendarFirstDay>('vinta_calendar_first_day', 'sunday')
+export const calendarDefaultViewStore = persistentWritable<CalendarDefaultView>('vinta_calendar_default_view', 'month')
+export const calendarDefaultReminderStore = persistentWritable<number | null>('vinta_calendar_default_reminder', 10)
+export const hiddenGoogleCalendarIdsStore = persistentWritable<string[]>('vinta_hidden_google_calendars', [])
 export const minimalPillNavStore = persistentWritable<boolean>('vinta_minimal_pill_nav', true)
 export const weatherLocationStore = persistentWritable<WeatherLocation>('vinta_weather_location', { name: 'Manila, Philippines', lat: 14.5995, lon: 120.9842 })
 export const weatherUnitStore = persistentWritable<TemperatureUnit>('vinta_weather_unit', inferDefaultTemperatureUnit())

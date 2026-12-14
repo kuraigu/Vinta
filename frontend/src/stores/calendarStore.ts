@@ -6,6 +6,7 @@
  */
 
 import { writable, get } from 'svelte/store'
+import * as AppBindings from '../../bindings/Vinta/backend/app.js'
 import {
   GetCalendarData,
   SaveCalendarData,
@@ -34,14 +35,53 @@ import {
 import {
   autoDiscardPastEventsStore,
   holidaySourceStore,
-  holidayCountryStore
+  holidayCountryStore,
+  hiddenGoogleCalendarIdsStore,
+  localeStore
 } from './settings'
+import {
+  addDaysToKey,
+  eventHasOccurrenceOnOrAfter,
+  expandEventOccurrences,
+  parseRRule,
+  serializeRRule,
+  type RecurrenceRule
+} from '../components/calendar/recurrenceEngine'
+
+export type { RecurrenceRule }
+
+export type GoogleCalendarStatusExt = GoogleCalendarStatus
+
+export interface GoogleCalendarInfo {
+  id: string
+  summary: string
+  primary: boolean
+  selected: boolean
+  backgroundColor: string
+  accessRole: string
+  isHoliday: boolean
+  canEdit: boolean
+}
+
+export interface GoogleEventWriteInput {
+  title: string
+  description?: string
+  date: string
+  endDate?: string
+  startTime?: string
+  endTime?: string
+  isAllDay: boolean
+  location?: string
+  recurrence?: RecurrenceRule
+  reminderMinutes?: number | null
+}
 
 export interface CalendarEvent {
   id: string
   title: string
   description?: string
   date: string // Format: 'YYYY-MM-DD'
+  endDate?: string // Format: 'YYYY-MM-DD' for multi-day events
   startTime: string // Format: 'HH:mm' or empty for all-day
   endTime?: string // Format: 'HH:mm'
   isAllDay?: boolean
@@ -52,14 +92,55 @@ export interface CalendarEvent {
   isHoliday?: boolean
   feedId?: string
   notified?: boolean
+  notifiedOccurrences?: string[]
+  recurrence?: RecurrenceRule
+  exdates?: string[]
+  overrides?: Record<
+    string,
+    Partial<
+      Pick<
+        CalendarEvent,
+        | 'title'
+        | 'description'
+        | 'startTime'
+        | 'endTime'
+        | 'isAllDay'
+        | 'location'
+        | 'locationUrl'
+        | 'color'
+      >
+    >
+  >
+  reminderMinutes?: number | null
+  calendarId?: string
+  calendarSummary?: string
+  calendarColor?: string
+  googleEventId?: string
+  recurringEventId?: string
+  canEdit?: boolean
+  htmlLink?: string
 }
 
-export const googleCalendarStatusStore = writable<GoogleCalendarStatus>({
+export const googleCalendarStatusStore = writable<GoogleCalendarStatusExt>({
   connected: false,
   email: '',
   hasClientId: false,
-  lastSyncedAt: 0
+  lastSyncedAt: 0,
+  hasWriteAccess: false,
+  scopes: ''
 })
+
+export const googleCalendarsStore = writable<GoogleCalendarInfo[]>([])
+
+export function toggleGoogleCalendarVisibility(calendarId: string): void {
+  hiddenGoogleCalendarIdsStore.update((ids) =>
+    ids.includes(calendarId)
+      ? ids.filter((id) => id !== calendarId)
+      : [...ids, calendarId]
+  )
+}
+
+const fetchedGoogleRanges = new Set<string>()
 
 export const holidayCountriesStore = writable<HolidayCountry[]>([])
 
@@ -267,10 +348,14 @@ function getImpliedEndTime(startTime: string): string {
  */
 export function isCalendarEventPast(evt: CalendarEvent, now = new Date()): boolean {
   const todayKey = formatDateKey(now)
-  if (evt.date < todayKey) {
+  if (evt.recurrence) {
+    return !eventHasOccurrenceOnOrAfter(evt, todayKey)
+  }
+  const effectiveDate = evt.endDate && evt.endDate > evt.date ? evt.endDate : evt.date
+  if (effectiveDate < todayKey) {
     return true
   }
-  if (evt.date > todayKey) {
+  if (effectiveDate > todayKey) {
     return false
   }
   if (evt.isAllDay) {
@@ -359,6 +444,129 @@ export function deleteCalendarEvent(id: string) {
 }
 
 /**
+ * Skips a single occurrence of a recurring event by recording an exception date.
+ */
+export function deleteEventOccurrence(eventId: string, occDate: string) {
+  calendarStore.update((state) => ({
+    ...state,
+    events: state.events.map((evt) => {
+      if (evt.id !== eventId) return evt
+      const exdates = Array.from(new Set([...(evt.exdates || []), occDate]))
+      const nextOverrides = evt.overrides ? { ...evt.overrides } : undefined
+      if (nextOverrides) delete nextOverrides[occDate]
+      return { ...evt, exdates, overrides: nextOverrides }
+    })
+  }))
+}
+
+/**
+ * Truncates a recurring series so it ends the day before fromDate.
+ * If fromDate is on or before the series start date, deletes the entire series.
+ */
+export function deleteSeriesFromDate(eventId: string, fromDate: string) {
+  calendarStore.update((state) => ({
+    ...state,
+    events: state.events.flatMap((evt) => {
+      if (evt.id !== eventId) return [evt]
+      if (!evt.recurrence || fromDate <= evt.date) return []
+      const newUntil = addDaysToKey(fromDate, -1)
+      return [
+        {
+          ...evt,
+          recurrence: { ...evt.recurrence, until: newUntil, count: undefined }
+        }
+      ]
+    })
+  }))
+}
+
+/**
+ * Stores a per-date override on a recurring event so only that occurrence changes.
+ */
+export function updateEventOccurrence(
+  eventId: string,
+  occDate: string,
+  updates: Partial<
+    Pick<
+      CalendarEvent,
+      | 'title'
+      | 'description'
+      | 'startTime'
+      | 'endTime'
+      | 'isAllDay'
+      | 'location'
+      | 'locationUrl'
+      | 'color'
+    >
+  >
+) {
+  calendarStore.update((state) => ({
+    ...state,
+    events: state.events.map((evt) => {
+      if (evt.id !== eventId) return evt
+      const occKey = `${eventId}::${occDate}`
+      const nextNotified = (evt.notifiedOccurrences || []).filter((k) => k !== occKey)
+      return {
+        ...evt,
+        notifiedOccurrences: nextNotified,
+        overrides: {
+          ...(evt.overrides || {}),
+          [occDate]: {
+            ...(evt.overrides?.[occDate] || {}),
+            ...updates
+          }
+        }
+      }
+    })
+  }))
+}
+
+/**
+ * Splits a recurring series at fromDate: truncates the original series to the day
+ * before fromDate and creates a new series starting at fromDate with the updates.
+ */
+export function splitRecurringSeries(
+  eventId: string,
+  fromDate: string,
+  updates: Partial<Omit<CalendarEvent, 'id'>>
+) {
+  calendarStore.update((state) => {
+    const target = state.events.find((e) => e.id === eventId)
+    if (!target) return state
+    if (!target.recurrence || fromDate <= target.date) {
+      return {
+        ...state,
+        events: state.events.map((evt) =>
+          evt.id === eventId ? { ...evt, ...updates, notifiedOccurrences: [] } : evt
+        )
+      }
+    }
+    const truncated: CalendarEvent = {
+      ...target,
+      recurrence: {
+        ...target.recurrence,
+        until: addDaysToKey(fromDate, -1),
+        count: undefined
+      }
+    }
+    const forked: CalendarEvent = {
+      ...target,
+      ...updates,
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: updates.date || fromDate,
+      exdates: [],
+      overrides: {},
+      notified: false,
+      notifiedOccurrences: []
+    }
+    return {
+      ...state,
+      events: state.events.map((e) => (e.id === eventId ? truncated : e)).concat(forked)
+    }
+  })
+}
+
+/**
  * Prunes calendar events whose scheduled date or time has passed.
  *
  * @param onlyNotified - When true, only purges past events that have already been notified.
@@ -425,20 +633,57 @@ export function removeCalendarFeed(feedId: string) {
   }))
 }
 
+function parseICSTimestamp(raw: string): {
+  dateKey: string
+  time: string
+  isAllDay: boolean
+} | null {
+  const val = raw.trim()
+  if (val.length < 8) return null
+  const y = parseInt(val.slice(0, 4), 10)
+  const m = parseInt(val.slice(4, 6), 10)
+  const d = parseInt(val.slice(6, 8), 10)
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null
+
+  if (!val.includes('T')) {
+    return {
+      dateKey: `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      time: '',
+      isAllDay: true
+    }
+  }
+  const timePart = val.split('T')[1] || ''
+  const hh = parseInt(timePart.slice(0, 2), 10)
+  const mm = parseInt(timePart.slice(2, 4), 10)
+  const ss = parseInt(timePart.slice(4, 6), 10) || 0
+  if (isNaN(hh) || isNaN(mm)) return null
+
+  if (val.endsWith('Z')) {
+    const dt = new Date(Date.UTC(y, m - 1, d, hh, mm, ss))
+    return {
+      dateKey: formatDateKey(dt),
+      time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
+      isAllDay: false
+    }
+  }
+  return {
+    dateKey: `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+    time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+    isAllDay: false
+  }
+}
+
 /**
- * Minimal iCalendar (RFC 5545) VEVENT parser for read-only calendar sync.
- * Extracts events with summary, description, start time, and location.
- *
- * @param icsText - Raw ICS payload.
- * @param feed - Source subscription feed metadata.
- * @returns Parsed array of calendar events.
+ * iCalendar (RFC 5545) VEVENT parser supporting RRULE, EXDATE, UID, and UTC Z conversion.
  */
 export function parseICSContent(
   icsText: string,
   feed: CalendarFeed
 ): CalendarEvent[] {
   const events: CalendarEvent[] = []
-  const veventBlocks = icsText.split(/BEGIN:VEVENT/i).slice(1)
+  // Unfold RFC 5545 folded lines
+  const unfolded = icsText.replace(/\r?\n[ \t]/g, '')
+  const veventBlocks = unfolded.split(/BEGIN:VEVENT/i).slice(1)
 
   for (const block of veventBlocks) {
     const endIdx = block.search(/END:VEVENT/i)
@@ -451,57 +696,52 @@ export function parseICSContent(
     }
 
     const summary = getProp('SUMMARY') || 'Untitled Event'
+    const uid = getProp('UID')
     const description = getProp('DESCRIPTION')
     const location = getProp('LOCATION')
-    const dtstart = getProp('DTSTART')
-    const dtend = getProp('DTEND')
+    const dtstartRaw = getProp('DTSTART')
+    const dtendRaw = getProp('DTEND')
+    const rruleRaw = getProp('RRULE')
 
-    if (!dtstart) continue
+    const startParsed = parseICSTimestamp(dtstartRaw)
+    if (!startParsed) continue
 
-    let dateKey = ''
-    let startTime = ''
-    let endTime = ''
-    let isAllDay = false
+    const endParsed = dtendRaw ? parseICSTimestamp(dtendRaw) : null
+    let endDate: string | undefined
+    if (startParsed.isAllDay && endParsed && endParsed.dateKey > startParsed.dateKey) {
+      const inclusive = addDaysToKey(endParsed.dateKey, -1)
+      if (inclusive > startParsed.dateKey) endDate = inclusive
+    }
 
-    // Format: YYYYMMDD or YYYYMMDDTHHMMSSZ
-    if (dtstart.length >= 8) {
-      const year = dtstart.slice(0, 4)
-      const month = dtstart.slice(4, 6)
-      const day = dtstart.slice(6, 8)
-      dateKey = `${year}-${month}-${day}`
+    const recurrence = rruleRaw ? parseRRule(rruleRaw) || undefined : undefined
 
-      if (dtstart.includes('T')) {
-        const timePart = dtstart.split('T')[1]
-        if (timePart.length >= 4) {
-          startTime = `${timePart.slice(0, 2)}:${timePart.slice(2, 4)}`
-        }
-      } else {
-        isAllDay = true
+    const exdates: string[] = []
+    const exRegex = /(?:^|\r?\n)EXDATE(?:;[^:]*)?:([^\r\n]+)/gi
+    let exMatch: RegExpExecArray | null
+    while ((exMatch = exRegex.exec(content)) !== null) {
+      for (const token of exMatch[1].split(',')) {
+        const parsedEx = parseICSTimestamp(token)
+        if (parsedEx) exdates.push(parsedEx.dateKey)
       }
     }
 
-    if (dtend && dtend.includes('T')) {
-      const timePart = dtend.split('T')[1]
-      if (timePart.length >= 4) {
-        endTime = `${timePart.slice(0, 2)}:${timePart.slice(2, 4)}`
-      }
-    }
-
-    if (dateKey) {
-      events.push({
-        id: `synced-${feed.id}-${events.length}-${dateKey}`,
-        title: summary.replace(/\\,/g, ',').replace(/\\;/g, ';'),
-        description: description ? description.replace(/\\n/g, '\n') : undefined,
-        date: dateKey,
-        startTime,
-        endTime,
-        isAllDay,
-        color: feed.color,
-        locationUrl: location || undefined,
-        source: 'synced',
-        feedId: feed.id
-      })
-    }
+    events.push({
+      id: `synced-${feed.id}-${uid || `${events.length}-${startParsed.dateKey}`}`,
+      title: summary.replace(/\\,/g, ',').replace(/\\;/g, ';'),
+      description: description ? description.replace(/\\n/g, '\n') : undefined,
+      date: startParsed.dateKey,
+      endDate,
+      startTime: startParsed.time,
+      endTime: endParsed && !endParsed.isAllDay ? endParsed.time : '',
+      isAllDay: startParsed.isAllDay,
+      color: feed.color,
+      location: location || undefined,
+      locationUrl: location || undefined,
+      source: 'synced',
+      feedId: feed.id,
+      recurrence,
+      exdates: exdates.length > 0 ? exdates : undefined
+    })
   }
 
   return events
@@ -608,6 +848,48 @@ function pickHolidayColor(seed: string): CalendarEvent['color'] {
   return HOLIDAY_COLORS[hash % HOLIDAY_COLORS.length]
 }
 
+const COUNTRY_LOCAL_LANGS: Record<string, string[]> = {
+  PH: ['fil', 'tl'],
+  DE: ['de'],
+  AT: ['de'],
+  CH: ['de', 'fr', 'it'],
+  US: ['en'],
+  GB: ['en'],
+  CA: ['en', 'fr'],
+  AU: ['en'],
+  NZ: ['en'],
+  IE: ['en'],
+  SG: ['en'],
+  JP: ['ja'],
+  KR: ['ko'],
+  FR: ['fr'],
+  BE: ['fr', 'nl', 'de'],
+  ES: ['es'],
+  MX: ['es'],
+  AR: ['es'],
+  CO: ['es'],
+  IT: ['it'],
+  PT: ['pt'],
+  BR: ['pt'],
+  NL: ['nl']
+}
+
+function pickHolidayDisplay(
+  h: PublicHoliday,
+  locale: string
+): { title: string; description: string } {
+  const baseLang = (locale || 'en').toLowerCase().split('-')[0]
+  const countryLangs = COUNTRY_LOCAL_LANGS[(h.countryCode || '').toUpperCase()] || []
+  const useLocal = baseLang !== 'en' && countryLangs.includes(baseLang)
+  const local = (h.localName || '').trim()
+  const english = (h.name || '').trim()
+  const title = useLocal ? local || english : english || local
+  const alternate = useLocal ? english : local
+  const description =
+    alternate && alternate !== title ? alternate : 'Public Holiday'
+  return { title, description }
+}
+
 /**
  * Syncs annual public holidays from Nager.Date and applies anti-doubling rules against Google holidays.
  */
@@ -628,6 +910,7 @@ export async function syncPublicHolidays(
   try {
     const raw: PublicHoliday[] = await GetPublicHolidays(year, countryCode)
     if (!Array.isArray(raw)) return
+    const activeLocale = get(localeStore)
 
     calendarStore.update((s) => {
       const googleHolidayKeys = new Set(
@@ -638,18 +921,20 @@ export async function syncPublicHolidays(
       const nonHoliday = s.events.filter((e) => e.source !== 'holiday')
       const mapped: CalendarEvent[] = []
       for (const h of raw) {
-        const title = (h.localName || h.name || '').trim()
+        const { title, description } = pickHolidayDisplay(h, activeLocale)
         if (!h.date || !title) continue
         if (
           mode === 'auto' &&
-          googleHolidayKeys.has(normalizeHolidayKey(h.date, title))
+          (googleHolidayKeys.has(normalizeHolidayKey(h.date, title)) ||
+            googleHolidayKeys.has(normalizeHolidayKey(h.date, h.localName || '')) ||
+            googleHolidayKeys.has(normalizeHolidayKey(h.date, h.name || '')))
         ) {
           continue
         }
         mapped.push({
-          id: `holiday-${h.countryCode}-${h.date}-${title.toLowerCase().replace(/\s+/g, '-')}`,
+          id: `holiday-${h.countryCode}-${h.date}-${(h.name || title).toLowerCase().replace(/\s+/g, '-')}`,
           title,
-          description: h.name && h.name !== title ? h.name : 'Public Holiday',
+          description,
           date: h.date,
           startTime: '',
           isAllDay: true,
@@ -669,14 +954,45 @@ export async function syncPublicHolidays(
   }
 }
 
+localeStore.subscribe(() => {
+  if (isInitialCalendarDiskLoadComplete) {
+    void syncPublicHolidays()
+  }
+})
+
 /**
  * Refreshes Google Calendar OAuth connection status from the DPAPI vault.
  */
 export async function refreshGoogleCalendarStatus(): Promise<void> {
   if (typeof GetGoogleCalendarStatus !== 'function') return
   try {
-    const status = await GetGoogleCalendarStatus()
-    if (status) googleCalendarStatusStore.set(status)
+    const status = (await GetGoogleCalendarStatus()) as GoogleCalendarStatusExt
+    if (status) {
+      googleCalendarStatusStore.set({
+        ...status,
+        hasWriteAccess: Boolean(status.hasWriteAccess),
+        scopes: status.scopes || ''
+      })
+      if (status.connected) {
+        void loadGoogleCalendars()
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Loads the accessible Google Calendar list if backend bindings include GetGoogleCalendars.
+ */
+export async function loadGoogleCalendars(): Promise<void> {
+  const fn = (AppBindings as Record<string, unknown>).GetGoogleCalendars
+  if (typeof fn !== 'function') return
+  try {
+    const list = (await (fn as () => Promise<GoogleCalendarInfo[]>)()) || []
+    if (Array.isArray(list)) {
+      googleCalendarsStore.set(list)
+    }
   } catch {
     // ignore
   }
@@ -690,8 +1006,15 @@ export async function connectGoogleCalendar(clientId = ''): Promise<void> {
   calendarStore.update((s) => ({ ...s, isSyncing: true, lastSyncError: '' }))
   beginAuthSignIn()
   try {
-    const status = await ConnectGoogleCalendar(clientId)
-    if (status) googleCalendarStatusStore.set(status)
+    const status = (await ConnectGoogleCalendar(clientId)) as GoogleCalendarStatusExt
+    if (status) {
+      googleCalendarStatusStore.set({
+        ...status,
+        hasWriteAccess: Boolean(status.hasWriteAccess),
+        scopes: status.scopes || ''
+      })
+    }
+    fetchedGoogleRanges.clear()
     await syncGoogleCalendar()
   } catch (err) {
     calendarStore.update((s) => ({
@@ -716,11 +1039,15 @@ export async function disconnectGoogleCalendar(): Promise<void> {
   if (typeof DisconnectGoogleCalendar === 'function') {
     await DisconnectGoogleCalendar()
   }
+  fetchedGoogleRanges.clear()
+  googleCalendarsStore.set([])
   googleCalendarStatusStore.set({
     connected: false,
     email: '',
     hasClientId: false,
-    lastSyncedAt: 0
+    lastSyncedAt: 0,
+    hasWriteAccess: false,
+    scopes: ''
   })
   calendarStore.update((s) => ({
     ...s,
@@ -729,34 +1056,66 @@ export async function disconnectGoogleCalendar(): Promise<void> {
   await syncPublicHolidays()
 }
 
+type ExtendedGoogleEventDTO = {
+  id: string
+  title: string
+  description?: string
+  date: string
+  endDate?: string
+  startTime?: string
+  endTime?: string
+  isAllDay: boolean
+  location?: string
+  hangoutLink?: string
+  isHoliday: boolean
+  calendarId: string
+  calendarSummary?: string
+  calendarColor?: string
+  recurringEventId?: string
+  canEdit?: boolean
+  htmlLink?: string
+}
+
+function mapGoogleDTOToEvent(ev: ExtendedGoogleEventDTO): CalendarEvent {
+  return {
+    id: `gcal-${ev.calendarId}-${ev.id}`,
+    googleEventId: ev.id,
+    calendarId: ev.calendarId,
+    calendarSummary: ev.calendarSummary || '',
+    calendarColor: ev.calendarColor || '',
+    recurringEventId: ev.recurringEventId || undefined,
+    canEdit: Boolean(ev.canEdit && !ev.isHoliday),
+    htmlLink: ev.htmlLink || undefined,
+    title: ev.title || 'Untitled Event',
+    description: ev.description || '',
+    date: ev.date,
+    endDate: ev.endDate || undefined,
+    startTime: ev.startTime || '',
+    endTime: ev.endTime || '',
+    isAllDay: ev.isAllDay,
+    location: ev.location || '',
+    locationUrl: ev.hangoutLink || undefined,
+    color: ev.isHoliday ? 'emerald' : 'sky',
+    source: 'google',
+    isHoliday: ev.isHoliday
+  }
+}
+
 /**
  * Fetches Google Calendar events and applies holiday anti-doubling rules.
  */
-export async function syncGoogleCalendar(daysAhead = 60): Promise<void> {
+export async function syncGoogleCalendar(daysAhead = 90): Promise<void> {
   if (typeof FetchGoogleCalendarEvents !== 'function') return
   calendarStore.update((s) => ({ ...s, isSyncing: true, lastSyncError: '' }))
   try {
-    const raw = await FetchGoogleCalendarEvents(daysAhead)
+    const raw = (await FetchGoogleCalendarEvents(daysAhead)) as ExtendedGoogleEventDTO[]
     const mode = get(holidaySourceStore)
     const googleEvents: CalendarEvent[] = (raw || [])
       .filter((ev) => {
         if (!ev.isHoliday) return true
         return mode !== 'off' && mode !== 'nager'
       })
-      .map((ev) => ({
-        id: `gcal-${ev.calendarId}-${ev.id}`,
-        title: ev.title || 'Untitled Event',
-        description: ev.description || '',
-        date: ev.date,
-        startTime: ev.startTime || '',
-        endTime: ev.endTime || '',
-        isAllDay: ev.isAllDay,
-        location: ev.location || '',
-        locationUrl: ev.hangoutLink || undefined,
-        color: ev.isHoliday ? 'emerald' : 'sky',
-        source: 'google',
-        isHoliday: ev.isHoliday
-      }))
+      .map(mapGoogleDTOToEvent)
 
     calendarStore.update((s) => ({
       ...s,
@@ -773,6 +1132,128 @@ export async function syncGoogleCalendar(daysAhead = 60): Promise<void> {
         err instanceof Error ? err.message : 'Google Calendar sync failed'
     }))
   }
+}
+
+/**
+ * Lazily fetches a Google Calendar range when navigating beyond the default sync window.
+ */
+export async function ensureGoogleRangeLoaded(
+  rangeStart: string,
+  rangeEnd: string
+): Promise<void> {
+  if (!get(googleCalendarStatusStore).connected) return
+  const fn = (AppBindings as Record<string, unknown>).FetchGoogleCalendarEventsRange
+  if (typeof fn !== 'function') return
+
+  const key = `${rangeStart}|${rangeEnd}`
+  if (fetchedGoogleRanges.has(key)) return
+  fetchedGoogleRanges.add(key)
+
+  try {
+    const timeMin = new Date(`${rangeStart}T00:00:00`).toISOString()
+    const timeMax = new Date(`${rangeEnd}T23:59:59`).toISOString()
+    const raw = (await (
+      fn as (minISO: string, maxISO: string) => Promise<ExtendedGoogleEventDTO[]>
+    )(timeMin, timeMax)) || []
+    const mode = get(holidaySourceStore)
+    const mapped = raw
+      .filter((ev) => !ev.isHoliday || (mode !== 'off' && mode !== 'nager'))
+      .map(mapGoogleDTOToEvent)
+
+    calendarStore.update((s) => {
+      const byId = new Map(s.events.map((e) => [e.id, e]))
+      for (const ev of mapped) byId.set(ev.id, ev)
+      return { ...s, events: Array.from(byId.values()) }
+    })
+  } catch {
+    fetchedGoogleRanges.delete(key)
+  }
+}
+
+function toGoEventInput(input: GoogleEventWriteInput) {
+  return {
+    title: input.title,
+    description: input.description || '',
+    date: input.date,
+    endDate: input.endDate || '',
+    startTime: input.startTime || '',
+    endTime: input.endTime || '',
+    isAllDay: input.isAllDay,
+    location: input.location || '',
+    recurrenceRule: input.recurrence ? serializeRRule(input.recurrence) : '',
+    reminderMinutes:
+      typeof input.reminderMinutes === 'number'
+        ? input.reminderMinutes
+        : input.reminderMinutes === null
+          ? -1
+          : null
+  }
+}
+
+export async function createGoogleCalendarEvent(
+  calendarId: string,
+  input: GoogleEventWriteInput
+): Promise<boolean> {
+  const fn = (AppBindings as Record<string, unknown>).CreateGoogleCalendarEvent
+  if (typeof fn !== 'function') {
+    throw new Error('Rebuild required to enable Google Calendar write bindings.')
+  }
+  const dto = await (
+    fn as (calId: string, payload: unknown) => Promise<ExtendedGoogleEventDTO>
+  )(calendarId, toGoEventInput(input))
+  if (dto?.id) {
+    const mapped = mapGoogleDTOToEvent(dto)
+    calendarStore.update((s) => ({ ...s, events: [...s.events, mapped] }))
+  }
+  await syncGoogleCalendar()
+  return true
+}
+
+export async function updateGoogleCalendarEvent(
+  calendarId: string,
+  googleEventId: string,
+  input: GoogleEventWriteInput
+): Promise<boolean> {
+  const fn = (AppBindings as Record<string, unknown>).UpdateGoogleCalendarEvent
+  if (typeof fn !== 'function') {
+    throw new Error('Rebuild required to enable Google Calendar write bindings.')
+  }
+  await (
+    fn as (
+      calId: string,
+      evId: string,
+      payload: unknown
+    ) => Promise<ExtendedGoogleEventDTO>
+  )(calendarId, googleEventId, toGoEventInput(input))
+  await syncGoogleCalendar()
+  return true
+}
+
+export async function deleteGoogleCalendarEvent(
+  calendarId: string,
+  googleEventId: string
+): Promise<boolean> {
+  const fn = (AppBindings as Record<string, unknown>).DeleteGoogleCalendarEvent
+  if (typeof fn !== 'function') {
+    throw new Error('Rebuild required to enable Google Calendar write bindings.')
+  }
+  await (fn as (calId: string, evId: string) => Promise<void>)(
+    calendarId,
+    googleEventId
+  )
+  calendarStore.update((s) => ({
+    ...s,
+    events: s.events.filter(
+      (e) =>
+        !(
+          e.source === 'google' &&
+          e.calendarId === calendarId &&
+          (e.googleEventId === googleEventId ||
+            e.recurringEventId === googleEventId)
+        )
+    )
+  }))
+  return true
 }
 
 // ============================================================================
@@ -807,86 +1288,114 @@ export function checkCalendarEventReminders(): void {
 
   const now = new Date()
   const todayKey = formatDateKey(now)
+  const tomorrowKey = addDaysToKey(todayKey, 1)
+  const currentTotalMin = now.getHours() * 60 + now.getMinutes()
   const currentHours = String(now.getHours()).padStart(2, '0')
   const currentMinutes = String(now.getMinutes()).padStart(2, '0')
   const currentTimeKey = `${currentHours}:${currentMinutes}`
 
-  const newlyNotifiedIds = new Set<string>()
+  const expanded = expandEventOccurrences(state.events, todayKey, tomorrowKey)
+  const notifiedByEvent = new Map<string, Set<string>>()
 
-  for (const event of state.events) {
-    if (event.notified) continue
+  for (const occ of expanded) {
+    const evt = occ.event
+    const master = state.events.find((e) => e.id === evt.id) || evt
+    if (master.reminderMinutes === null) continue
+    if (!master.recurrence && master.notified) continue
 
-    // If event was scheduled before today and never notified, mark as notified to prevent stale spam
-    if (event.date < todayKey) {
-      newlyNotifiedIds.add(event.id)
-      continue
-    }
+    const alreadySet = new Set(master.notifiedOccurrences || [])
+    if (alreadySet.has(occ.occurrenceId)) continue
 
-    // Only process events scheduled for today
-    if (event.date !== todayKey) continue
-
-    const isAllDay = Boolean(event.isAllDay)
-    const isPast = isCalendarEventPast(event, now)
-
+    const isAllDay = Boolean(evt.isAllDay)
+    const leadMin =
+      typeof master.reminderMinutes === 'number' ? master.reminderMinutes : 0
     let shouldNotify = false
     let statusPrefix = ''
 
-    if (isAllDay) {
+    if (occ.date === todayKey && isAllDay) {
       if (currentTimeKey >= '09:00') {
         shouldNotify = true
         statusPrefix = 'All Day'
       }
-    } else if (event.startTime) {
-      if (currentTimeKey >= event.startTime) {
-        shouldNotify = true
-        if (isPast) {
-          statusPrefix = 'Missed event'
-        } else if (currentTimeKey === event.startTime) {
-          statusPrefix = 'Starting now'
-        } else {
-          statusPrefix = 'In progress'
+    } else if (!isAllDay && evt.startTime) {
+      const [hStr, mStr] = evt.startTime.split(':')
+      const h = parseInt(hStr, 10)
+      const m = parseInt(mStr, 10)
+      if (!isNaN(h) && !isNaN(m)) {
+        const startTotalMin =
+          h * 60 + m + (occ.date === tomorrowKey ? 1440 : 0)
+        const triggerMin = startTotalMin - leadMin
+        if (currentTotalMin >= triggerMin) {
+          shouldNotify = true
+          const endMin = evt.endTime
+            ? (() => {
+                const [eh, em] = evt.endTime.split(':').map(Number)
+                return eh * 60 + em + (occ.date === tomorrowKey ? 1440 : 0)
+              })()
+            : startTotalMin + 60
+          if (currentTotalMin >= endMin) {
+            statusPrefix = 'Missed event'
+          } else if (currentTotalMin < startTotalMin) {
+            const minsUntil = startTotalMin - currentTotalMin
+            statusPrefix = `In ${minsUntil} min`
+          } else if (currentTotalMin === startTotalMin) {
+            statusPrefix = 'Starting now'
+          } else {
+            statusPrefix = 'In progress'
+          }
         }
       }
     }
 
     if (!shouldNotify) continue
 
-    newlyNotifiedIds.add(event.id)
+    let bucket = notifiedByEvent.get(evt.id)
+    if (!bucket) {
+      bucket = new Set<string>()
+      notifiedByEvent.set(evt.id, bucket)
+    }
+    bucket.add(occ.occurrenceId)
 
-    const timeRangeStr = event.startTime
-      ? `${event.startTime}${event.endTime ? ` - ${event.endTime}` : ''}`
+    const timeRangeStr = evt.startTime
+      ? `${evt.startTime}${evt.endTime ? ` - ${evt.endTime}` : ''}`
       : 'Scheduled'
+    const parts: string[] = [
+      statusPrefix ? `${statusPrefix} (${timeRangeStr})` : timeRangeStr
+    ]
+    if (evt.location?.trim()) parts.push(evt.location.trim())
+    if (evt.description?.trim()) parts.push(evt.description.trim())
 
-    const parts: string[] = []
-    if (statusPrefix) {
-      parts.push(`${statusPrefix} (${timeRangeStr})`)
-    } else {
-      parts.push(timeRangeStr)
-    }
-
-    if (event.location?.trim()) {
-      parts.push(event.location.trim())
-    }
-    if (event.description?.trim()) {
-      parts.push(event.description.trim())
-    }
-
-    const message = parts.join(' • ')
-
-    const meetingUrl = extractMeetingUrl(event)
+    const meetingUrl = extractMeetingUrl(evt)
     notifyCalendarEvent({
-      title: event.title,
-      message,
+      title: evt.title,
+      message: parts.join(' • '),
       meetingUrl: meetingUrl ?? undefined
     })
   }
 
-  if (newlyNotifiedIds.size > 0) {
+  // Mark past non-recurring events as notified to avoid stale spam
+  const staleOneOffIds = new Set<string>()
+  for (const evt of state.events) {
+    if (evt.recurrence || evt.notified) continue
+    if (evt.date < todayKey) staleOneOffIds.add(evt.id)
+  }
+
+  if (notifiedByEvent.size > 0 || staleOneOffIds.size > 0) {
     calendarStore.update((s) => ({
       ...s,
-      events: s.events.map((e) =>
-        newlyNotifiedIds.has(e.id) ? { ...e, notified: true } : e
-      )
+      events: s.events.map((e) => {
+        const added = notifiedByEvent.get(e.id)
+        const isStale = staleOneOffIds.has(e.id)
+        if (!added && !isStale) return e
+        const merged = added
+          ? Array.from(new Set([...(e.notifiedOccurrences || []), ...added])).slice(-200)
+          : e.notifiedOccurrences
+        return {
+          ...e,
+          notified: !e.recurrence ? true : e.notified,
+          notifiedOccurrences: merged
+        }
+      })
     }))
   }
 

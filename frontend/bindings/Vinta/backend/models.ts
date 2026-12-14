@@ -809,6 +809,7 @@ export class GoogleCalendarEventDTO {
     "title": string;
     "description": string;
     "date": string;
+    "endDate": string;
     "startTime": string;
     "endTime": string;
     "isAllDay": boolean;
@@ -816,6 +817,11 @@ export class GoogleCalendarEventDTO {
     "hangoutLink": string;
     "isHoliday": boolean;
     "calendarId": string;
+    "calendarSummary": string;
+    "calendarColor": string;
+    "recurringEventId": string;
+    "canEdit": boolean;
+    "htmlLink": string;
 
     /** Creates a new GoogleCalendarEventDTO instance. */
     constructor($$source: Partial<GoogleCalendarEventDTO> = {}) {
@@ -830,6 +836,9 @@ export class GoogleCalendarEventDTO {
         }
         if (!("date" in $$source)) {
             this["date"] = "";
+        }
+        if (!("endDate" in $$source)) {
+            this["endDate"] = "";
         }
         if (!("startTime" in $$source)) {
             this["startTime"] = "";
@@ -852,6 +861,21 @@ export class GoogleCalendarEventDTO {
         if (!("calendarId" in $$source)) {
             this["calendarId"] = "";
         }
+        if (!("calendarSummary" in $$source)) {
+            this["calendarSummary"] = "";
+        }
+        if (!("calendarColor" in $$source)) {
+            this["calendarColor"] = "";
+        }
+        if (!("recurringEventId" in $$source)) {
+            this["recurringEventId"] = "";
+        }
+        if (!("canEdit" in $$source)) {
+            this["canEdit"] = false;
+        }
+        if (!("htmlLink" in $$source)) {
+            this["htmlLink"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -866,6 +890,58 @@ export class GoogleCalendarEventDTO {
 }
 
 /**
+ * GoogleCalendarInfo describes a single calendar from Google Calendar API v3 calendarList.
+ */
+export class GoogleCalendarInfo {
+    "id": string;
+    "summary": string;
+    "primary": boolean;
+    "selected": boolean;
+    "backgroundColor": string;
+    "accessRole": string;
+    "isHoliday": boolean;
+    "canEdit": boolean;
+
+    /** Creates a new GoogleCalendarInfo instance. */
+    constructor($$source: Partial<GoogleCalendarInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = "";
+        }
+        if (!("primary" in $$source)) {
+            this["primary"] = false;
+        }
+        if (!("selected" in $$source)) {
+            this["selected"] = false;
+        }
+        if (!("backgroundColor" in $$source)) {
+            this["backgroundColor"] = "";
+        }
+        if (!("accessRole" in $$source)) {
+            this["accessRole"] = "";
+        }
+        if (!("isHoliday" in $$source)) {
+            this["isHoliday"] = false;
+        }
+        if (!("canEdit" in $$source)) {
+            this["canEdit"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GoogleCalendarInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GoogleCalendarInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GoogleCalendarInfo($$parsedSource as Partial<GoogleCalendarInfo>);
+    }
+}
+
+/**
  * GoogleCalendarStatus describes the current Google Calendar OAuth connection state.
  */
 export class GoogleCalendarStatus {
@@ -873,6 +949,8 @@ export class GoogleCalendarStatus {
     "email": string;
     "hasClientId": boolean;
     "lastSyncedAt": number;
+    "hasWriteAccess": boolean;
+    "scopes": string;
 
     /** Creates a new GoogleCalendarStatus instance. */
     constructor($$source: Partial<GoogleCalendarStatus> = {}) {
@@ -888,6 +966,12 @@ export class GoogleCalendarStatus {
         if (!("lastSyncedAt" in $$source)) {
             this["lastSyncedAt"] = 0;
         }
+        if (!("hasWriteAccess" in $$source)) {
+            this["hasWriteAccess"] = false;
+        }
+        if (!("scopes" in $$source)) {
+            this["scopes"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -898,6 +982,66 @@ export class GoogleCalendarStatus {
     static createFrom($$source: any = {}): GoogleCalendarStatus {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new GoogleCalendarStatus($$parsedSource as Partial<GoogleCalendarStatus>);
+    }
+}
+
+/**
+ * GoogleEventInput carries fields for creating or updating a Google Calendar event.
+ */
+export class GoogleEventInput {
+    "title": string;
+    "description": string;
+    "date": string;
+    "endDate": string;
+    "startTime": string;
+    "endTime": string;
+    "isAllDay": boolean;
+    "location": string;
+    "recurrenceRule": string;
+    "reminderMinutes": number | null;
+
+    /** Creates a new GoogleEventInput instance. */
+    constructor($$source: Partial<GoogleEventInput> = {}) {
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("date" in $$source)) {
+            this["date"] = "";
+        }
+        if (!("endDate" in $$source)) {
+            this["endDate"] = "";
+        }
+        if (!("startTime" in $$source)) {
+            this["startTime"] = "";
+        }
+        if (!("endTime" in $$source)) {
+            this["endTime"] = "";
+        }
+        if (!("isAllDay" in $$source)) {
+            this["isAllDay"] = false;
+        }
+        if (!("location" in $$source)) {
+            this["location"] = "";
+        }
+        if (!("recurrenceRule" in $$source)) {
+            this["recurrenceRule"] = "";
+        }
+        if (!("reminderMinutes" in $$source)) {
+            this["reminderMinutes"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GoogleEventInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GoogleEventInput {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GoogleEventInput($$parsedSource as Partial<GoogleEventInput>);
     }
 }
 

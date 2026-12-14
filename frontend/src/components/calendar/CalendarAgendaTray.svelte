@@ -12,6 +12,7 @@
     variant: 'widget' | 'page'
     onViewAgenda: () => void
     onAddEvent: (dateKey: string) => void
+    onInspectEvent?: (event: CalendarEvent) => void
     onEditEvent: (event: CalendarEvent) => void
     onDeleteEvent: (id: string) => void
   }
@@ -23,6 +24,7 @@
     variant,
     onViewAgenda,
     onAddEvent,
+    onInspectEvent,
     onEditEvent,
     onDeleteEvent
   }: Props = $props()
@@ -72,6 +74,7 @@
             <AgendaEventCard
               {event}
               variant="compact"
+              onInspect={onInspectEvent}
               onEdit={onEditEvent}
               onDelete={onDeleteEvent}
             />

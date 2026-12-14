@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-svelte'
+  import { ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-svelte'
   import { tStore } from '../../store'
   import type { CalendarEvent } from '../../stores/calendarStore'
+  import type { CalendarOccurrence } from './recurrenceEngine'
   import { islandTooltip } from '../../services/islandTooltip'
   import ActionCapsule from '../ActionCapsule.svelte'
   import CalendarAgendaTray from './CalendarAgendaTray.svelte'
@@ -15,7 +16,7 @@
     realToday: Date
     headerTitle: string
     weekDays: string[]
-    blanks: string[]
+    blanks: null[]
     daysArray: number[]
     isCurrentMonth: boolean
     monthNames: string[]
@@ -23,7 +24,7 @@
     selectedDate: string
     selectedDateLabel: string
     selectedDateEvents: CalendarEvent[]
-    allEvents: CalendarEvent[]
+    monthOccurrences: CalendarOccurrence[]
     showGoToCalendar: boolean
     isCalendarPageVisible: boolean
     onCycleViewMode: () => void
@@ -36,6 +37,7 @@
     onSelectYear: (year: number) => void
     onViewAgenda: () => void
     onAddEvent: (dateKey: string) => void
+    onInspectEvent?: (occ: CalendarOccurrence) => void
     onEditEvent: (event: CalendarEvent) => void
     onDeleteEvent: (id: string) => void
   }
@@ -57,7 +59,7 @@
     selectedDate,
     selectedDateLabel,
     selectedDateEvents,
-    allEvents,
+    monthOccurrences,
     showGoToCalendar,
     isCalendarPageVisible,
     onCycleViewMode,
@@ -70,6 +72,7 @@
     onSelectYear,
     onViewAgenda,
     onAddEvent,
+    onInspectEvent,
     onEditEvent,
     onDeleteEvent
   }: Props = $props()
@@ -142,7 +145,7 @@
       {/each}
     </div>
 
-    <div class="days-grid">
+    <div class="days-grid" class:is-page-chips={variant === 'page'}>
       {#each blanks as blank, i (i)}
         <div class="day-cell empty">{blank}</div>
       {/each}
@@ -150,23 +153,61 @@
         {@const isToday = isCurrentMonth && day === realToday.getDate()}
         {@const dayKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`}
         {@const isSelected = dayKey === selectedDate}
-        {@const dayEvts = allEvents.filter((e) => e.date === dayKey)}
-        <button
-          type="button"
-          class="day-cell"
-          class:today={isToday}
-          class:selected={isSelected}
-          onclick={() => onSelectDate(day)}
-        >
-          <span class="day-num">{day}</span>
-          {#if dayEvts.length > 0}
-            <div class="day-dot-indicator-tray">
-              {#each dayEvts.slice(0, 3) as evt (evt.id)}
-                <span class="mini-day-dot {evt.color}"></span>
-              {/each}
-            </div>
-          {/if}
-        </button>
+        {@const dayOccs = monthOccurrences.filter((o) => o.date === dayKey)}
+        {#if variant === 'page'}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="day-cell page-chip-cell"
+            class:today={isToday}
+            class:selected={isSelected}
+            onclick={() => onSelectDate(day)}
+            onkeydown={(e) => e.key === 'Enter' && onSelectDate(day)}
+            role="button"
+            tabindex="0"
+          >
+            <span class="day-num">{day}</span>
+            {#if dayOccs.length > 0}
+              <div class="day-chip-stack">
+                {#each dayOccs.slice(0, 2) as occ (occ.occurrenceId)}
+                  <button
+                    type="button"
+                    class="month-ev-chip color-{occ.event.color}"
+                    onclick={(e) => {
+                      e.stopPropagation()
+                      onSelectDate(day)
+                      onInspectEvent?.(occ)
+                    }}
+                  >
+                    {#if occ.isRecurring}
+                      <Repeat size={12} />
+                    {/if}
+                    <span>{occ.event.title}</span>
+                  </button>
+                {/each}
+                {#if dayOccs.length > 2}
+                  <span class="month-ev-more">+{dayOccs.length - 2}</span>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="day-cell"
+            class:today={isToday}
+            class:selected={isSelected}
+            onclick={() => onSelectDate(day)}
+          >
+            <span class="day-num">{day}</span>
+            {#if dayOccs.length > 0}
+              <div class="day-dot-indicator-tray">
+                {#each dayOccs.slice(0, 3) as occ (occ.occurrenceId)}
+                  <span class="mini-day-dot {occ.event.color}"></span>
+                {/each}
+              </div>
+            {/if}
+          </button>
+        {/if}
       {/each}
     </div>
 
@@ -177,6 +218,13 @@
       {variant}
       {onViewAgenda}
       {onAddEvent}
+      onInspectEvent={(event) =>
+        onInspectEvent?.({
+          event,
+          date: event.date,
+          occurrenceId: `${event.id}::${event.date}`,
+          isRecurring: Boolean(event.recurrence || event.recurringEventId)
+        })}
       {onEditEvent}
       {onDeleteEvent}
     />
