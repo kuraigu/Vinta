@@ -682,7 +682,7 @@ static void EmitMediaState(bool includeVolume) {
     bool isPlaying = false, canGoNext = true, canGoPrev = true, canPause = true, canPlay = true;
     bool isShuffleActive = false, isShuffleEnabled = true, isRepeatEnabled = true;
     int autoRepeatMode = 0;
-    double posMs = 0.0, durMs = 0.0;
+    double posMs = 0.0, durMs = 0.0, playbackRate = 1.0;
 
     winrt_media::GlobalSystemMediaTransportControlsSession session{nullptr};
     {
@@ -923,6 +923,13 @@ static void EmitMediaState(bool includeVolume) {
                          winrt_media::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
             g_isMediaPlaying.store(isPlaying, std::memory_order_release);
 
+            if (auto rateRef = prefetchInfo.PlaybackRate()) {
+                double r = rateRef.Value();
+                if (r > 0.05 && r <= 8.0) {
+                    playbackRate = r;
+                }
+            }
+
             if (auto shuffleRef = prefetchInfo.IsShuffleActive())
                 isShuffleActive = shuffleRef.Value();
             if (auto repeatRef = prefetchInfo.AutoRepeatMode()) {
@@ -966,12 +973,27 @@ static void EmitMediaState(bool includeVolume) {
                     auto now = winrt::clock::now();
                     if (now > lastUpdated) {
                         double elapsedMs = std::chrono::duration<double, std::milli>(now - lastUpdated).count();
-                        posMs = (durMs > 0.0) ? std::min(durMs, rawPosMs + elapsedMs) : (rawPosMs + elapsedMs);
+                        // Guard against stale LastUpdatedTime after pause/resume transitions
+                        if (elapsedMs > 120000.0 && durMs > 0.0 && rawPosMs + elapsedMs * playbackRate >= durMs) {
+                            posMs = rawPosMs;
+                        } else {
+                            double projected = rawPosMs + elapsedMs * playbackRate;
+                            posMs = (durMs > 0.0) ? std::min(durMs, projected) : projected;
+                        }
                     } else {
                         posMs = rawPosMs;
                     }
                 } else {
                     posMs = rawPosMs;
+                    // On pause, some SMTC apps emit PlaybackInfo(Paused) before updating Timeline.Position().
+                    // Preserve the last extrapolated playhead for the same track instead of jumping backward.
+                    std::lock_guard<std::mutex> snapLock(g_validSnapshotMutex);
+                    if (g_lastValidTrackSnapshot.hasValue && g_lastValidTrackSnapshot.isPlaying &&
+                        g_lastValidTrackSnapshot.title == title && g_lastValidTrackSnapshot.artist == artist &&
+                        g_lastValidTrackSnapshot.posMs > posMs &&
+                        (g_lastValidTrackSnapshot.posMs - posMs) < 30000.0) {
+                        posMs = g_lastValidTrackSnapshot.posMs;
+                    }
                 }
             }
         } catch (...) {
@@ -984,10 +1006,10 @@ static void EmitMediaState(bool includeVolume) {
                 double seekElapsed =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_seekTime).count();
                 if (seekElapsed < 1200.0) {
-                    double expectedPos = isPlaying ? (g_seekTargetMs + seekElapsed) : g_seekTargetMs;
+                    double expectedPos = isPlaying ? (g_seekTargetMs + seekElapsed * playbackRate) : g_seekTargetMs;
                     if (durMs > 0.0 && expectedPos > durMs)
                         expectedPos = durMs;
-                    if (std::fabs(posMs - expectedPos) > 1500.0) {
+                    if (seekElapsed < 250.0 || std::fabs(posMs - expectedPos) > 350.0) {
                         posMs = expectedPos;
                     } else {
                         g_seekTargetMs = -1.0; // Player caught up to the seek target
@@ -1096,6 +1118,10 @@ static void EmitMediaState(bool includeVolume) {
 
     auto [volume, isMuted] = GetMediaAudioVolumeAndMute(sourceApp);
 
+    auto capturedAtMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::system_clock::now().time_since_epoch())
+                            .count();
+
     std::ostringstream json;
     json << "{\"type\":\"media\",\"isAvailable\":true,"
          << "\"sourceApp\":\"" << EscapeJsonString(sourceApp) << "\","
@@ -1111,6 +1137,8 @@ static void EmitMediaState(bool includeVolume) {
          << "\"audioPeak\":0.0,"
          << "\"positionMs\":" << std::fixed << std::setprecision(0) << posMs << ","
          << "\"durationMs\":" << std::fixed << std::setprecision(0) << durMs << ","
+         << "\"playbackRate\":" << std::fixed << std::setprecision(3) << playbackRate << ","
+         << "\"capturedAtMs\":" << capturedAtMs << ","
          << "\"volume\":" << static_cast<int>(std::round(volume)) << ","
          << "\"isMuted\":" << (isMuted ? "true" : "false") << ","
          << "\"canGoNext\":" << (canGoNext ? "true" : "false") << ","

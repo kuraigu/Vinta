@@ -211,7 +211,14 @@
       description={$tStore('onboarding.accounts_agents_desc')}
     />
     {#each $aiAgentIntegrationsStore as agent (agent.id)}
-      <SettingItem label={agent.name}>
+      <SettingItem
+        label={agent.name}
+        description={agent.connected
+          ? $tStore('devhub.agents_connected')
+          : agent.detected
+            ? $tStore('devhub.agents_not_connected')
+            : $tStore('devhub.agents_not_found')}
+      >
         {#snippet iconSlot()}
           <BrandLogo name={getAgentLogoName(agent.id)} size={16} />
         {/snippet}

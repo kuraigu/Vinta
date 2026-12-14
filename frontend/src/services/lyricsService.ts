@@ -3,9 +3,15 @@
  * parsing and a bounded in-memory LRU cache.
  */
 
+export interface LyricWord {
+  timeMs: number
+  text: string
+}
+
 export interface LyricLine {
   timeMs: number
   text: string
+  words?: LyricWord[]
 }
 
 export interface LyricsResult {
@@ -23,6 +29,7 @@ const MAX_CACHE_ENTRIES = 30
 const lyricsCache = new Map<string, LyricsResult>()
 
 const LRC_TIME_RE = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g
+const ENHANCED_WORD_TIME_RE = /<(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?>/g
 
 /**
  * Splits a lyric line into word-boundary chunks that physically fit within maxWidthPx.
@@ -88,8 +95,8 @@ export function getActiveWordIndex(
   posMs: number
 ): number {
   if (tokens.length <= 1) return tokens.length === 1 ? 0 : -1
-  const fullSpan = Math.max(800, endMs - startMs)
-  const activeSpan = Math.max(500, fullSpan * 0.82)
+  const fullSpan = Math.max(120, endMs - startMs)
+  const activeSpan = Math.max(80, fullSpan * 0.88)
   const elapsed = Math.max(0, posMs - startMs)
   if (elapsed >= activeSpan) return tokens.length - 1
   const totalWeight = tokens.reduce((sum, t) => sum + Math.max(1, t.length), 0)
@@ -113,7 +120,7 @@ export function pickLyricChunkWithWindow(
   if (chunks.length <= 1) {
     return { text: chunks[0] ?? '', startMs, endMs }
   }
-  const span = Math.max(1200, endMs - startMs)
+  const span = Math.max(120, endMs - startMs)
   const elapsed = Math.max(0, Math.min(span - 1, posMs - startMs))
   const totalWeight = chunks.reduce((sum, c) => sum + Math.max(1, c.length), 0)
   let acc = 0
@@ -148,28 +155,54 @@ export function pickLyricChunk(
 /**
  * Parses LRC-formatted synced lyrics into sorted timestamped lines.
  */
+function parseEnhancedWords(body: string): {
+  cleanText: string
+  words?: LyricWord[]
+} {
+  const matches = Array.from(body.matchAll(ENHANCED_WORD_TIME_RE))
+  if (matches.length === 0) {
+    return { cleanText: body.trim() }
+  }
+  const words: LyricWord[] = []
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i]
+    const timeMs =
+      Number(m[1]) * 60_000 +
+      Number(m[2]) * 1000 +
+      Number((m[3] ?? '0').padEnd(3, '0').slice(0, 3))
+    const start = (m.index ?? 0) + m[0].length
+    const end = i + 1 < matches.length ? (matches[i + 1].index ?? body.length) : body.length
+    const wordText = body.slice(start, end).trim()
+    if (wordText) {
+      words.push({ timeMs, text: wordText })
+    }
+  }
+  const cleanText = body.replace(ENHANCED_WORD_TIME_RE, '').replace(/\s+/g, ' ').trim()
+  return { cleanText, words: words.length > 0 ? words : undefined }
+}
+
 export function parseLrc(raw: string): LyricLine[] {
   const lines: LyricLine[] = []
   for (const rawLine of raw.split(/\r?\n/)) {
     const matches = Array.from(rawLine.matchAll(LRC_TIME_RE))
     if (matches.length === 0) continue
-    const text = rawLine.replace(LRC_TIME_RE, '').trim()
+    const body = rawLine.replace(LRC_TIME_RE, '').trim()
+    const { cleanText, words } = parseEnhancedWords(body)
     for (const match of matches) {
       const minutes = Number(match[1])
       const seconds = Number(match[2])
       const fracRaw = match[3] ?? '0'
       const fracMs = Number(fracRaw.padEnd(3, '0').slice(0, 3))
       const timeMs = minutes * 60_000 + seconds * 1000 + fracMs
-      lines.push({ timeMs, text: text || '···' })
+      lines.push({ timeMs, text: cleanText || '···', words })
     }
   }
   lines.sort((a, b) => a.timeMs - b.timeMs)
   return lines
 }
 
-function getCacheKey(title: string, artist: string, durationMs: number): string {
-  const sec = durationMs > 0 ? Math.round(durationMs / 1000) : 0
-  return `${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}|${sec}`
+function getCacheKey(title: string, artist: string, _durationMs: number): string {
+  return `${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}`
 }
 
 function setCached(key: string, value: LyricsResult): void {
