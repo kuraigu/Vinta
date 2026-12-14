@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	aiHooksStaleTTL             = 2 * time.Hour
 	aiHooksCompletedTTL         = 2 * time.Minute
+	aiHooksMaxRecent            = 10
 	aiHooksActiveInactivityTTL  = 15 * time.Second
 	aiHooksRunningToolTTL       = 45 * time.Second
 	aiHooksWaitingInactivityTTL = 60 * time.Second
@@ -28,14 +28,28 @@ const (
 
 // AIAgentHookSession represents a single AI coding agent session tracked via hooks.json.
 type AIAgentHookSession struct {
-	SessionID string `json:"sessionId"`
-	Agent     string `json:"agent"`
-	Status    string `json:"status"`
-	ToolName  string `json:"toolName"`
-	ToolCount int    `json:"toolCount"`
-	Workspace string `json:"workspace"`
-	Message   string `json:"message"`
-	UpdatedAt int64  `json:"updatedAt"`
+	SessionID   string `json:"sessionId"`
+	Agent       string `json:"agent"`
+	Status      string `json:"status"`
+	ToolName    string `json:"toolName"`
+	ToolCount   int    `json:"toolCount"`
+	Workspace   string `json:"workspace"`
+	ProjectName string `json:"projectName"`
+	Title       string `json:"title"`
+	Message     string `json:"message"`
+	UpdatedAt   int64  `json:"updatedAt"`
+}
+
+func extractProjectName(workspace string) string {
+	trimmed := strings.TrimRight(strings.TrimSpace(workspace), `/\`)
+	if trimmed == "" {
+		return ""
+	}
+	base := filepath.Base(trimmed)
+	if base == "." || base == "/" || base == `\` {
+		return ""
+	}
+	return base
 }
 
 // AIAgentHooksSnapshot holds the active loopback hook endpoint, file path, and tracked sessions.
@@ -60,6 +74,9 @@ type AIAgentHookEvent struct {
 	Workspace           string   `json:"workspace"`
 	WorkspacePaths      []string `json:"workspacePaths"`
 	Cwd                 string   `json:"cwd"`
+	Title               string   `json:"title"`
+	ConversationTitle   string   `json:"conversation_title"`
+	ConversationTitleC  string   `json:"conversationTitle"`
 	Message             string   `json:"message"`
 }
 
@@ -103,6 +120,9 @@ func (m *aiHooksManager) loadFromDiskLocked() {
 				s.Status = "completed"
 				s.ToolName = ""
 			}
+			if s.ProjectName == "" && s.Workspace != "" {
+				s.ProjectName = extractProjectName(s.Workspace)
+			}
 			m.sessions[s.SessionID] = s
 		}
 	}
@@ -110,17 +130,11 @@ func (m *aiHooksManager) loadFromDiskLocked() {
 
 func (m *aiHooksManager) pruneLocked(now time.Time) bool {
 	changed := false
-	cutoff := now.Add(-aiHooksStaleTTL).Unix()
-	completedCutoff := now.Add(-aiHooksCompletedTTL).Unix()
 	activeCutoff := now.Add(-aiHooksActiveInactivityTTL).Unix()
 	runningCutoff := now.Add(-aiHooksRunningToolTTL).Unix()
 	waitingCutoff := now.Add(-aiHooksWaitingInactivityTTL).Unix()
+	var completed []AIAgentHookSession
 	for id, s := range m.sessions {
-		if s.UpdatedAt < cutoff || (s.Status == "completed" && s.UpdatedAt < completedCutoff) {
-			delete(m.sessions, id)
-			changed = true
-			continue
-		}
 		if s.Status == "active" && s.UpdatedAt < activeCutoff {
 			s.Status = "completed"
 			s.ToolName = ""
@@ -135,6 +149,18 @@ func (m *aiHooksManager) pruneLocked(now time.Time) bool {
 			s.Status = "completed"
 			s.ToolName = ""
 			m.sessions[id] = s
+			changed = true
+		}
+		if s.Status == "completed" {
+			completed = append(completed, s)
+		}
+	}
+	if len(completed) > aiHooksMaxRecent {
+		sort.Slice(completed, func(i, j int) bool {
+			return completed[i].UpdatedAt > completed[j].UpdatedAt
+		})
+		for _, old := range completed[aiHooksMaxRecent:] {
+			delete(m.sessions, old.SessionID)
 			changed = true
 		}
 	}
@@ -249,6 +275,13 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 	if workspace == "" && len(ev.WorkspacePaths) > 0 {
 		workspace = strings.TrimSpace(ev.WorkspacePaths[0])
 	}
+	title := strings.TrimSpace(ev.Title)
+	if title == "" {
+		title = strings.TrimSpace(ev.ConversationTitleC)
+	}
+	if title == "" {
+		title = strings.TrimSpace(ev.ConversationTitle)
+	}
 	agent := strings.TrimSpace(ev.Agent)
 	if agent == "" {
 		agent = "Claude Code"
@@ -293,6 +326,9 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 	if workspace == "" {
 		workspace = existing.Workspace
 	}
+	if title == "" {
+		title = existing.Title
+	}
 	if agent == "Claude Code" && existing.Agent != "" {
 		agent = existing.Agent
 	}
@@ -302,14 +338,16 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 	}
 	updatedUnix := now.Unix()
 	m.sessions[sessionID] = AIAgentHookSession{
-		SessionID: sessionID,
-		Agent:     agent,
-		Status:    status,
-		ToolName:  toolName,
-		ToolCount: toolCount,
-		Workspace: workspace,
-		Message:   strings.TrimSpace(ev.Message),
-		UpdatedAt: updatedUnix,
+		SessionID:   sessionID,
+		Agent:       agent,
+		Status:      status,
+		ToolName:    toolName,
+		ToolCount:   toolCount,
+		Workspace:   workspace,
+		ProjectName: extractProjectName(workspace),
+		Title:       title,
+		Message:     strings.TrimSpace(ev.Message),
+		UpdatedAt:   updatedUnix,
 	}
 	// If a completion/stop event arrived without a session ID, complete any other active
 	// sessions for the same agent so they do not stay stuck on "working".
@@ -521,6 +559,94 @@ func (a *App) ClearAIAgentHooks() AIAgentHooksSnapshot {
 		a.initAIHooks()
 	}
 	return a.aiHooks.clear()
+}
+
+// DismissAIAgentSession removes a single AI agent session by ID.
+func (a *App) DismissAIAgentSession(sessionID string) AIAgentHooksSnapshot {
+	if a.aiHooks == nil {
+		a.initAIHooks()
+	}
+	id := strings.TrimSpace(sessionID)
+	if id == "" {
+		return a.GetAIAgentHooks()
+	}
+	m := a.aiHooks
+	m.mu.Lock()
+	if t := m.pendingStopTimers[id]; t != nil {
+		t.Stop()
+		delete(m.pendingStopTimers, id)
+	}
+	delete(m.sessions, id)
+	now := time.Now()
+	snap := m.snapshotLocked(now)
+	m.persistLocked(snap)
+	m.armInactivityTimerLocked(now)
+	onChange := m.onChange
+	m.mu.Unlock()
+	if onChange != nil {
+		onChange(snap)
+	}
+	return snap
+}
+
+// TriggerTestAIAgentHook posts a real JSON event to the local hook HTTP endpoint to verify it end-to-end.
+func (a *App) TriggerTestAIAgentHook(eventName string, agentName string) (AIAgentHooksSnapshot, error) {
+	if a.aiHooks == nil {
+		a.initAIHooks()
+	}
+	a.aiHooks.mu.Lock()
+	endpoint := a.aiHooks.endpoint
+	a.aiHooks.mu.Unlock()
+	if endpoint == "" {
+		return a.GetAIAgentHooks(), fmt.Errorf("hook server not running")
+	}
+	cwd, _ := os.Getwd()
+	if cwd == "" {
+		cwd = "Vinta"
+	}
+	agent := strings.TrimSpace(agentName)
+	if agent == "" {
+		agent = "Claude Code"
+	}
+	evName := strings.TrimSpace(eventName)
+	toolName := ""
+	var title string
+	msg := "Verified via loopback HTTP POST"
+	switch strings.ToLower(evName) {
+	case "pretooluse", "running_tool":
+		evName = "PreToolUse"
+		toolName = "edit_file"
+		title = "Refactor AI Usage Cards"
+	case "waiting", "notification":
+		evName = "Notification"
+		title = "Review Action Center Layout"
+	default:
+		evName = "Stop"
+		title = "Fix DevHub Minimal Pill"
+	}
+	payload := map[string]string{
+		"sessionId": fmt.Sprintf("test-%d", time.Now().UnixMilli()),
+		"agent":     agent,
+		"event":     evName,
+		"toolName":  toolName,
+		"workspace": cwd,
+		"title":     title,
+		"message":   msg,
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return a.GetAIAgentHooks(), err
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Post(endpoint, "application/json", strings.NewReader(string(body)))
+	if err != nil {
+		return a.GetAIAgentHooks(), fmt.Errorf("hook POST failed: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode >= 300 {
+		return a.GetAIAgentHooks(), fmt.Errorf("hook endpoint returned HTTP %d", resp.StatusCode)
+	}
+	return a.GetAIAgentHooks(), nil
 }
 
 // GetHooksSetupSnippet returns a ready-to-paste hooks.json configuration snippet for an AI agent.

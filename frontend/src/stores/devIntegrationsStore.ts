@@ -3,6 +3,7 @@
  * and DPAPI-backed AI provider telemetry.
  */
 import { writable } from 'svelte/store'
+import { Call } from '@wailsio/runtime'
 import { Events } from '$lib/events'
 import {
   GetIntegrationCapabilities,
@@ -392,6 +393,35 @@ export async function clearAIAgentHooks(): Promise<void> {
   if (typeof ClearAIAgentHooks !== 'function') return
   try {
     const snap = await ClearAIAgentHooks()
+    if (snap) aiAgentHooksStore.set(snap)
+  } catch {
+    // ignore
+  }
+}
+
+export async function dismissAIAgentSession(sessionId: string): Promise<void> {
+  if (!sessionId) return
+  try {
+    const snap = (await Call.ByName(
+      'Vinta/backend.App.DismissAIAgentSession',
+      sessionId
+    )) as Parameters<typeof aiAgentHooksStore.set>[0] | null
+    if (snap) aiAgentHooksStore.set(snap)
+  } catch {
+    // ignore
+  }
+}
+
+export async function triggerTestAIAgentHook(
+  eventName: string = 'Stop',
+  agentName: string = 'Claude Code'
+): Promise<void> {
+  try {
+    const snap = (await Call.ByName(
+      'Vinta/backend.App.TriggerTestAIAgentHook',
+      eventName,
+      agentName
+    )) as Parameters<typeof aiAgentHooksStore.set>[0] | null
     if (snap) aiAgentHooksStore.set(snap)
   } catch {
     // ignore

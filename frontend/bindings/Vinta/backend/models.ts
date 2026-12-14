@@ -15,6 +15,8 @@ export class AIAgentHookSession {
     "toolName": string;
     "toolCount": number;
     "workspace": string;
+    "projectName": string;
+    "title": string;
     "message": string;
     "updatedAt": number;
 
@@ -37,6 +39,12 @@ export class AIAgentHookSession {
         }
         if (!("workspace" in $$source)) {
             this["workspace"] = "";
+        }
+        if (!("projectName" in $$source)) {
+            this["projectName"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
         }
         if (!("message" in $$source)) {
             this["message"] = "";

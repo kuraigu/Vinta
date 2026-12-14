@@ -275,3 +275,9 @@
   outline: 2px solid var(--vinta-accent-primary);
   outline-offset: 2px;
 }
+
+.tool-action-btn.is-active {
+  background: var(--vinta-surface-elevated);
+  border-color: var(--vinta-border);
+  color: var(--vinta-accent-primary);
+}

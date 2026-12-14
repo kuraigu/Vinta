@@ -23,12 +23,14 @@
     Copy,
     Cpu,
     Flame,
+    FolderOpen,
     GitPullRequest,
     CircleDot,
     RefreshCw,
     Settings,
     Terminal,
-    WifiOff
+    WifiOff,
+    X
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
@@ -41,6 +43,9 @@
   import HorizontalTabSelection, {
     type TabItem
   } from '../components/HorizontalTabSelection.svelte'
+  import CustomContextMenu, {
+    type ContextMenuItem
+  } from '../components/CustomContextMenu.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { swipe } from '../utils/useSwipe'
   import BrandLogo, { type BrandLogoName } from '../components/BrandLogo.svelte'
@@ -58,12 +63,15 @@
     refreshGitHubDashboard,
     refreshAIAgentHooks,
     clearAIAgentHooks,
+    dismissAIAgentSession,
+    triggerTestAIAgentHook,
     connectAIAgent,
     disconnectAIAgent
   } from '../stores/devIntegrationsStore'
   import {
     GetHooksSetupSnippet,
-    OpenURL
+    OpenURL,
+    RevealShelfFileInExplorer
   } from '../../bindings/Vinta/backend/app.js'
 
   let { expanded = false }: { expanded?: boolean } = $props()
@@ -79,6 +87,71 @@
   let deviceUserCode = $state('')
   let copiedCode = $state(false)
   let copiedHooksConfig = $state(false)
+  let copiedEndpoint = $state(false)
+  let expandedSessionId = $state<string | null>(null)
+  let testMenuCoords = $state<{ x: number; y: number } | null>(null)
+
+  const testMenuItems = $derived<ContextMenuItem[]>([
+    {
+      label: 'Claude Code · Editing',
+      icon: Terminal,
+      action: () => void triggerTestAIAgentHook('PreToolUse', 'Claude Code')
+    },
+    {
+      label: 'Cursor · Needs Input',
+      icon: AlertCircle,
+      action: () => void triggerTestAIAgentHook('Notification', 'Cursor')
+    },
+    {
+      label: 'Antigravity · Done',
+      icon: Check,
+      action: () => void triggerTestAIAgentHook('Stop', 'Antigravity')
+    }
+  ])
+
+  function openTestPingMenu(e: MouseEvent) {
+    e.stopPropagation()
+    const rect = (e.currentTarget as HTMLElement)?.getBoundingClientRect()
+    testMenuCoords = rect
+      ? { x: Math.round(rect.left), y: Math.round(rect.bottom + 6) }
+      : { x: e.clientX, y: e.clientY }
+  }
+
+  function toggleSessionExpanded(sessionId: string) {
+    expandedSessionId = expandedSessionId === sessionId ? null : sessionId
+  }
+
+  type HookSessionDisplay = {
+    projectName?: string
+    workspace?: string
+    title?: string
+    agent?: string
+    sessionId: string
+  }
+
+  function getSessionProjectTitle(sess: HookSessionDisplay): string {
+    if (sess.projectName?.trim()) return sess.projectName.trim()
+    const raw = (sess.workspace || '').replace(/[/\\]+$/, '')
+    if (raw) {
+      const base = raw.split(/[/\\]/).pop()
+      if (base) return base
+    }
+    return sess.agent?.trim() || sess.sessionId
+  }
+
+  function getSessionConversationTitle(sess: HookSessionDisplay): string {
+    return (sess.title || '').trim()
+  }
+
+  async function copyText(text: string, onDone: () => void) {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      onDone()
+    } catch {
+      // Ignore clipboard failure
+    }
+  }
   let signInError = $state('')
   let signInAttempt = 0
   let ghGraphScrollEl = $state<HTMLDivElement | null>(null)
@@ -216,7 +289,7 @@
   })
 
   async function openAccountSettings() {
-    $activeSettingsTabStore = 'account'
+    $activeSettingsTabStore = 'developer'
     if (navigate) {
       const mod = await import('./SettingsPage.svelte')
       navigate(mod.default, mod.config, true)
@@ -329,9 +402,25 @@
     return $tStore('devhub.hooks_hours_ago').replace('{count}', String(hrs))
   }
 
-  function formatHookStatus(status: string): string {
-    if (status === 'running_tool')
-      return $tStore('devhub.hooks_status_running_tool')
+  function formatToolActivity(toolName?: string): string {
+    const raw = (toolName || '').trim()
+    if (!raw) return $tStore('devhub.hooks_status_running_tool')
+    const lower = raw.toLowerCase()
+    if (lower.includes('read') || lower.includes('view')) return 'Reading'
+    if (lower.includes('edit') || lower.includes('write') || lower.includes('replace')) {
+      return 'Editing'
+    }
+    if (lower.includes('bash') || lower.includes('cmd') || lower.includes('command') || lower.includes('shell')) {
+      return 'Running command'
+    }
+    if (lower.includes('grep') || lower.includes('search') || lower.includes('find') || lower.includes('glob')) {
+      return 'Searching'
+    }
+    return raw
+  }
+
+  function formatHookStatus(status: string, toolName?: string): string {
+    if (status === 'running_tool') return formatToolActivity(toolName)
     if (status === 'waiting') return $tStore('devhub.hooks_status_waiting')
     if (status === 'completed') return $tStore('devhub.hooks_status_completed')
     return $tStore('devhub.hooks_status_active')
@@ -382,9 +471,21 @@
     >
       {#if $devHubActiveTabStore === 'ai'}
         {#if pillSession}
+          {@const minProject = getSessionProjectTitle(pillSession)}
+          {@const minTitle = getSessionConversationTitle(pillSession)}
+          {@const minSubtitle =
+            minTitle ||
+            (pillSession.agent && pillSession.agent !== minProject
+              ? pillSession.agent
+              : '')}
           <span class="devhub-min-left">
             <BrandLogo name={getAgentLogoName(pillSession.agent)} size={16} />
-            <span class="devhub-min-agent">{pillSession.agent}</span>
+            <span class="devhub-min-text">
+              <span class="devhub-min-agent">{minProject}</span>
+              {#if minSubtitle}
+                <span class="devhub-min-sub">{minSubtitle}</span>
+              {/if}
+            </span>
           </span>
           <span
             class="devhub-min-state"
@@ -400,7 +501,7 @@
             {:else}
               <span class="devhub-spinner" aria-hidden="true"></span>
               <span class="devhub-min-tool">
-                {pillSession.toolName || formatHookStatus(pillSession.status)}
+                {formatHookStatus(pillSession.status, pillSession.toolName)}
               </span>
             {/if}
           </span>
@@ -834,6 +935,12 @@
               <div class="devhub-section-head">
                 <SettingSectionHeader title={$tStore('devhub.hooks_title')} />
                 <div class="devhub-hooks-actions">
+                  <HeaderActionButton
+                    variant="pill"
+                    onclick={openTestPingMenu}
+                  >
+                    <span>{$tStore('devhub.hooks_test_ping')}</span>
+                  </HeaderActionButton>
                   {#if ($aiAgentHooksStore?.sessions.length ?? 0) > 0}
                     <HeaderActionButton
                       variant="pill"
@@ -859,16 +966,45 @@
                 <BentoCard variant="bento" class="devhub-hooks-empty-card">
                   <p>{$tStore('devhub.hooks_empty')}</p>
                   {#if $aiAgentHooksStore?.endpoint}
-                    <code class="devhub-hooks-endpoint">
-                      {$aiAgentHooksStore.endpoint}
-                    </code>
+                    <button
+                      type="button"
+                      class="devhub-endpoint-pill"
+                      onclick={() =>
+                        void copyText($aiAgentHooksStore!.endpoint, () => {
+                          copiedEndpoint = true
+                          setTimeout(() => (copiedEndpoint = false), 1500)
+                        })}
+                    >
+                      <code class="devhub-hooks-endpoint">
+                        {$aiAgentHooksStore.endpoint}
+                      </code>
+                      {#if copiedEndpoint}
+                        <Check size={12} />
+                      {:else}
+                        <Copy size={12} />
+                      {/if}
+                    </button>
                   {/if}
                 </BentoCard>
               {:else}
                 <div class="devhub-hooks-list">
                   {#each $aiAgentHooksStore?.sessions ?? [] as sess (sess.sessionId)}
-                    <BentoCard variant="bento" class="devhub-hook-row">
-                      <div class="devhub-hook-top">
+                    {@const projectTitle = getSessionProjectTitle(sess)}
+                    {@const conversationTitle =
+                      getSessionConversationTitle(sess)}
+                    {@const isExpanded = expandedSessionId === sess.sessionId}
+                    <BentoCard
+                      variant="bento"
+                      class="devhub-hook-row {sess.status !== 'completed'
+                        ? 'is-live-card'
+                        : 'is-done-card'}"
+                    >
+                      <!-- svelte-ignore a11y_click_events_have_key_events -->
+                      <!-- svelte-ignore a11y_no_static_element_interactions -->
+                      <div
+                        class="devhub-hook-top is-clickable"
+                        onclick={() => toggleSessionExpanded(sess.sessionId)}
+                      >
                         <div class="devhub-ai-left">
                           <span class="devhub-ai-brand">
                             <BrandLogo
@@ -876,31 +1012,57 @@
                               size={16}
                             />
                           </span>
-                          <span class="devhub-ai-name">{sess.agent}</span>
-                          <span class="devhub-ai-host">
-                            · {sess.workspace
-                              ? sess.workspace.split(/[/\\]/).pop()
-                              : sess.sessionId}
+                          <span
+                            class="devhub-hook-project"
+                            use:islandTooltip={sess.workspace || undefined}
+                          >
+                            {projectTitle}
+                          </span>
+                          <span class="devhub-hook-agent-badge">
+                            {sess.agent}
                           </span>
                         </div>
-                        <span
-                          class="devhub-hook-status"
-                          class:waiting={sess.status === 'waiting'}
-                          class:completed={sess.status === 'completed'}
-                          class:working={sess.status === 'active' ||
-                            sess.status === 'running_tool'}
+                        <div
+                          class="devhub-hook-right"
+                          onclick={(e) => e.stopPropagation()}
                         >
-                          {#if sess.status === 'waiting'}
-                            <AlertCircle size={14} strokeWidth={2.2} />
-                          {:else if sess.status === 'completed'}
-                            <Check size={14} strokeWidth={2.2} />
-                          {:else}
-                            <span class="devhub-spinner" aria-hidden="true"
-                            ></span>
-                          {/if}
-                          <span>{formatHookStatus(sess.status)}</span>
-                        </span>
+                          <span
+                            class="devhub-hook-status"
+                            class:waiting={sess.status === 'waiting'}
+                            class:completed={sess.status === 'completed'}
+                            class:working={sess.status === 'active' ||
+                              sess.status === 'running_tool'}
+                          >
+                            {#if sess.status === 'waiting'}
+                              <AlertCircle size={14} strokeWidth={2.2} />
+                            {:else if sess.status === 'completed'}
+                              <Check size={14} strokeWidth={2.2} />
+                            {:else}
+                              <span class="devhub-spinner" aria-hidden="true"
+                              ></span>
+                            {/if}
+                            <span>
+                              {formatHookStatus(sess.status, sess.toolName)}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            class="devhub-hook-dismiss"
+                            aria-label={$tStore('devhub.hooks_dismiss')}
+                            use:islandTooltip={{
+                              text: $tStore('devhub.hooks_dismiss'),
+                              position: 'top'
+                            }}
+                            onclick={() =>
+                              void dismissAIAgentSession(sess.sessionId)}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
                       </div>
+                      {#if conversationTitle}
+                        <p class="devhub-hook-title">{conversationTitle}</p>
+                      {/if}
                       {#if sess.toolName || getSessionToolCount(sess) > 0 || sess.updatedAt}
                         <div class="devhub-hook-sub">
                           {#if sess.toolName}
@@ -932,6 +1094,48 @@
                       {#if sess.message}
                         <p class="devhub-hook-message">{sess.message}</p>
                       {/if}
+                      {#if isExpanded}
+                        <div class="devhub-hook-details">
+                          {#if sess.workspace}
+                            <div class="devhub-hook-detail-row">
+                              <span class="devhub-hook-detail-label">Path</span>
+                              <code class="devhub-hook-detail-val">
+                                {sess.workspace}
+                              </code>
+                              <button
+                                type="button"
+                                class="devhub-hook-dismiss"
+                                aria-label={$tStore('devhub.hooks_open_folder')}
+                                use:islandTooltip={{
+                                  text: $tStore('devhub.hooks_open_folder'),
+                                  position: 'top'
+                                }}
+                                onclick={() =>
+                                  void RevealShelfFileInExplorer(
+                                    sess.workspace
+                                  )}
+                              >
+                                <FolderOpen size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                class="devhub-hook-dismiss"
+                                aria-label="Copy path"
+                                onclick={() =>
+                                  void copyText(sess.workspace, () => {})}
+                              >
+                                <Copy size={12} />
+                              </button>
+                            </div>
+                          {/if}
+                          <div class="devhub-hook-detail-row">
+                            <span class="devhub-hook-detail-label">Session</span>
+                            <code class="devhub-hook-detail-val">
+                              {sess.sessionId}
+                            </code>
+                          </div>
+                        </div>
+                      {/if}
                     </BentoCard>
                   {/each}
                 </div>
@@ -945,3 +1149,14 @@
 </IslandPage>
 
 <style src="./styles/DevHubPage.css"></style>
+
+{#if testMenuCoords}
+  <CustomContextMenu
+    x={testMenuCoords.x}
+    y={testMenuCoords.y}
+    items={testMenuItems}
+    onclose={() => {
+      testMenuCoords = null
+    }}
+  />
+{/if}

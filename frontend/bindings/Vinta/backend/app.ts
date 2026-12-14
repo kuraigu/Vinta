@@ -256,6 +256,15 @@ export function DisconnectGoogleCalendar(): $CancellablePromise<void> {
 }
 
 /**
+ * DismissAIAgentSession removes a single AI agent session by ID.
+ */
+export function DismissAIAgentSession(sessionID: string): $CancellablePromise<$models.AIAgentHooksSnapshot> {
+    return $Call.ByID(2444645752, sessionID).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
  * DownloadAndInstallUpdate downloads the installer executable for the update and executes it.
  */
 export function DownloadAndInstallUpdate(downloadURL: string): $CancellablePromise<void> {
@@ -1527,6 +1536,15 @@ export function ToggleMasterAudioMute(): $CancellablePromise<boolean> {
  */
 export function ToggleMasterMicMute(): $CancellablePromise<boolean> {
     return $Call.ByID(1834896293);
+}
+
+/**
+ * TriggerTestAIAgentHook posts a real JSON event to the local hook HTTP endpoint to verify it end-to-end.
+ */
+export function TriggerTestAIAgentHook(eventName: string, agentName: string): $CancellablePromise<$models.AIAgentHooksSnapshot> {
+    return $Call.ByID(1088906255, eventName, agentName).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
