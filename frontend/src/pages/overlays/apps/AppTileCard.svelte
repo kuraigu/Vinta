@@ -59,7 +59,15 @@
         <span class="tile-badge">{badgeCount > 9 ? '9+' : badgeCount}</span>
       {/if}
     {:else if iconUri}
-      <img src={iconUri} alt="" class="desktop-app-img" />
+      <img
+        src={iconUri}
+        alt=""
+        class="desktop-app-img"
+        width="28"
+        height="28"
+        loading="lazy"
+        decoding="async"
+      />
     {:else if variant === 'web'}
       <Globe size={18} class="desktop-app-fallback" />
     {:else}

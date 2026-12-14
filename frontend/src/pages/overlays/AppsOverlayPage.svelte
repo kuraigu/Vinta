@@ -102,8 +102,10 @@
   let selectedIndex = $state(-1)
   let desktopApps = $state<DesktopAppItem[]>([])
   let desktopLoading = $state(false)
+  let desktopLoaded = $state(false)
   let visibleDesktopCount = $state(DESKTOP_BATCH_SIZE)
   let desktopSentinelEl = $state<HTMLDivElement | null>(null)
+  const requestedDesktopIconKeys: Record<string, true> = {}
   let copiedMathFeedback = $state(false)
   let gridHostEl = $state<HTMLDivElement | null>(null)
   let searchInputRef = $state<{ focus: () => void } | null>(null)
@@ -136,6 +138,7 @@
       const list = await GetInstalledWindowsApps(forceRefresh)
       if (Array.isArray(list)) {
         desktopApps = list
+        desktopLoaded = true
       }
     } catch {
       // ignore
@@ -143,6 +146,13 @@
       desktopLoading = false
     }
   }
+
+  function ensureDesktopAppsLoaded() {
+    if ($appsOverlayTabStore === 'desktop' && !desktopLoaded && !desktopLoading) {
+      void loadDesktopApps(false)
+    }
+  }
+  $effect(ensureDesktopAppsLoaded)
 
   onMount(() => {
     const focusSearch = () => {
@@ -152,8 +162,6 @@
       })
     }
     focusSearch()
-
-    void loadDesktopApps(false)
 
     const unsubFocus = Events.OnGlobal('vinta:focus-apps-search', focusSearch)
     return () => {
@@ -387,10 +395,18 @@
     return app.appId || (app.kind === 'shortcut' ? app.target : '')
   }
 
+  const desktopIconKeyById = $derived.by(() => {
+    const map: Record<string, string> = {}
+    for (const app of desktopApps) {
+      const target = getDesktopAppIconTarget(app)
+      map[app.id] = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
+    }
+    return map
+  })
+
   function getCachedDesktopAppIcon(app: DesktopAppItem): string {
-    const target = getDesktopAppIconTarget(app)
-    const k = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
-    return $nativeIconsStore[k] || ''
+    const k = desktopIconKeyById[app.id]
+    return (k && $nativeIconsStore[k]) || ''
   }
 
   $effect(function prefetchDesktopIcons() {
@@ -401,17 +417,15 @@
     const seenKeys: Record<string, true> = {}
     const missing: DesktopAppItem[] = []
     for (const app of rawCandidates) {
-      const target = getDesktopAppIconTarget(app)
-      const k = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
-      if (seenKeys[k]) continue
+      const k = desktopIconKeyById[app.id]
+      if (!k || seenKeys[k] || requestedDesktopIconKeys[k]) continue
       seenKeys[k] = true
-      if (!getCachedDesktopAppIcon(app)) {
-        missing.push(app)
-      }
+      missing.push(app)
     }
     if (missing.length === 0) return
 
     let cancelled = false
+    let timerId: ReturnType<typeof setTimeout> | null = null
     let idx = 0
     const batchSize = 6
     const step = () => {
@@ -419,16 +433,19 @@
       const end = Math.min(idx + batchSize, missing.length)
       for (let i = idx; i < end; i++) {
         const app = missing[i]
+        const k = desktopIconKeyById[app.id]
+        if (k) requestedDesktopIconKeys[k] = true
         requestNativeAppIcon(app.sourceApp, getDesktopAppIconTarget(app))
       }
       idx = end
       if (idx < missing.length) {
-        setTimeout(step, 50)
+        timerId = setTimeout(step, 50)
       }
     }
     step()
     return () => {
       cancelled = true
+      if (timerId !== null) clearTimeout(timerId)
     }
   })
 

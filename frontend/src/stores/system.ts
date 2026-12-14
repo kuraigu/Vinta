@@ -86,11 +86,6 @@ if (typeof GetNotifications === 'function') {
 notifData.subscribe((items) => {
   if (Array.isArray(items)) {
     const capped = items.slice(0, MAX_NOTIFICATIONS)
-    try {
-      localStorage.setItem('vinta_notifications', JSON.stringify(capped))
-    } catch {
-      // Ignore storage write error
-    }
     syncNotificationsToDisk(capped)
   }
 })
