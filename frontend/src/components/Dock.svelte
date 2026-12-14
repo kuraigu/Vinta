@@ -4,9 +4,11 @@
   with edge fades, active capsule indicators, and right-click quick actions.
 -->
 <script lang="ts">
-  import { getContext, onMount } from 'svelte'
+  import { getContext, onMount, type Component } from 'svelte'
   import {
     ArrowLeft,
+    ArrowLeftRight,
+    Columns2,
     Grid,
     House,
     Music,
@@ -20,6 +22,7 @@
     SlidersHorizontal,
     Trash2,
     Gamepad2,
+    X,
     Zap,
     Search
   } from 'lucide-svelte'
@@ -37,7 +40,18 @@
   import GameModePage, {
     config as gameModeConfig
   } from '../pages/GameModePage.svelte'
-  import { DYNAMIC_DOCK_PAGE_LIST } from '../controllers/pageRegistry'
+  import {
+    DYNAMIC_DOCK_PAGE_LIST,
+    PAGE_ID_BY_COMPONENT,
+    PAGE_META_BY_ID
+  } from '../controllers/pageRegistry'
+  import {
+    closeSplit,
+    isSplitCapablePageId,
+    openSplit,
+    savedSplitGroupsStore,
+    splitSecondaryPageIdStore
+  } from '../stores/splitView'
   import { fileShelfStore } from '../stores/fileShelf'
   import {
     notifData,
@@ -253,9 +267,41 @@
 
   const middleItems = $derived.by(computeMiddleItems)
 
+  let splitMenuOpen = $state(false)
+  let activePageId = $derived(
+    activePage ? PAGE_ID_BY_COMPONENT.get(activePage as Component) ?? null : null
+  )
+  let canSplitActivePage = $derived(
+    isSplitCapablePageId(activePageId) && $activeOverlayStore === null
+  )
+  let splitSecondaryMeta = $derived.by(() => {
+    const id = $splitSecondaryPageIdStore
+    if (!id || id === activePageId) return null
+    return PAGE_META_BY_ID.get(id) ?? null
+  })
+  let splitPrimaryMeta = $derived.by(() => {
+    if (!splitSecondaryMeta || !activePageId) return null
+    return PAGE_META_BY_ID.get(activePageId) ?? null
+  })
+  let splitChoices = $derived.by(() => {
+    if (!activePageId) return []
+    return DYNAMIC_DOCK_PAGE_LIST.filter(
+      (def) =>
+        isSplitCapablePageId(def.id) &&
+        def.id !== activePageId &&
+        (!def.visibilityKey || $pageVisibilityStore[def.visibilityKey] !== false)
+    )
+  })
+  let groupedPairIds = $derived(
+    splitSecondaryMeta && activePageId
+      ? new Set([activePageId, splitSecondaryMeta.id])
+      : new Set<string>()
+  )
+
   const partitionedMiddle = $derived.by(() => {
-    const fixedButtons = (canGoBack ? 3 : 2) + 1
-    const fixedW = fixedButtons * 32 + 28
+    const fixedButtons = (canGoBack ? 3 : 2) + 2 + (canSplitActivePage ? 1 : 0)
+    const splitGroupExtraW = splitPrimaryMeta && splitSecondaryMeta ? 78 : 0
+    const fixedW = fixedButtons * 32 + 28 + splitGroupExtraW
     const availableMiddleW = Math.max(0, dockWidth - fixedW)
     const rawMaxMiddle = Math.max(1, Math.floor((availableMiddleW + 3) / 32))
 
@@ -540,11 +586,35 @@
     </div>
 
     <!-- Middle Items + Labeled Overflow Pill -->
-    {#if middleItems.length > 0}
+    {#if middleItems.length > 0 || (splitPrimaryMeta && splitSecondaryMeta)}
       <div class="dock-middle">
+        {#if splitPrimaryMeta && splitSecondaryMeta}
+          {@const PrimaryIcon = splitPrimaryMeta.icon}
+          {@const SecondaryIcon = splitSecondaryMeta.icon}
+          <div class="dock-split-group">
+            <DockButton
+              tooltip={$tStore(splitPrimaryMeta.labelKey)}
+              tooltipPosition="bottom"
+              active={true}
+              onclick={(e: MouseEvent) => e.stopPropagation()}
+            >
+              <PrimaryIcon size={16} />
+            </DockButton>
+            <div class="dock-split-group-divider" aria-hidden="true"></div>
+            <DockButton
+              tooltip={$tStore(splitSecondaryMeta.labelKey)}
+              tooltipPosition="bottom"
+              active={true}
+              onclick={(e: MouseEvent) => e.stopPropagation()}
+            >
+              <SecondaryIcon size={16} />
+            </DockButton>
+          </div>
+        {/if}
+
         {#if visiblePinnedItems.length > 0}
           <div class="dock-group pinned-group">
-            {#each visiblePinnedItems as item (item.id)}
+            {#each visiblePinnedItems.filter((it) => !groupedPairIds.has(it.id)) as item (item.id)}
               {@const Icon = item.icon}
               <DockButton
                 tooltip={item.tooltip}
@@ -566,7 +636,7 @@
 
         {#if visibleDynamicItems.length > 0}
           <div class="dock-group dynamic-group">
-            {#each visibleDynamicItems as item (item.id)}
+            {#each visibleDynamicItems.filter((it) => !groupedPairIds.has(it.id.replace(/-dynamic$/, ''))) as item (item.id)}
               {@const Icon = item.icon}
               <DockButton
                 tooltip={item.tooltip}
@@ -631,6 +701,108 @@
 
     <!-- Trailing Settings Anchor -->
     <div class="dock-group settings-group">
+      {#if canSplitActivePage}
+        <div class="dock-overflow-wrap">
+          <DockButton
+            tooltip={$tStore('dock.split_view')}
+            tooltipPosition="bottom"
+            active={Boolean(splitSecondaryMeta) || splitMenuOpen}
+            onclick={(e: MouseEvent) => {
+              e.stopPropagation()
+              splitMenuOpen = !splitMenuOpen
+            }}
+          >
+            <Columns2 size={16} />
+          </DockButton>
+          {#if splitMenuOpen}
+            <div class="dock-overflow-popover" role="menu">
+              {#if splitSecondaryMeta && activePageId}
+                <button
+                  type="button"
+                  class="dock-overflow-item"
+                  role="menuitem"
+                  onclick={(e: MouseEvent) => {
+                    e.stopPropagation()
+                    splitMenuOpen = false
+                    const nextMeta = PAGE_META_BY_ID.get(splitSecondaryMeta.id)
+                    if (nextMeta) {
+                      splitSecondaryPageIdStore.set(activePageId)
+                      navigate(nextMeta.page, nextMeta.config, true)
+                    }
+                  }}
+                >
+                  <ArrowLeftRight size={14} />
+                  <span class="dock-overflow-label">
+                    {$tStore('dock.split_swap')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="dock-overflow-item"
+                  role="menuitem"
+                  onclick={(e: MouseEvent) => {
+                    e.stopPropagation()
+                    splitMenuOpen = false
+                    closeSplit()
+                  }}
+                >
+                  <X size={14} />
+                  <span class="dock-overflow-label">
+                    {$tStore('dock.split_close')}
+                  </span>
+                </button>
+                <div class="dock-split-menu-sep" aria-hidden="true"></div>
+              {/if}
+              {#if $savedSplitGroupsStore.length > 0 && !splitSecondaryMeta}
+                <div class="dock-split-menu-header">
+                  {$tStore('dock.split_saved_groups')}
+                </div>
+                {#each $savedSplitGroupsStore as group (group[0] + '+' + group[1])}
+                  {@const leftMeta = PAGE_META_BY_ID.get(group[0])}
+                  {@const rightMeta = PAGE_META_BY_ID.get(group[1])}
+                  {#if leftMeta && rightMeta}
+                    <button
+                      type="button"
+                      class="dock-overflow-item"
+                      role="menuitem"
+                      onclick={(e: MouseEvent) => {
+                        e.stopPropagation()
+                        splitMenuOpen = false
+                        openSplit(rightMeta.id)
+                        navigate(leftMeta.page, leftMeta.config, true)
+                      }}
+                    >
+                      <Columns2 size={14} />
+                      <span class="dock-overflow-label">
+                        {$tStore(leftMeta.labelKey)} + {$tStore(rightMeta.labelKey)}
+                      </span>
+                    </button>
+                  {/if}
+                {/each}
+                <div class="dock-split-menu-sep" aria-hidden="true"></div>
+              {/if}
+              {#each splitChoices as choice (choice.id)}
+                {@const ChoiceIcon = choice.icon}
+                <button
+                  type="button"
+                  class="dock-overflow-item"
+                  role="menuitem"
+                  onclick={(e: MouseEvent) => {
+                    e.stopPropagation()
+                    splitMenuOpen = false
+                    openSplit(choice.id)
+                  }}
+                >
+                  <ChoiceIcon size={16} />
+                  <span class="dock-overflow-label">
+                    {$tStore(choice.labelKey)}
+                  </span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
       <DockButton
         tooltip={$tStore('dock.omni_search')}
         tooltipPosition="bottom"

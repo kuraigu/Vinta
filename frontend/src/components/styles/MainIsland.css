@@ -74,6 +74,9 @@
   border-top-right-radius: calc(
     var(--island-r) * var(--undock-pull, 0) * 0.85
   ) !important;
+  box-shadow:
+    inset 0 3px 0 0 var(--vinta-accent-primary),
+    inset 0 14px 20px -10px var(--vinta-accent-primary);
 }
 
 .island.is-undocked {
@@ -514,4 +517,81 @@
   inline-size: 12px;
   background: var(--vinta-accent-primary);
   opacity: 1;
+}
+
+/* Split View */
+.island-split-layout {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.island-split-pane {
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.island-split-divider {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  flex-shrink: 0;
+  background: var(--vinta-border-light);
+}
+
+.island-split-controls {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-dock-popover-bg);
+  border: 1px solid var(--vinta-border);
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.island-split-layout:hover .island-split-controls,
+.island-split-controls:hover,
+.island-split-controls:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.island-split-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.island-split-btn:hover {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-hover);
+}
+
+.island-split-btn:active {
+  transform: scale(0.92);
 }
