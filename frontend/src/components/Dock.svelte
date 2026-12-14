@@ -330,7 +330,7 @@
 
   const partitionedMiddle = $derived.by(() => {
     const fixedButtons = (canGoBack ? 3 : 2) + 2 + (canSplitActivePage ? 1 : 0)
-    const splitGroupExtraW = splitPrimaryMeta && splitSecondaryMeta ? 78 : 0
+    const splitGroupExtraW = splitPrimaryMeta && splitSecondaryMeta ? 64 : 0
     const fixedW = fixedButtons * 32 + 28 + splitGroupExtraW
     const availableMiddleW = Math.max(0, dockWidth - fixedW)
     const rawMaxMiddle = Math.max(1, Math.floor((availableMiddleW + 3) / 32))
@@ -621,7 +621,10 @@
         {#if splitPrimaryMeta && splitSecondaryMeta}
           {@const PrimaryIcon = splitPrimaryMeta.icon}
           {@const SecondaryIcon = splitSecondaryMeta.icon}
-          <div class="dock-split-group">
+          <div
+            class="dock-split-group"
+            class:is-active={isSplitActiveOnCurrentPage}
+          >
             <DockButton
               tooltip={$tStore(splitPrimaryMeta.labelKey)}
               tooltipPosition="bottom"
