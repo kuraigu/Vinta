@@ -6,8 +6,29 @@
 -->
 <script lang="ts">
   import { getContext, onMount, type Component } from 'svelte'
-  import { Gamepad2, Zap } from 'lucide-svelte'
+  import {
+    ArrowLeftRight,
+    Bookmark,
+    BookmarkCheck,
+    Gamepad2,
+    X,
+    Zap
+  } from 'lucide-svelte'
   import { Events } from '$lib/events'
+  import {
+    PAGE_ID_BY_COMPONENT,
+    PAGE_MAPPINGS,
+    PAGE_META_BY_ID
+  } from '../controllers/pageRegistry'
+  import {
+    closeSplit,
+    isSplitCapablePageId,
+    openSplit,
+    pairMatches,
+    savedSplitGroupsStore,
+    splitSecondaryPageIdStore,
+    toggleSaveSplitGroup
+  } from '../stores/splitView'
   import { islandTooltip } from '../services/islandTooltip'
   import Dock from './Dock.svelte'
   import FileDropIndicator from './FileDropIndicator.svelte'
@@ -260,12 +281,24 @@
     }
   })
 
+  let splitSecondaryMeta = $derived.by(() => {
+    const id = $splitSecondaryPageIdStore
+    if (!id || !expanded || activeOverlay !== null) return null
+    const activeId = activePage ? PAGE_ID_BY_COMPONENT.get(activePage) : undefined
+    if (!activeId || !isSplitCapablePageId(activeId)) return null
+    const meta = PAGE_META_BY_ID.get(id)
+    if (!meta || meta.page === activePage) return null
+    return meta
+  })
+
   let targetViewW = $derived(
     Math.min(
       expanded
-        ? activeOverlay !== null
-          ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
-          : islandConfig.expanded.w
+        ? splitSecondaryMeta
+          ? islandConfig.expanded.w + 1 + splitSecondaryMeta.config.expanded.w
+          : activeOverlay !== null
+            ? Math.max(islandConfig.expanded.w, ISLAND_WIDTH_TIERS.standard)
+            : islandConfig.expanded.w
         : currentMinimalW,
       activeMonitorWidth ? activeMonitorWidth - 24 : 1920
     )
@@ -273,7 +306,12 @@
 
   let targetViewH = $derived(
     expanded
-      ? (currentExpandedH ?? islandConfig.expanded.h)
+      ? splitSecondaryMeta
+        ? Math.max(
+            currentExpandedH ?? islandConfig.expanded.h,
+            splitSecondaryMeta.config.expanded.h
+          )
+        : (currentExpandedH ?? islandConfig.expanded.h)
       : islandConfig.minimal.h
   )
 
@@ -424,6 +462,41 @@
   }
 
   let islandCtxOpen = $state(false)
+
+  function handleSwapSplit(e: MouseEvent) {
+    e.stopPropagation()
+    const currentPrimaryId = activePage
+      ? PAGE_ID_BY_COMPONENT.get(activePage)
+      : undefined
+    const secondaryId = $splitSecondaryPageIdStore
+    if (!currentPrimaryId || !secondaryId) return
+    const nextPrimary = PAGE_MAPPINGS[secondaryId]
+    if (!nextPrimary) return
+    openSplit(currentPrimaryId)
+    navigate?.(nextPrimary.page, nextPrimary.config, true)
+  }
+
+  let activePrimaryId = $derived(
+    activePage ? PAGE_ID_BY_COMPONENT.get(activePage) ?? null : null
+  )
+  let isCurrentSplitSaved = $derived.by(() => {
+    const sec = splitSecondaryMeta?.id
+    if (!activePrimaryId || !sec) return false
+    return $savedSplitGroupsStore.some((g) =>
+      pairMatches(g, activePrimaryId, sec)
+    )
+  })
+
+  function handleToggleSaveSplit(e: MouseEvent) {
+    e.stopPropagation()
+    if (!activePrimaryId || !splitSecondaryMeta) return
+    toggleSaveSplitGroup(activePrimaryId, splitSecondaryMeta.id)
+  }
+
+  function handleCloseSplit(e: MouseEvent) {
+    e.stopPropagation()
+    closeSplit()
+  }
   let islandCtxCoords = $state({ x: 0, y: 0 })
 
   $effect(function closeContextMenuOnExpand() {
@@ -704,8 +777,87 @@
           ? '0s'
           : 'calc(0.42s * var(--vinta-anim-scale, 1)) cubic-bezier(0.18, 0.9, 0.32, 1)'};"
       >
-        <div class="page-deck-host">
-          <PageDeck activePage={activePage ?? undefined} {expanded} />
+        <div
+          class="page-deck-host"
+          class:is-split={expanded && activeOverlay === null && Boolean(splitSecondaryMeta)}
+        >
+          {#if expanded && activeOverlay === null && splitSecondaryMeta}
+            {@const SecondaryPage = splitSecondaryMeta.page}
+            <div class="island-split-layout">
+              <div
+                class="island-split-pane"
+                style="flex: {islandConfig.expanded.w} 1 0;"
+              >
+                <PageDeck activePage={activePage ?? undefined} {expanded} />
+              </div>
+              <div class="island-split-divider" aria-hidden="true"></div>
+              <div
+                class="island-split-pane"
+                style="flex: {splitSecondaryMeta.config.expanded.w} 1 0;"
+              >
+                <SecondaryPage expanded={true} />
+              </div>
+              <div
+                class="island-split-controls"
+                style="left: calc({(islandConfig.expanded.w /
+                  (islandConfig.expanded.w +
+                    1 +
+                    splitSecondaryMeta.config.expanded.w)) *
+                  100}%);"
+              >
+                <button
+                  type="button"
+                  class="island-split-btn"
+                  aria-label={$tStore(
+                    isCurrentSplitSaved
+                      ? 'dock.split_unsave'
+                      : 'dock.split_save'
+                  )}
+                  use:islandTooltip={{
+                    text: $tStore(
+                      isCurrentSplitSaved
+                        ? 'dock.split_unsave'
+                        : 'dock.split_save'
+                    ),
+                    position: 'bottom'
+                  }}
+                  onclick={handleToggleSaveSplit}
+                >
+                  {#if isCurrentSplitSaved}
+                    <BookmarkCheck size={12} />
+                  {:else}
+                    <Bookmark size={12} />
+                  {/if}
+                </button>
+                <button
+                  type="button"
+                  class="island-split-btn"
+                  aria-label={$tStore('dock.split_swap')}
+                  use:islandTooltip={{
+                    text: $tStore('dock.split_swap'),
+                    position: 'bottom'
+                  }}
+                  onclick={handleSwapSplit}
+                >
+                  <ArrowLeftRight size={12} />
+                </button>
+                <button
+                  type="button"
+                  class="island-split-btn"
+                  aria-label={$tStore('dock.split_close')}
+                  use:islandTooltip={{
+                    text: $tStore('dock.split_close'),
+                    position: 'bottom'
+                  }}
+                  onclick={handleCloseSplit}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+          {:else}
+            <PageDeck activePage={activePage ?? undefined} {expanded} />
+          {/if}
         </div>
         {#if !expanded && !isHidden && showModeIndicator}
           <div

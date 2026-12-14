@@ -139,6 +139,10 @@
     isAnyTimerRunning,
     displayLayoutStore
   } from './store'
+  import {
+    isSplitCapablePageId,
+    splitSecondaryPageIdStore
+  } from './stores/splitView'
 
   // Subsystem Managers & Static Maps
   const bounds = new WindowBoundsManager()
@@ -687,8 +691,21 @@
             : effectiveConfig.minimal.w) +
           (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
 
-    const baseW =
-      !isHid && isExp && $activeOverlayStore !== null
+    const splitSecondaryId = $splitSecondaryPageIdStore
+    const splitSecondaryEntry =
+      !isHid && isExp && $activeOverlayStore === null && splitSecondaryId
+        ? PAGE_MAPPINGS[splitSecondaryId]
+        : undefined
+    const isValidSplit =
+      Boolean(splitSecondaryEntry) &&
+      splitSecondaryEntry!.config !== effectiveConfig &&
+      isSplitCapablePageId(
+        PAGE_ID_BY_COMPONENT.get(activePage as Component)
+      )
+
+    const baseW = isValidSplit
+      ? rawBaseW + 1 + splitSecondaryEntry!.config.expanded.w
+      : !isHid && isExp && $activeOverlayStore !== null
         ? Math.max(rawBaseW, ISLAND_WIDTH_TIERS.standard)
         : rawBaseW
 
@@ -714,8 +731,9 @@
           : effectiveConfig.expanded.h
         : effectiveConfig.minimal.h
 
-    const baseH =
-      !isHid && isExp && $activeOverlayStore !== null
+    const baseH = isValidSplit
+      ? Math.max(rawBaseH, splitSecondaryEntry!.config.expanded.h)
+      : !isHid && isExp && $activeOverlayStore !== null
         ? Math.max(rawBaseH, 380)
         : rawBaseH
 
@@ -2153,6 +2171,39 @@
   })
 
   // Mount & Window Lifecycle
+  function handleSplitBoundsEffect() {
+    void $splitSecondaryPageIdStore
+    if (!expanded || isHidden || !islandNode) return
+    const nextBounds = getBoundsForState(islandConfig, expanded, isHidden)
+    const targetOffset = calculateTargetOffsetForWidth(
+      nextBounds.w,
+      currentLiveOffsetX
+    )
+    if (targetOffset !== currentLiveOffsetX) {
+      currentLiveOffsetX = targetOffset
+      $hiddenPillOffsetXStore = targetOffset
+    }
+    bounds.currentOSBounds = { ...nextBounds }
+    bounds.syncPillBounds(islandNode, false, true)
+    const raf = requestAnimationFrame(() => {
+      if (islandNode) {
+        bounds.syncPillBounds(islandNode, false, true)
+      }
+    })
+    bounds.startTrackingTransition(
+      islandNode,
+      scaleAnimMs(560),
+      false,
+      () => {
+        if (islandNode && !isGestureBusy()) {
+          bounds.syncPillBounds(islandNode, false, true)
+        }
+      }
+    )
+    return () => cancelAnimationFrame(raf)
+  }
+  $effect(handleSplitBoundsEffect)
+
   onMount(() => {
     initAIAgentHooksListener()
     IsTestMode()
