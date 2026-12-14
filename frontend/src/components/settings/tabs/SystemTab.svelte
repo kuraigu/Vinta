@@ -297,6 +297,7 @@
     'vinta_game_mode_low_spec',
     'vinta_game_mode_dnd',
     'autoCheckUpdates',
+    'vinta_anonymous_stats',
     'vinta_update_channel',
     'vinta_ui_scale',
     'vinta_monitor_ui_scales',

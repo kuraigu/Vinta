@@ -413,6 +413,7 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_game_mode_low_spec: true,
   vinta_game_mode_dnd: false,
   autoCheckUpdates: true,
+  vinta_anonymous_stats: true,
   vinta_update_channel: 'stable',
   vinta_custom_update_repo: '',
   vinta_ui_scale: 1.0,
@@ -1005,6 +1006,7 @@ export const effectiveLowSpecStore = derived(
     $lowSpec || ($gameMode && $gaming.active && $gameLowSpec)
 )
 export const autoCheckUpdatesStore = persistentWritable<boolean>('autoCheckUpdates', true)
+export const anonymousStatsStore = persistentWritable<boolean>('vinta_anonymous_stats', true)
 export type UpdateChannel = 'stable' | 'prerelease' | 'testing'
 export const updateChannelStore = persistentWritable<UpdateChannel>('vinta_update_channel', 'stable')
 export const hasCompletedOnboardingStore = persistentWritable<boolean>('vinta_has_completed_onboarding', false)

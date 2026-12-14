@@ -1410,6 +1410,14 @@ export function StartBackgroundUpdateChecker(): $CancellablePromise<void> {
 }
 
 /**
+ * StartBackgroundUsagePing launches a low-overhead background loop that sends at most
+ * one anonymous ping per UTC day (plus once immediately after an app upgrade).
+ */
+export function StartBackgroundUsagePing(): $CancellablePromise<void> {
+    return $Call.ByID(2232563176);
+}
+
+/**
  * StartGitHubDeviceFlow initiates GitHub OAuth Device Flow and opens the verification page.
  * By default it requests only read:user (no repository permissions). Callers can opt into
  * notifications and private repository access explicitly.
