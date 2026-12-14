@@ -48,7 +48,7 @@
   }: Props = $props()
 
   let resolvedIconSize = $derived(
-    iconSize ?? (size === 'sm' ? 13 : size === 'lg' ? 18 : 15)
+    iconSize ?? (size === 'sm' ? 14 : size === 'lg' ? 18 : 16)
   )
 </script>
 

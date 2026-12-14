@@ -165,21 +165,65 @@
 }
 
 .dock-split-group {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 12px;
-  background: var(--vinta-surface-elevated);
-  border: 1px solid var(--vinta-border-accent);
+  height: 32px;
+  box-sizing: border-box;
+  gap: 0;
+  padding: 0 2px;
+  border-radius: 10px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
   flex-shrink: 0;
+  transition: opacity 0.16s ease;
+}
+
+.dock-split-group:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border-light);
+}
+
+.dock-split-group.is-active {
+  background: var(--vinta-contrast-bg);
+  border-color: var(--vinta-border-light);
+}
+
+.dock-split-group.is-active::before {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--vinta-accent-primary);
+}
+
+.dock-split-group :global(.dock-btn) {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dock-split-group :global(.dock-btn.active) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.dock-split-group :global(.dock-btn.active::before) {
+  display: none;
 }
 
 .dock-split-group-divider {
   width: 1px;
-  height: 16px;
+  height: 14px;
+  margin: 0 1px;
   background: var(--vinta-border);
-  opacity: 0.7;
+  opacity: 0.6;
   flex-shrink: 0;
 }
 

@@ -83,7 +83,7 @@
 
 .app-tile:hover:not(.is-disabled) .tile-icon-box,
 .app-tile.is-selected:not(.is-disabled) .tile-icon-box {
-  transform: translateY(-1.5px);
+  transform: translateY(-1px);
   border-color: rgba(255, 255, 255, 0.32);
 }
 
@@ -94,7 +94,7 @@
 
 .app-tile:hover :global(.tile-icon),
 .app-tile.is-selected:not(.is-disabled) :global(.tile-icon) {
-  transform: scale(1.06);
+  opacity: 1;
 }
 
 .desktop-icon-box {
