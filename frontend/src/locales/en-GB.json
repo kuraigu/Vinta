@@ -1488,6 +1488,7 @@
     "status_game_fallback": "Fullscreen app",
     "status_listening": "Waiting for game",
     "status_off": "Game Mode off",
+    "status_idle": "Currently idle",
     "low_spec_active": "Low Spec Mode active",
     "low_spec_inactive": "Standard visuals",
     "badge_running": "Gaming",
@@ -1502,6 +1503,7 @@
     "low_spec_label": "Always use Low Spec Mode",
     "low_spec_desc": "Disable glass blur and animations to save GPU and CPU.",
     "open_settings": "System settings",
+    "open_gaming_settings": "Gaming settings",
     "turn_off": "Off"
   },
   "omni_search": {

@@ -4,7 +4,6 @@
 
 import type { Component } from 'svelte'
 import {
-  Activity,
   Bell,
   Calculator,
   Calendar,
@@ -48,9 +47,6 @@ import FileShelfPage, {
 import ActionCenterPage, {
   config as actionCenterConfig
 } from '../pages/ActionCenterPage.svelte'
-import PerformancePage, {
-  config as performanceConfig
-} from '../pages/PerformancePage.svelte'
 import FlashcardsPage, {
   config as flashcardsConfig
 } from '../pages/FlashcardsPage.svelte'
@@ -79,7 +75,7 @@ export const PAGE_MAPPINGS: Record<
   weather: { page: WeatherPage, config: weatherConfig },
   fileshelf: { page: FileShelfPage, config: fileShelfConfig },
   actioncenter: { page: ActionCenterPage, config: actionCenterConfig },
-  performance: { page: PerformancePage, config: performanceConfig },
+  performance: { page: GameModePage, config: gameModeConfig },
   flashcards: { page: FlashcardsPage, config: flashcardsConfig },
   habits: { page: HabitsPage, config: habitsConfig },
   webapps: { page: WebAppPage, config: webAppConfig },
@@ -103,7 +99,6 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
   [ActionCenterPage, 'actioncenter'],
-  [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
   [GameModePage, 'gamemode'],
   [AudioMixerPage, 'audiomixer']
@@ -125,7 +120,6 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
   [ActionCenterPage, 'actioncenter'],
-  [PerformancePage, 'performance'],
   [DevHubPage, 'devhub'],
   [GameModePage, 'gamemode'],
   [AudioMixerPage, 'audiomixer']
@@ -222,16 +216,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     icon: ToggleRight,
     pinKey: 'actioncenter',
     visibilityKey: 'actioncenter',
-    dockDynamic: true
-  },
-  {
-    id: 'performance',
-    page: PerformancePage,
-    config: performanceConfig,
-    labelKey: 'dock.system_stats',
-    icon: Activity,
-    pinKey: 'performance',
-    visibilityKey: 'performance',
     dockDynamic: true
   },
   {
