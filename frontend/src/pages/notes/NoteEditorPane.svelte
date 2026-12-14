@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import {
     Bold,
     CheckSquare,
@@ -60,6 +61,45 @@
     onOpenFolder,
     onDeleteActiveNote
   }: Props = $props()
+
+  let activeFormats = $state({
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeThrough: false,
+    insertUnorderedList: false
+  })
+
+  function syncActiveFormats() {
+    if (typeof document === 'undefined' || !editorRef) return
+    const sel = document.getSelection()
+    if (!sel || !sel.anchorNode || !editorRef.contains(sel.anchorNode)) {
+      return
+    }
+    try {
+      activeFormats = {
+        bold: document.queryCommandState('bold'),
+        italic: document.queryCommandState('italic'),
+        underline: document.queryCommandState('underline'),
+        strikeThrough: document.queryCommandState('strikeThrough'),
+        insertUnorderedList: document.queryCommandState('insertUnorderedList')
+      }
+    } catch {
+      // Ignore queryCommandState errors in restricted contexts
+    }
+  }
+
+  function applyFormatAndSync(command: string) {
+    onApplyFormat(command)
+    syncActiveFormats()
+  }
+
+  onMount(() => {
+    document.addEventListener('selectionchange', syncActiveFormats)
+    return () => {
+      document.removeEventListener('selectionchange', syncActiveFormats)
+    }
+  })
 </script>
 
 <!-- Active Note Editor (Sticky canvas with bottom toolbar & banner header) -->
@@ -86,55 +126,65 @@
   <div class="toolbar-actions-group">
     <button
       class="tool-action-btn"
+      class:is-active={activeFormats.bold}
+      aria-pressed={activeFormats.bold}
       use:islandTooltip={{
         text: $tStore('notes.format_bold'),
         position: 'top'
       }}
-      onclick={() => onApplyFormat('bold')}
+      onclick={() => applyFormatAndSync('bold')}
     >
       <Bold size={14} />
     </button>
 
     <button
       class="tool-action-btn"
+      class:is-active={activeFormats.italic}
+      aria-pressed={activeFormats.italic}
       use:islandTooltip={{
         text: $tStore('notes.format_italic'),
         position: 'top'
       }}
-      onclick={() => onApplyFormat('italic')}
+      onclick={() => applyFormatAndSync('italic')}
     >
       <Italic size={14} />
     </button>
 
     <button
       class="tool-action-btn"
+      class:is-active={activeFormats.underline}
+      aria-pressed={activeFormats.underline}
       use:islandTooltip={{
         text: $tStore('notes.format_underline'),
         position: 'top'
       }}
-      onclick={() => onApplyFormat('underline')}
+      onclick={() => applyFormatAndSync('underline')}
     >
       <Underline size={14} />
     </button>
 
     <button
       class="tool-action-btn"
+      class:is-active={activeFormats.strikeThrough}
+      aria-pressed={activeFormats.strikeThrough}
       use:islandTooltip={{
         text: $tStore('notes.format_strike'),
         position: 'top'
       }}
-      onclick={() => onApplyFormat('strikeThrough')}
+      onclick={() => applyFormatAndSync('strikeThrough')}
     >
       <Strikethrough size={14} />
     </button>
 
     <button
       class="tool-action-btn"
+      class:is-active={activeFormats.insertUnorderedList}
+      aria-pressed={activeFormats.insertUnorderedList}
       use:islandTooltip={{
         text: $tStore('notes.format_list'),
         position: 'top'
       }}
-      onclick={() => onApplyFormat('insertUnorderedList')}
+      onclick={() => applyFormatAndSync('insertUnorderedList')}
     >
       <List size={14} />
     </button>
@@ -175,17 +225,6 @@
 <div class="banner-header">
   <div class="banner-left-group">
     <BackButton onback={onBackToBoard} title={$tStore('notes.back_to_notes')} />
-
-    <button
-      class="banner-btn"
-      use:islandTooltip={{
-        text: $tStore('notes.all_notes'),
-        position: 'top'
-      }}
-      onclick={onBackToBoard}
-    >
-      <List size={16} />
-    </button>
 
     <button
       class="banner-btn"

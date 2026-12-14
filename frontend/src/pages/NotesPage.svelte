@@ -114,40 +114,40 @@
     try {
       const fileList = await ListNotes()
       if (fileList && Array.isArray(fileList) && fileList.length > 0) {
-        const loaded: VNote[] = []
-        for (const f of fileList) {
-          let raw = ''
-          try {
-            raw = await ReadNote(f.fileName)
-          } catch {
-            raw = ''
-          }
-
-          let noteObj: VNote | null = null
-          if (raw) {
+        const loaded = await Promise.all(
+          fileList.map(async (f): Promise<VNote> => {
+            let raw = ''
             try {
-              const parsed = JSON.parse(raw)
-              if (parsed && typeof parsed === 'object') {
-                noteObj = {
-                  id: f.id,
-                  title: parsed.title || f.title || 'Untitled',
-                  fileName: f.fileName,
-                  color: parsed.color || 'yellow',
-                  content: parsed.content || '',
-                  pinned: Boolean(parsed.pinned),
-                  order:
-                    typeof parsed.order === 'number' ? parsed.order : undefined,
-                  createdAt: parsed.createdAt || f.modTime || Date.now(),
-                  modTime: parsed.modTime || f.modTime || Date.now()
-                }
-              }
+              raw = await ReadNote(f.fileName)
             } catch {
-              // Plaintext fallback
+              raw = ''
             }
-          }
 
-          if (!noteObj) {
-            noteObj = {
+            if (raw) {
+              try {
+                const parsed = JSON.parse(raw)
+                if (parsed && typeof parsed === 'object') {
+                  return {
+                    id: f.id,
+                    title: parsed.title || f.title || 'Untitled',
+                    fileName: f.fileName,
+                    color: parsed.color || 'yellow',
+                    content: parsed.content || '',
+                    pinned: Boolean(parsed.pinned),
+                    order:
+                      typeof parsed.order === 'number'
+                        ? parsed.order
+                        : undefined,
+                    createdAt: parsed.createdAt || f.modTime || Date.now(),
+                    modTime: parsed.modTime || f.modTime || Date.now()
+                  }
+                }
+              } catch {
+                // Plaintext fallback
+              }
+            }
+
+            return {
               id: f.id,
               title: f.title || 'Untitled',
               fileName: f.fileName,
@@ -157,9 +157,8 @@
               createdAt: f.modTime || Date.now(),
               modTime: f.modTime || Date.now()
             }
-          }
-          loaded.push(noteObj)
-        }
+          })
+        )
 
         loaded.sort(compareNotes)
         notes = loaded
@@ -282,23 +281,44 @@
   /**
    * Handles note title change and debounced rename on disk.
    */
+  async function flushPendingRename(target: VNote | null) {
+    if (!renameTimer) return
+    clearTimeout(renameTimer)
+    renameTimer = null
+    if (!target) return
+    const cleanTitle = target.title.trim() || $tStore('notes.untitled')
+    const oldFileName = target.fileName
+    try {
+      const updatedFileName = await RenameNote(oldFileName, cleanTitle)
+      target.fileName = updatedFileName
+      target.id = updatedFileName.replace(/\.vnote$/i, '')
+      if ($pinnedHomeNoteFileStore === oldFileName) {
+        $pinnedHomeNoteFileStore = updatedFileName
+      }
+    } catch {
+      // Ignore rename error and persist current note state
+    }
+  }
+
   function handleTitleChange() {
     triggerAutoSave()
     if (renameTimer) clearTimeout(renameTimer)
+    const target = activeNote
     renameTimer = setTimeout(async () => {
-      if (!activeNote) return
-      const cleanTitle = activeNote.title.trim() || $tStore('notes.untitled')
-      const oldFileName = activeNote.fileName
+      renameTimer = null
+      if (!target) return
+      const cleanTitle = target.title.trim() || $tStore('notes.untitled')
+      const oldFileName = target.fileName
       try {
         const updatedFileName = await RenameNote(oldFileName, cleanTitle)
-        activeNote.fileName = updatedFileName
-        activeNote.id = updatedFileName.replace(/\.vnote$/i, '')
+        target.fileName = updatedFileName
+        target.id = updatedFileName.replace(/\.vnote$/i, '')
         if ($pinnedHomeNoteFileStore === oldFileName) {
           $pinnedHomeNoteFileStore = updatedFileName
         }
-        persistNote(activeNote)
+        persistNote(target)
       } catch {
-        persistNote(activeNote)
+        persistNote(target)
       }
     }, 600)
   }
@@ -562,10 +582,14 @@
   /**
    * Returns from editor view back to the main note cards screen.
    */
-  function handleBackToBoard() {
-    if (editorRef && activeNote) {
-      activeNote.content = editorRef.innerHTML
-      persistNote(activeNote)
+  async function handleBackToBoard() {
+    const target = activeNote
+    if (editorRef && target) {
+      target.content = editorRef.innerHTML
+    }
+    await flushPendingRename(target)
+    if (target) {
+      persistNote(target)
     }
     viewMode = 'board'
   }
