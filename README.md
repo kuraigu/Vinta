@@ -1,19 +1,26 @@
 # Vinta
 
 <p align="center">
-  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go" alt="Go Version" /></a>
-  <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/Svelte-v5-FF3E00?style=flat&logo=svelte" alt="Svelte Version" /></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat&logo=typescript" alt="TypeScript" /></a>
-  <a href="https://wails.io/"><img src="https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails" alt="Wails Framework" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome" /></a>
+  <strong>Lightweight, open-source Adaptive Dynamic Island desktop utility for Windows 10 and Windows 11.</strong>
 </p>
 
 <p align="center">
-  <img src="./docs/images/Vinta%20Banner.svg" alt="Vinta" width="500" />
+  <a href="https://github.com/kuraigu/Vinta/releases/latest"><img src="https://img.shields.io/github/v/release/kuraigu/Vinta?include_prereleases&style=flat&label=Release" alt="Latest Vinta Release" /></a>
+  <a href="https://github.com/kuraigu/Vinta/releases/latest"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-0078D4?style=flat&logo=windows" alt="Windows 10 and 11 64-bit Support" /></a>
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat&logo=go" alt="Built with Go 1.26+" /></a>
+  <a href="https://wails.io/"><img src="https://img.shields.io/badge/Wails-v3-E64A19?style=flat&logo=wails" alt="Built with Wails v3" /></a>
+  <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/Svelte-5-FF3E00?style=flat&logo=svelte" alt="Built with Svelte 5" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript" alt="Built with TypeScript 5" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="Pull Requests Welcome" /></a>
+  <a href="https://ko-fi.com/dippedinsoju"><img src="https://img.shields.io/badge/Ko--fi-Support%20on%20Ko--fi-FF5E5B?style=flat&logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
 </p>
 
-Vinta is an open-source, beautifully designed Adaptive Island widget built specifically for Windows PC. Floating effortlessly at the top of your screen, Vinta turns desktop notifications, live weather updates, system statistics, and everyday widgets into an intuitive and fluid interactive experience.
+<p align="center">
+  <img src="./docs/images/Vinta%20Banner.svg" alt="Vinta Adaptive Dynamic Island logo and banner for Windows" width="500" />
+</p>
+
+Vinta sits at the top edge of your Windows desktop as a compact, non-intrusive Adaptive Island. It brings media playback with synced lyrics, floating satellites, embedded Web Apps, Game Mode, notifications, quick notes, calendar agendas, file staging, and developer telemetry into one fast utility built with Go, Wails v3, Svelte 5, and Win32/WebView2.
 
 ---
 
@@ -21,110 +28,130 @@ Vinta is an open-source, beautifully designed Adaptive Island widget built speci
 
 Download the latest Windows 10/11 (64-bit) installer:
 
-[![Download Vinta](./docs/images/DownloadLatest.svg)](https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe)
+<p align="center">
+  <a href="https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe"><img src="./docs/images/DownloadLatest.svg" alt="Download the latest Vinta Windows installer" /></a>
+  &nbsp;
+  <a href="https://ko-fi.com/dippedinsoju"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi" height="36" /></a>
+</p>
 
 > [!NOTE]
 > Vinta is not yet code-signed, so Windows SmartScreen may show a warning when running the installer. Select **More info** > **Run anyway** to continue, or verify the binary against `SHA256SUMS.txt` on the release page.
 
-### WinGet
+### Install with WinGet
 
-_Coming soon after pre-release:_
+_WinGet package coming soon after pre-release:_
 
 ```powershell
 winget install FreeMatrixStudios.Vinta
 ```
 
-Browse previous releases, release notes, portable builds, and SHA-256 verification checksums on **[GitHub Releases](https://github.com/kuraigu/Vinta/releases)**.
+Browse previous versions, release notes, portable builds, and SHA-256 checksums on **[GitHub Releases](https://github.com/kuraigu/Vinta/releases)**.
 
 ---
 
-## Preview
+## Screenshots & Preview
 
 <p align="center">
-  <img src="./docs/images/PromoBanner1.png" alt="Vinta Docked and Undocked states" width="100%" />
+  <img src="./docs/images/PromoBanner1.png" alt="Vinta Dynamic Island docked at the top edge and undocked floating capsule states on Windows 11" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./docs/images/PromoBanner2.png" alt="Vinta Minimal Views" width="720" />
+  <img src="./docs/images/PromoBanner2.png" alt="Vinta compact minimal pill views showing clock, weather, active media, and timer status" width="720" />
 </p>
 
 <p align="center">
-  <img src="./docs/images/PromoBanner3.png" alt="Vinta Expanded Home Dashboard" width="720" />
+  <img src="./docs/images/PromoBanner3.png" alt="Vinta expanded Home dashboard with Bento widgets, weather, system stats, and media controls" width="720" />
 </p>
 
 <table>
   <tr>
     <td width="50%">
-      <img src="./docs/images/PromoBanner4.png" alt="Vinta Apps Launcher, Settings, and Notifications" width="100%" />
+      <img src="./docs/images/PromoBanner4.png" alt="Vinta Apps Launcher, Settings panel, and grouped Windows notification center" width="100%" />
     </td>
     <td width="50%">
-      <img src="./docs/images/PromoBanner5.png" alt="Vinta Quick Notes, Calculator, and Calendar" width="100%" />
+      <img src="./docs/images/PromoBanner5.png" alt="Vinta Quick Notes editor, scientific Calculator, and Calendar agenda views" width="100%" />
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="./docs/images/PromoBanner6.png" alt="Vinta Developer Hub and AI Usage" width="100%" />
+      <img src="./docs/images/PromoBanner6.png" alt="Vinta Developer Hub with GitHub contribution heatmap and live AI agent usage hooks" width="100%" />
     </td>
     <td width="50%">
-      <img src="./docs/images/PromoBanner7.png" alt="Vinta Media Player and Web Apps" width="100%" />
+      <img src="./docs/images/PromoBanner7.png" alt="Vinta Media Player with synced lyrics and embedded Web Apps running inside the island" width="100%" />
     </td>
   </tr>
 </table>
 
 ---
 
-## Origin & Vision
+## Features
 
-The name **Vinta** comes from the iconic outrigger boats (_vinta_) of Mindanao, Philippines, celebrated for their colorful sails that glide gracefully across open waters.
+### Dynamic Island UI & Split View
+- Docks cleanly to the top edge of any monitor with horizontal inertia, scroll/swipe compact mode switching, edge auto-hide, and undockable floating capsule mode.
+- **Split View** runs two tools side by side with saved split groups on the dock.
+- Built with native Win32 hit-testing and hardware-accelerated compositing so it stays out of the way without stealing focus.
 
-Inspired by this heritage, Vinta brings that same fluid grace to your desktop interface. It blends clean glassmorphic visuals with responsive interactions, offering a modern desktop companion that stays out of your way until you need it.
+### Media Controls, Synced Lyrics & Audio Mixer
+- Automatically surfaces when media plays via Windows SMTC, with playback controls, source switching, and seek preview.
+- **Synced Lyrics** powered by LRCLIB with line and word-level highlighting in both minimal pill and expanded drawer views.
+- Built-in **Audio Mixer** for per-app volume, output/input device switching, mic monitor, ambient soundscapes, and camera check.
+
+### Floating Satellites
+- **Controls Satellite**: quick pin, collapse, hide, and quit buttons tucked beside the island.
+- **Notification Satellite**: grouped Windows toast alerts with app filtering, Privacy Mode, and Follow Windows Do Not Disturb.
+- **Omni-Search Satellite**: global hotkey launcher (`Alt+Shift+P`) for apps, settings, quick commands, math evaluation, and web search.
+
+### Embedded Web Apps
+- Pin websites (including YouTube as a starter app) inside a dedicated WebView2 child surface attached directly to Vinta's window.
+- Per-app isolated storage profiles, zoom controls, multi-tab switching, and optional automatic suspension when hidden.
+
+### Game Mode & Low Spec Mode
+- **Game Mode** automatically detects running games to toggle Low Spec Mode and Do Not Disturb, with a live CPU/RAM/GPU performance monitor.
+- **Low Spec Mode** reduces blur and background animation overhead for older PCs, laptops, and gaming sessions.
+
+### Productivity, Calendar & Developer Hub
+- **File Shelf & Clipboard Snippets**: stage files from different folders to drag out, copy, hash (SHA-256), or bundle into a ZIP.
+- **Quick Notes, Flashcards, Daily Habits, Calculator & Timer**: Markdown/rich-text notes, spaced-repetition flashcards, break reminders, scientific calculator, countdowns, Pomodoro, and alarms.
+- **Calendar**: agenda views, public holidays, iCal subscriptions, meeting links, and optional Google Calendar sync.
+- **Developer Hub**: GitHub contribution heatmap, PRs, issues, notifications, local HTTP AI agent usage hooks (Claude Code, Codex, Antigravity, Cursor), and optional DPAPI-encrypted provider key tracking.
+
+> [!NOTE]
+> **PC Gaming Note:** Vinta works best with **Fullscreen** and **Borderless** window modes rather than **Exclusive Fullscreen**. On multi-monitor setups, if a game blocks overlays on one display, Vinta can automatically relocate to a free monitor.
 
 ---
 
-## Features
+## Origin & Vision
 
-Vinta sits at the top edge of the screen and stays out of the way until needed. It slides horizontally with smooth inertia, switches compact modes via scroll wheel or swipe, can hide cleanly along the top bezel during focused work, or undock into a floating capsule you can drag anywhere on screen and snap back to the top edge.
-
-Inside the island:
-
-- **Media Player**: Automatically surfaces when supported media starts playing, with playback controls, source switching, and an audio mixer drawer.
-- **Web Apps**: Pin any website as a self-added Web App with an embedded multi-tab WebView2 viewport, isolated per-app storage, and automatic background suspension when hidden.
-- **Dual-Tab Launcher & File Shelf**: Launch installed desktop apps or stage files from different folders to drag out, copy, hash (SHA-256), or bundle into a ZIP.
-- **Productivity & Study**: Quick notes with checklists, spaced-repetition Flashcards, Daily Habits with break reminders, a scientific calculator, and a timer/focus/alarm suite.
-- **Calendar & Holidays**: Agenda view with search, source filters, public holidays, iCal feed subscriptions, meeting links, and optional Google Calendar sync.
-- **Developer Hub & Cloud Sync**: Optional GitHub integration (contribution heatmap, streak, pull requests, issues, notifications), live AI agent usage hooks, DPAPI-encrypted AI provider key tracking, and optional Google/Firebase Cloud Sync.
-- **System & Notifications**: Live CPU/RAM/GPU Performance Monitor, incoming Windows toast notifications with app filters, privacy mode, and Follow Windows Do Not Disturb, live weather, and customizable themes and locales.
-
-> [!NOTE]
-> **PC Gaming Note:** Vinta works best with **Fullscreen** and **Borderless** window modes rather than **Exclusive Fullscreen**. If Vinta disappears when you launch a game, switching the game's display settings to **Fullscreen** or **Borderless** usually fixes it (though a few games block floating windows completely). On multi-monitor setups, if Vinta has to hide because a game doesn't support overlays, it will automatically move to your other display.
+The name **Vinta** comes from the traditional outrigger boats (_vinta_) of Mindanao, Philippines, known for their colorful sails gliding across open water. Vinta brings that same light, fluid motion to the Windows desktop: useful when you need it, invisible when you do not.
 
 ---
 
 ## Repository Structure
 
-- [backend/](backend/README.md): Go backend services, Wails v3 integration, Win32 window management, and native C++/WinRT bridge.
-- [frontend/](frontend/README.md): Svelte 5 application, runes state management, UI components, styling, and themes.
+- [backend/](backend/README.md): Go backend services, Wails v3 integration, Win32 window management, WebView2 hosting, and native C++/WinRT bridge.
+- [frontend/](frontend/README.md): Svelte 5 application, runes state management, UI components, themes, and locales.
 - [build/](build/README.md): Windows packaging assets, icon templates, and application manifest resources.
 - [docs/](docs/README.md): Design system guidelines, contributor records, and project documentation.
 - [scripts/](scripts/README.md): Build automation scripts, environment setup, and development task helpers.
+- [llms.txt](llms.txt): Compact Markdown index for AI search crawlers and coding agents.
 
 ---
 
 ## Documentation & Community
 
-- [Contributing Guide](CONTRIBUTING.md): Instructions for contributing code, testing features, or reporting issues.
-- [Translation Guide](docs/TRANSLATIONS.md): Instructions for translating Vinta into other languages and testing locally.
-- [Design Principles](docs/DESIGN.md): Guidelines for UI component structure, styling rules, and design tokens.
-- [Contributors Hall of Fame](docs/CONTRIBUTORS.md): Recognition for developers, designers, and community members.
-- [Security Policy](SECURITY.md): Vulnerability reporting procedures and safety guidelines.
-- [Code of Conduct](CODE_OF_CONDUCT.md): Community standards and collaboration guidelines.
-- [Support & Help](SUPPORT.md): Community discussion links, issue reporting, and FAQ.
+- [Contributing Guide](CONTRIBUTING.md): Code contribution workflow, testing, and issue reporting.
+- [Translation Guide](docs/TRANSLATIONS.md): Adding and testing localized strings.
+- [Design Principles](docs/DESIGN.md): UI component primitives, styling rules, and design tokens.
+- [Contributors Hall of Fame](docs/CONTRIBUTORS.md): Credits for developers, designers, and community contributors.
+- [Security Policy](SECURITY.md): Responsible vulnerability reporting.
+- [Code of Conduct](CODE_OF_CONDUCT.md): Community collaboration standards.
+- [Support & Help](SUPPORT.md): Help links, discussions, and FAQ.
 
 ---
 
 ## Development Setup
 
-Prerequisites: **Go 1.26+**, **Node.js 20+**, **Wails v3 CLI (wails3)**, **CMake**, and **MSVC C++ Build Tools**.
+Prerequisites: **Go 1.26+**, **Node.js 20+**, **Wails v3 CLI (`wails3`)**, **CMake**, and **MSVC C++ Build Tools**.
 
 ```powershell
 # 1. Clone repository
@@ -146,7 +173,7 @@ task help     # Check all commands
 ```
 
 > [!TIP]
-> **Taskfile Standard:** All daily development tasks should be run using **[go-task / Taskfile](https://taskfile.dev)** (`task dev`, `task run`, `task lint`, `task doctor`). The `.\scripts.bat` wrapper is provided primarily for **first-time setup (`.\scripts.bat setup`)** and as a **fallback** if `task` is not yet installed or not running as expected. Refer to [CONTRIBUTING.md](CONTRIBUTING.md) for full documentation.
+> Daily development tasks run through **[Taskfile](https://taskfile.dev)** (`task dev`, `task run`, `task lint`, `task doctor`). Use `.\scripts.bat` primarily for first-time setup or as a fallback. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ---
 

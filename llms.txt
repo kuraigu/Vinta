@@ -1,0 +1,42 @@
+# Vinta
+
+> Lightweight, open-source Adaptive Dynamic Island desktop utility for Windows 10 and Windows 11, built with Go, Wails v3, Svelte 5, TypeScript, WebView2, and C++/WinRT.
+
+Vinta docks at the top edge of the screen as a compact, non-focus-stealing capsule that expands into desktop widgets, media controls with synced lyrics, floating satellites, embedded Web Apps, Game Mode, productivity tools, and developer telemetry.
+
+## Installation
+
+- Latest Windows 10/11 (x64) installer: https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe
+- All releases and checksums: https://github.com/kuraigu/Vinta/releases
+- WinGet (coming soon after pre-release): `winget install FreeMatrixStudios.Vinta`
+
+## Tech Stack
+
+- Backend: Go 1.26+, Wails v3, Win32 API (`golang.org/x/sys/windows`), WebView2 (`ICoreWebView2Controller`)
+- Native Bridge: C++/WinRT DLL (`vintaservices.dll`) for Windows SMTC media controls, WASAPI audio mixer, and system telemetry
+- Frontend: Svelte 5 (runes), TypeScript 5, Vite, CSS custom property design tokens (`--vinta-*`)
+- License: MIT
+
+## Core Features
+
+- Adaptive Dynamic Island UI: docked top edge, undockable floating capsule, auto-hide, multi-monitor relocation, and Split View
+- Media Player & Synced Lyrics: Windows SMTC controls, LRCLIB synced lyrics with word-level highlighting, per-app Audio Mixer, ambient soundscapes, and camera check
+- Floating Satellites: Controls Satellite, Notification Satellite (with DND/Privacy support), and Omni-Search Satellite (`Alt+Shift+P`)
+- Embedded Web Apps: native WebView2 child surface with isolated per-app storage, multi-tab switching, and background suspension (includes YouTube starter app)
+- Game Mode & Low Spec Mode: automatic game detection, Low Spec Mode toggle, and live CPU/RAM/GPU performance monitor
+- Productivity & Developer Hub: File Shelf, Clipboard Snippets, Quick Notes, Flashcards, Daily Habits, Calculator, Calendar (iCal + optional Google Calendar), GitHub dashboard, and local HTTP AI agent usage hooks
+
+## Documentation
+
+- [README](https://github.com/kuraigu/Vinta/blob/main/README.md): Overview, installation, screenshots, features, and development setup
+- [Docs Index](https://github.com/kuraigu/Vinta/blob/main/docs/README.md): Documentation directory overview
+- [Design System](https://github.com/kuraigu/Vinta/blob/main/docs/DESIGN.md): UI component primitives, CSS tokens, and theming rules
+- [Translations](https://github.com/kuraigu/Vinta/blob/main/docs/TRANSLATIONS.md): Localization workflow and testing
+- [Contributing](https://github.com/kuraigu/Vinta/blob/main/CONTRIBUTING.md): Development setup, linting, and PR guidelines
+- [Security](https://github.com/kuraigu/Vinta/blob/main/SECURITY.md): Responsible vulnerability disclosure
+- [Support](https://github.com/kuraigu/Vinta/blob/main/SUPPORT.md): Help, discussions, and FAQ
+
+## Support
+
+- Ko-fi: https://ko-fi.com/dippedinsoju
+- Repository: https://github.com/kuraigu/Vinta
