@@ -4,9 +4,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px 4px;
-  border-radius: 12px;
+  gap: 5px;
+  padding: 6px 3px;
+  border-radius: 10px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--vinta-text-primary);
@@ -18,7 +18,7 @@
   position: relative;
   contain: layout style;
   content-visibility: auto;
-  contain-intrinsic-size: 80px 84px;
+  contain-intrinsic-size: 68px 72px;
 }
 
 .app-tile:hover:not(.is-disabled),
@@ -44,9 +44,9 @@
 /* Vibrant Tactile Squircle Icon Box */
 .tile-icon-box {
   position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -104,8 +104,8 @@
 }
 
 .desktop-app-img {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
   border-radius: 6px;
 }
@@ -144,13 +144,13 @@
 
 /* Typography */
 .tile-title {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 500;
   color: var(--vinta-text-secondary, rgba(255, 255, 255, 0.75));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 84px;
+  max-width: 72px;
   text-align: center;
 }
 

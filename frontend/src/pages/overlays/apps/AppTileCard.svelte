@@ -54,16 +54,16 @@
     class:desktop-icon-box={variant === 'desktop' || variant === 'web'}
   >
     {#if variant === 'island' && IconComp}
-      <IconComp size={24} strokeWidth={2} class="tile-icon" />
+      <IconComp size={20} strokeWidth={2} class="tile-icon" />
       {#if isEnabled && badgeCount > 0}
         <span class="tile-badge">{badgeCount > 9 ? '9+' : badgeCount}</span>
       {/if}
     {:else if iconUri}
       <img src={iconUri} alt="" class="desktop-app-img" />
     {:else if variant === 'web'}
-      <Globe size={22} class="desktop-app-fallback" />
+      <Globe size={18} class="desktop-app-fallback" />
     {:else}
-      <AppWindow size={22} class="desktop-app-fallback" />
+      <AppWindow size={18} class="desktop-app-fallback" />
     {/if}
     {#if isEnabled && hasUpdateDot && badgeCount === 0}
       <span class="tile-badge-dot"></span>
