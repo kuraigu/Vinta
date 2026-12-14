@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { onMount, getContext } from 'svelte'
-  import { ScrollText, ChevronRight } from 'lucide-svelte'
+  import { ScrollText, ChevronRight, ChevronDown } from 'lucide-svelte'
   import BentoCard from './BentoCard.svelte'
   import IconBadge from './IconBadge.svelte'
   import { getReleaseNotes } from '../services/announcementsService'
@@ -25,6 +25,7 @@
     >('openOverlay')
 
   let rawNotes = $state('')
+  let isExpanded = $state(true)
 
   function formatVersion(ver: string | undefined): string {
     if (!ver) return 'v0.1.0'
@@ -121,42 +122,53 @@
   }
 </script>
 
-<div
-  class="release-notes-glance-wrap"
-  role="button"
-  tabindex="0"
-  onclick={handleOpen}
-  onkeydown={(e) => e.key === 'Enter' && handleOpen()}
->
+<div class="release-notes-glance-wrap">
   <BentoCard variant="bento" class="release-notes-glance-card">
     <div class="glance-top-row">
-      <div class="glance-brand-group">
-        <IconBadge icon={ScrollText} color="surface" size="sm" />
-        <div class="glance-heading-col">
-          <div class="glance-title-line">
-            <span class="glance-brand-name">What's New in Vinta</span>
-            <span class="glance-version-pill">
-              {formatVersion($appInfoStore?.version)}
-            </span>
+      <button
+        type="button"
+        class="glance-toggle-btn"
+        aria-expanded={isExpanded}
+        onclick={() => (isExpanded = !isExpanded)}
+      >
+        <div class="glance-brand-group">
+          <IconBadge icon={ScrollText} color="surface" size="sm" />
+          <div class="glance-heading-col">
+            <div class="glance-title-line">
+              <span class="glance-brand-name">What's New in Vinta</span>
+              <span class="glance-version-pill">
+                {formatVersion($appInfoStore?.version)}
+              </span>
+            </div>
+            <span class="glance-subtitle">{$tStore('release_notes.title')}</span>
           </div>
-          <span class="glance-subtitle">{$tStore('release_notes.title')}</span>
         </div>
-      </div>
+        <ChevronDown
+          size={14}
+          class="glance-chevron {isExpanded ? 'is-open' : ''}"
+        />
+      </button>
 
-      <span class="glance-open-cta">
+      <button
+        type="button"
+        class="glance-open-cta"
+        onclick={handleOpen}
+      >
         <span>{$tStore('common.view')}</span>
         <ChevronRight size={14} />
-      </span>
+      </button>
     </div>
 
-    <ul class="glance-highlights-list">
-      {#each highlights as bullet, idx (idx)}
-        <li class="glance-highlight-item">
-          <span class="highlight-dot"></span>
-          <span class="highlight-text">{bullet}</span>
-        </li>
-      {/each}
-    </ul>
+    {#if isExpanded}
+      <ul class="glance-highlights-list">
+        {#each highlights as bullet, idx (idx)}
+          <li class="glance-highlight-item">
+            <span class="highlight-dot"></span>
+            <span class="highlight-text">{bullet}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </BentoCard>
 </div>
 

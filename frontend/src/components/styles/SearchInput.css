@@ -39,10 +39,8 @@
 }
 
 .vinta-search-input:focus-within {
-  border-color: var(--vinta-accent-primary, rgba(255, 255, 255, 0.28));
+  border-color: var(--vinta-border-light, rgba(255, 255, 255, 0.24));
   background: var(--vinta-contrast-hover, rgba(255, 255, 255, 0.08));
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--vinta-accent-primary) 35%, transparent);
 }
 
 :global(.vinta-search-icon) {
@@ -51,7 +49,7 @@
 }
 
 .vinta-search-input:focus-within :global(.vinta-search-icon) {
-  color: var(--vinta-accent-primary);
+  color: var(--vinta-text-primary);
 }
 
 .vinta-search-input input {

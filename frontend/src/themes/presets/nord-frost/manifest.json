@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "nord-frost",
   "name": "Nord Frost",
-  "author": "Innoh Reloza",
+  "author": "Vinta Contributors",
   "version": "1.0.0",
   "description": "Arctic, north-bluish clean dark palette based on Nord.",
   "entry": "style.css",

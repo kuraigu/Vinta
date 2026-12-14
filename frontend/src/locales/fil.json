@@ -1,7 +1,9 @@
 {
   "@metadata": {
     "version": 1,
-    "authors": [],
+    "authors": [
+      "Vinta Contributors"
+    ],
     "last-updated": ""
   },
   "common": {
@@ -378,20 +380,35 @@
     "widgets_media_desc": "Ipakita ang kasalukuyang pinapatugtog sa Home",
     "widgets_menu_label": "Widget Options Menu",
     "widgets_menu_desc": "Ipakita ang ... button at right-click menu sa mga widget sa Home",
+    "groups": {
+      "personalization": "Personalization",
+      "controls": "Island & Controls",
+      "features": "Features",
+      "system": "Accounts & System"
+    },
     "tabs": {
       "appearance": "Appearance",
+      "accessibility": "Accessibility",
       "modules": "Apps at Widgets",
       "behavior": "Behavior",
       "shortcuts": "Shortcuts",
       "notifications": "Notifications",
+      "alarms": "Alarms",
       "clock": "Oras at Petsa",
       "weather": "Panahon",
+      "media": "Media",
+      "gaming": "Gaming",
       "language": "Wika",
       "account": "Account & Sync",
+      "developer": "Developer & AI",
       "system": "System",
       "about": "About",
       "updates": "Updates"
     },
+    "a11y_colorblind_label": "Colorblind-safe Palette",
+    "a11y_colorblind_desc": "Switch to the high-contrast Okabe-Ito theme preset",
+    "modules_home_widgets_link_desc": "Manage widget visibility, size, and order directly on Home using Customize",
+    "modules_open_home": "Open Home",
     "language_section": "Wika at Rehiyon",
     "language_label": "Wika ng App",
     "language_desc": "Pumili ng display language o mag-load ng translation file mula sa komunidad",
@@ -1124,6 +1141,8 @@
     "back_to_apps": "Balik sa Apps"
   },
   "release_notes": {
+    "current_section": "Current",
+    "previous_section": "Previous",
     "title": "Release Notes",
     "subtitle": "Mga bagong feature at pagbabago sa Vinta",
     "loading": "Naglo-load ng release notes...",

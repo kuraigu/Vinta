@@ -43,7 +43,6 @@
   } from '../components/HorizontalTabSelection.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { swipe } from '../utils/useSwipe'
-  import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import BrandLogo, { type BrandLogoName } from '../components/BrandLogo.svelte'
   import { activeSettingsTabStore, tStore } from '../store'
   import {
@@ -216,10 +215,11 @@
     void initDevIntegrations()
   })
 
-  function openAccountSettings() {
+  async function openAccountSettings() {
     $activeSettingsTabStore = 'account'
     if (navigate) {
-      navigate(SettingsPage, settingsConfig, true)
+      const mod = await import('./SettingsPage.svelte')
+      navigate(mod.default, mod.config, true)
     }
   }
 

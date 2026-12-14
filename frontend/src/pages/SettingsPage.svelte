@@ -17,20 +17,28 @@
 </script>
 
 <script lang="ts">
-  import { setContext, tick } from 'svelte'
+  import { setContext } from 'svelte'
+  import { ChevronRight } from 'lucide-svelte'
   import SidebarLayout from '../components/SidebarLayout.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import SearchInput from '../components/SearchInput.svelte'
+  import BentoCard from '../components/BentoCard.svelte'
   import SettingsSidebar from '../components/settings/SettingsSidebar.svelte'
+  import { SETTINGS_SEARCH_INDEX } from '../components/settings/settingsSearchIndex'
   import AppearanceTab from '../components/settings/tabs/AppearanceTab.svelte'
+  import AccessibilityTab from '../components/settings/tabs/AccessibilityTab.svelte'
   import AppsModulesTab from '../components/settings/tabs/AppsModulesTab.svelte'
   import BehaviorTab from '../components/settings/tabs/BehaviorTab.svelte'
   import ShortcutsTab from '../components/settings/tabs/ShortcutsTab.svelte'
   import NotificationsTab from '../components/settings/tabs/NotificationsTab.svelte'
+  import AlarmsTab from '../components/settings/tabs/AlarmsTab.svelte'
   import ClockTab from '../components/settings/tabs/ClockTab.svelte'
   import WeatherTab from '../components/settings/tabs/WeatherTab.svelte'
+  import MediaTab from '../components/settings/tabs/MediaTab.svelte'
+  import GamingTab from '../components/settings/tabs/GamingTab.svelte'
   import LanguageTab from '../components/settings/tabs/LanguageTab.svelte'
   import AccountTab from '../components/settings/tabs/AccountTab.svelte'
+  import DeveloperTab from '../components/settings/tabs/DeveloperTab.svelte'
   import SystemTab from '../components/settings/tabs/SystemTab.svelte'
   import UpdatesTab from '../components/settings/tabs/UpdatesTab.svelte'
   import AboutTab from '../components/settings/tabs/AboutTab.svelte'
@@ -41,24 +49,28 @@
 
   let searchQuery = $state('')
   let isSearching = $derived(searchQuery.trim().length > 0)
-  let tabContentEl = $state<HTMLElement | null>(null)
-  let hasSearchMatches = $state(true)
 
-  setContext('settingsSearchQuery', () => searchQuery)
+  setContext('settingsSearchQuery', () => '')
 
-  $effect(() => {
-    const q = searchQuery.trim()
-    if (!q || !tabContentEl) {
-      hasSearchMatches = true
-      return
-    }
-    void tick().then(() => {
-      if (!tabContentEl) return
-      hasSearchMatches =
-        tabContentEl.querySelectorAll('.vinta-bento-card.variant-setting')
-          .length > 0
+  const searchMatches = $derived.by(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return []
+    const t = $tStore
+    return SETTINGS_SEARCH_INDEX.filter((entry) => {
+      const label = t(entry.labelKey).toLowerCase()
+      const tabLabel = t('settings.tabs.' + entry.tabId).toLowerCase()
+      return (
+        label.includes(q) ||
+        tabLabel.includes(q) ||
+        entry.keywords.includes(q)
+      )
     })
   })
+
+  function jumpToTab(tabId: string) {
+    $activeSettingsTabStore = tabId
+    searchQuery = ''
+  }
 </script>
 
 <SidebarLayout dataVinta="settings-page">
@@ -75,26 +87,29 @@
     </div>
 
     <ScrollView class="settings-content-scroll">
-      <div
-        bind:this={tabContentEl}
-        class="tab-content"
-        class:is-searching={isSearching}
-      >
+      <div class="tab-content" class:is-searching={isSearching}>
         {#if isSearching}
-          <div class="settings-search-results">
-            <AppearanceTab />
-            <AppsModulesTab />
-            <BehaviorTab />
-            <ShortcutsTab />
-            <NotificationsTab />
-            <ClockTab />
-            <WeatherTab />
-            <LanguageTab />
-            <AccountTab />
-            <SystemTab />
-            <UpdatesTab />
-          </div>
-          {#if !hasSearchMatches}
+          {#if searchMatches.length > 0}
+            <BentoCard variant="group" class="settings-search-card">
+              {#each searchMatches as match (match.tabId + ':' + match.labelKey)}
+                <button
+                  type="button"
+                  class="settings-search-row"
+                  onclick={() => jumpToTab(match.tabId)}
+                >
+                  <div class="settings-search-row-text">
+                    <span class="settings-search-label">
+                      {$tStore(match.labelKey)}
+                    </span>
+                    <span class="settings-search-tab">
+                      {$tStore('settings.tabs.' + match.tabId)}
+                    </span>
+                  </div>
+                  <ChevronRight size={14} class="settings-search-arrow" />
+                </button>
+              {/each}
+            </BentoCard>
+          {:else}
             <div class="settings-search-empty">
               {$tStore('settings.no_matching_settings', { query: searchQuery })}
             </div>
@@ -104,6 +119,8 @@
             <div class="tab-pane-transition">
               {#if activeTab === 'appearance'}
                 <AppearanceTab />
+              {:else if activeTab === 'accessibility'}
+                <AccessibilityTab />
               {:else if activeTab === 'modules'}
                 <AppsModulesTab />
               {:else if activeTab === 'behavior'}
@@ -112,14 +129,22 @@
                 <ShortcutsTab />
               {:else if activeTab === 'notifications'}
                 <NotificationsTab />
+              {:else if activeTab === 'alarms'}
+                <AlarmsTab />
               {:else if activeTab === 'clock'}
                 <ClockTab />
               {:else if activeTab === 'weather'}
                 <WeatherTab />
+              {:else if activeTab === 'media'}
+                <MediaTab />
+              {:else if activeTab === 'gaming'}
+                <GamingTab />
               {:else if activeTab === 'language'}
                 <LanguageTab />
               {:else if activeTab === 'account'}
                 <AccountTab />
+              {:else if activeTab === 'developer'}
+                <DeveloperTab />
               {:else if activeTab === 'system'}
                 <SystemTab />
               {:else if activeTab === 'updates'}

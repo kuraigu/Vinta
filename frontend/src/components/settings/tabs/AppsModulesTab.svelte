@@ -4,6 +4,7 @@
   in the dock, which glance cards show on the collapsed island, and what page opens on wake.
 -->
 <script lang="ts">
+  import { getContext } from 'svelte'
   import {
     FileText,
     Music,
@@ -15,12 +16,7 @@
     CloudSun,
     FolderDown,
     Activity,
-    Compass,
-    Megaphone,
-    Clock,
-    Battery,
-    Wifi,
-    MoreHorizontal,
+    Home,
     RotateCcw,
     GraduationCap,
     ListChecks,
@@ -31,6 +27,7 @@
     SlidersHorizontal,
     ChevronDown
   } from 'lucide-svelte'
+  import type { IslandConfig } from '../../../store'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
@@ -48,25 +45,40 @@
     homeWidgetMenuEnabledStore,
     dockPinnedAppsStore,
     defaultDockPinnedApps,
-    batteryDataStore,
     tStore,
-    type HomeWidgetsVisibility,
     type PageVisibility,
     type DockPinnedApps
   } from '../../../store'
-  import { ALL_PINNABLE_DOCK_PAGES } from '../../../controllers/pageRegistry'
-
   let dockPinnedExpanded = $state(false)
+  const PINNABLE_DOCK_CHIPS: {
+    id: keyof DockPinnedApps
+    labelKey: string
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    icon: any
+  }[] = [
+    { id: 'calendar', labelKey: 'apps.calendar_name', icon: Calendar },
+    { id: 'notes', labelKey: 'apps.notes_name', icon: FileText },
+    { id: 'calculator', labelKey: 'apps.calculator_name', icon: Calculator },
+    { id: 'timer', labelKey: 'settings.modules_timer_focus', icon: Timer },
+    { id: 'weather', labelKey: 'apps.weather_name', icon: CloudSun },
+    { id: 'fileshelf', labelKey: 'apps.fileshelf_name', icon: FolderDown },
+    { id: 'webapps', labelKey: 'dock.webapps', icon: Globe },
+    { id: 'actioncenter', labelKey: 'apps.actioncenter_name', icon: ToggleRight },
+    { id: 'performance', labelKey: 'apps.performance_name', icon: Activity },
+    { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
+    { id: 'habits', labelKey: 'habits.title', icon: ListChecks },
+    { id: 'devhub', labelKey: 'devhub.title', icon: Terminal },
+    { id: 'gamemode', labelKey: 'gamemode.title', icon: Gamepad2 },
+    { id: 'audiomixer', labelKey: 'mixer.title', icon: SlidersHorizontal },
+    { id: 'media', labelKey: 'settings.modules_now_playing', icon: Music }
+  ]
   let pinnedDockCount = $derived(
-    ALL_PINNABLE_DOCK_PAGES.filter((def) => {
-      if (!def.pinKey) return false
-      return def.pinKey === 'webapps'
+    PINNABLE_DOCK_CHIPS.filter((def) =>
+      def.id === 'webapps'
         ? $dockPinnedAppsStore.webapps !== false
-        : Boolean($dockPinnedAppsStore[def.pinKey])
-    }).length
+        : Boolean($dockPinnedAppsStore[def.id])
+    ).length
   )
-
-  let hasBattery = $derived($batteryDataStore.hasBattery)
 
   function isRecordEqual<T extends object>(a: T, b: T): boolean {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof T>
@@ -125,21 +137,6 @@
     resetDockPinned()
   }
 
-  function toggleHomeWidget(key: keyof HomeWidgetsVisibility) {
-    const raw = $homeWidgetsVisibilityStore[key]
-    const isCurrentlyActive =
-      key === 'spotlight' ||
-      key === 'announcements' ||
-      key === 'media' ||
-      key === 'notifications'
-        ? raw !== false
-        : Boolean(raw)
-    $homeWidgetsVisibilityStore = {
-      ...$homeWidgetsVisibilityStore,
-      [key]: !isCurrentlyActive
-    }
-  }
-
   function togglePage(key: keyof PageVisibility) {
     const raw = $pageVisibilityStore[key]
     const isCurrentlyActive =
@@ -157,22 +154,14 @@
     }
   }
 
-  function isBriefFeedChecked(): boolean {
-    return (
-      Boolean($homeWidgetsVisibilityStore.calendar) ||
-      $homeWidgetsVisibilityStore.announcements !== false ||
-      $homeWidgetsVisibilityStore.notifications !== false
-    )
-  }
+  type NavFn = (page: unknown, config: IslandConfig, expand?: boolean) => void
+  const navigate = getContext<NavFn | undefined>('navigate')
 
-  function toggleBriefFeed(): void {
-    const next = !isBriefFeedChecked()
-    $homeWidgetsVisibilityStore = {
-      ...$homeWidgetsVisibilityStore,
-      calendar: next,
-      announcements: next,
-      notifications: next
-    }
+  async function handleOpenHome(e: MouseEvent) {
+    e.stopPropagation()
+    if (!navigate) return
+    const mod = await import('../../../pages/HomePage.svelte')
+    navigate(mod.default, mod.config, true)
   }
 </script>
 
@@ -191,198 +180,22 @@
     </SettingItem>
   </BentoCard>
 
-  <SettingSectionHeader title={$tStore('settings.modules_home_widgets')}>
-    {#snippet actions()}
-      {#if !isHomeWidgetsDefault}
-        <button
-          type="button"
-          class="section-reset-link"
-          onclick={resetHomeWidgets}
-        >
-          <RotateCcw size={12} strokeWidth={2.2} />
-          <span>{$tStore('common.reset')}</span>
-        </button>
-      {/if}
-    {/snippet}
-  </SettingSectionHeader>
+  <SettingSectionHeader title={$tStore('settings.modules_home_widgets')} />
 
   <BentoCard variant="group">
     <SettingItem
-      label={$tStore('settings.widgets_menu_label')}
-      description={$tStore('settings.widgets_menu_desc')}
-      icon={MoreHorizontal}
-      isDefault={$homeWidgetMenuEnabledStore ===
-        homeWidgetMenuEnabledStore.defaultValue}
-      onReset={() => homeWidgetMenuEnabledStore.reset()}
+      label={$tStore('settings.modules_home_widgets')}
+      description={$tStore('settings.modules_home_widgets_link_desc')}
+      icon={Home}
     >
-      <ToggleSwitch
-        bind:checked={$homeWidgetMenuEnabledStore}
-        ariaLabel={$tStore('settings.widgets_menu_label')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('settings.modules_clock_time')} icon={Clock}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.clock}
-        onchange={() => toggleHomeWidget('clock')}
-        ariaLabel={$tStore('settings.modules_clock_time')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_weather_forecast')}
-      icon={CloudSun}
-    >
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.weather}
-        onchange={() => toggleHomeWidget('weather')}
-        ariaLabel={$tStore('settings.modules_weather_forecast')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_battery_power')}
-      icon={Battery}
-      disabled={!hasBattery}
-    >
-      <ToggleSwitch
-        checked={hasBattery && $homeWidgetsVisibilityStore.battery}
-        disabled={!hasBattery}
-        onchange={() => toggleHomeWidget('battery')}
-        ariaLabel={$tStore('settings.modules_battery_power')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('settings.modules_wireless')} icon={Wifi}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.wireless}
-        onchange={() => toggleHomeWidget('wireless')}
-        ariaLabel={$tStore('settings.modules_wireless')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('settings.modules_spotlight')} icon={Compass}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.spotlight !== false}
-        onchange={() => toggleHomeWidget('spotlight')}
-        ariaLabel={$tStore('settings.modules_spotlight')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.widgets_media_label')}
-      description={$tStore('settings.widgets_media_desc')}
-      icon={Music}
-      isDefault={$homeWidgetsVisibilityStore.media !== false}
-      onReset={() =>
-        homeWidgetsVisibilityStore.update((v) => ({ ...v, media: true }))}
-    >
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.media !== false}
-        onchange={() => toggleHomeWidget('media')}
-        ariaLabel={$tStore('settings.widgets_media_label')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('home.widget_brief_label')}
-      description={$tStore('home.widget_brief_desc')}
-      icon={Calendar}
-    >
-      <ToggleSwitch
-        checked={isBriefFeedChecked()}
-        onchange={toggleBriefFeed}
-        ariaLabel={$tStore('home.widget_brief_label')}
-      />
-      {#snippet nested()}
-        <div class="setting-nested-row">
-          <span class="setting-nested-label">
-            <Calendar size={14} />
-            <span>{$tStore('settings.modules_calendar_date')}</span>
-          </span>
-          <ToggleSwitch
-            checked={$homeWidgetsVisibilityStore.calendar}
-            onchange={() => toggleHomeWidget('calendar')}
-            ariaLabel={$tStore('settings.modules_calendar_date')}
-          />
-        </div>
-        <div class="setting-nested-row">
-          <span class="setting-nested-label">
-            <Megaphone size={14} />
-            <span>{$tStore('settings.modules_announcements')}</span>
-          </span>
-          <ToggleSwitch
-            checked={$homeWidgetsVisibilityStore.announcements !== false}
-            onchange={() => toggleHomeWidget('announcements')}
-            ariaLabel={$tStore('settings.modules_announcements')}
-          />
-        </div>
-        <div class="setting-nested-row">
-          <span class="setting-nested-label">
-            <Bell size={14} />
-            <span>{$tStore('settings.modules_notifications_glance')}</span>
-          </span>
-          <ToggleSwitch
-            checked={$homeWidgetsVisibilityStore.notifications !== false}
-            onchange={() => toggleHomeWidget('notifications')}
-            ariaLabel={$tStore('settings.modules_notifications_glance')}
-          />
-        </div>
-      {/snippet}
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_action_glance')}
-      icon={ToggleRight}
-    >
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.actionCenter}
-        onchange={() => toggleHomeWidget('actionCenter')}
-        ariaLabel={$tStore('settings.modules_action_glance')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_stats_glance')}
-      icon={Activity}
-    >
-      <ToggleSwitch
-        checked={Boolean($homeWidgetsVisibilityStore.systemStats)}
-        onchange={() => toggleHomeWidget('systemStats')}
-        ariaLabel={$tStore('settings.modules_stats_glance')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('flashcards.title')} icon={GraduationCap}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.flashcards !== false}
-        onchange={() => toggleHomeWidget('flashcards')}
-        ariaLabel={$tStore('flashcards.title')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('habits.title')} icon={ListChecks}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.habits !== false}
-        onchange={() => toggleHomeWidget('habits')}
-        ariaLabel={$tStore('habits.title')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('notes.pinned_home_title')} icon={Pin}>
-      <ToggleSwitch
-        checked={$homeWidgetsVisibilityStore.pinnedNote !== false}
-        onchange={() => toggleHomeWidget('pinnedNote')}
-        ariaLabel={$tStore('notes.pinned_home_title')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('devhub.title')} icon={Terminal}>
-      <ToggleSwitch
-        checked={Boolean($homeWidgetsVisibilityStore.devhub)}
-        onchange={() => toggleHomeWidget('devhub')}
-        ariaLabel={$tStore('devhub.title')}
-      />
+      <button
+        type="button"
+        class="reset-all-btn"
+        onclick={(e) => void handleOpenHome(e)}
+      >
+        <Home size={12} strokeWidth={2.2} />
+        <span>{$tStore('settings.modules_open_home')}</span>
+      </button>
     </SettingItem>
   </BentoCard>
 
@@ -572,25 +385,23 @@
 
     {#if dockPinnedExpanded}
       <div class="dock-pin-chips-grid">
-        {#each ALL_PINNABLE_DOCK_PAGES as def (def.id)}
-          {#if def.pinKey}
-            {@const pinKey = def.pinKey}
-            {@const IconComp = def.icon}
-            {@const isChecked =
-              pinKey === 'webapps'
-                ? $dockPinnedAppsStore.webapps !== false
-                : Boolean($dockPinnedAppsStore[pinKey])}
-            <button
-              type="button"
-              class="dock-pin-chip"
-              class:is-pinned={isChecked}
-              aria-pressed={isChecked}
-              onclick={() => toggleDockPinned(pinKey)}
-            >
-              <IconComp size={14} aria-hidden="true" />
-              <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
-            </button>
-          {/if}
+        {#each PINNABLE_DOCK_CHIPS as def (def.id)}
+          {@const pinKey = def.id}
+          {@const IconComp = def.icon}
+          {@const isChecked =
+            pinKey === 'webapps'
+              ? $dockPinnedAppsStore.webapps !== false
+              : Boolean($dockPinnedAppsStore[pinKey])}
+          <button
+            type="button"
+            class="dock-pin-chip"
+            class:is-pinned={isChecked}
+            aria-pressed={isChecked}
+            onclick={() => toggleDockPinned(pinKey)}
+          >
+            <IconComp size={14} aria-hidden="true" />
+            <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
+          </button>
         {/each}
       </div>
     {/if}

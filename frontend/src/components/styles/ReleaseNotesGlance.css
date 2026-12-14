@@ -37,6 +37,30 @@
   gap: 10px;
 }
 
+.glance-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.glance-toggle-btn :global(.glance-chevron) {
+  color: var(--vinta-text-muted);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.glance-toggle-btn :global(.glance-chevron.is-open) {
+  transform: rotate(180deg);
+}
+
 .glance-brand-group {
   display: flex;
   align-items: center;

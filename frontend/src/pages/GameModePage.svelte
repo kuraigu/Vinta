@@ -20,7 +20,6 @@
   import BentoCard from '../components/BentoCard.svelte'
   import SettingItem from '../components/settings/SettingItem.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
-  import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import { getNativeAppIcon } from '../services/iconService'
   import {
     activeSettingsTabStore,
@@ -94,9 +93,10 @@
 
   $effect(loadDetectedGameIconsEffect)
 
-  function openSystemSettings() {
+  async function openSystemSettings() {
     $activeSettingsTabStore = 'system'
-    navigate?.(SettingsPage, settingsConfig, true)
+    const mod = await import('./SettingsPage.svelte')
+    navigate?.(mod.default, mod.config, true)
   }
 </script>
 

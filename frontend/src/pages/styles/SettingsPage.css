@@ -22,17 +22,52 @@
   gap: 10px;
 }
 
-/* Hide empty group cards, headers, and dividers while filtering settings */
-.tab-content.is-searching
-  :global(
-    .vinta-bento-card.variant-group:not(:has(.vinta-bento-card.variant-setting))
-  ),
-.tab-content.is-searching
-  :global(.setting-group:not(:has(.vinta-bento-card.variant-setting))),
-.tab-content.is-searching :global(.section-header),
-.tab-content.is-searching :global(.setting-section-header),
-.tab-content.is-searching :global(.divider) {
-  display: none;
+.settings-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: var(--vinta-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-search-row:hover {
+  background: var(--vinta-contrast-hover);
+}
+
+.settings-search-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-search-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-search-tab {
+  font-size: 11px;
+  color: var(--vinta-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:global(.settings-search-arrow) {
+  color: var(--vinta-text-muted);
+  flex-shrink: 0;
 }
 
 .settings-search-empty {

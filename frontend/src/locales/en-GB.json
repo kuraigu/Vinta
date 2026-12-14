@@ -1,7 +1,9 @@
 {
   "@metadata": {
     "version": 1,
-    "authors": [],
+    "authors": [
+      "Vinta Contributors"
+    ],
     "last-updated": ""
   },
   "common": {
@@ -378,20 +380,35 @@
     "widgets_media_desc": "Show active media playback on Home",
     "widgets_menu_label": "Widget Options Menu",
     "widgets_menu_desc": "Show the ... button and right-click menu on Home widgets",
+    "groups": {
+      "personalization": "Personalization",
+      "controls": "Island & Controls",
+      "features": "Features",
+      "system": "Accounts & System"
+    },
     "tabs": {
       "appearance": "Appearance",
+      "accessibility": "Accessibility",
       "modules": "Apps & Widgets",
       "behavior": "Behaviour",
       "shortcuts": "Shortcuts",
       "notifications": "Notifications",
+      "alarms": "Alarms",
       "clock": "Clock & Date",
       "weather": "Weather",
+      "media": "Media",
+      "gaming": "Gaming",
       "language": "Language",
       "account": "Account & Sync",
+      "developer": "Developer & AI",
       "system": "System",
       "about": "About",
       "updates": "Updates"
     },
+    "a11y_colorblind_label": "Colorblind-safe Palette",
+    "a11y_colorblind_desc": "Switch to the high-contrast Okabe-Ito theme preset",
+    "modules_home_widgets_link_desc": "Manage widget visibility, size, and order directly on Home using Customize",
+    "modules_open_home": "Open Home",
     "language_section": "Language & Region",
     "language_label": "Application Language",
     "language_desc": "Select UI display language or load community translation files",
@@ -1124,6 +1141,8 @@
     "back_to_apps": "Back to Apps"
   },
   "release_notes": {
+    "current_section": "Current",
+    "previous_section": "Previous",
     "title": "Release Notes",
     "subtitle": "What's new in Vinta",
     "loading": "Loading release notes...",

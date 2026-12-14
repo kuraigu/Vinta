@@ -734,6 +734,7 @@ export class WindowBoundsManager {
   ): void {
     if (islandNode) this.activeIslandNode = islandNode
     this.currentOSBounds = { ...target }
+    if (this.transitionTimer !== undefined) return
     this.syncPillBounds(islandNode, isHidden)
   }
 
