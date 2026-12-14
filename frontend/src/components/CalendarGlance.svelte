@@ -11,6 +11,7 @@
     formatDateKey,
     type CalendarEvent
   } from '../stores/calendarStore'
+  import { expandEventOccurrences } from './calendar/recurrenceEngine'
   import CalendarPage, {
     config as calendarConfig
   } from '../pages/CalendarPage.svelte'
@@ -41,13 +42,9 @@
 
   function computeTodayEvents(): CalendarEvent[] {
     const todayStr = formatDateKey(realToday)
-    return $calendarStore.events
-      .filter((e) => e.date === todayStr)
-      .sort((a, b) => {
-        if (a.isAllDay && !b.isAllDay) return -1
-        if (!a.isAllDay && b.isAllDay) return 1
-        return (a.startTime || '').localeCompare(b.startTime || '')
-      })
+    return expandEventOccurrences($calendarStore.events, todayStr, todayStr).map(
+      (occ) => occ.event
+    )
   }
 
   let todayEvents = $derived.by(computeTodayEvents)
@@ -134,7 +131,7 @@
     {:else}
       <ScrollView class="glance-scroll-view">
         <div class="glance-events-list">
-          {#each todayEvents as event (event.id)}
+          {#each todayEvents as event, idx (`${event.id}-${event.date}-${idx}`)}
             <AgendaEventCard {event} variant="compact" />
           {/each}
         </div>

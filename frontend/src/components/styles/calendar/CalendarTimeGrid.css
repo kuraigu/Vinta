@@ -1,0 +1,292 @@
+.timegrid-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--vinta-border);
+  background: color-mix(in srgb, var(--vinta-surface-card) 75%, transparent);
+}
+
+.timegrid-header-row {
+  display: grid;
+  align-items: center;
+  border-bottom: 1px solid var(--vinta-border);
+  padding: 4px 0;
+  flex-shrink: 0;
+}
+
+.timegrid-gutter-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workweek-toggle-btn {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.workweek-toggle-btn.active {
+  background: var(--vinta-accent-muted);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-accent-primary);
+}
+
+.timegrid-day-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.timegrid-day-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  text-transform: uppercase;
+}
+
+.timegrid-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.timegrid-day-head.today .timegrid-day-num {
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.timegrid-day-head.selected .timegrid-day-num {
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
+.timegrid-allday-row {
+  display: grid;
+  border-bottom: 1px solid var(--vinta-border);
+  padding: 4px 0;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.timegrid-allday-label {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 2px;
+}
+
+.timegrid-allday-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.timegrid-allday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: none;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--vinta-text-on-accent);
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.timegrid-allday-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timegrid-allday-more {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--vinta-text-muted);
+  background: transparent;
+  border: none;
+  padding: 0 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:global(.timegrid-scroll) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.timegrid-body {
+  position: relative;
+  display: grid;
+  width: 100%;
+}
+
+.timegrid-hours-axis {
+  position: relative;
+  border-right: 1px solid var(--vinta-border);
+}
+
+.timegrid-hour-label {
+  position: absolute;
+  right: 5px;
+  transform: translateY(-50%);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timegrid-day-col {
+  position: relative;
+  border-right: 1px solid color-mix(in srgb, var(--vinta-border) 60%, transparent);
+  min-width: 0;
+}
+
+.timegrid-day-col:last-child {
+  border-right: none;
+}
+
+.timegrid-day-col.is-today {
+  background: color-mix(in srgb, var(--vinta-accent-primary) 4%, transparent);
+}
+
+.timegrid-hour-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--vinta-border) 45%, transparent);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.timegrid-hour-slot:hover {
+  background: color-mix(in srgb, var(--vinta-accent-primary) 7%, transparent);
+}
+
+.timegrid-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--vinta-accent-danger);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.timegrid-now-dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vinta-accent-danger);
+}
+
+.timegrid-event-block {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  border: none;
+  border-left: 3px solid color-mix(in srgb, var(--vinta-text-on-accent) 45%, transparent);
+  color: var(--vinta-text-on-accent);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.timegrid-event-block:hover {
+  opacity: 0.94;
+  transform: translateY(-0.5px);
+}
+
+.timegrid-ev-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.timegrid-ev-title span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.timegrid-ev-time {
+  font-size: 8.5px;
+  opacity: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+
+.color-indigo,
+.color-purple {
+  background: var(--vinta-accent-purple);
+}
+.color-emerald {
+  background: var(--vinta-accent-success);
+}
+.color-amber {
+  background: var(--vinta-accent-warning);
+}
+.color-rose {
+  background: var(--vinta-accent-danger);
+}
+.color-sky {
+  background: var(--vinta-accent-primary);
+}

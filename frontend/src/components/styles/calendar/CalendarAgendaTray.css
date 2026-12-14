@@ -14,8 +14,12 @@
 }
 
 :global(.calendar-card.variant-page) .calendar-agenda-tray {
-  min-height: 128px;
-  flex: 1;
+  margin-top: 2px;
+  padding: 8px 12px;
+  min-height: 0;
+  max-height: 104px;
+  flex: 0 0 auto;
+  overflow: hidden;
 }
 
 .agenda-tray-header {
@@ -104,7 +108,7 @@
 }
 
 :global(.calendar-tray-scroll-view) {
-  max-height: 112px;
+  max-height: 60px;
 }
 
 .agenda-tray-list {

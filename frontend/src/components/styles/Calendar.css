@@ -788,3 +788,28 @@
   font-weight: 600;
   color: var(--vinta-text-secondary);
 }
+
+.sources-status-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sources-access-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--vinta-accent-warning) 35%, transparent);
+  background: color-mix(in srgb, var(--vinta-accent-warning) 10%, transparent);
+  color: var(--vinta-accent-warning);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sources-access-pill.writable {
+  border-color: color-mix(in srgb, var(--vinta-accent-success) 35%, transparent);
+  background: color-mix(in srgb, var(--vinta-accent-success) 10%, transparent);
+  color: var(--vinta-accent-success);
+}

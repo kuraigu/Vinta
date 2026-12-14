@@ -4,7 +4,15 @@
   and relative countdown ('in 15 mins').
 -->
 <script lang="ts">
-  import { Pencil, Trash2, MapPin, BellRing, Video, Flag } from 'lucide-svelte'
+  import {
+    Pencil,
+    Trash2,
+    MapPin,
+    BellRing,
+    Video,
+    Flag,
+    Repeat
+  } from 'lucide-svelte'
   import DiamondPattern from './patterns/DiamondPattern.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { timeFormatStore, dateFormatStore, formatUserDate } from '../store'
@@ -12,6 +20,7 @@
     extractMeetingUrl,
     type CalendarEvent
   } from '../stores/calendarStore'
+  import { formatRecurrenceSummary } from './calendar/recurrenceEngine'
   import { OpenURL } from '../../bindings/Vinta/backend/app.js'
 
   interface Props {
@@ -20,6 +29,7 @@
     isEmpty?: boolean
     emptyTitle?: string
     emptyChip?: string
+    onInspect?: (event: CalendarEvent) => void
     onEdit?: (event: CalendarEvent) => void
     onDelete?: (eventId: string) => void
   }
@@ -30,6 +40,7 @@
     isEmpty = false,
     emptyTitle = 'Free all day',
     emptyChip = 'All Day',
+    onInspect,
     onEdit,
     onDelete
   }: Props = $props()
@@ -47,7 +58,7 @@
 
   function getSourceLabel(evt: CalendarEvent): string {
     if (evt.source === 'holiday' || evt.isHoliday) return 'Holiday'
-    if (evt.source === 'google') return 'Google'
+    if (evt.source === 'google') return evt.calendarSummary || 'Google'
     if (evt.source === 'synced') return 'iCal'
     return ''
   }
@@ -64,7 +75,22 @@
   let isHoliday = $derived(
     event ? Boolean(event.isHoliday || event.source === 'holiday') : false
   )
-  let isReadOnly = $derived(event ? event.source !== 'local' : false)
+  let isRecurring = $derived(
+    event ? Boolean(event.recurrence || event.recurringEventId) : false
+  )
+  let recurrenceSummary = $derived.by(() => {
+    if (!event) return ''
+    if (event.recurrence) return formatRecurrenceSummary(event.recurrence)
+    if (event.recurringEventId) return 'Recurring'
+    return ''
+  })
+  let isReadOnly = $derived(
+    event
+      ? event.source === 'holiday' ||
+        event.source === 'synced' ||
+        (event.source === 'google' && !event.canEdit)
+      : false
+  )
   let sourceLabel = $derived(event ? getSourceLabel(event) : '')
 </script>
 
@@ -77,12 +103,23 @@
     <DiamondPattern align="right" size="compact" />
   </div>
 {:else if variant === 'detailed'}
-  <div class="agenda-card card-color-{event.color}">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="agenda-card card-color-{event.color}"
+    class:is-clickable={Boolean(onInspect)}
+    onclick={() => onInspect?.(event)}
+    onkeydown={(e) => onInspect && e.key === 'Enter' && onInspect(event)}
+  >
     <div class="agenda-card-left">
       <div class="agenda-card-title-row">
         {#if isHoliday}
           <span class="agenda-holiday-icon" aria-hidden="true">
             <Flag size={14} />
+          </span>
+        {/if}
+        {#if isRecurring}
+          <span class="agenda-holiday-icon" aria-hidden="true">
+            <Repeat size={12} />
           </span>
         {/if}
         <span class="agenda-card-title">{event.title}</span>
@@ -116,6 +153,9 @@
             Scheduled
           {/if}
         </span>
+        {#if recurrenceSummary}
+          <span>• {recurrenceSummary}</span>
+        {/if}
         {#if event.location}
           <span>• {event.location}</span>
         {/if}
@@ -130,7 +170,10 @@
           <button
             type="button"
             class="tray-card-action-btn"
-            onclick={() => openMeeting(meetingUrl)}
+            onclick={(e) => {
+              e.stopPropagation()
+              openMeeting(meetingUrl)
+            }}
             aria-label="Join meeting"
             use:islandTooltip={'Join meeting'}
           >
@@ -141,7 +184,10 @@
           <button
             type="button"
             class="tray-card-action-btn"
-            onclick={() => onEdit(event)}
+            onclick={(e) => {
+              e.stopPropagation()
+              onEdit(event)
+            }}
             aria-label="Edit event"
             use:islandTooltip={'Edit event'}
           >
@@ -152,7 +198,10 @@
           <button
             type="button"
             class="tray-card-action-btn danger"
-            onclick={() => onDelete(event.id)}
+            onclick={(e) => {
+              e.stopPropagation()
+              onDelete(event.id)
+            }}
             aria-label="Delete event"
             use:islandTooltip={'Delete event'}
           >
@@ -163,7 +212,13 @@
     {/if}
   </div>
 {:else}
-  <div class="tray-event-card card-color-{event.color}">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="tray-event-card card-color-{event.color}"
+    class:is-clickable={Boolean(onInspect)}
+    onclick={() => onInspect?.(event)}
+    onkeydown={(e) => onInspect && e.key === 'Enter' && onInspect(event)}
+  >
     <div class="tray-card-main">
       <div class="tray-card-chips-row">
         <span class="tray-time-chip">
@@ -180,6 +235,11 @@
         {#if isHoliday}
           <span class="agenda-holiday-icon" aria-hidden="true">
             <Flag size={12} />
+          </span>
+        {/if}
+        {#if isRecurring}
+          <span class="agenda-holiday-icon" aria-hidden="true">
+            <Repeat size={12} />
           </span>
         {/if}
         {#if event.notified && !isHoliday}
@@ -213,7 +273,10 @@
           <button
             type="button"
             class="tray-card-action-btn"
-            onclick={() => openMeeting(meetingUrl)}
+            onclick={(e) => {
+              e.stopPropagation()
+              openMeeting(meetingUrl)
+            }}
             aria-label="Join meeting"
             use:islandTooltip={'Join meeting'}
           >
@@ -224,7 +287,10 @@
           <button
             type="button"
             class="tray-card-action-btn"
-            onclick={() => onEdit(event)}
+            onclick={(e) => {
+              e.stopPropagation()
+              onEdit(event)
+            }}
             aria-label="Edit event"
             use:islandTooltip={'Edit event'}
           >
@@ -235,7 +301,10 @@
           <button
             type="button"
             class="tray-card-action-btn danger"
-            onclick={() => onDelete(event.id)}
+            onclick={(e) => {
+              e.stopPropagation()
+              onDelete(event.id)
+            }}
             aria-label="Delete event"
             use:islandTooltip={'Delete event'}
           >

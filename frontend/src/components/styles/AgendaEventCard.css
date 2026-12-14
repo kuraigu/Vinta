@@ -21,6 +21,11 @@
   overflow: hidden;
 }
 
+.tray-event-card.is-clickable,
+.agenda-card.is-clickable {
+  cursor: pointer;
+}
+
 .tray-empty-card {
   background: var(--vinta-agenda-free-bg) !important;
   border: none !important;
