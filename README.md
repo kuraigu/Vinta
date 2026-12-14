@@ -30,8 +30,10 @@ Download the latest Windows 10/11 (64-bit) installer:
 
 <p align="center">
   <a href="https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe"><img src="./docs/images/DownloadLatest.svg" alt="Download the latest Vinta Windows installer" /></a>
-  &nbsp;
-  <a href="https://ko-fi.com/dippedinsoju"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi" height="36" /></a>
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/dippedinsoju"><img src="./docs/images/SupportOnKofi.svg" alt="Support on Ko-fi to help fund Vinta and code-signing" /></a>
 </p>
 
 > [!NOTE]
