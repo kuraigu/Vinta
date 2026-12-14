@@ -1,0 +1,9 @@
+<svg width="260" height="54" viewBox="0 0 260 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="258" height="52" rx="13" fill="#111925" stroke="#FF5E5B" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="12" y="11" width="32" height="32" rx="8" fill="#FF5E5B" fill-opacity="0.14"/>
+  <path d="M21 22H31.5V28.5C31.5 31.2614 29.2614 33.5 26.5 33.5H26C23.2386 33.5 21 31.2614 21 28.5V22Z" stroke="#FF5E5B" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M31.5 23.5H33C34.3807 23.5 35.5 24.6193 35.5 26C35.5 27.3807 34.3807 28.5 33 28.5H31.5" stroke="#FF5E5B" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M24.2 26.8C24.2 25.9 25 25.3 25.7 25.9L26.25 26.35L26.8 25.9C27.5 25.3 28.3 25.9 28.3 26.8C28.3 28 26.25 29.3 26.25 29.3C26.25 29.3 24.2 28 24.2 26.8Z" fill="#FF5E5B"/>
+  <text x="56" y="25" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Support on Ko-fi</text>
+  <text x="56" y="40" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="500">Help fund Vinta</text>
+</svg>
