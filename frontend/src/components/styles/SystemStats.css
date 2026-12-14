@@ -47,6 +47,20 @@
   color: var(--vinta-text-muted);
 }
 
+.stats-game-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--vinta-radius-pill);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 :global(.system-stats-glance-card) :global(.glance-nav-chevron) {
   opacity: 0.6;
   flex-shrink: 0;
@@ -94,25 +108,25 @@
 .ring-bg {
   fill: none;
   stroke: var(--vinta-border);
-  stroke-width: 5;
+  stroke-width: 4.5;
 }
 
 .ring-progress {
   fill: none;
-  stroke-width: 5;
+  stroke-width: 4.5;
   stroke-linecap: round;
 }
 
-.ring-progress.cpu {
+.ring-progress.tone-normal {
+  stroke: var(--vinta-text-primary);
+}
+
+.ring-progress.tone-elevated {
+  stroke: var(--vinta-accent-warning);
+}
+
+.ring-progress.tone-high {
   stroke: var(--vinta-accent-danger);
-}
-
-.ring-progress.ram {
-  stroke: var(--vinta-primary);
-}
-
-.ring-progress.gpu {
-  stroke: var(--vinta-accent-purple);
 }
 
 .ring-label {
@@ -128,6 +142,7 @@
   font-weight: 700;
   color: var(--vinta-text-primary);
   font-family: var(--vinta-font-family);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.3px;
 }
 

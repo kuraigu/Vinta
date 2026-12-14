@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Activity, ChevronRight } from 'lucide-svelte'
+  import { Activity, ChevronRight, Gamepad2 } from 'lucide-svelte'
   import {
     systemTelemetryStore,
     subscribeToTelemetry
@@ -12,10 +12,16 @@
   import { islandTooltip } from '../services/islandTooltip'
   import BentoCard from './BentoCard.svelte'
   import IconBadge from './IconBadge.svelte'
-  import PerformancePage, {
-    config as performanceConfig
-  } from '../pages/PerformancePage.svelte'
-  import { pageVisibilityStore, type IslandConfig } from '../store'
+  import GameModePage, {
+    config as gameModeConfig
+  } from '../pages/GameModePage.svelte'
+  import {
+    gameModeEnabledStore,
+    gamingStateStore,
+    pageVisibilityStore,
+    tStore,
+    type IslandConfig
+  } from '../store'
 
   const navigate =
     getContext<
@@ -38,23 +44,33 @@
     }
   })
 
-  let isPerformanceEnabled = $derived(
-    $pageVisibilityStore.performance !== false
+  let isUnifiedGamingEnabled = $derived(
+    $pageVisibilityStore.gamemode !== false ||
+      $pageVisibilityStore.performance !== false
+  )
+  let isGamingActive = $derived(
+    $gameModeEnabledStore && $gamingStateStore.active
   )
 
   function handleCardClick() {
-    if (!isPerformanceEnabled) return
+    if (!isUnifiedGamingEnabled) return
     if (typeof navigate === 'function') {
-      navigate(PerformancePage, performanceConfig, true)
+      navigate(GameModePage, gameModeConfig, true)
     }
   }
 
   const radius = 22
   const circumference = 2 * Math.PI * radius
 
-  let cpuPctRounded = $derived(Math.round(telemetry.cpuPercent))
-  let ramPctRounded = $derived(Math.round(telemetry.ramPercent))
-  let gpuPctRounded = $derived(Math.round(telemetry.gpuPercent))
+  let cpuPctRounded = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.cpuPercent)))
+  )
+  let ramPctRounded = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.ramPercent)))
+  )
+  let gpuPctRounded = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.gpuPercent)))
+  )
 
   let cpuOffset = $derived(
     circumference - (cpuPctRounded / 100) * circumference
@@ -65,37 +81,55 @@
   let gpuOffset = $derived(
     circumference - (gpuPctRounded / 100) * circumference
   )
+
+  function getLoadTone(pct: number): 'normal' | 'elevated' | 'high' {
+    if (pct >= 85) return 'high'
+    if (pct >= 70) return 'elevated'
+    return 'normal'
+  }
 </script>
 
 {#if expanded}
   <BentoCard
     variant="bento"
-    class="system-stats-glance-card {isPerformanceEnabled ? '' : 'is-disabled'}"
-    onclick={isPerformanceEnabled ? handleCardClick : undefined}
+    class="system-stats-glance-card {isUnifiedGamingEnabled ? '' : 'is-disabled'}"
+    onclick={isUnifiedGamingEnabled ? handleCardClick : undefined}
   >
     <div class="glance-header">
       <div class="glance-title-group">
         <IconBadge icon={Activity} color="surface" size="sm" />
-        <span>System Stats</span>
+        <span>{$tStore('performance.title')}</span>
       </div>
-      {#if isPerformanceEnabled}
-        <div class="glance-actions-group">
+      <div class="glance-actions-group">
+        {#if isGamingActive}
+          <span
+            class="stats-game-badge"
+            use:islandTooltip={{
+              text:
+                $gamingStateStore.appName ||
+                $tStore('gamemode.badge_running')
+            }}
+          >
+            <Gamepad2 size={12} />
+            <span>{$tStore('gamemode.badge_running')}</span>
+          </span>
+        {/if}
+        {#if isUnifiedGamingEnabled}
           <ChevronRight size={14} class="glance-nav-chevron" />
-        </div>
-      {/if}
+        {/if}
+      </div>
     </div>
 
     <div class="system-stats-rings-row">
-      <!-- CPU Ring -->
       <div
         class="stat-item"
-        use:islandTooltip={{ text: `CPU: ${telemetry.cpuPercent}%` }}
+        use:islandTooltip={{ text: `CPU: ${cpuPctRounded}%` }}
       >
         <div class="ring-container">
           <svg class="ring" width="56" height="56" viewBox="0 0 56 56">
             <circle class="ring-bg" cx="28" cy="28" r={radius} />
             <circle
-              class="ring-progress cpu"
+              class="ring-progress tone-{getLoadTone(cpuPctRounded)}"
               cx="28"
               cy="28"
               r={radius}
@@ -103,24 +137,23 @@
             />
           </svg>
           <div class="ring-label">
-            <span class="value">{telemetry.cpuPercent}%</span>
+            <span class="value">{cpuPctRounded}%</span>
           </div>
         </div>
         <span class="label">CPU</span>
       </div>
 
-      <!-- RAM Ring -->
       <div
         class="stat-item"
         use:islandTooltip={{
-          text: `RAM: ${telemetry.ramUsedMB} MB / ${telemetry.ramTotalMB} MB (${telemetry.ramPercent}%)`
+          text: `RAM: ${telemetry.ramUsedMB} MB / ${telemetry.ramTotalMB} MB (${ramPctRounded}%)`
         }}
       >
         <div class="ring-container">
           <svg class="ring" width="56" height="56" viewBox="0 0 56 56">
             <circle class="ring-bg" cx="28" cy="28" r={radius} />
             <circle
-              class="ring-progress ram"
+              class="ring-progress tone-{getLoadTone(ramPctRounded)}"
               cx="28"
               cy="28"
               r={radius}
@@ -128,22 +161,21 @@
             />
           </svg>
           <div class="ring-label">
-            <span class="value">{telemetry.ramPercent}%</span>
+            <span class="value">{ramPctRounded}%</span>
           </div>
         </div>
         <span class="label">RAM</span>
       </div>
 
-      <!-- GPU Ring -->
       <div
         class="stat-item"
-        use:islandTooltip={{ text: `GPU: ${telemetry.gpuPercent}%` }}
+        use:islandTooltip={{ text: `GPU: ${gpuPctRounded}%` }}
       >
         <div class="ring-container">
           <svg class="ring" width="56" height="56" viewBox="0 0 56 56">
             <circle class="ring-bg" cx="28" cy="28" r={radius} />
             <circle
-              class="ring-progress gpu"
+              class="ring-progress tone-{getLoadTone(gpuPctRounded)}"
               cx="28"
               cy="28"
               r={radius}
@@ -151,7 +183,7 @@
             />
           </svg>
           <div class="ring-label">
-            <span class="value">{telemetry.gpuPercent}%</span>
+            <span class="value">{gpuPctRounded}%</span>
           </div>
         </div>
         <span class="label">GPU</span>

@@ -15,7 +15,6 @@
     Calendar,
     CloudSun,
     FolderDown,
-    Activity,
     Home,
     RotateCcw,
     GraduationCap,
@@ -64,7 +63,6 @@
     { id: 'fileshelf', labelKey: 'apps.fileshelf_name', icon: FolderDown },
     { id: 'webapps', labelKey: 'dock.webapps', icon: Globe },
     { id: 'actioncenter', labelKey: 'apps.actioncenter_name', icon: ToggleRight },
-    { id: 'performance', labelKey: 'apps.performance_name', icon: Activity },
     { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
     { id: 'habits', labelKey: 'habits.title', icon: ListChecks },
     { id: 'devhub', labelKey: 'devhub.title', icon: Terminal },
@@ -287,14 +285,6 @@
         checked={$pageVisibilityStore.notifications}
         onchange={() => togglePage('notifications')}
         ariaLabel={$tStore('apps.notifs_name')}
-      />
-    </SettingItem>
-
-    <SettingItem label={$tStore('apps.performance_name')} icon={Activity}>
-      <ToggleSwitch
-        checked={$pageVisibilityStore.performance !== false}
-        onchange={() => togglePage('performance')}
-        ariaLabel={$tStore('apps.performance_name')}
       />
     </SettingItem>
 
