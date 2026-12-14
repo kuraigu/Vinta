@@ -1,7 +1,9 @@
 {
   "@metadata": {
     "version": 1,
-    "authors": [],
+    "authors": [
+      "Vinta Contributors"
+    ],
     "last-updated": ""
   },
   "common": {
@@ -378,20 +380,35 @@
     "widgets_media_desc": "Aktive Medienwiedergabe auf der Startseite anzeigen",
     "widgets_menu_label": "Widget-Optionsmenü",
     "widgets_menu_desc": "...-Schaltfläche und Rechtsklick-Menü auf Startseiten-Widgets anzeigen",
+    "groups": {
+      "personalization": "Personalization",
+      "controls": "Island & Controls",
+      "features": "Features",
+      "system": "Accounts & System"
+    },
     "tabs": {
       "appearance": "Erscheinungsbild",
+      "accessibility": "Accessibility",
       "modules": "Apps & Widgets",
       "behavior": "Verhalten",
       "shortcuts": "Tastaturkürzel",
       "notifications": "Benachrichtigungen",
+      "alarms": "Alarms",
       "clock": "Uhr & Datum",
       "weather": "Wetter",
+      "media": "Media",
+      "gaming": "Gaming",
       "language": "Sprache",
       "account": "Account & Sync",
+      "developer": "Developer & AI",
       "system": "System",
       "about": "Über",
       "updates": "Updates"
     },
+    "a11y_colorblind_label": "Colorblind-safe Palette",
+    "a11y_colorblind_desc": "Switch to the high-contrast Okabe-Ito theme preset",
+    "modules_home_widgets_link_desc": "Manage widget visibility, size, and order directly on Home using Customize",
+    "modules_open_home": "Open Home",
     "language_section": "Sprache & Region",
     "language_label": "Programmsprache",
     "language_desc": "Wählen Sie die Anzeigesprache oder laden Sie Übersetzungsdateien",
@@ -1124,6 +1141,8 @@
     "back_to_apps": "Zurück zu Apps"
   },
   "release_notes": {
+    "current_section": "Current",
+    "previous_section": "Previous",
     "title": "Versionshinweise",
     "subtitle": "Neuerungen in Vinta",
     "loading": "Versionshinweise werden geladen...",

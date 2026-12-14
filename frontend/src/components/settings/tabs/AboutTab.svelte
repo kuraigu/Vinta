@@ -7,6 +7,7 @@
   import { onMount, getContext } from 'svelte'
   import {
     ArrowUpRight,
+    ChevronDown,
     ShieldCheck,
     GitBranch,
     Bug,
@@ -63,6 +64,9 @@
   })
 
   let contributors = $state<ContributorItem[]>([])
+  let maintainersOpen = $state(true)
+  let contributorsOpen = $state(false)
+  let testersOpen = $state(false)
 
   /**
    * Formats the application version for display.
@@ -302,8 +306,51 @@
   {/snippet}
 
   {#if maintainers.length > 0}
-    <SettingSectionHeader title={$tStore('about.maintainers')}>
-      {#snippet actions()}
+    <div class="about-collapsible-header">
+      <button
+        type="button"
+        class="about-collapsible-toggle"
+        aria-expanded={maintainersOpen}
+        onclick={() => (maintainersOpen = !maintainersOpen)}
+      >
+        <span class="about-collapsible-title">{$tStore('about.maintainers')}</span>
+        <span class="about-collapsible-count">{maintainers.length}</span>
+        <ChevronDown
+          size={14}
+          class="about-collapsible-chevron {maintainersOpen ? 'is-open' : ''}"
+        />
+      </button>
+      <a
+        href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+        target="_blank"
+        rel="noreferrer"
+        class="contributor-full-link"
+      >
+        <span>{$tStore('about.view_full_roster')}</span>
+        <ArrowUpRight size={12} />
+      </a>
+    </div>
+    {#if maintainersOpen}
+      {@render creditList(maintainers)}
+    {/if}
+  {/if}
+
+  {#if generalContributors.length > 0}
+    <div class="about-collapsible-header">
+      <button
+        type="button"
+        class="about-collapsible-toggle"
+        aria-expanded={contributorsOpen}
+        onclick={() => (contributorsOpen = !contributorsOpen)}
+      >
+        <span class="about-collapsible-title">{$tStore('about.contributors')}</span>
+        <span class="about-collapsible-count">{generalContributors.length}</span>
+        <ChevronDown
+          size={14}
+          class="about-collapsible-chevron {contributorsOpen ? 'is-open' : ''}"
+        />
+      </button>
+      {#if maintainers.length === 0}
         <a
           href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
           target="_blank"
@@ -313,47 +360,43 @@
           <span>{$tStore('about.view_full_roster')}</span>
           <ArrowUpRight size={12} />
         </a>
-      {/snippet}
-    </SettingSectionHeader>
-    {@render creditList(maintainers)}
-  {/if}
-
-  {#if generalContributors.length > 0}
-    <SettingSectionHeader title={$tStore('about.contributors')}>
-      {#snippet actions()}
-        {#if maintainers.length === 0}
-          <a
-            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
-            target="_blank"
-            rel="noreferrer"
-            class="contributor-full-link"
-          >
-            <span>{$tStore('about.view_full_roster')}</span>
-            <ArrowUpRight size={12} />
-          </a>
-        {/if}
-      {/snippet}
-    </SettingSectionHeader>
-    {@render creditList(generalContributors)}
+      {/if}
+    </div>
+    {#if contributorsOpen}
+      {@render creditList(generalContributors)}
+    {/if}
   {/if}
 
   {#if testers.length > 0}
-    <SettingSectionHeader title={$tStore('about.testers')}>
-      {#snippet actions()}
-        {#if maintainers.length === 0 && generalContributors.length === 0}
-          <a
-            href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
-            target="_blank"
-            rel="noreferrer"
-            class="contributor-full-link"
-          >
-            <span>{$tStore('about.view_full_roster')}</span>
-            <ArrowUpRight size={12} />
-          </a>
-        {/if}
-      {/snippet}
-    </SettingSectionHeader>
-    {@render testerGrid(testerRows)}
+    <div class="about-collapsible-header">
+      <button
+        type="button"
+        class="about-collapsible-toggle"
+        aria-expanded={testersOpen}
+        onclick={() => (testersOpen = !testersOpen)}
+      >
+        <span class="about-collapsible-title">{$tStore('about.testers')}</span>
+        <span class="about-collapsible-count">{testers.length}</span>
+        <ChevronDown
+          size={14}
+          class="about-collapsible-chevron {testersOpen ? 'is-open' : ''}"
+        />
+      </button>
+      {#if maintainers.length === 0 && generalContributors.length === 0}
+        <a
+          href={`${appInfo.repoUrl}/blob/main/docs/CONTRIBUTORS.md`}
+          target="_blank"
+          rel="noreferrer"
+          class="contributor-full-link"
+        >
+          <span>{$tStore('about.view_full_roster')}</span>
+          <ArrowUpRight size={12} />
+        </a>
+      {/if}
+    </div>
+    {#if testersOpen}
+      {@render testerGrid(testerRows)}
+    {/if}
   {/if}
 </div>
 

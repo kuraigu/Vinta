@@ -1356,10 +1356,6 @@
     // expands immediately instead of leaving a click-through deadzone during the morph.
     bounds.currentOSBounds = { ...nextBounds }
     if (!expandedChanged) {
-      bounds.syncPillBounds(islandNode, false, true)
-      requestAnimationFrame(() => {
-        bounds.syncPillBounds(islandNode, isHidden, true)
-      })
       bounds.startTrackingTransition(
         islandNode,
         scaleAnimMs(expand ? 660 : 500),
@@ -2496,9 +2492,12 @@
         onGoBack={goBack}
         onResumeTarget={() => {
           if (!resumeBannerTarget) return
-          const target = resumeBannerTarget
-          resumeBannerTarget = null
-          navigateTo(target.page, target.config, true)
+          const fresh = PAGE_MAPPINGS[resumeBannerTarget.id]
+          navigateTo(
+            fresh?.page ?? resumeBannerTarget.page,
+            fresh?.config ?? resumeBannerTarget.config,
+            true
+          )
         }}
         onDismissResumeBanner={() => {
           resumeBannerTarget = null

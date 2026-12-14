@@ -63,9 +63,6 @@
     t
   } from '../store'
   import { showUndoToast } from '../stores/undoToastStore'
-  import SettingsPage, {
-    config as settingsConfig
-  } from '../pages/SettingsPage.svelte'
   import { swipe } from '../utils/useSwipe'
   import { getContext } from 'svelte'
   import { SvelteSet, SvelteMap } from 'svelte/reactivity'
@@ -106,9 +103,10 @@
     | undefined
   >('navigate')
 
-  function openNotificationSettings() {
+  async function openNotificationSettings() {
     $activeSettingsTabStore = 'notifications'
-    navigate?.(SettingsPage, settingsConfig, true)
+    const mod = await import('../pages/SettingsPage.svelte')
+    navigate?.(mod.default, mod.config, true)
   }
 
   function muteNotifApp(

@@ -4,7 +4,7 @@
   "tokenRevision": 1,
   "id": "paper-dark",
   "name": "Paper Dark",
-  "author": "Vinta Team",
+  "author": "Vinta Contributors",
   "version": "1.0.0",
   "description": "Tactile charcoal-ink dark palette with soft sky-cobalt accents and full page-scoped overrides.",
   "entry": "style.css",

@@ -7,6 +7,7 @@
   import { SvelteSet } from 'svelte/reactivity'
   import {
     Bell,
+    ChevronDown,
     Megaphone,
     ScrollText,
     CheckCheck,
@@ -120,6 +121,25 @@
     }
     return Object.values(map)
   })
+
+  const collapsedReleases = new SvelteSet<string>()
+  const expandedReleases = new SvelteSet<string>()
+
+  function toggleRelease(version: string, idx: number) {
+    if (idx === 0) {
+      if (collapsedReleases.has(version)) {
+        collapsedReleases.delete(version)
+      } else {
+        collapsedReleases.add(version)
+      }
+      return
+    }
+    if (expandedReleases.has(version)) {
+      expandedReleases.delete(version)
+    } else {
+      expandedReleases.add(version)
+    }
+  }
 
   function handleFilterBarWheel(e: WheelEvent) {
     if (!filterBarEl || filterBarEl.scrollWidth <= filterBarEl.clientWidth) {
@@ -465,16 +485,40 @@
             {:else}
               <div class="overlay-feed-list">
                 {#each releaseNotesSeries as entry, idx (entry.version)}
+                  {@const isExpanded =
+                    idx === 0
+                      ? !collapsedReleases.has(entry.version)
+                      : expandedReleases.has(entry.version)}
+                  {#if idx === 0}
+                    <div class="releases-section-header">
+                      {$tStore('release_notes.current_section')}
+                    </div>
+                  {:else if idx === 1}
+                    <div class="releases-section-header is-spaced">
+                      {$tStore('release_notes.previous_section')}
+                    </div>
+                  {/if}
                   <BentoCard variant="bento" class="overlay-feed-card">
-                    <div class="feed-card-top">
+                    <button
+                      type="button"
+                      class="feed-card-toggle"
+                      aria-expanded={isExpanded}
+                      onclick={() => toggleRelease(entry.version, idx)}
+                    >
                       <div class="overlay-version-pill">
                         <ScrollText size={12} />
                         <span>{formatVersion(entry.version)}</span>
                       </div>
-                    </div>
-                    <div class="feed-card-markdown">
-                      <MarkdownViewer content={entry.body} />
-                    </div>
+                      <ChevronDown
+                        size={14}
+                        class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
+                      />
+                    </button>
+                    {#if isExpanded}
+                      <div class="feed-card-markdown">
+                        <MarkdownViewer content={entry.body} />
+                      </div>
+                    {/if}
                     {#if idx === releaseNotesSeries.length - 1 && $appInfoStore?.repoUrl}
                       <a
                         href="{$appInfoStore.repoUrl}/releases"

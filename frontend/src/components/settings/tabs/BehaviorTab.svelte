@@ -5,17 +5,13 @@
 -->
 <script lang="ts">
   import {
-    AlignLeft,
     Layout,
     Home,
-    Music,
     MousePointerClick,
     Timer,
     MousePointer,
     RotateCcw,
-    Monitor,
-    MonitorSmartphone,
-    Maximize2
+    Monitor
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -31,8 +27,6 @@
   import {
     autoHideStore,
     homeAutoHideStore,
-    mediaAutoHideStore,
-    lyricsEnabledStore,
     clickOutsideMinimizeStore,
     expandOnLastPageStore,
     resumeBannerEnabledStore,
@@ -45,9 +39,6 @@
     allowDragPositionStore,
     minimalPillNavStore,
     displayLayoutStore,
-    autoHideBorderlessStore,
-    fullscreenBehaviorStore,
-    returnOnFullscreenExitStore,
     tStore
   } from '../../../store'
 
@@ -59,11 +50,6 @@
   let wakeMethodOptions = $derived([
     { value: 'hover', label: $tStore('settings.wake_method_hover') },
     { value: 'click', label: $tStore('settings.wake_method_click') }
-  ])
-
-  let fullscreenBehaviorOptions = $derived([
-    { label: $tStore('settings.fullscreen_move_display'), value: 'relocate' },
-    { label: $tStore('settings.fullscreen_hide_island'), value: 'hide' }
   ])
 
   let pillPositionOptions = $derived([
@@ -112,31 +98,6 @@
       <ToggleSwitch
         bind:checked={$homeAutoHideStore}
         ariaLabel={$tStore('settings.autohide_home_label')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.autohide_media_label')}
-      icon={Music}
-      isDefault={$mediaAutoHideStore === mediaAutoHideStore.defaultValue}
-      onReset={() => mediaAutoHideStore.reset()}
-    >
-      <ToggleSwitch
-        bind:checked={$mediaAutoHideStore}
-        ariaLabel={$tStore('settings.autohide_media_label')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.lyrics_enabled_label')}
-      description={$tStore('settings.lyrics_enabled_desc')}
-      icon={AlignLeft}
-      isDefault={$lyricsEnabledStore === lyricsEnabledStore.defaultValue}
-      onReset={() => lyricsEnabledStore.reset()}
-    >
-      <ToggleSwitch
-        bind:checked={$lyricsEnabledStore}
-        ariaLabel={$tStore('settings.lyrics_enabled_label')}
       />
     </SettingItem>
 
@@ -362,61 +323,6 @@
       </SettingItem>
     </BentoCard>
   {/if}
-
-  <SettingSectionHeader title={$tStore('settings.section_fullscreen')} />
-
-  <BentoCard variant="group">
-    <SettingItem
-      label={$tStore('settings.autohide_borderless_label')}
-      description={$tStore('settings.autohide_borderless_desc')}
-      icon={Maximize2}
-      isDefault={$autoHideBorderlessStore ===
-        autoHideBorderlessStore.defaultValue}
-      onReset={() => autoHideBorderlessStore.reset()}
-    >
-      <ToggleSwitch
-        bind:checked={$autoHideBorderlessStore}
-        ariaLabel={$tStore('settings.autohide_borderless_label')}
-      />
-    </SettingItem>
-
-    {#if $displayLayoutStore.monitors && $displayLayoutStore.monitors.length > 1}
-      <SettingItem
-        label={$tStore('settings.fullscreen_behavior_label')}
-        description={$tStore('settings.fullscreen_behavior_desc')}
-        icon={MonitorSmartphone}
-        flexCol={true}
-        isDefault={$fullscreenBehaviorStore ===
-          fullscreenBehaviorStore.defaultValue}
-        onReset={() => fullscreenBehaviorStore.reset()}
-      >
-        <SegmentedControl
-          fullWidth={true}
-          options={fullscreenBehaviorOptions}
-          value={$fullscreenBehaviorStore}
-          onchange={(val) => {
-            $fullscreenBehaviorStore = val as 'relocate' | 'hide'
-          }}
-        />
-      </SettingItem>
-
-      <SettingItem
-        label={$tStore('settings.return_fullscreen_label')}
-        description={$tStore('settings.return_fullscreen_desc')}
-        icon={RotateCcw}
-        disabled={$fullscreenBehaviorStore !== 'relocate'}
-        isDefault={$returnOnFullscreenExitStore ===
-          returnOnFullscreenExitStore.defaultValue}
-        onReset={() => returnOnFullscreenExitStore.reset()}
-      >
-        <ToggleSwitch
-          bind:checked={$returnOnFullscreenExitStore}
-          disabled={$fullscreenBehaviorStore !== 'relocate'}
-          ariaLabel={$tStore('settings.return_fullscreen_label')}
-        />
-      </SettingItem>
-    {/if}
-  </BentoCard>
 </div>
 
 <style src="../../styles/settings/BehaviorTab.css"></style>

@@ -70,7 +70,6 @@
   import IslandPage from '../components/IslandPage.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import CalendarPage, { config as calendarConfig } from './CalendarPage.svelte'
-  import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import {
     homeWidgetsVisibilityStore,
     isIslandHiddenStore,
@@ -219,20 +218,22 @@
   /**
    * Navigates the island viewport to the Updates tab within Settings.
    */
-  function openUpdatesTab() {
+  async function openUpdatesTab() {
     if (navigate) {
       $activeSettingsTabStore = 'updates'
-      navigate(SettingsPage, settingsConfig, true)
+      const mod = await import('./SettingsPage.svelte')
+      navigate(mod.default, mod.config, true)
     }
   }
 
   /**
    * Navigates the island viewport to the Apps & Widgets tab within Settings.
    */
-  function openModulesTab() {
+  async function openModulesTab() {
     if (navigate) {
       $activeSettingsTabStore = 'modules'
-      navigate(SettingsPage, settingsConfig, true)
+      const mod = await import('./SettingsPage.svelte')
+      navigate(mod.default, mod.config, true)
     }
   }
 

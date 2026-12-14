@@ -227,3 +227,62 @@
 .contributor-full-link:hover {
   opacity: 0.8;
 }
+
+.about-collapsible-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.about-collapsible-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.about-collapsible-toggle:hover {
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+}
+
+.about-collapsible-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.about-collapsible-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-collapsible-toggle :global(.about-collapsible-chevron) {
+  color: var(--vinta-text-muted);
+  transition: transform 0.16s ease;
+}
+
+.about-collapsible-toggle :global(.about-collapsible-chevron.is-open) {
+  transform: rotate(180deg);
+}

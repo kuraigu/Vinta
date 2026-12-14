@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "dark-gold",
   "name": "Dark Gold",
-  "author": "Innoh Reloza",
+  "author": "Vinta Contributors",
   "version": "1.0.0",
   "description": "Dark theme with gold accents.",
   "entry": "style.css",

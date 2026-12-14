@@ -97,6 +97,22 @@
   box-sizing: border-box;
 }
 
+.sidebar-group-header {
+  padding: 10px 8px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--vinta-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-group-header.is-first {
+  padding-top: 2px;
+}
+
 .sidebar-nav-btn:hover:not(.active) {
   background: rgba(255, 255, 255, 0.06);
   color: var(--vinta-text-primary);
