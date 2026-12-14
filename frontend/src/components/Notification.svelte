@@ -31,8 +31,6 @@
 </script>
 
 <script lang="ts">
-  import { fade, slide } from 'svelte/transition'
-  import { cubicOut } from 'svelte/easing'
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
   } from './notification/VintaNotifIconBadge.svelte'
@@ -235,21 +233,33 @@
   // Pure in-memory cache loaded once from localStorage, updated out-of-band without causing reactive loops
   const persistentSenderAvatars = loadSenderAvatars()
 
+  const MAX_SENDER_AVATARS = 200
+  let senderAvatarFlushTimer: ReturnType<typeof setTimeout> | null = null
+
   /**
-   * Persists a resolved avatar URL for a given sender identifier into local storage.
+   * Persists a resolved avatar URL for a given sender identifier into local storage
+   * with debouncing and an entry cap to avoid synchronous serialization stalls.
    */
   function saveSenderAvatar(key: string, url: string) {
     if (!key || !url) return
     if (persistentSenderAvatars[key] === url) return
-    persistentSenderAvatars[key] = url
-    try {
-      localStorage.setItem(
-        SENDER_AVATAR_STORAGE_KEY,
-        JSON.stringify(persistentSenderAvatars)
-      )
-    } catch {
-      // Storage write error
+    const keys = Object.keys(persistentSenderAvatars)
+    if (keys.length >= MAX_SENDER_AVATARS && !persistentSenderAvatars[key]) {
+      delete persistentSenderAvatars[keys[0]]
     }
+    persistentSenderAvatars[key] = url
+    if (senderAvatarFlushTimer) return
+    senderAvatarFlushTimer = setTimeout(() => {
+      senderAvatarFlushTimer = null
+      try {
+        localStorage.setItem(
+          SENDER_AVATAR_STORAGE_KEY,
+          JSON.stringify(persistentSenderAvatars)
+        )
+      } catch {
+        // Storage write error
+      }
+    }, 750)
   }
 
   /**
@@ -328,7 +338,7 @@
 
   /**
    * Asynchronously inspects the natural dimensions of an incoming hero image.
-   * When an incoming image is square, promote it to contact avatar and persist it.
+   * Stores the classification in memory without mutating the notification store.
    */
   function checkImageSizing(url: string) {
     if (!url || !isImageUrl(url) || imageSizingCache.has(url)) return
@@ -340,27 +350,6 @@
         const ratio = w / h
         const isAvatar = ratio >= 0.75 && ratio <= 1.33
         cacheImageSizing(url, isAvatar ? 'avatar' : 'hero')
-        notifData.update((items) => {
-          let changed = false
-          for (const it of items) {
-            if (isAvatar && it.heroImage === url) {
-              it.icon = url
-              it.heroImage = ''
-              changed = true
-              const sKey = getSenderKey(it)
-              if (sKey) {
-                saveSenderAvatar(sKey, url)
-              }
-            } else if (!isAvatar && it.icon === url && it.icon !== it.appLogo) {
-              if (!it.heroImage) {
-                it.heroImage = url
-              }
-              it.icon = it.appLogo || ''
-              changed = true
-            }
-          }
-          return changed ? [...items] : items
-        })
       }
     }
     img.onerror = () => {
@@ -562,16 +551,25 @@
   let now = $state(Date.now())
 
   function syncRelativeTimeTicker() {
-    if ($isIslandHiddenStore || $notifData.length === 0) return
+    if (
+      $isIslandHiddenStore ||
+      !expanded ||
+      $notifData.length === 0 ||
+      (typeof document !== 'undefined' && document.hidden)
+    ) {
+      return
+    }
 
     const currentNow = Date.now()
     now = currentNow
     const hasFreshNotif = $notifData.some(
       (n) => typeof n.timestamp === 'number' && currentNow - n.timestamp < 60000
     )
-    const intervalMs = hasFreshNotif ? 1000 : 15000
+    const intervalMs = hasFreshNotif ? 10000 : 30000
     const interval = setInterval(() => {
-      now = Date.now()
+      if (typeof document === 'undefined' || !document.hidden) {
+        now = Date.now()
+      }
     }, intervalMs)
     return () => clearInterval(interval)
   }
@@ -867,10 +865,7 @@
 
       <ScrollView class="notif-list">
         {#each visibleGroups as group (group.groupKey)}
-          <div
-            class="notif-group-row"
-            out:fade|local={{ duration: 150 }}
-          >
+          <div class="notif-group-row">
             {#if group.items.length === 1}
               {@render renderNotifItem(group.items[0], group, false)}
             {:else}
@@ -953,9 +948,6 @@
                         {/if}
                       </div>
                       <span class="notif-item-app">{group.brandName}</span>
-                      <span class="notif-count-badge">
-                        {group.items.length}
-                      </span>
                     </div>
                     <div class="time-and-dismiss">
                       {#if !expandedGroups.has(group.groupKey)}
@@ -1065,6 +1057,9 @@
                               <span class="notif-item-title">
                                 {group.headerTitle}
                               </span>
+                              <span class="notif-count-badge">
+                                {group.items.length}
+                              </span>
                             </div>
                             {#if group.items[0].message}
                               <p class="notif-item-message is-visible">
@@ -1085,10 +1080,7 @@
                     0,
                     group.items.length - itemLimit
                   )}
-                  <div
-                    class="notif-group-items"
-                    transition:slide|local={{ duration: 250, easing: cubicOut }}
-                  >
+                  <div class="notif-group-items">
                     {#each visibleItems as notif (notif.id)}
                       {@render renderNotifItem(notif, group, true)}
                     {/each}

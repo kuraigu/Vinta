@@ -148,6 +148,7 @@
 }
 
 .notif-item-app {
+  font-family: var(--vinta-font-header);
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--vinta-text-primary);
@@ -247,6 +248,7 @@
 }
 
 .notif-item-title {
+  font-family: var(--vinta-font-header);
   font-weight: 600;
   font-size: 0.85rem;
   color: var(--vinta-text-primary);
