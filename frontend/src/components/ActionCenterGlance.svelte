@@ -14,11 +14,18 @@
     Plane,
     Leaf,
     Battery,
+    Bell,
+    BellOff,
+    Zap,
     ChevronRight
   } from 'lucide-svelte'
   import {
     wirelessDataStore,
     batteryDataStore,
+    dndStore,
+    effectiveDndStore,
+    effectiveLowSpecStore,
+    lowSpecModeStore,
     pageVisibilityStore,
     tStore,
     type WirelessData,
@@ -148,6 +155,16 @@
         setTimeout(refreshBattery, 600)
       } catch {}
     }
+  }
+
+  function handleToggleDnd(e: MouseEvent) {
+    e.stopPropagation()
+    dndStore.update((v) => !v)
+  }
+
+  function handleToggleLowSpec(e: MouseEvent) {
+    e.stopPropagation()
+    lowSpecModeStore.update((v) => !v)
   }
 
   let isWifiActive = $derived(wireless.wifiEnabled && !wireless.airplaneMode)
@@ -286,6 +303,40 @@
         {/if}
       </div>
       <span class="toggle-label">{$tStore('quick_controls.saver')}</span>
+    </button>
+
+    <!-- Do Not Disturb Toggle -->
+    <button
+      type="button"
+      class="quick-toggle-btn"
+      class:active={$effectiveDndStore}
+      onclick={handleToggleDnd}
+      use:islandTooltip={$tStore('action_center.dnd')}
+      aria-label={$tStore('action_center.dnd')}
+    >
+      <div class="toggle-icon-wrap">
+        {#if $effectiveDndStore}
+          <BellOff size={18} />
+        {:else}
+          <Bell size={18} />
+        {/if}
+      </div>
+      <span class="toggle-label">{$tStore('gamemode.badge_dnd')}</span>
+    </button>
+
+    <!-- Low Spec Toggle -->
+    <button
+      type="button"
+      class="quick-toggle-btn"
+      class:active={$effectiveLowSpecStore}
+      onclick={handleToggleLowSpec}
+      use:islandTooltip={$tStore('gamemode.badge_low_spec')}
+      aria-label={$tStore('gamemode.badge_low_spec')}
+    >
+      <div class="toggle-icon-wrap">
+        <Zap size={18} />
+      </div>
+      <span class="toggle-label">{$tStore('gamemode.badge_low_spec')}</span>
     </button>
   </div>
 </BentoCard>

@@ -1,0 +1,63 @@
+// Package services provides Windows WMI display brightness controls.
+package services
+
+import (
+	"fmt"
+	"os/exec"
+	"strconv"
+	"strings"
+	"syscall"
+)
+
+// DisplayBrightnessStatus reports whether internal display brightness control is available and its level.
+type DisplayBrightnessStatus struct {
+	Supported bool `json:"supported"`
+	Level     int  `json:"level"`
+}
+
+// GetDisplayBrightness reads the current monitor brightness level via Windows WMI.
+// Returns Supported: false cleanly on desktop monitors that do not expose WmiMonitorBrightness.
+func GetDisplayBrightness() DisplayBrightnessStatus {
+	cmd := exec.Command(
+		"powershell",
+		"-NoProfile",
+		"-NonInteractive",
+		"-Command",
+		"(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentBrightness)",
+	)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	out, err := cmd.Output()
+	if err != nil {
+		return DisplayBrightnessStatus{Supported: false, Level: 0}
+	}
+	raw := strings.TrimSpace(string(out))
+	if raw == "" {
+		return DisplayBrightnessStatus{Supported: false, Level: 0}
+	}
+	level, err := strconv.Atoi(raw)
+	if err != nil {
+		return DisplayBrightnessStatus{Supported: false, Level: 0}
+	}
+	if level < 0 {
+		level = 0
+	} else if level > 100 {
+		level = 100
+	}
+	return DisplayBrightnessStatus{Supported: true, Level: level}
+}
+
+// SetDisplayBrightness sets the monitor brightness percentage (0-100) via Windows WMI.
+func SetDisplayBrightness(level int) bool {
+	if level < 0 {
+		level = 0
+	} else if level > 100 {
+		level = 100
+	}
+	script := fmt.Sprintf(
+		"$m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($null -eq $m) { exit 1 }; Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = %d } | Out-Null",
+		level,
+	)
+	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return cmd.Run() == nil
+}

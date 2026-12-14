@@ -180,14 +180,16 @@
       <div class="glance-brand-group">
         <IconBadge icon={Megaphone} color="surface" size="sm" />
         <span class="glance-brand-name">{$tStore('announcements.title')}</span>
+      </div>
+
+      <div class="glance-actions-group">
         {#if hasUnread}
           <span class="glance-unread-pill">
             {$tStore('announcements.badge_new')}
           </span>
         {/if}
+        <ChevronRight size={14} class="glance-nav-chevron" />
       </div>
-
-      <ChevronRight size={14} class="glance-nav-chevron" />
     </div>
 
     <div class="glance-content-preview" class:has-image={!!previewImage}>

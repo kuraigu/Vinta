@@ -21,7 +21,7 @@
 }
 
 :global(.webapp-minimal-icon) {
-  color: var(--vinta-accent-primary);
+  color: var(--vinta-text-secondary);
   flex-shrink: 0;
 }
 
@@ -116,9 +116,47 @@
 
 .webapp-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
   padding: 4px 2px 10px;
+}
+
+.webapp-add-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-muted);
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.14s ease;
+}
+
+.webapp-add-tile:hover {
+  background: var(--vinta-hover);
+  border-color: var(--vinta-text-secondary);
+  color: var(--vinta-text-primary);
+}
+
+.webapp-add-tile:active {
+  transform: scale(0.96);
+}
+
+.webapp-add-tile:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
+.webapp-viewer-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--vinta-border);
+  flex-shrink: 0;
+  margin: 0 2px;
 }
 
 .webapp-viewer {
@@ -255,8 +293,8 @@
 }
 
 .webapp-open-pill.is-active {
-  background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-surface-elevated);
+  border-color: var(--vinta-border-light);
   color: var(--vinta-text-primary);
 }
 
@@ -274,7 +312,7 @@
 }
 
 :global(.webapp-viewer-icon) {
-  color: var(--vinta-accent-primary);
+  color: var(--vinta-text-secondary);
   flex-shrink: 0;
 }
 

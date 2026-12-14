@@ -5,6 +5,7 @@ export {
     AppAudioSession,
     AudioEndpoint,
     BatteryStatus,
+    DisplayBrightnessStatus,
     MasterVolumeState,
     MicState,
     SystemTelemetry,

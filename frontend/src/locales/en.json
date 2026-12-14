@@ -880,7 +880,11 @@
     "airplane_mode": "Airplane Mode",
     "radios_disabled": "All wireless radios disabled",
     "radios_normal": "Radios operating normally",
-    "open_airplane": "Open Windows Airplane Mode Settings"
+    "open_airplane": "Open Windows Airplane Mode Settings",
+    "battery_saver": "Battery Saver",
+    "dnd": "Do Not Disturb",
+    "brightness": "Brightness",
+    "volume": "Volume"
   },
   "media": {
     "title": "Media Player",

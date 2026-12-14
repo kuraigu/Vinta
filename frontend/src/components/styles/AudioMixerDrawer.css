@@ -231,16 +231,16 @@
 .slider-track-wrap {
   position: relative;
   flex: 1;
-  height: 6px;
-  background: var(--vinta-item-bg);
-  border-radius: 3px;
+  height: 14px;
+  background: var(--vinta-border);
+  border-radius: 9999px;
   overflow: hidden;
 }
 
 .slider-track-fill {
   height: 100%;
   background: var(--vinta-primary);
-  border-radius: 3px;
+  border-radius: 9999px;
   pointer-events: none;
 }
 
@@ -258,6 +258,7 @@
 .vol-readout-text {
   font-size: 10px;
   font-family: var(--vinta-font-family);
+  font-variant-numeric: tabular-nums;
   color: var(--vinta-text-secondary);
   min-width: 28px;
   text-align: right;
@@ -412,8 +413,8 @@
 
 .endpoint-item.is-default .endpoint-icon-wrap {
   background: var(--vinta-surface-elevated);
-  border-color: var(--vinta-border-accent);
-  color: var(--vinta-primary);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
 }
 
 .endpoint-name {
@@ -431,9 +432,9 @@
   gap: 4px;
   font-size: 9px;
   font-weight: 600;
-  color: var(--vinta-primary);
+  color: var(--vinta-text-primary);
   background: var(--vinta-surface-elevated);
-  border: 1px solid var(--vinta-border-accent);
+  border: 1px solid var(--vinta-border);
   padding: 2px 7px;
   border-radius: var(--vinta-radius-pill);
   flex-shrink: 0;
