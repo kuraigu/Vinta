@@ -5,6 +5,7 @@
     desktopAppsHotkeyStore,
     globalHotkeyStore,
     modeSwitchHotkeyStore,
+    omniSearchHotkeyStore,
     quickNotesHotkeyStore,
     tStore
   } from '../../store'
@@ -36,6 +37,11 @@
   <BentoCard variant="bento" class="hotkey-chip-card">
     <span class="hotkey-chip-label">{$tStore('onboarding.hotkey_desktop')}</span>
     <kbd class="kbd-pill">{$desktopAppsHotkeyStore || 'Alt+Shift+A'}</kbd>
+  </BentoCard>
+
+  <BentoCard variant="bento" class="hotkey-chip-card">
+    <span class="hotkey-chip-label">{$tStore('onboarding.hotkey_search')}</span>
+    <kbd class="kbd-pill">{$omniSearchHotkeyStore || 'Alt+Shift+P'}</kbd>
   </BentoCard>
 
   <BentoCard variant="bento" class="hotkey-chip-card">

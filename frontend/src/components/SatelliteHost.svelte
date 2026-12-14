@@ -47,6 +47,8 @@
     active: boolean
     /** Whether to play the entry animation when mounting into view. */
     animateIn?: boolean
+    /** Whether to render the shared island border token around the satellite. Defaults to true. */
+    border?: boolean
     /** Slotted child content to render inside the satellite host. */
     children?: Snippet
     /** Optional mouse enter callback for peripheral hover tracking. */
@@ -68,6 +70,7 @@
     tooltipSide,
     active,
     animateIn = true,
+    border = true,
     children,
     onmouseenter,
     onmouseleave
@@ -352,6 +355,7 @@
     bind:this={hostEl}
     class="satellite-host"
     data-anchor={anchor}
+    data-border={border ? 'true' : 'false'}
     role="none"
     ontransitionrun={syncSatelliteBounds}
     ontransitionend={syncSatelliteBounds}

@@ -785,9 +785,19 @@ export interface WebAppItem {
   createdAt: number
 }
 
+const DEFAULT_WEB_APPS: WebAppItem[] = [
+  {
+    id: 'starter-youtube',
+    name: 'YouTube',
+    url: 'https://www.youtube.com',
+    zoom: 0.85,
+    createdAt: 0
+  }
+]
+
 export const webAppsStore = persistentWritable<WebAppItem[]>(
   'vinta_web_apps',
-  []
+  DEFAULT_WEB_APPS
 )
 
 // Alarms & Reminders Audio Settings

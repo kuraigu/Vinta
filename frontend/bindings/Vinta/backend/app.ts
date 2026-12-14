@@ -883,8 +883,8 @@ export function OpenWebAppInExternalBrowser(rawURL: string): $CancellablePromise
  * OpenWebAppViewport opens or switches to a user-added website inside an isolated,
  * Vinta-owned WebView2 host positioned flush inside WebAppPage's viewport bounds.
  */
-export function OpenWebAppViewport(id: string, name: string, rawURL: string, x: number, y: number, w: number, h: number, zoom: number): $CancellablePromise<void> {
-    return $Call.ByID(977462904, id, name, rawURL, x, y, w, h, zoom);
+export function OpenWebAppViewport(id: string, $1: string, rawURL: string, x: number, y: number, w: number, h: number, zoom: number): $CancellablePromise<void> {
+    return $Call.ByID(977462904, id, $1, rawURL, x, y, w, h, zoom);
 }
 
 /**

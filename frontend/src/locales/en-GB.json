@@ -135,6 +135,7 @@
     "hotkey_notes": "Quick Notes",
     "hotkey_apps": "Apps & Launcher",
     "hotkey_desktop": "Desktop Apps",
+    "hotkey_search": "Omni-Search",
     "hotkey_collapse": "Collapse / Back",
     "limit_fullscreen_title": "Exclusive fullscreen hides overlays",
     "limit_fullscreen_short": "Games in Exclusive Fullscreen bypass Windows overlays. Switch to Borderless Windowed if you want Vinta visible.",

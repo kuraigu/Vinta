@@ -519,7 +519,9 @@
     if ($isIslandHiddenStore) return
     internalTime = new Date()
     const timer = setInterval(() => {
-      internalTime = new Date()
+      if (!document.hidden) {
+        internalTime = new Date()
+      }
     }, 10000)
     return () => clearInterval(timer)
   }

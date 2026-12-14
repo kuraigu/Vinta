@@ -67,13 +67,17 @@
     const handleBlur = () => {
       onclose()
     }
-    setTimeout(() => {
+    let destroyed = false
+    const timer = setTimeout(() => {
+      if (destroyed) return
       document.addEventListener('mousedown', handle)
       document.addEventListener('keydown', handleKey)
       window.addEventListener('blur', handleBlur)
     }, 0)
     return {
       destroy() {
+        destroyed = true
+        clearTimeout(timer)
         document.removeEventListener('mousedown', handle)
         document.removeEventListener('keydown', handleKey)
         window.removeEventListener('blur', handleBlur)
