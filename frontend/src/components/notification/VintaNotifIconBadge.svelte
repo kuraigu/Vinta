@@ -34,23 +34,23 @@
   aria-hidden="true"
 >
   {#if kind === 'update'}
-    <Download {size} color="var(--vinta-primary, currentColor)" />
+    <Download {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'updated'}
     <CheckCircle2
       {size}
-      color="var(--vinta-success, var(--vinta-primary, currentColor))"
+      color="var(--vinta-success, var(--vinta-text-secondary, currentColor))"
     />
   {:else if kind === 'calendar'}
-    <Calendar {size} color="var(--vinta-primary, currentColor)" />
+    <Calendar {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'habit'}
-    <ListChecks {size} color="var(--vinta-primary, currentColor)" />
+    <ListChecks {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'autohide'}
     <EyeOff {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'display'}
-    <Monitor {size} color="var(--vinta-primary, currentColor)" />
+    <Monitor {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'timer'}
-    <AlarmClock {size} color="var(--vinta-primary, currentColor)" />
+    <AlarmClock {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else}
-    <Bell {size} color="var(--vinta-primary, currentColor)" />
+    <Bell {size} color="var(--vinta-text-secondary, currentColor)" />
   {/if}
 </span>

@@ -262,6 +262,12 @@
                 onload={handleIconLoad}
                 onerror={() => markImageFailed(iconUrl)}
               />
+            {:else if iconUrl && !isImageUrl(iconUrl)}
+              {#if isVintaSemanticIcon(iconUrl)}
+                <VintaNotifIconBadge icon={iconUrl} size={18} />
+              {:else}
+                <span class="icon-text">{iconUrl}</span>
+              {/if}
             {:else if canRenderImage(displayBrand.appIcon)}
               <img
                 src={displayBrand.appIcon}
@@ -269,12 +275,6 @@
                 class="notif-img-icon"
                 onerror={() => markImageFailed(displayBrand.appIcon)}
               />
-            {:else if iconUrl && !isImageUrl(iconUrl)}
-              {#if isVintaSemanticIcon(iconUrl)}
-                <VintaNotifIconBadge icon={iconUrl} size={18} />
-              {:else}
-                <span class="icon-text">{iconUrl}</span>
-              {/if}
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'communication'}
               <MessageCircle size={16} color="var(--vinta-text-secondary)" />
             {:else if (displayBrand.category || displayBrand.brandCategory) === 'productivity'}
