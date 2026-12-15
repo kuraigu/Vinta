@@ -406,7 +406,7 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_date_format: 'default',
   vinta_weather_unit: 'celsius',
   vinta_weather_animations: true,
-  vinta_autostart: false,
+  vinta_autostart: true,
   vinta_hardware_accel: true,
   vinta_low_spec_mode: false,
   vinta_game_mode_enabled: false,
@@ -985,7 +985,7 @@ export const omniSearchHotkeyStore = persistentWritable<string>('vinta_hotkey_om
 // ============================================================================
 // 7. System Integration & Updates
 // ============================================================================
-export const autostartStore = persistentWritable<boolean>('vinta_autostart', false)
+export const autostartStore = persistentWritable<boolean>('vinta_autostart', true)
 export const hardwareAccelStore = persistentWritable<boolean>('vinta_hardware_accel', true)
 export const lowSpecModeStore = persistentWritable<boolean>('vinta_low_spec_mode', false)
 export const gameModeEnabledStore = persistentWritable<boolean>('vinta_game_mode_enabled', false)

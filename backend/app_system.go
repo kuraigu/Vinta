@@ -236,26 +236,26 @@ func (a *App) GetAutostart() bool {
 	return getAutostartWithConfig(defaultAutostartConfig())
 }
 
-// SyncAutostartOnBoot repairs missing or broken Run registry paths when autostart is enabled
-// in settings, while respecting explicit user disables in Windows StartupApproved and leaving
-// any existing valid executable path untouched.
+// SyncAutostartOnBoot enables autostart by default on fresh official installs and repairs
+// missing or broken Run registry paths when enabled, while respecting explicit user disables
+// in settings or Windows StartupApproved and leaving any existing valid path untouched.
 func (a *App) SyncAutostartOnBoot() {
 	if isTestModeSync() {
 		return
 	}
 
+	isOfficial := BuildType == "Official" || BuildType == "Release"
+	enabled := true
 	settingsJSON, err := a.GetSettings()
-	if err != nil || settingsJSON == "" || settingsJSON == "{}" {
-		return
+	if err == nil && settingsJSON != "" && settingsJSON != "{}" {
+		var m map[string]any
+		if json.Unmarshal([]byte(settingsJSON), &m) == nil {
+			if saved, ok := m["vinta_autostart"].(bool); ok {
+				enabled = saved
+			}
+		}
 	}
-
-	var m map[string]any
-	if json.Unmarshal([]byte(settingsJSON), &m) != nil {
-		return
-	}
-
-	enabled, ok := m["vinta_autostart"].(bool)
-	if !ok || !enabled {
+	if !enabled || !isOfficial {
 		return
 	}
 
