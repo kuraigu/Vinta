@@ -74,25 +74,42 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		tag = "v" + tag
 	}
 
-	apiURL := fmt.Sprintf("https://api.github.com/repos/kuraigu/Vinta/releases/tags/%s", tag)
-	req, err := http.NewRequest("GET", apiURL, nil)
-	if err != nil {
-		return a.bundledReleaseNotes(cleanVersion), nil
+	var apiURLs []string
+	if relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/"); relayURL != "" {
+		apiURLs = append(apiURLs, fmt.Sprintf("%s/v1/releases/%s", relayURL, tag))
 	}
-	req.Header.Set("User-Agent", "Vinta-App")
-	req.Header.Set("Accept", "application/vnd.github+json")
-	if token := resolveUpdaterToken(); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
+	apiURLs = append(apiURLs, fmt.Sprintf("https://api.github.com/repos/kuraigu/Vinta/releases/tags/%s", tag))
 
-	resp, err := sharedAPIClient.Do(req)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		return a.bundledReleaseNotes(cleanVersion), nil
-	}
-	defer func() { _ = resp.Body.Close() }()
+	var bodyBytes []byte
+	for _, apiURL := range apiURLs {
+		req, err := http.NewRequest("GET", apiURL, nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("User-Agent", "Vinta-App")
+		req.Header.Set("Accept", "application/vnd.github+json")
+		if strings.Contains(apiURL, "api.github.com") {
+			if token := resolveUpdaterToken(); token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+		}
 
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
+		resp, err := sharedAPIClient.Do(req)
+		if err != nil {
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			_ = resp.Body.Close()
+			continue
+		}
+		data, readErr := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if readErr == nil && len(data) > 0 {
+			bodyBytes = data
+			break
+		}
+	}
+	if len(bodyBytes) == 0 {
 		return a.bundledReleaseNotes(cleanVersion), nil
 	}
 
@@ -207,11 +224,15 @@ func (a *App) GetDeveloperAnnouncements() (AnnouncementsPayload, error) {
 		}
 	}
 
-	// 2. Public Atom Feeds (works on public repos without a token)
-	atomURLs := []string{
+	// 2. Relay-cached Atom feed (when configured), then public GitHub Atom feeds
+	var atomURLs []string
+	if relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/"); relayURL != "" {
+		atomURLs = append(atomURLs, relayURL+"/v1/announcements")
+	}
+	atomURLs = append(atomURLs,
 		"https://github.com/kuraigu/Vinta/discussions/categories/announcements.atom",
 		"https://github.com/kuraigu/Vinta/discussions.atom",
-	}
+	)
 	for _, discussionsURL := range atomURLs {
 		reqDisc, err := http.NewRequest("GET", discussionsURL, nil)
 		if err != nil {

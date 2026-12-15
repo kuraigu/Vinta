@@ -2,10 +2,16 @@
 package backend
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
+	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -148,4 +154,88 @@ func (a *App) OpenFeatureRequest(title, describe, useCase string) error {
 		url.QueryEscape(body.String()),
 	)
 	return a.OpenURL(issueURL)
+}
+
+// FeedbackSubmitResult contains the response metadata after direct relay submission.
+type FeedbackSubmitResult struct {
+	OK            bool  `json:"ok"`
+	ID            int64 `json:"id"`
+	HasScreenshot bool  `json:"hasScreenshot"`
+}
+
+// SubmitFeedbackDirect sends a bug report or feature request directly to the configured Cloudflare relay.
+func (a *App) SubmitFeedbackDirect(kind, title, describe, extra string) (*FeedbackSubmitResult, error) {
+	relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/")
+	if relayURL == "" {
+		return nil, fmt.Errorf("feedback relay is not configured")
+	}
+
+	k := strings.ToLower(strings.TrimSpace(kind))
+	if k != "bug" && k != "feature" && k != "contact" {
+		return nil, fmt.Errorf("invalid feedback kind")
+	}
+	t := strings.TrimSpace(title)
+	d := strings.TrimSpace(describe)
+	if len(t) < 3 || len(d) < 3 {
+		return nil, fmt.Errorf("title and description must be at least 3 characters")
+	}
+
+	state := loadUsagePingState(filepath.Join(GetAppDataDir(), usagePingStateFile))
+	payload := map[string]interface{}{
+		"kind":       k,
+		"category":   "general",
+		"title":      t,
+		"describe":   d,
+		"extra":      strings.TrimSpace(extra),
+		"appVersion": AppVersion,
+	}
+	if state.InstallID != "" {
+		payload["installId"] = state.InstallID
+	}
+	if k == "bug" {
+		payload["diagnostics"] = a.GetSystemDiagnostics()
+	}
+
+	rawBody, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	req, err := http.NewRequest(http.MethodPost, relayURL+"/v1/feedback", bytes.NewReader(rawBody))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("network error while sending feedback: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	respBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusCreated:
+		var out FeedbackSubmitResult
+		if err := json.Unmarshal(respBytes, &out); err != nil {
+			return &FeedbackSubmitResult{OK: true}, nil
+		}
+		return &out, nil
+	case http.StatusTooManyRequests:
+		return nil, fmt.Errorf("daily feedback limit reached, please try again tomorrow")
+	case http.StatusConflict:
+		return nil, fmt.Errorf("duplicate feedback was already received recently")
+	case http.StatusServiceUnavailable:
+		return nil, fmt.Errorf("feedback relay is temporarily unavailable")
+	default:
+		var errPayload struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal(respBytes, &errPayload) == nil && errPayload.Error != "" {
+			return nil, fmt.Errorf("%s", errPayload.Error)
+		}
+		return nil, fmt.Errorf("failed to submit feedback (HTTP %d)", resp.StatusCode)
+	}
 }

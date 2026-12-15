@@ -50,7 +50,8 @@ import { beginAuthSignIn, endAuthSignIn } from './ui'
 export const integrationCapabilitiesStore = writable<IntegrationCapabilities>({
   hasGoogleOAuth: false,
   hasFirebase: false,
-  hasGitHubOAuth: false
+  hasGitHubOAuth: false,
+  hasRelay: false
 })
 
 export const googleAccountStore = writable<GoogleAccountStatus>({

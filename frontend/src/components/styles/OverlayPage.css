@@ -28,10 +28,9 @@
 
 .overlay-page-card:not([data-skip-anim='true']) .overlay-page-header,
 .overlay-page-card:not([data-skip-anim='true']) .overlay-page-body {
-  will-change: transform, opacity;
   animation: vintaOverlayContentIn calc(0.18s * var(--vinta-anim-scale, 1))
     cubic-bezier(0.22, 1, 0.36, 1) calc(0.05s * var(--vinta-anim-scale, 1))
-    both;
+    backwards;
 }
 
 @keyframes vintaOverlayContentIn {

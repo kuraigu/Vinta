@@ -1509,6 +1509,15 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
 }
 
 /**
+ * SubmitFeedbackDirect sends a bug report or feature request directly to the configured Cloudflare relay.
+ */
+export function SubmitFeedbackDirect(kind: string, title: string, describe: string, extra: string): $CancellablePromise<$models.FeedbackSubmitResult | null> {
+    return $Call.ByID(2862878421, kind, title, describe, extra).then(($result: any) => {
+        return $$createType53($result);
+    });
+}
+
+/**
  * SyncAutostartOnBoot repairs missing or broken Run registry paths when autostart is enabled
  * in settings, while respecting explicit user disables in Windows StartupApproved and leaving
  * any existing valid executable path untouched.
@@ -1639,3 +1648,5 @@ const $$createType48 = $Create.Array($$createType47);
 const $$createType49 = $Create.Array($$createType44);
 const $$createType50 = $models.CloudSyncResult.createFrom;
 const $$createType51 = $models.GitHubDeviceCodeInfo.createFrom;
+const $$createType52 = $models.FeedbackSubmitResult.createFrom;
+const $$createType53 = $Create.Nullable($$createType52);

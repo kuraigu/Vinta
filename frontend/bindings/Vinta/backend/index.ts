@@ -22,6 +22,7 @@ export {
     CloudSyncResult,
     Contributor,
     DisplayLayout,
+    FeedbackSubmitResult,
     GitHubContributionDay,
     GitHubDashboard,
     GitHubDeviceCodeInfo,

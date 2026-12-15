@@ -147,11 +147,32 @@ Example response:
 
 You can also inspect the `installs` table in the Cloudflare Dashboard under **Storage & Databases** -> **D1 SQL Database** -> **vinta-stats**.
 
+## Endpoints
+
+- `POST /v1/ping`: Anonymous daily active-user and version ping (writes to D1 `installs`).
+- `GET /v1/stats`: Aggregated usage stats (requires `Authorization: Bearer STATS_TOKEN`).
+- `GET /v1/releases`: Edge-cached proxy for GitHub Releases (`s-maxage=300`, optional `GITHUB_TOKEN` secret).
+- `GET /v1/releases/:tag`: Edge-cached proxy for a single release tag (`s-maxage=3600`).
+- `GET /v1/announcements`: Edge-cached proxy for GitHub Discussions Atom feed (`s-maxage=600`).
+- `POST /v1/feedback`: Stores bug reports and feature requests in D1 `feedback` and optional screenshots (PNG/JPEG/WebP, max 2 MB, magic-byte checked) in private R2 `FEEDBACK_MEDIA`.
+- `GET /v1/feedback`: Lists recent feedback entries (`?limit=`, `?kind=`, requires `Authorization: Bearer STATS_TOKEN`).
+- `GET /v1/feedback/:id/screenshot`: Streams a private feedback screenshot from R2 (requires `Authorization: Bearer STATS_TOKEN`).
+
+### Abuse Protection
+
+- Add a free-tier **Cloudflare WAF Rate Limiting** rule on `/v1/feedback` (and optionally `/v1/ping`) to drop abusive IPs at the edge before invoking the Worker.
+- The Worker enforces per-`installId` daily limits (5/day), a global daily safety cap (100/day), duplicate suppression (same kind/title/description within 24h), and image magic-byte checks. No raw IP addresses are stored.
+
+### Optional R2 Setup (Feedback Screenshots)
+
+```powershell
+npx wrangler r2 bucket create vinta-feedback-media
+```
+
+Uncomment the `[[r2_buckets]]` block in your local `wrangler.toml`, then redeploy. You can add an R2 lifecycle rule in the Cloudflare Dashboard to auto-delete objects under `feedback/` after 90 days.
+
 ## Free Tier Limits
 
 - Workers: 100,000 requests/day
-- D1: 100,000 rows written/day, 5,000,000 rows read/day, 5 GB storage
-
-## Future Expansion (#347)
-
-Routes are namespaced under `/v1/` so future endpoints (`/v1/feedback`, `/v1/releases`, `/v1/notices`, `/v1/crash`) can be added to the same Worker without breaking existing clients.
+- D1: 500 MB per DB, 100,000 rows written/day, 5,000,000 rows read/day, 5 GB total storage
+- R2: 10 GB storage/month, 1M writes/month, 10M reads/month, free egress
