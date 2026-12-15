@@ -68,6 +68,7 @@
   }
 
   const MAX_ANNOUNCEMENTS = 10
+  const SEEN_RELEASE_VERSION_KEY = 'vinta_seen_release_notes_version'
 
   const cached = getCachedAnnouncements()
   let announcements = $state<AnnouncementItem[]>(cached?.items || [])
@@ -83,6 +84,26 @@
   let selectedAppFilter = $state<string | null>(null)
   let failedFilterIcons = new SvelteSet<string>()
   let filterBarEl = $state<HTMLDivElement | null>(null)
+
+  let seenReleaseVersion = $state<string>(readSeenReleaseVersion())
+
+  function readSeenReleaseVersion(): string {
+    try {
+      return localStorage.getItem(SEEN_RELEASE_VERSION_KEY) || ''
+    } catch {
+      return ''
+    }
+  }
+
+  function markLatestReleaseSeen(version: string) {
+    if (!version) return
+    seenReleaseVersion = version
+    try {
+      localStorage.setItem(SEEN_RELEASE_VERSION_KEY, version)
+    } catch {
+      // Ignore storage write failure
+    }
+  }
 
   const isImageSrc = (src: string | undefined): src is string =>
     Boolean(
@@ -122,18 +143,27 @@
     return Object.values(map)
   })
 
-  const collapsedReleases = new SvelteSet<string>()
+  const expandedAnnouncements = new SvelteSet<string>()
+
+  function isAnnouncementExpanded(item: AnnouncementItem): boolean {
+    return expandedAnnouncements.has(item.id)
+  }
+
+  function toggleAnnouncement(item: AnnouncementItem) {
+    if (expandedAnnouncements.has(item.id)) {
+      expandedAnnouncements.delete(item.id)
+    } else {
+      expandedAnnouncements.add(item.id)
+    }
+  }
+
   const expandedReleases = new SvelteSet<string>()
 
-  function toggleRelease(version: string, idx: number) {
-    if (idx === 0) {
-      if (collapsedReleases.has(version)) {
-        collapsedReleases.delete(version)
-      } else {
-        collapsedReleases.add(version)
-      }
-      return
-    }
+  function isReleaseExpanded(version: string): boolean {
+    return expandedReleases.has(version)
+  }
+
+  function toggleRelease(version: string) {
     if (expandedReleases.has(version)) {
       expandedReleases.delete(version)
     } else {
@@ -191,21 +221,40 @@
   }
   $effect(syncClearConfirmState)
 
+  const unreadAnnouncementCount = $derived.by(() => {
+    const explicit = announcements.filter((a) => a.isUnread).length
+    if (explicit > 0) return explicit
+    return hasUnread ? 1 : 0
+  })
+
+  const latestReleaseVersion = $derived(
+    releaseNotesSeries[0]?.version || $appInfoStore?.version || ''
+  )
+
+  const hasUnseenRelease = $derived(
+    Boolean(
+      latestReleaseVersion && latestReleaseVersion !== seenReleaseVersion
+    )
+  )
+
   const headerTabs = $derived<TabItem<NotificationsOverlayTab>[]>([
     {
       id: 'notifications',
       label: $tStore('dock.notifications'),
-      icon: Bell
+      icon: Bell,
+      badge: $notifData.length > 0 ? $notifData.length : undefined
     },
     {
       id: 'announcements',
       label: $tStore('apps.announcements_name'),
-      icon: Megaphone
+      icon: Megaphone,
+      badge: unreadAnnouncementCount > 0 ? unreadAnnouncementCount : undefined
     },
     {
       id: 'releases',
       label: $tStore('release_notes.title'),
-      icon: ScrollText
+      icon: ScrollText,
+      badge: hasUnseenRelease ? 1 : undefined
     }
   ])
 
@@ -230,6 +279,12 @@
     const version = $appInfoStore?.version || '0.1.0'
     releaseNotesSeries = await getReleaseNotesSeries(version)
     isLoadingNotes = false
+    if (
+      $notificationsOverlayTabStore === 'releases' &&
+      releaseNotesSeries[0]?.version
+    ) {
+      markLatestReleaseSeen(releaseNotesSeries[0].version)
+    }
   }
 
   async function handleMarkRead() {
@@ -239,6 +294,12 @@
   }
 
   function ensureFeedLoaded() {
+    if (
+      $notificationsOverlayTabStore === 'releases' &&
+      releaseNotesSeries[0]?.version
+    ) {
+      markLatestReleaseSeen(releaseNotesSeries[0].version)
+    }
     if (loadedExtraTabs) return
     if (
       $notificationsOverlayTabStore === 'announcements' ||
@@ -412,64 +473,81 @@
             {:else}
               <div class="overlay-feed-list">
                 {#each visibleAnnouncements as item (item.id)}
+                  {@const isExpanded = isAnnouncementExpanded(item)}
                   <BentoCard
                     variant="bento"
                     class="overlay-feed-card {item.isUnread ? 'is-unread' : ''}"
                   >
-                    <div class="author-meta-row">
-                      <div class="author-info-box">
-                        <div class="author-avatar-box">
-                          {#if item.authorAvatar && !failedAvatars.has(item.authorAvatar)}
-                            <img
-                              src={item.authorAvatar}
-                              alt=""
-                              class="author-avatar-img"
-                              onerror={() => {
-                                if (item.authorAvatar)
-                                  failedAvatars.add(item.authorAvatar)
-                              }}
-                            />
-                          {:else}
-                            <div class="author-avatar-fallback">
-                              <User size={12} />
-                            </div>
+                    <button
+                      type="button"
+                      class="feed-card-toggle"
+                      aria-expanded={isExpanded}
+                      onclick={() => toggleAnnouncement(item)}
+                    >
+                      <div class="announcement-toggle-meta">
+                        <span class="announcement-toggle-title">
+                          {item.title}
+                        </span>
+                        <div class="post-meta-right">
+                          {#if item.isUnread}
+                            <span class="card-unread-pill">
+                              {$tStore('announcements.new_badge')}
+                            </span>
+                          {/if}
+                          {#if item.publishedAt}
+                            <span class="card-item-date">{item.publishedAt}</span>
                           {/if}
                         </div>
-                        <span class="author-name">
-                          {item.authorName || 'Vinta Team'}
-                        </span>
                       </div>
+                      <ChevronDown
+                        size={14}
+                        class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
+                      />
+                    </button>
 
-                      <div class="post-meta-right">
-                        {#if item.publishedAt}
-                          <span class="card-item-date">{item.publishedAt}</span>
-                        {/if}
-                        {#if item.isUnread}
-                          <span class="card-unread-pill">
-                            {$tStore('announcements.new_badge')}
+                    {#if isExpanded}
+                      <div class="author-meta-row">
+                        <div class="author-info-box">
+                          <div class="author-avatar-box">
+                            {#if item.authorAvatar && !failedAvatars.has(item.authorAvatar)}
+                              <img
+                                src={item.authorAvatar}
+                                alt=""
+                                class="author-avatar-img"
+                                onerror={() => {
+                                  if (item.authorAvatar)
+                                    failedAvatars.add(item.authorAvatar)
+                                }}
+                              />
+                            {:else}
+                              <div class="author-avatar-fallback">
+                                <User size={12} />
+                              </div>
+                            {/if}
+                          </div>
+                          <span class="author-name">
+                            {item.authorName || 'Vinta Team'}
                           </span>
-                        {/if}
+                        </div>
                       </div>
-                    </div>
 
-                    <h3 class="feed-card-title">{item.title}</h3>
+                      {#if item.body}
+                        <div class="feed-card-markdown">
+                          <MarkdownViewer content={item.body} />
+                        </div>
+                      {/if}
 
-                    {#if item.body}
-                      <div class="feed-card-markdown">
-                        <MarkdownViewer content={item.body} />
-                      </div>
-                    {/if}
-
-                    {#if item.url}
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        class="card-item-link"
-                      >
-                        <span>{$tStore('announcements.view_github')}</span>
-                        <ArrowUpRight size={12} />
-                      </a>
+                      {#if item.url}
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="card-item-link"
+                        >
+                          <span>{$tStore('announcements.view_github')}</span>
+                          <ArrowUpRight size={12} />
+                        </a>
+                      {/if}
                     {/if}
                   </BentoCard>
                 {/each}
@@ -484,26 +562,14 @@
               </div>
             {:else}
               <div class="overlay-feed-list">
-                {#each releaseNotesSeries as entry, idx (entry.version)}
-                  {@const isExpanded =
-                    idx === 0
-                      ? !collapsedReleases.has(entry.version)
-                      : expandedReleases.has(entry.version)}
-                  {#if idx === 0}
-                    <div class="releases-section-header">
-                      {$tStore('release_notes.current_section')}
-                    </div>
-                  {:else if idx === 1}
-                    <div class="releases-section-header is-spaced">
-                      {$tStore('release_notes.previous_section')}
-                    </div>
-                  {/if}
+                {#each releaseNotesSeries as entry (entry.version)}
+                  {@const isExpanded = isReleaseExpanded(entry.version)}
                   <BentoCard variant="bento" class="overlay-feed-card">
                     <button
                       type="button"
                       class="feed-card-toggle"
                       aria-expanded={isExpanded}
-                      onclick={() => toggleRelease(entry.version, idx)}
+                      onclick={() => toggleRelease(entry.version)}
                     >
                       <div class="overlay-version-pill">
                         <ScrollText size={12} />
@@ -519,19 +585,19 @@
                         <MarkdownViewer content={entry.body} />
                       </div>
                     {/if}
-                    {#if idx === releaseNotesSeries.length - 1 && $appInfoStore?.repoUrl}
-                      <a
-                        href="{$appInfoStore.repoUrl}/releases"
-                        target="_blank"
-                        rel="noreferrer"
-                        class="card-item-link"
-                      >
-                        <span>{$tStore('release_notes.view_all_github')}</span>
-                        <ArrowUpRight size={12} />
-                      </a>
-                    {/if}
                   </BentoCard>
                 {/each}
+                {#if $appInfoStore?.repoUrl}
+                  <a
+                    href="{$appInfoStore.repoUrl}/releases"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="card-item-link releases-github-link"
+                  >
+                    <span>{$tStore('release_notes.view_all_github')}</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                {/if}
               </div>
             {/if}
           </ScrollView>
