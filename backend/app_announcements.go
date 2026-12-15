@@ -49,7 +49,7 @@ func resolveCacheDir() (string, error) {
 func (a *App) GetReleaseNotes(version string) (string, error) {
 	cleanVersion := strings.TrimSpace(version)
 	if cleanVersion == "" {
-		cleanVersion = AppVersion
+		cleanVersion = EffectiveAppVersion()
 	}
 	cleanVersion = strings.TrimLeft(cleanVersion, "vV")
 	if cleanVersion == "" {

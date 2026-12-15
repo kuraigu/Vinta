@@ -94,7 +94,7 @@ func (a *App) GetAppInfo() AppInfo {
 	isOfficial := BuildType == "Official" || BuildType == "Release"
 	return AppInfo{
 		Name:            "Vinta",
-		Version:         AppVersion,
+		Version:         EffectiveAppVersion(),
 		GitCommit:       GitCommit,
 		BuildType:       BuildType,
 		BuildTime:       getBuildTime(),
