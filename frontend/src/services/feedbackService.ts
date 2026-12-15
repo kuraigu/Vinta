@@ -5,11 +5,19 @@
  * file pre-filled bug reports on GitHub without having to copy system info manually.
  */
 
+import { Call } from '@wailsio/runtime'
 import {
+  GetIntegrationCapabilities,
   GetSystemDiagnostics,
   OpenFeedbackIssue,
   OpenFeatureRequest
 } from '../../bindings/Vinta/backend/app'
+
+export interface FeedbackSubmitResult {
+  ok: boolean
+  id: number
+  hasScreenshot?: boolean
+}
 
 /**
  * System diagnostics information gathered from host environment.
@@ -71,4 +79,36 @@ export async function requestFeature(
   } catch (err) {
     console.error('Failed to open feature request:', err)
   }
+}
+
+/**
+ * Checks whether the configured Cloudflare edge relay is available for direct feedback.
+ */
+export async function hasFeedbackRelay(): Promise<boolean> {
+  try {
+    const res = (await GetIntegrationCapabilities()) as {
+      hasRelay?: boolean
+    } | null
+    return Boolean(res?.hasRelay)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Submits feedback directly to the configured Cloudflare relay without leaving the app.
+ */
+export async function submitFeedbackDirect(
+  kind: 'bug' | 'feature' | 'contact',
+  title: string,
+  describe: string,
+  extra: string = ''
+): Promise<FeedbackSubmitResult> {
+  return (await Call.ByName(
+    'Vinta/backend.App.SubmitFeedbackDirect',
+    kind,
+    title,
+    describe,
+    extra
+  )) as FeedbackSubmitResult
 }

@@ -11,7 +11,8 @@
     ShieldCheck,
     GitBranch,
     Bug,
-    Lightbulb
+    Lightbulb,
+    Mail
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
@@ -26,6 +27,7 @@
     GetAppInfo,
     GetContributors
   } from '../../../../bindings/Vinta/backend/app.js'
+  import { hasFeedbackRelay } from '../../../services/feedbackService'
 
   interface AppInfoData {
     name: string
@@ -64,6 +66,7 @@
   })
 
   let contributors = $state<ContributorItem[]>([])
+  let relayAvailable = $state(false)
   let maintainersOpen = $state(true)
   let contributorsOpen = $state(false)
   let testersOpen = $state(false)
@@ -173,6 +176,11 @@
         }
       })
       .catch(() => {})
+    hasFeedbackRelay()
+      .then((available) => {
+        relayAvailable = available
+      })
+      .catch(() => {})
   })
 </script>
 
@@ -214,15 +222,36 @@
   <SettingSectionHeader title={$tStore('about.project_resources')} />
   <BentoCard variant="bento" class="about-links-card">
     <div class="about-links-stack">
-      <SettingActionButton
-        href={appInfo.repoUrl}
-        target="_blank"
-        rel="noreferrer"
-        fullWidth={true}
-      >
-        <ArrowUpRight size={14} strokeWidth={2} />
-        <span>{$tStore('about.repository')}</span>
-      </SettingActionButton>
+      {#if relayAvailable}
+        <div class="about-links-row">
+          <SettingActionButton
+            href={appInfo.repoUrl}
+            target="_blank"
+            rel="noreferrer"
+            fullWidth={true}
+          >
+            <ArrowUpRight size={14} strokeWidth={2} />
+            <span>{$tStore('about.repository')}</span>
+          </SettingActionButton>
+          <SettingActionButton
+            onclick={() => openFeedbackModal('contact')}
+            fullWidth={true}
+          >
+            <Mail size={14} strokeWidth={2} />
+            <span>{$tStore('about.feedback_type_contact')}</span>
+          </SettingActionButton>
+        </div>
+      {:else}
+        <SettingActionButton
+          href={appInfo.repoUrl}
+          target="_blank"
+          rel="noreferrer"
+          fullWidth={true}
+        >
+          <ArrowUpRight size={14} strokeWidth={2} />
+          <span>{$tStore('about.repository')}</span>
+        </SettingActionButton>
+      {/if}
       <div class="about-links-row">
         <SettingActionButton
           onclick={() => openFeedbackModal('bug')}

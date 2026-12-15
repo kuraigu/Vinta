@@ -24,6 +24,7 @@ type IntegrationCapabilities struct {
 	HasGoogleOAuth bool `json:"hasGoogleOAuth"`
 	HasFirebase    bool `json:"hasFirebase"`
 	HasGitHubOAuth bool `json:"hasGitHubOAuth"`
+	HasRelay       bool `json:"hasRelay"`
 }
 
 var (
@@ -71,14 +72,18 @@ func ensureLocalEnvLoaded() {
 	})
 }
 
-// GetEnvConfig resolves a configuration key from process environment, local .env files, or build-time ldflags.
+// GetEnvConfig resolves a configuration key.
+// Official and Release builds return only -ldflags-injected values and never read process env or local .env files.
 func GetEnvConfig(key string) string {
-	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-		return v
-	}
-	ensureLocalEnvLoaded()
-	if v := strings.TrimSpace(localEnvMap[key]); v != "" {
-		return v
+	isOfficial := BuildType == "Official" || BuildType == "Release"
+	if !isOfficial {
+		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+			return v
+		}
+		ensureLocalEnvLoaded()
+		if v := strings.TrimSpace(localEnvMap[key]); v != "" {
+			return v
+		}
 	}
 	switch key {
 	case "VINTA_FIREBASE_API_KEY":
@@ -104,5 +109,6 @@ func (a *App) GetIntegrationCapabilities() IntegrationCapabilities {
 		HasGoogleOAuth: GetEnvConfig("VINTA_GOOGLE_CLIENT_ID") != "",
 		HasFirebase:    GetEnvConfig("VINTA_FIREBASE_API_KEY") != "" && GetEnvConfig("VINTA_FIREBASE_PROJECT_ID") != "",
 		HasGitHubOAuth: GetEnvConfig("VINTA_GITHUB_CLIENT_ID") != "",
+		HasRelay:       GetEnvConfig("VINTA_STATS_URL") != "",
 	}
 }

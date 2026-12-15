@@ -358,33 +358,41 @@ func (a *App) CheckForUpdates(force bool) (*UpdateCheckResult, error) {
 		}
 	}
 
-	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/releases?per_page=30", repo)
+	githubAPIURL := fmt.Sprintf("https://api.github.com/repos/%s/releases?per_page=30", repo)
+	apiURL := githubAPIURL
+	var fallbackURL string
 	if customURL := strings.TrimSpace(os.Getenv("VINTA_UPDATE_URL")); customURL != "" {
 		apiURL = customURL
+	} else if !isCustom {
+		if relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/"); relayURL != "" {
+			apiURL = relayURL + "/v1/releases"
+			fallbackURL = githubAPIURL
+		}
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}
-	req, err := http.NewRequest("GET", apiURL, nil)
-	if err != nil {
-		return &UpdateCheckResult{
-			Status:          "error",
-			UpdateAvailable: false,
-			CurrentVersion:  currentVersion,
-			CheckedAt:       now,
-			Message:         fmt.Sprintf("Failed to construct update request: %v", err),
-			IsPortable:      isPortable,
-			IsCustomRepo:    isCustom,
-		}, nil
+	doReleaseReq := func(targetURL string) (*http.Response, error) {
+		req, reqErr := http.NewRequest("GET", targetURL, nil)
+		if reqErr != nil {
+			return nil, reqErr
+		}
+		req.Header.Set("User-Agent", "Vinta-Update-Checker/1.0")
+		req.Header.Set("Accept", "application/vnd.github.v3+json")
+		if strings.Contains(targetURL, "api.github.com") {
+			if token := resolveUpdaterToken(); token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+		}
+		return client.Do(req)
 	}
 
-	req.Header.Set("User-Agent", "Vinta-Update-Checker/1.0")
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
-
-	if token := resolveUpdaterToken(); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := doReleaseReq(apiURL)
+	if (err != nil || resp.StatusCode != http.StatusOK) && fallbackURL != "" {
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		resp, err = doReleaseReq(fallbackURL)
 	}
-
-	resp, err := client.Do(req)
 	if err != nil {
 		return &UpdateCheckResult{
 			Status:          "error",

@@ -9,7 +9,7 @@ import { get, writable } from 'svelte/store'
 import type { WeatherData } from '../services/weatherService'
 
 export type OverlayPageId = 'notifications' | 'apps' | 'feedback' | null
-export type FeedbackOverlayKind = 'bug' | 'feature'
+export type FeedbackOverlayKind = 'bug' | 'feature' | 'contact'
 export type AppsOverlayTab = 'island' | 'desktop'
 export type NotificationsOverlayTab =
   | 'notifications'
@@ -26,7 +26,8 @@ export const feedbackDraftsStore = writable<
   Record<FeedbackOverlayKind, FeedbackDraft>
 >({
   bug: { title: '', describe: '', extra: '' },
-  feature: { title: '', describe: '', extra: '' }
+  feature: { title: '', describe: '', extra: '' },
+  contact: { title: '', describe: '', extra: '' }
 })
 
 /**
