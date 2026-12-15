@@ -106,3 +106,15 @@ func (a *App) GetIntegrationCapabilities() IntegrationCapabilities {
 		HasGitHubOAuth: GetEnvConfig("VINTA_GITHUB_CLIENT_ID") != "",
 	}
 }
+
+// EffectiveAppVersion returns AppVersion, or the dev-only VINTA_APP_VERSION override
+// on non-official builds for testing versioned release notes and badges.
+func EffectiveAppVersion() string {
+	isOfficial := BuildType == "Official" || BuildType == "Release"
+	if !isOfficial {
+		if override := GetEnvConfig("VINTA_APP_VERSION"); override != "" {
+			return override
+		}
+	}
+	return AppVersion
+}

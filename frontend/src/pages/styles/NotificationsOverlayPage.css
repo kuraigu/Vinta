@@ -227,13 +227,6 @@
   contain-intrinsic-size: auto none auto 160px;
 }
 
-:global(.overlay-feed-card.is-unread) {
-  border-color: var(
-    --vinta-border-accent,
-    var(--vinta-accent-primary)
-  ) !important;
-}
-
 .author-meta-row {
   display: flex;
   align-items: center;
@@ -384,4 +377,33 @@
 
 .card-item-link:hover {
   opacity: 0.8;
+}
+
+.announcement-toggle-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.announcement-toggle-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--vinta-text-primary);
+  text-align: left;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.releases-github-link {
+  padding: 2px 4px 0;
 }
