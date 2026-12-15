@@ -498,6 +498,38 @@ export class DisplayLayout {
 }
 
 /**
+ * FeedbackSubmitResult contains the response metadata after direct relay submission.
+ */
+export class FeedbackSubmitResult {
+    "ok": boolean;
+    "id": number;
+    "hasScreenshot": boolean;
+
+    /** Creates a new FeedbackSubmitResult instance. */
+    constructor($$source: Partial<FeedbackSubmitResult> = {}) {
+        if (!("ok" in $$source)) {
+            this["ok"] = false;
+        }
+        if (!("id" in $$source)) {
+            this["id"] = 0;
+        }
+        if (!("hasScreenshot" in $$source)) {
+            this["hasScreenshot"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedbackSubmitResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedbackSubmitResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedbackSubmitResult($$parsedSource as Partial<FeedbackSubmitResult>);
+    }
+}
+
+/**
  * GitHubContributionDay represents a single day cell in the contribution heatmap.
  */
 export class GitHubContributionDay {
@@ -1124,6 +1156,7 @@ export class IntegrationCapabilities {
     "hasGoogleOAuth": boolean;
     "hasFirebase": boolean;
     "hasGitHubOAuth": boolean;
+    "hasRelay": boolean;
 
     /** Creates a new IntegrationCapabilities instance. */
     constructor($$source: Partial<IntegrationCapabilities> = {}) {
@@ -1135,6 +1168,9 @@ export class IntegrationCapabilities {
         }
         if (!("hasGitHubOAuth" in $$source)) {
             this["hasGitHubOAuth"] = false;
+        }
+        if (!("hasRelay" in $$source)) {
+            this["hasRelay"] = false;
         }
 
         Object.assign(this, $$source);

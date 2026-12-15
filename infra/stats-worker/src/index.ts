@@ -1,6 +1,9 @@
 export interface Env {
   DB: D1Database
+  FEEDBACK_MEDIA?: R2Bucket
   STATS_TOKEN: string
+  GITHUB_TOKEN?: string
+  GITHUB_REPO?: string
 }
 
 interface PingPayload {
@@ -17,18 +20,54 @@ type CloudflareRequest = Request & {
   }
 }
 
+interface ParsedFeedback {
+  kind: 'bug' | 'feature' | 'contact'
+  category: string
+  title: string
+  description: string
+  extra: string
+  diagnosticsJson: string
+  appVersion: string
+  installId: string
+  screenshot?: {
+    bytes: ArrayBuffer
+    contentType: string
+    ext: string
+  }
+}
+
+const DEFAULT_GITHUB_REPO = 'kuraigu/Vinta'
 const UUID_V4_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const VERSION_RE = /^[a-zA-Z0-9._+-]{1,64}$/
+const TAG_RE = /^[a-zA-Z0-9._+-]{1,64}$/
 const WINDOWS_BUILD_RE = /^[0-9.]{0,32}$/
 const COUNTRY_RE = /^[A-Z]{2}$/
+const CATEGORY_RE = /^[a-z0-9_-]{1,32}$/i
 const ALLOWED_ARCHES = new Set(['amd64', 'arm64', '386'])
 const ALLOWED_CHANNELS = new Set(['stable', 'prerelease', 'testing'])
+const ALLOWED_FEEDBACK_KINDS = new Set(['bug', 'feature', 'contact'])
+
+const MAX_TITLE_LEN = 160
+const MAX_BODY_LEN = 4000
+const MAX_EXTRA_LEN = 4000
+const MAX_DIAGNOSTICS_LEN = 8192
+const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024
+const DAILY_INSTALL_FEEDBACK_LIMIT = 5
+const DAILY_GLOBAL_FEEDBACK_LIMIT = 100
 
 function utcDateDaysAgo(days: number): string {
   const d = new Date()
   d.setUTCDate(d.getUTCDate() - days)
   return d.toISOString().slice(0, 10)
+}
+
+function getRepo(env: Env): string {
+  const raw = (env.GITHUB_REPO || DEFAULT_GITHUB_REPO).trim()
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(raw)) {
+    return raw
+  }
+  return DEFAULT_GITHUB_REPO
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -45,6 +84,20 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
+function authorizeAdmin(request: Request, env: Env): Response | null {
+  const token = (env.STATS_TOKEN || '').trim()
+  if (!token) {
+    return jsonResponse({ error: 'STATS_TOKEN is not configured' }, 503)
+  }
+
+  const authHeader = request.headers.get('authorization') || ''
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader)
+  if (!match || !constantTimeEqual(match[1].trim(), token)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401)
+  }
+  return null
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body, null, 2), {
     status,
@@ -53,6 +106,169 @@ function jsonResponse(body: unknown, status = 200): Response {
       'cache-control': 'no-store'
     }
   })
+}
+
+function detectImageType(
+  buf: ArrayBuffer
+): { contentType: string; ext: string } | null {
+  const bytes = new Uint8Array(buf)
+  if (bytes.length < 12) return null
+
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return { contentType: 'image/png', ext: 'png' }
+  }
+
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { contentType: 'image/jpeg', ext: 'jpg' }
+  }
+
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return { contentType: 'image/webp', ext: 'webp' }
+  }
+
+  return null
+}
+
+async function fetchEdgeCached(
+  cacheKeyUrl: string,
+  ttlSeconds: number,
+  upstreamFn: () => Promise<Response>,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const cache = caches.default
+  const cacheKey = new Request(cacheKeyUrl, { method: 'GET' })
+  const hit = await cache.match(cacheKey)
+  if (hit) {
+    return hit
+  }
+
+  const upstream = await upstreamFn()
+  if (!upstream.ok) {
+    return new Response(await upstream.text(), {
+      status: upstream.status,
+      headers: {
+        'content-type':
+          upstream.headers.get('content-type') || 'text/plain; charset=utf-8',
+        'cache-control': 'no-store'
+      }
+    })
+  }
+
+  const body = await upstream.arrayBuffer()
+  const contentType =
+    upstream.headers.get('content-type') || 'application/octet-stream'
+  const response = new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': contentType,
+      'cache-control': `public, max-age=${ttlSeconds}, s-maxage=${ttlSeconds}`
+    }
+  })
+
+  ctx.waitUntil(cache.put(cacheKey, response.clone()))
+  return response
+}
+
+function githubHeaders(env: Env, accept: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'User-Agent': 'Vinta-Edge-Relay/1.0',
+    Accept: accept
+  }
+  const token = (env.GITHUB_TOKEN || '').trim()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  return headers
+}
+
+async function handleReleases(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const repo = getRepo(env)
+  const upstreamUrl = `https://api.github.com/repos/${repo}/releases?per_page=30`
+  return fetchEdgeCached(
+    request.url,
+    300,
+    () =>
+      fetch(upstreamUrl, {
+        headers: githubHeaders(env, 'application/vnd.github+json')
+      }),
+    ctx
+  )
+}
+
+async function handleReleaseByTag(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  rawTag: string
+): Promise<Response> {
+  const tag = decodeURIComponent(rawTag).trim()
+  if (!TAG_RE.test(tag)) {
+    return jsonResponse({ error: 'Invalid release tag' }, 400)
+  }
+  const repo = getRepo(env)
+  const upstreamUrl = `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`
+  return fetchEdgeCached(
+    request.url,
+    3600,
+    () =>
+      fetch(upstreamUrl, {
+        headers: githubHeaders(env, 'application/vnd.github+json')
+      }),
+    ctx
+  )
+}
+
+async function handleAnnouncements(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const repo = getRepo(env)
+  const urls = [
+    `https://github.com/${repo}/discussions/categories/announcements.atom`,
+    `https://github.com/${repo}/discussions.atom`
+  ]
+
+  return fetchEdgeCached(
+    request.url,
+    600,
+    async () => {
+      let lastResp = new Response('Announcements unavailable', { status: 502 })
+      for (const target of urls) {
+        const resp = await fetch(target, {
+          headers: { 'User-Agent': 'Vinta-Edge-Relay/1.0' }
+        })
+        if (resp.ok) {
+          return resp
+        }
+        lastResp = resp
+      }
+      return lastResp
+    },
+    ctx
+  )
 }
 
 async function handlePing(
@@ -110,17 +326,342 @@ async function handlePing(
   return new Response(null, { status: 204 })
 }
 
-async function handleStats(request: Request, env: Env): Promise<Response> {
-  const token = (env.STATS_TOKEN || '').trim()
-  if (!token) {
-    return jsonResponse({ error: 'STATS_TOKEN is not configured' }, 503)
+async function parseFeedbackRequest(
+  request: Request
+): Promise<ParsedFeedback | { error: string; status: number }> {
+  const contentType = (request.headers.get('content-type') || '').toLowerCase()
+  let rawKind = ''
+  let rawCategory = 'general'
+  let rawTitle = ''
+  let rawDescription = ''
+  let rawExtra = ''
+  let rawDiagnostics = ''
+  let rawAppVersion = ''
+  let rawInstallId = ''
+  let screenshot: ParsedFeedback['screenshot']
+
+  if (contentType.includes('multipart/form-data')) {
+    let form: FormData
+    try {
+      form = await request.formData()
+    } catch {
+      return { error: 'Invalid multipart payload', status: 400 }
+    }
+    rawKind = String(form.get('kind') ?? '')
+    rawCategory = String(form.get('category') ?? 'general')
+    rawTitle = String(form.get('title') ?? '')
+    rawDescription = String(form.get('describe') ?? form.get('description') ?? '')
+    rawExtra = String(form.get('extra') ?? '')
+    rawDiagnostics = String(form.get('diagnostics') ?? '')
+    rawAppVersion = String(form.get('appVersion') ?? '')
+    rawInstallId = String(form.get('installId') ?? '')
+
+    const file = form.get('screenshot')
+    if (file instanceof File && file.size > 0) {
+      if (file.size > MAX_SCREENSHOT_BYTES) {
+        return { error: 'Screenshot exceeds 2 MB limit', status: 413 }
+      }
+      const bytes = await file.arrayBuffer()
+      const detected = detectImageType(bytes)
+      if (!detected) {
+        return {
+          error: 'Unsupported image format (PNG, JPEG, or WebP only)',
+          status: 400
+        }
+      }
+      screenshot = {
+        bytes,
+        contentType: detected.contentType,
+        ext: detected.ext
+      }
+    }
+  } else {
+    let body: Record<string, unknown>
+    try {
+      body = (await request.json()) as Record<string, unknown>
+    } catch {
+      return { error: 'Invalid JSON payload', status: 400 }
+    }
+    rawKind = typeof body.kind === 'string' ? body.kind : ''
+    rawCategory = typeof body.category === 'string' ? body.category : 'general'
+    rawTitle = typeof body.title === 'string' ? body.title : ''
+    rawDescription =
+      typeof body.describe === 'string'
+        ? body.describe
+        : typeof body.description === 'string'
+          ? body.description
+          : ''
+    rawExtra = typeof body.extra === 'string' ? body.extra : ''
+    rawAppVersion = typeof body.appVersion === 'string' ? body.appVersion : ''
+    rawInstallId = typeof body.installId === 'string' ? body.installId : ''
+    if (typeof body.diagnostics === 'string') {
+      rawDiagnostics = body.diagnostics
+    } else if (body.diagnostics && typeof body.diagnostics === 'object') {
+      rawDiagnostics = JSON.stringify(body.diagnostics)
+    }
   }
 
-  const authHeader = request.headers.get('authorization') || ''
-  const match = /^Bearer\s+(.+)$/i.exec(authHeader)
-  if (!match || !constantTimeEqual(match[1].trim(), token)) {
-    return jsonResponse({ error: 'Unauthorized' }, 401)
+  const kind = rawKind.trim().toLowerCase()
+  const category = rawCategory.trim().toLowerCase() || 'general'
+  const title = rawTitle.trim()
+  const description = rawDescription.trim()
+  const extra = rawExtra.trim()
+  const diagnosticsJson = rawDiagnostics.trim()
+  const appVersion = rawAppVersion.trim()
+  const installId = rawInstallId.trim()
+
+  if (!ALLOWED_FEEDBACK_KINDS.has(kind)) {
+    return { error: 'Invalid feedback kind', status: 400 }
   }
+  if (!CATEGORY_RE.test(category)) {
+    return { error: 'Invalid category', status: 400 }
+  }
+  if (title.length < 3 || title.length > MAX_TITLE_LEN) {
+    return { error: 'Title must be between 3 and 160 characters', status: 400 }
+  }
+  if (description.length < 3 || description.length > MAX_BODY_LEN) {
+    return {
+      error: 'Description must be between 3 and 4000 characters',
+      status: 400
+    }
+  }
+  if (extra.length > MAX_EXTRA_LEN) {
+    return { error: 'Extra details exceed 4000 characters', status: 400 }
+  }
+  if (diagnosticsJson.length > MAX_DIAGNOSTICS_LEN) {
+    return { error: 'Diagnostics payload is too large', status: 400 }
+  }
+  if (appVersion && !VERSION_RE.test(appVersion)) {
+    return { error: 'Invalid appVersion', status: 400 }
+  }
+  if (installId && !UUID_V4_RE.test(installId)) {
+    return { error: 'Invalid installId', status: 400 }
+  }
+
+  return {
+    kind: kind as 'bug' | 'feature' | 'contact',
+    category,
+    title,
+    description,
+    extra,
+    diagnosticsJson,
+    appVersion,
+    installId,
+    screenshot
+  }
+}
+
+async function checkAndIncrementRateLimit(
+  env: Env,
+  bucketKey: string,
+  day: string,
+  limit: number
+): Promise<boolean> {
+  const row = await env.DB.prepare(
+    `SELECT count FROM feedback_rate_limits WHERE bucket_key = ?1`
+  )
+    .bind(bucketKey)
+    .first<{ count: number }>()
+
+  if ((row?.count ?? 0) >= limit) {
+    return false
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO feedback_rate_limits (bucket_key, day, count)
+     VALUES (?1, ?2, 1)
+     ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1`
+  )
+    .bind(bucketKey, day)
+    .run()
+
+  return true
+}
+
+async function handleSubmitFeedback(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const parsed = await parseFeedbackRequest(request)
+  if ('error' in parsed) {
+    return jsonResponse({ error: parsed.error }, parsed.status)
+  }
+
+  if (parsed.screenshot && !env.FEEDBACK_MEDIA) {
+    return jsonResponse(
+      { error: 'Screenshot storage is not configured on this relay' },
+      503
+    )
+  }
+
+  const today = utcDateDaysAgo(0)
+  const yesterday = utcDateDaysAgo(1)
+
+  const globalAllowed = await checkAndIncrementRateLimit(
+    env,
+    `global:${today}`,
+    today,
+    DAILY_GLOBAL_FEEDBACK_LIMIT
+  )
+  if (!globalAllowed) {
+    return jsonResponse(
+      { error: 'Daily feedback limit reached. Please try again tomorrow.' },
+      429
+    )
+  }
+
+  if (parsed.installId) {
+    const installAllowed = await checkAndIncrementRateLimit(
+      env,
+      `install:${parsed.installId}:${today}`,
+      today,
+      DAILY_INSTALL_FEEDBACK_LIMIT
+    )
+    if (!installAllowed) {
+      return jsonResponse(
+        { error: 'Too many submissions today. Please try again tomorrow.' },
+        429
+      )
+    }
+  }
+
+  const dupSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const duplicate = await env.DB.prepare(
+    `SELECT id FROM feedback
+     WHERE kind = ?1 AND title = ?2 AND description = ?3 AND created_at >= ?4
+     LIMIT 1`
+  )
+    .bind(parsed.kind, parsed.title, parsed.description, dupSince)
+    .first<{ id: number }>()
+  if (duplicate) {
+    return jsonResponse(
+      { error: 'Duplicate feedback already received recently.' },
+      409
+    )
+  }
+
+  let screenshotKey = ''
+  if (parsed.screenshot && env.FEEDBACK_MEDIA) {
+    screenshotKey = `feedback/${today}/${crypto.randomUUID()}.${parsed.screenshot.ext}`
+    await env.FEEDBACK_MEDIA.put(screenshotKey, parsed.screenshot.bytes, {
+      httpMetadata: { contentType: parsed.screenshot.contentType }
+    })
+  }
+
+  const nowIso = new Date().toISOString()
+  await env.DB.prepare(
+    `INSERT INTO feedback (kind, category, title, description, extra, diagnostics_json, screenshot_key, app_version, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+  )
+    .bind(
+      parsed.kind,
+      parsed.category,
+      parsed.title,
+      parsed.description,
+      parsed.extra,
+      parsed.diagnosticsJson,
+      screenshotKey,
+      parsed.appVersion,
+      nowIso
+    )
+    .run()
+
+  ctx.waitUntil(
+    env.DB.prepare(`DELETE FROM feedback_rate_limits WHERE day < ?1`)
+      .bind(yesterday)
+      .run()
+  )
+
+  return jsonResponse({ ok: true }, 201)
+}
+
+async function handleListFeedback(
+  request: Request,
+  env: Env
+): Promise<Response> {
+  const authError = authorizeAdmin(request, env)
+  if (authError) return authError
+
+  const url = new URL(request.url)
+  const rawLimit = Number(url.searchParams.get('limit') || '50')
+  const limit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(100, Math.floor(rawLimit)))
+    : 50
+  const kind = (url.searchParams.get('kind') || '').trim().toLowerCase()
+
+  if (kind && ALLOWED_FEEDBACK_KINDS.has(kind)) {
+    const rows = await env.DB.prepare(
+      `SELECT id, kind, category, title, description, extra, diagnostics_json AS diagnosticsJson,
+              screenshot_key AS screenshotKey, app_version AS appVersion, created_at AS createdAt
+       FROM feedback
+       WHERE kind = ?1
+       ORDER BY id DESC
+       LIMIT ?2`
+    )
+      .bind(kind, limit)
+      .all()
+    return jsonResponse({ items: rows.results ?? [] })
+  }
+
+  const rows = await env.DB.prepare(
+    `SELECT id, kind, category, title, description, extra, diagnostics_json AS diagnosticsJson,
+            screenshot_key AS screenshotKey, app_version AS appVersion, created_at AS createdAt
+     FROM feedback
+     ORDER BY id DESC
+     LIMIT ?1`
+  )
+    .bind(limit)
+    .all()
+
+  return jsonResponse({ items: rows.results ?? [] })
+}
+
+async function handleGetFeedbackScreenshot(
+  request: Request,
+  env: Env,
+  rawId: string
+): Promise<Response> {
+  const authError = authorizeAdmin(request, env)
+  if (authError) return authError
+
+  if (!env.FEEDBACK_MEDIA) {
+    return jsonResponse({ error: 'R2 storage is not configured' }, 503)
+  }
+
+  const id = Number(rawId)
+  if (!Number.isInteger(id) || id <= 0) {
+    return jsonResponse({ error: 'Invalid feedback id' }, 400)
+  }
+
+  const row = await env.DB.prepare(
+    `SELECT screenshot_key AS screenshotKey FROM feedback WHERE id = ?1`
+  )
+    .bind(id)
+    .first<{ screenshotKey: string }>()
+
+  if (!row || !row.screenshotKey) {
+    return jsonResponse({ error: 'Screenshot not found' }, 404)
+  }
+
+  const object = await env.FEEDBACK_MEDIA.get(row.screenshotKey)
+  if (!object) {
+    return jsonResponse({ error: 'Screenshot object missing' }, 404)
+  }
+
+  return new Response(object.body, {
+    status: 200,
+    headers: {
+      'content-type':
+        object.httpMetadata?.contentType || 'application/octet-stream',
+      'cache-control': 'private, max-age=3600'
+    }
+  })
+}
+
+async function handleStats(request: Request, env: Env): Promise<Response> {
+  const authError = authorizeAdmin(request, env)
+  if (authError) return authError
 
   const today = utcDateDaysAgo(0)
   const wauSince = utcDateDaysAgo(6)
@@ -215,7 +756,11 @@ async function handleStats(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext
+  ): Promise<Response> {
     const url = new URL(request.url)
 
     if (request.method === 'POST' && url.pathname === '/v1/ping') {
@@ -223,6 +768,31 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/v1/stats') {
       return handleStats(request, env)
+    }
+    if (request.method === 'GET' && url.pathname === '/v1/releases') {
+      return handleReleases(request, env, ctx)
+    }
+    if (
+      request.method === 'GET' &&
+      url.pathname.startsWith('/v1/releases/')
+    ) {
+      const tag = url.pathname.slice('/v1/releases/'.length)
+      return handleReleaseByTag(request, env, ctx, tag)
+    }
+    if (request.method === 'GET' && url.pathname === '/v1/announcements') {
+      return handleAnnouncements(request, env, ctx)
+    }
+    if (request.method === 'POST' && url.pathname === '/v1/feedback') {
+      return handleSubmitFeedback(request, env, ctx)
+    }
+    if (request.method === 'GET' && url.pathname === '/v1/feedback') {
+      return handleListFeedback(request, env)
+    }
+    const screenshotMatch = /^\/v1\/feedback\/(\d+)\/screenshot$/.exec(
+      url.pathname
+    )
+    if (request.method === 'GET' && screenshotMatch) {
+      return handleGetFeedbackScreenshot(request, env, screenshotMatch[1])
     }
 
     return new Response(null, { status: 404 })
