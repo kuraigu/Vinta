@@ -96,6 +96,29 @@
   let ctxPreferAbove = $state(false)
   let ctxApp = $state<WebAppItem | null>(null)
   let ctxMode = $state<'tile' | 'tab' | 'picker' | 'size' | 'more'>('tile')
+  const requestedFaviconIds = new Set<string>()
+
+  $effect(function hydrateStarterFaviconsEffect() {
+    if (!expanded) return
+    for (const app of $webAppsStore) {
+      if (app.iconDataUrl || requestedFaviconIds.has(app.id)) continue
+      requestedFaviconIds.add(app.id)
+      const targetId = app.id
+      const targetUrl = app.url
+      void FetchWebAppFavicon(targetUrl)
+        .then((iconDataUrl) => {
+          if (!iconDataUrl) return
+          webAppsStore.update((prev) =>
+            prev.map((a) =>
+              a.id === targetId && a.url === targetUrl && !a.iconDataUrl
+                ? { ...a, iconDataUrl }
+                : a
+            )
+          )
+        })
+        .catch(() => {})
+    }
+  })
   let lastClosedMenuMode: typeof ctxMode | null = null
   let lastClosedMenuAt = 0
   let activeViewportId = $state('')

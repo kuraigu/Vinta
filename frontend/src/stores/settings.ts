@@ -807,6 +807,27 @@ const DEFAULT_WEB_APPS: WebAppItem[] = [
     url: 'https://www.youtube.com',
     zoom: 0.85,
     createdAt: 0
+  },
+  {
+    id: 'starter-tiktok',
+    name: 'TikTok',
+    url: 'https://www.tiktok.com',
+    zoom: 0.85,
+    createdAt: 1
+  },
+  {
+    id: 'starter-instagram',
+    name: 'Instagram',
+    url: 'https://www.instagram.com',
+    zoom: 0.85,
+    createdAt: 2
+  },
+  {
+    id: 'starter-messenger',
+    name: 'Messenger',
+    url: 'https://www.messenger.com',
+    zoom: 0.85,
+    createdAt: 3
   }
 ]
 
