@@ -1842,6 +1842,47 @@ export class VintaThemeManifest {
 }
 
 /**
+ * WebAppCutoutRect describes a viewport-local physical pixel rectangle subtracted
+ * from the embedded WebView2 child HWND region so floating Vinta UI renders above it.
+ */
+export class WebAppCutoutRect {
+    "x": number;
+    "y": number;
+    "w": number;
+    "h": number;
+    "r": number;
+
+    /** Creates a new WebAppCutoutRect instance. */
+    constructor($$source: Partial<WebAppCutoutRect> = {}) {
+        if (!("x" in $$source)) {
+            this["x"] = 0;
+        }
+        if (!("y" in $$source)) {
+            this["y"] = 0;
+        }
+        if (!("w" in $$source)) {
+            this["w"] = 0;
+        }
+        if (!("h" in $$source)) {
+            this["h"] = 0;
+        }
+        if (!("r" in $$source)) {
+            this["r"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WebAppCutoutRect instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WebAppCutoutRect {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WebAppCutoutRect($$parsedSource as Partial<WebAppCutoutRect>);
+    }
+}
+
+/**
  * WindowsAppItem describes a discovered Start Menu shortcut or UWP application.
  */
 export class WindowsAppItem {

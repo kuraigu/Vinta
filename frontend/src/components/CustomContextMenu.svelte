@@ -23,10 +23,19 @@
     x: number
     y: number
     items: ContextMenuItem[]
+    preferAbove?: boolean
+    instant?: boolean
     onclose: () => void
   }
 
-  let { x, y, items, onclose }: Props = $props()
+  let {
+    x,
+    y,
+    items,
+    preferAbove = false,
+    instant = false,
+    onclose
+  }: Props = $props()
 
   let adjustedX = $state(0)
   let adjustedY = $state(0)
@@ -45,7 +54,8 @@
           const naturalW = (node.offsetWidth || node.scrollWidth || 164) * scale
           const naturalH =
             (node.offsetHeight || node.scrollHeight || 160) * scale
-          const clamped = clampToBounds(x, y, naturalW, naturalH)
+          const targetY = preferAbove ? y - naturalH : y
+          const clamped = clampToBounds(x, targetY, naturalW, naturalH)
           adjustedX = clamped.x
           adjustedY = clamped.y
           requestAnimationFrame(() => {
@@ -101,7 +111,7 @@
   use:clickOutside
   class="ctx-menu no-swipe"
   style="left: {adjustedX / getUiScale()}px; top: {adjustedY / getUiScale()}px;"
-  transition:slide={{ duration: 100, axis: 'y' }}
+  transition:slide={{ duration: instant ? 0 : 100, axis: 'y' }}
   onintroend={() => Events.Emit('vinta:resync-bounds')}
   onmousedown={stopPropagation}
   role="menu"

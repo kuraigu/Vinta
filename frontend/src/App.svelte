@@ -105,6 +105,8 @@
     glowIntensityStore,
     globalMediaStore,
     ISLAND_WIDTH_TIERS,
+    WEBAPP_SIZE_PRESETS,
+    webAppSizePresetStore,
     OVERLAY_DIMENSIONS,
     type IslandConfig,
     homeWidgetsVisibilityStore,
@@ -417,6 +419,49 @@
     Boolean($updateInfoStore?.updateAvailable)
   )
 
+  let activeSplitSecondaryEntry = $derived.by(() => {
+    const splitId = $splitSecondaryPageIdStore
+    if (!expanded || isHidden || $activeOverlayStore !== null || !splitId) {
+      return undefined
+    }
+    const entry = PAGE_MAPPINGS[splitId]
+    const activeId = activePage
+      ? PAGE_ID_BY_COMPONENT.get(activePage as Component)
+      : undefined
+    if (
+      !entry ||
+      entry.config === islandConfig ||
+      !isSplitCapablePageId(activeId)
+    ) {
+      return undefined
+    }
+    return entry
+  })
+
+  let webAppExpandedBounds = $derived.by(() => {
+    const preset =
+      WEBAPP_SIZE_PRESETS[$webAppSizePresetStore] ??
+      WEBAPP_SIZE_PRESETS.portrait
+    const dpr = activeMonitor.dpiScale || 1
+    const scale = effectiveUiScale || 1
+    const splitReserve = activeSplitSecondaryEntry
+      ? activeSplitSecondaryEntry.config.expanded.w + 1
+      : 0
+    const maxLogicalW = activeMonitor.width
+      ? Math.max(
+          340,
+          Math.floor((activeMonitor.width / dpr - 32) / scale) - splitReserve
+        )
+      : preset.w
+    const maxLogicalH = activeMonitor.height
+      ? Math.max(320, Math.floor((activeMonitor.height / dpr - 72) / scale))
+      : preset.h
+    return {
+      w: Math.min(preset.w, maxLogicalW),
+      h: Math.min(preset.h, maxLogicalH)
+    }
+  })
+
   let currentExpandedH = $derived.by(() => {
     const baseH =
       activePage === HomePage
@@ -435,24 +480,35 @@
               islandConfig.expanded.minH ?? 260,
               islandConfig.expanded.maxH ?? islandConfig.expanded.h
             )
-        : activePage === MediaPage && $isMediaDrawerOpenStore
-          ? 335
-          : islandConfig.expanded.h
-    return $activeOverlayStore !== null ? OVERLAY_DIMENSIONS.h : baseH
+        : activePage === WebAppPage
+          ? webAppExpandedBounds.h
+          : activePage === MediaPage && $isMediaDrawerOpenStore
+            ? 335
+            : islandConfig.expanded.h
+    if ($activeOverlayStore !== null) return OVERLAY_DIMENSIONS.h
+    return activeSplitSecondaryEntry
+      ? Math.max(baseH, activeSplitSecondaryEntry.config.expanded.h)
+      : baseH
   })
 
-  let currentIslandW = $derived(
-    isHidden
-      ? hiddenBounds.w
-      : Math.min(
-          expanded
-            ? $activeOverlayStore !== null
-              ? OVERLAY_DIMENSIONS.w
-              : islandConfig.expanded.w
-            : currentMinimalW,
-          activeMonitor.width ? activeMonitor.width - 24 : 1920
-        )
-  )
+  let currentIslandW = $derived.by(() => {
+    if (isHidden) return hiddenBounds.w
+    const maxMonW = activeMonitor.width ? activeMonitor.width - 24 : 1920
+    if (!expanded) {
+      return Math.min(currentMinimalW, maxMonW)
+    }
+    if ($activeOverlayStore !== null) {
+      return Math.min(OVERLAY_DIMENSIONS.w, maxMonW)
+    }
+    const baseW =
+      activePage === WebAppPage
+        ? webAppExpandedBounds.w
+        : islandConfig.expanded.w
+    const totalW = activeSplitSecondaryEntry
+      ? baseW + 1 + activeSplitSecondaryEntry.config.expanded.w
+      : baseW
+    return Math.min(totalW, maxMonW)
+  })
 
   let scaledIslandW = $derived(currentIslandW * effectiveUiScale)
   let scaledIslandH = $derived(
@@ -682,11 +738,15 @@
     const isEffectiveHome =
       effectiveConfig === homeConfig ||
       (effectiveConfig === islandConfig && activePage === HomePage)
+    const isEffectiveWebApp =
+      effectiveConfig === islandConfig && activePage === WebAppPage
 
     const rawBaseW = isHid
       ? hiddenBounds.w
       : isExp
-        ? effectiveConfig.expanded.w
+        ? isEffectiveWebApp
+          ? webAppExpandedBounds.w
+          : effectiveConfig.expanded.w
         : (isEffectiveHome
             ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
             : effectiveConfig.minimal.w) +
@@ -729,7 +789,9 @@
                 effectiveConfig.expanded.minH ?? 260,
                 effectiveConfig.expanded.maxH ?? effectiveConfig.expanded.h
               )
-          : effectiveConfig.expanded.h
+          : isEffectiveWebApp
+            ? webAppExpandedBounds.h
+            : effectiveConfig.expanded.h
         : effectiveConfig.minimal.h
 
     const baseH = isValidSplit
@@ -2118,6 +2180,32 @@
     if (isGestureBusy()) return
     const target = getBoundsForState()
     bounds.syncBounds(target, clampedOffsetX, islandNode, false, isHidden)
+    if (activePage === WebAppPage && $isWebAppViewportOpenStore) {
+      Events.Emit('vinta:webapp-sync-bounds')
+    }
+  })
+
+  let lastTrackedPreset: string | null = null
+  $effect(function trackWebAppPresetResizeEffect() {
+    const preset = $webAppSizePresetStore
+    if (lastTrackedPreset === null) {
+      lastTrackedPreset = preset
+      return
+    }
+    if (lastTrackedPreset === preset) return
+    lastTrackedPreset = preset
+    if (expanded && !isHidden && activePage === WebAppPage && !isGestureBusy()) {
+      const nextBounds = getBoundsForState(islandConfig, expanded, isHidden)
+      const targetOffset = calculateTargetOffsetForWidth(
+        nextBounds.w,
+        currentLiveOffsetX
+      )
+      if (targetOffset !== currentLiveOffsetX) {
+        currentLiveOffsetX = targetOffset
+        $hiddenPillOffsetXStore = targetOffset
+      }
+      bounds.startTrackingTransition(islandNode, scaleAnimMs(340), false)
+    }
   })
 
   $effect(function handleActiveThemeChange() {
@@ -2386,6 +2474,9 @@
         {hideTrigger}
         {islandConfig}
         {currentMinimalW}
+        currentExpandedW={activePage === WebAppPage
+          ? webAppExpandedBounds.w
+          : islandConfig.expanded.w}
         {currentExpandedH}
         activeOverlay={$activeOverlayStore}
         onCloseOverlay={closeOverlay}

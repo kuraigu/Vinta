@@ -17,7 +17,8 @@ export const SPLIT_CAPABLE_PAGE_IDS = [
   'fileshelf',
   'habits',
   'flashcards',
-  'performance'
+  'performance',
+  'webapps'
 ] as const
 
 const GROUPS_STORAGE_KEY = 'vinta_split_groups'

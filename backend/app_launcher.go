@@ -501,6 +501,46 @@ func (a *App) ReloadWebAppViewport() {
 	}
 }
 
+// SetWebAppCutoutRects applies rounded-corner clipping and subtracts viewport-local
+// cutout rectangles from the active embedded Web App HWND so floating UI renders above it.
+func (a *App) SetWebAppCutoutRects(rects []WebAppCutoutRect, cornerRadius int) {
+	if host, _ := a.getActiveWebAppHost(); host != nil {
+		host.setCutouts(rects, cornerRadius)
+	}
+}
+
+// WebAppGoBack navigates backward in the active embedded Web App history.
+func (a *App) WebAppGoBack() {
+	if host, _ := a.getActiveWebAppHost(); host != nil {
+		host.goBack()
+	}
+}
+
+// WebAppGoForward navigates forward in the active embedded Web App history.
+func (a *App) WebAppGoForward() {
+	if host, _ := a.getActiveWebAppHost(); host != nil {
+		host.goForward()
+	}
+}
+
+// SetWebAppMuted mutes or unmutes a specific embedded Web App renderer.
+func (a *App) SetWebAppMuted(appID string, muted bool) {
+	a.webAppMu.Lock()
+	host := a.webAppWindows[appID]
+	a.webAppMu.Unlock()
+	if host != nil {
+		host.setUserMuted(muted)
+	}
+}
+
+// GetWebAppCurrentURL returns the current navigated URL of the active embedded Web App.
+func (a *App) GetWebAppCurrentURL() string {
+	if host, _ := a.getActiveWebAppHost(); host != nil {
+		return host.getCurrentURL()
+	}
+	return ""
+}
+
 // CloseWebAppByID closes a specific open Web App window and trims memory.
 func (a *App) CloseWebAppByID(id string) {
 	a.webAppMu.Lock()

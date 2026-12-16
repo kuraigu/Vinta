@@ -46,6 +46,21 @@ export const ISLAND_WIDTH_TIERS = {
   wide: 600
 } as const
 
+export type WebAppSizePreset = 'wide' | 'compact' | 'portrait' | 'cinema'
+
+const WEBAPP_CHROME_W = 22
+const WEBAPP_CHROME_H = 132
+
+export const WEBAPP_SIZE_PRESETS: Record<
+  WebAppSizePreset,
+  { w: number; h: number }
+> = {
+  wide: { w: 760 + WEBAPP_CHROME_W, h: 475 + WEBAPP_CHROME_H },
+  compact: { w: 440 + WEBAPP_CHROME_W, h: 440 + WEBAPP_CHROME_H },
+  portrait: { w: 380 + WEBAPP_CHROME_W, h: 608 + WEBAPP_CHROME_H },
+  cinema: { w: 924 + WEBAPP_CHROME_W, h: 396 + WEBAPP_CHROME_H }
+} as const
+
 export const OVERLAY_DIMENSIONS = {
   w: ISLAND_WIDTH_TIERS.standard,
   h: 480,
@@ -798,6 +813,11 @@ const DEFAULT_WEB_APPS: WebAppItem[] = [
 export const webAppsStore = persistentWritable<WebAppItem[]>(
   'vinta_web_apps',
   DEFAULT_WEB_APPS
+)
+
+export const webAppSizePresetStore = persistentWritable<WebAppSizePreset>(
+  'vinta_webapp_size_preset',
+  'portrait'
 )
 
 // Alarms & Reminders Audio Settings
