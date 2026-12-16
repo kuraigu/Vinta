@@ -13,6 +13,7 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
+  import { SvelteSet } from 'svelte/reactivity'
   import { Events } from '$lib/events'
   import { islandTooltip } from '../services/islandTooltip'
   import {
@@ -96,7 +97,7 @@
   let ctxPreferAbove = $state(false)
   let ctxApp = $state<WebAppItem | null>(null)
   let ctxMode = $state<'tile' | 'tab' | 'picker' | 'size' | 'more'>('tile')
-  const requestedFaviconIds = new Set<string>()
+  const requestedFaviconIds = new SvelteSet<string>()
 
   $effect(function hydrateStarterFaviconsEffect() {
     if (!expanded) return

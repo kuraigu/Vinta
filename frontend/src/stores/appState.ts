@@ -26,6 +26,7 @@ export interface ReleaseInfo {
   publishedAt: string
   htmlUrl: string
   installerUrl: string
+  portableUrl?: string
   checksumsUrl?: string
   isPrerelease: boolean
 }
@@ -39,6 +40,7 @@ export interface UpdateCheckResult {
   checkedAt: string
   message: string
   isCustomRepo?: boolean
+  isPortable?: boolean
 }
 
 export interface DownloadProgress {
