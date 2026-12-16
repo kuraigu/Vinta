@@ -48,5 +48,6 @@ export {
     TooltipBounds,
     UpdateCheckResult,
     VintaThemeManifest,
+    WebAppCutoutRect,
     WindowsAppItem
 } from "./models.js";

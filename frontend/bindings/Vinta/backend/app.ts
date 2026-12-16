@@ -715,6 +715,13 @@ export function GetUpdateRepo(): $CancellablePromise<string> {
 }
 
 /**
+ * GetWebAppCurrentURL returns the current navigated URL of the active embedded Web App.
+ */
+export function GetWebAppCurrentURL(): $CancellablePromise<string> {
+    return $Call.ByID(2002214978);
+}
+
+/**
  * GetWebAppDataSize calculates the disk usage of the isolated Web Apps WebView2 profile.
  */
 export function GetWebAppDataSize(): $CancellablePromise<number> {
@@ -1340,6 +1347,21 @@ export function SetUndockedMode(undocked: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetWebAppCutoutRects applies rounded-corner clipping and subtracts viewport-local
+ * cutout rectangles from the active embedded Web App HWND so floating UI renders above it.
+ */
+export function SetWebAppCutoutRects(rects: $models.WebAppCutoutRect[], cornerRadius: number): $CancellablePromise<void> {
+    return $Call.ByID(1525339939, rects, cornerRadius);
+}
+
+/**
+ * SetWebAppMuted mutes or unmutes a specific embedded Web App renderer.
+ */
+export function SetWebAppMuted(appID: string, muted: boolean): $CancellablePromise<void> {
+    return $Call.ByID(739926135, appID, muted);
+}
+
+/**
  * SetWebAppViewportTransientVisible hides or shows the active embedded Web App window
  * for brief UI overlays (such as context menus or drags) without suspending the renderer.
  */
@@ -1518,9 +1540,9 @@ export function SubmitFeedbackDirect(kind: string, title: string, describe: stri
 }
 
 /**
- * SyncAutostartOnBoot repairs missing or broken Run registry paths when autostart is enabled
- * in settings, while respecting explicit user disables in Windows StartupApproved and leaving
- * any existing valid executable path untouched.
+ * SyncAutostartOnBoot enables autostart by default on fresh official installs and repairs
+ * missing or broken Run registry paths when enabled, while respecting explicit user disables
+ * in settings or Windows StartupApproved and leaving any existing valid path untouched.
  */
 export function SyncAutostartOnBoot(): $CancellablePromise<void> {
     return $Call.ByID(400711656);
@@ -1593,6 +1615,20 @@ export function UpdateGoogleCalendarEvent(calendarID: string, eventID: string, i
  */
 export function UpdateIslandRect(x: number, y: number, w: number, h: number): $CancellablePromise<void> {
     return $Call.ByID(3925898285, x, y, w, h);
+}
+
+/**
+ * WebAppGoBack navigates backward in the active embedded Web App history.
+ */
+export function WebAppGoBack(): $CancellablePromise<void> {
+    return $Call.ByID(3997994659);
+}
+
+/**
+ * WebAppGoForward navigates forward in the active embedded Web App history.
+ */
+export function WebAppGoForward(): $CancellablePromise<void> {
+    return $Call.ByID(2709718181);
 }
 
 // Private type creation functions

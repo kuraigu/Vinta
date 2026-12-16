@@ -26,11 +26,25 @@ const (
 	win32WSClipSiblings = 0x04000000
 	win32WSClipChildren = 0x02000000
 	win32WMMouseAct     = 0x0021
+	win32WMParentNotify = 0x0210
+	win32WMLButtonDown  = 0x0201
+	win32WMRButtonDown  = 0x0204
 	win32MAActivate     = 1
 	win32HWNDTop        = 0
 	win32SWPNoMove      = 0x0002
 	win32SWPNoSize      = 0x0001
+	win32RgnDiff        = 4
 )
+
+// WebAppCutoutRect describes a viewport-local physical pixel rectangle subtracted
+// from the embedded WebView2 child HWND region so floating Vinta UI renders above it.
+type WebAppCutoutRect struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+	W int `json:"w"`
+	H int `json:"h"`
+	R int `json:"r"`
+}
 
 var webAppChannelUUIDs = []string{
 	"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", // Stable
@@ -85,13 +99,16 @@ var (
 )
 
 var (
-	procRegisterClassExW = user32.NewProc("RegisterClassExW")
-	procCreateWindowExW  = user32.NewProc("CreateWindowExW")
-	procDestroyWindow    = user32.NewProc("DestroyWindow")
-	procDefWindowProcW   = user32.NewProc("DefWindowProcW")
-	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
-	procCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
-	webAppHostWndProcPtr = syscall.NewCallback(webAppHostWndProc)
+	procRegisterClassExW   = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW    = user32.NewProc("CreateWindowExW")
+	procDestroyWindow      = user32.NewProc("DestroyWindow")
+	procDefWindowProcW     = user32.NewProc("DefWindowProcW")
+	procGetModuleHandleW   = kernel32.NewProc("GetModuleHandleW")
+	procCreateSolidBrush   = gdi32.NewProc("CreateSolidBrush")
+	procCreateRectRgn      = gdi32.NewProc("CreateRectRgn")
+	procCreateRoundRectRgn = gdi32.NewProc("CreateRoundRectRgn")
+	procCombineRgn         = gdi32.NewProc("CombineRgn")
+	webAppHostWndProcPtr   = syscall.NewCallback(webAppHostWndProc)
 )
 
 type wndClassExW struct {
@@ -109,9 +126,25 @@ type wndClassExW struct {
 	hIconSm       uintptr
 }
 
+func focusRootWindowFromChild(hwnd uintptr) {
+	if root, _, _ := procGetAncestor.Call(hwnd, GA_ROOT); root != 0 {
+		curFg, _, _ := procGetForegroundWindow.Call()
+		if curFg != root {
+			_, _, _ = procSetForegroundWindow.Call(root)
+		}
+	}
+}
+
 func webAppHostWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == win32WMMouseAct {
+		focusRootWindowFromChild(hwnd)
 		return win32MAActivate
+	}
+	if msg == win32WMParentNotify {
+		low := wParam & 0xFFFF
+		if low == win32WMLButtonDown || low == win32WMRButtonDown {
+			focusRootWindowFromChild(hwnd)
+		}
 	}
 	ret, _, _ := procDefWindowProcW.Call(hwnd, msg, wParam, lParam)
 	return ret
@@ -377,25 +410,30 @@ func registerWebAppHostClass() {
 // webAppHost manages a WS_CHILD Win32 HWND + WebView2 controller parented directly inside
 // Vinta's main island HWND so Windows DWM composites them atomically above the primary WebView2.
 type webAppHost struct {
-	mu           sync.Mutex
-	hwnd         uintptr
-	controller   uintptr
-	webview      uintptr
-	webview3     uintptr
-	webview8     uintptr
-	webview19    uintptr
-	url          string
-	zoom         float64
-	visible      bool
-	ready        bool
-	suspended    bool
-	closed       bool
-	bounds       win32Rect
-	lastX        int
-	lastY        int
-	hasLastPos   bool
-	onSuspended  func()
-	releaseNavCB func()
+	mu             sync.Mutex
+	hwnd           uintptr
+	controller     uintptr
+	webview        uintptr
+	webview3       uintptr
+	webview8       uintptr
+	webview19      uintptr
+	url            string
+	zoom           float64
+	visible        bool
+	ready          bool
+	suspended      bool
+	userMuted      bool
+	closed         bool
+	bounds         win32Rect
+	lastX          int
+	lastY          int
+	hasLastPos     bool
+	cutouts        []WebAppCutoutRect
+	cornerRadius   int
+	hasRegion      bool
+	onSuspended    func()
+	releaseNavCB   func()
+	releaseFocusCB func()
 }
 
 func sanitizeWebAppProfileName(appID string) string {
@@ -528,6 +566,21 @@ func newWebAppHost(parentHwnd uintptr, profileName, rawURL string, x, y, w, h in
 				}
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds))) // PutBounds
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 8), ctrl, uintptr(math.Float64bits(z)))     // PutZoomFactor
+
+				var focusToken int64
+				var releaseFocusCB func()
+				var focusCB uintptr
+				focusCB, releaseFocusCB = newCOMCallback(func(_, _ uintptr) uintptr {
+					focusRootWindowFromChild(targetHwnd)
+					return 0
+				})
+				if fhr, _, _ := syscall.SyscallN(comSlot(ctrl, 15), ctrl, focusCB, uintptr(unsafe.Pointer(&focusToken))); fhr == 0 {
+					host.mu.Lock()
+					host.releaseFocusCB = releaseFocusCB
+					host.mu.Unlock()
+				} else {
+					releaseFocusCB()
+				}
 				if wv != 0 && navURL != "" {
 					var navToken int64
 					var releaseNavCB func()
@@ -632,10 +685,14 @@ func (h *webAppHost) setBounds(x, y, w, hPx int) {
 	}
 	hwnd := h.hwnd
 	ctrl := h.controller
+	sizeChanged := h.bounds != inner
 	h.lastX = x
 	h.lastY = y
 	h.hasLastPos = true
 	h.bounds = inner
+	cutouts := append([]WebAppCutoutRect(nil), h.cutouts...)
+	cornerRadius := h.cornerRadius
+	needRegion := sizeChanged && (h.hasRegion || cornerRadius > 0 || len(cutouts) > 0)
 	h.mu.Unlock()
 
 	_, _, _ = procSetWindowPos.Call(
@@ -647,11 +704,133 @@ func (h *webAppHost) setBounds(x, y, w, hPx int) {
 		uintptr(hPx),
 		SWP_NOACTIVATE,
 	)
-	if ctrl != 0 {
-		application.InvokeAsync(func() {
-			_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&inner)))
-		})
+	if needRegion {
+		h.applyWindowRegion(hwnd, w, hPx, cornerRadius, cutouts)
 	}
+	if ctrl != 0 {
+		if sizeChanged {
+			application.InvokeSync(func() {
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&inner)))
+			})
+		} else {
+			application.InvokeAsync(func() {
+				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&inner)))
+			})
+		}
+	}
+}
+
+func webAppCutoutsEqual(a, b []WebAppCutoutRect) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *webAppHost) setCutouts(rects []WebAppCutoutRect, cornerRadius int) {
+	if cornerRadius < 0 {
+		cornerRadius = 0
+	}
+	clean := make([]WebAppCutoutRect, 0, len(rects))
+	for _, r := range rects {
+		if r.W > 0 && r.H > 0 {
+			clean = append(clean, r)
+		}
+	}
+
+	h.mu.Lock()
+	if h.closed || h.hwnd == 0 {
+		h.mu.Unlock()
+		return
+	}
+	if h.cornerRadius == cornerRadius && webAppCutoutsEqual(h.cutouts, clean) {
+		h.mu.Unlock()
+		return
+	}
+	h.cutouts = clean
+	h.cornerRadius = cornerRadius
+	hwnd := h.hwnd
+	w := int(h.bounds.Right)
+	hPx := int(h.bounds.Bottom)
+	h.mu.Unlock()
+
+	h.applyWindowRegion(hwnd, w, hPx, cornerRadius, clean)
+}
+
+func (h *webAppHost) applyWindowRegion(hwnd uintptr, w, hPx, cornerRadius int, cutouts []WebAppCutoutRect) {
+	if hwnd == 0 || w <= 0 || hPx <= 0 {
+		return
+	}
+	if cornerRadius <= 0 && len(cutouts) == 0 {
+		h.mu.Lock()
+		had := h.hasRegion
+		h.hasRegion = false
+		h.mu.Unlock()
+		if had {
+			_, _, _ = procSetWindowRgn.Call(hwnd, 0, 1)
+		}
+		return
+	}
+
+	var baseRgn uintptr
+	if cornerRadius > 0 {
+		diam := cornerRadius * 2
+		baseRgn, _, _ = procCreateRoundRectRgn.Call(
+			0,
+			0,
+			uintptr(w),
+			uintptr(hPx),
+			uintptr(diam),
+			uintptr(diam),
+		)
+	} else {
+		baseRgn, _, _ = procCreateRectRgn.Call(0, 0, uintptr(w), uintptr(hPx))
+	}
+	if baseRgn == 0 {
+		return
+	}
+
+	for _, c := range cutouts {
+		x1 := max(0, c.X)
+		y1 := max(0, c.Y)
+		x2 := min(w, c.X+c.W)
+		y2 := min(hPx, c.Y+c.H)
+		if x2 <= x1 || y2 <= y1 {
+			continue
+		}
+		var holeRgn uintptr
+		if c.R > 0 {
+			diam := c.R * 2
+			holeRgn, _, _ = procCreateRoundRectRgn.Call(
+				uintptr(x1),
+				uintptr(y1),
+				uintptr(x2+1),
+				uintptr(y2+1),
+				uintptr(diam),
+				uintptr(diam),
+			)
+		} else {
+			holeRgn, _, _ = procCreateRectRgn.Call(uintptr(x1), uintptr(y1), uintptr(x2), uintptr(y2))
+		}
+		if holeRgn != 0 {
+			_, _, _ = procCombineRgn.Call(baseRgn, baseRgn, holeRgn, win32RgnDiff)
+			_, _, _ = procDeleteObject.Call(holeRgn)
+		}
+	}
+
+	res, _, _ := procSetWindowRgn.Call(hwnd, baseRgn, 1)
+	if res == 0 {
+		_, _, _ = procDeleteObject.Call(baseRgn)
+		return
+	}
+	h.mu.Lock()
+	h.hasRegion = true
+	h.mu.Unlock()
 }
 
 func (h *webAppHost) setVisible(visible, allowSuspend bool) {
@@ -668,6 +847,7 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 	wv8 := h.webview8
 	wv19 := h.webview19
 	wasSuspended := h.suspended
+	userMuted := h.userMuted
 	if !visible && allowSuspend {
 		h.suspended = true
 	} else if visible {
@@ -688,7 +868,7 @@ func (h *webAppHost) setVisible(visible, allowSuspend bool) {
 				if wv19 != 0 {
 					_, _, _ = syscall.SyscallN(comSlot(wv19, 120), wv19, 0) // PutMemoryUsageTargetLevel(NORMAL)
 				}
-				if wv8 != 0 {
+				if wv8 != 0 && !userMuted {
 					_, _, _ = syscall.SyscallN(comSlot(wv8, 84), wv8, 0) // PutIsMuted(false)
 				}
 				if wasSuspended && wv3 != 0 {
@@ -757,6 +937,75 @@ func (h *webAppHost) reload() {
 	}
 }
 
+func (h *webAppHost) goBack() {
+	h.mu.Lock()
+	wv := h.webview
+	h.mu.Unlock()
+	if wv != 0 {
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(wv, 40), wv) // GoBack
+		})
+	}
+}
+
+func (h *webAppHost) goForward() {
+	h.mu.Lock()
+	wv := h.webview
+	h.mu.Unlock()
+	if wv != 0 {
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(wv, 41), wv) // GoForward
+		})
+	}
+}
+
+func (h *webAppHost) setUserMuted(muted bool) {
+	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return
+	}
+	h.userMuted = muted
+	wv8 := h.webview8
+	h.mu.Unlock()
+	if wv8 != 0 {
+		muteFlag := uintptr(0)
+		if muted {
+			muteFlag = 1
+		}
+		application.InvokeAsync(func() {
+			_, _, _ = syscall.SyscallN(comSlot(wv8, 84), wv8, muteFlag) // PutIsMuted
+		})
+	}
+}
+
+func (h *webAppHost) getCurrentURL() string {
+	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return ""
+	}
+	wv := h.webview
+	fallback := h.url
+	h.mu.Unlock()
+	if wv == 0 {
+		return fallback
+	}
+	var current string
+	application.InvokeSync(func() {
+		var uriPtr *uint16
+		hr, _, _ := syscall.SyscallN(comSlot(wv, 4), wv, uintptr(unsafe.Pointer(&uriPtr))) // get_Source
+		if hr == 0 && uriPtr != nil {
+			current = windows.UTF16PtrToString(uriPtr)
+			_, _, _ = procCoTaskMemFree.Call(uintptr(unsafe.Pointer(uriPtr)))
+		}
+	})
+	if strings.TrimSpace(current) == "" {
+		return fallback
+	}
+	return current
+}
+
 func (h *webAppHost) clearBrowsingData(done chan struct{}) {
 	h.mu.Lock()
 	wv := h.webview
@@ -817,6 +1066,7 @@ func (h *webAppHost) close() {
 	wv8 := h.webview8
 	wv19 := h.webview19
 	releaseNavCB := h.releaseNavCB
+	releaseFocusCB := h.releaseFocusCB
 	h.hwnd = 0
 	h.controller = 0
 	h.webview = 0
@@ -824,11 +1074,15 @@ func (h *webAppHost) close() {
 	h.webview8 = 0
 	h.webview19 = 0
 	h.releaseNavCB = nil
+	h.releaseFocusCB = nil
 	h.mu.Unlock()
 
 	application.InvokeAsync(func() {
 		if releaseNavCB != nil {
 			releaseNavCB()
+		}
+		if releaseFocusCB != nil {
+			releaseFocusCB()
 		}
 		comReleasePtr(wv19)
 		comReleasePtr(wv8)

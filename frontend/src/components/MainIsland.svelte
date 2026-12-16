@@ -86,6 +86,7 @@
     hideTrigger?: number
     islandConfig: IslandConfig
     currentMinimalW: number
+    currentExpandedW?: number
     currentExpandedH?: number
     activeOverlay?: OverlayPageId
     onCloseOverlay?: () => void
@@ -154,6 +155,7 @@
     hideTrigger = 0,
     islandConfig,
     currentMinimalW,
+    currentExpandedW,
     currentExpandedH,
     activeOverlay = null,
     onCloseOverlay = () => {},
@@ -291,14 +293,24 @@
     return meta
   })
 
+  let secondarySplitW = $derived(
+    splitSecondaryMeta
+      ? splitSecondaryMeta.id === 'webapps'
+        ? (currentExpandedW ?? splitSecondaryMeta.config.expanded.w)
+        : splitSecondaryMeta.config.expanded.w
+      : 0
+  )
+
   let targetViewW = $derived(
     Math.min(
       expanded
         ? splitSecondaryMeta
-          ? islandConfig.expanded.w + 1 + splitSecondaryMeta.config.expanded.w
+          ? (currentExpandedW ?? islandConfig.expanded.w) +
+            1 +
+            secondarySplitW
           : activeOverlay !== null
             ? OVERLAY_DIMENSIONS.w
-            : islandConfig.expanded.w
+            : (currentExpandedW ?? islandConfig.expanded.w)
         : currentMinimalW,
       activeMonitorWidth ? activeMonitorWidth - 24 : 1920
     )
@@ -402,6 +414,12 @@
       return
     }
 
+    if (gestures.canInitiateDrag(e, $allowDragPositionStore, expanded)) {
+      try {
+        ;(e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId)
+      } catch {}
+    }
+
     gestures.startDrag(
       e,
       currentLiveOffsetX,
@@ -419,6 +437,9 @@
       window.removeEventListener('pointermove', handleGlobalPointerMove)
       window.removeEventListener('pointerup', handleGlobalPointerUp)
       window.removeEventListener('pointercancel', handleGlobalPointerUp)
+      try {
+        ;(e.currentTarget as HTMLElement)?.releasePointerCapture?.(ev.pointerId)
+      } catch {}
       handlePointerUp(ev)
     }
 
@@ -788,10 +809,11 @@
         >
           {#if expanded && activeOverlay === null && splitSecondaryMeta}
             {@const SecondaryPage = splitSecondaryMeta.page}
+            {@const primarySplitW = currentExpandedW ?? islandConfig.expanded.w}
             <div class="island-split-layout">
               <div
                 class="island-split-pane"
-                style="flex: {islandConfig.expanded.w} 1 0;"
+                style="flex: {primarySplitW} 1 0;"
               >
                 <PageDeck activePage={activePage ?? undefined} {expanded} />
               </div>
@@ -804,8 +826,8 @@
               </div>
               <div
                 class="island-split-controls"
-                style="left: calc({(islandConfig.expanded.w /
-                  (islandConfig.expanded.w +
+                style="left: calc({(primarySplitW /
+                  (primarySplitW +
                     1 +
                     splitSecondaryMeta.config.expanded.w)) *
                   100}%);"
