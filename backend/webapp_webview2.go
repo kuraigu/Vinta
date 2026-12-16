@@ -26,6 +26,9 @@ const (
 	win32WSClipSiblings = 0x04000000
 	win32WSClipChildren = 0x02000000
 	win32WMMouseAct     = 0x0021
+	win32WMParentNotify = 0x0210
+	win32WMLButtonDown  = 0x0201
+	win32WMRButtonDown  = 0x0204
 	win32MAActivate     = 1
 	win32HWNDTop        = 0
 	win32SWPNoMove      = 0x0002
@@ -123,9 +126,25 @@ type wndClassExW struct {
 	hIconSm       uintptr
 }
 
+func focusRootWindowFromChild(hwnd uintptr) {
+	if root, _, _ := procGetAncestor.Call(hwnd, GA_ROOT); root != 0 {
+		curFg, _, _ := procGetForegroundWindow.Call()
+		if curFg != root {
+			_, _, _ = procSetForegroundWindow.Call(root)
+		}
+	}
+}
+
 func webAppHostWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	if msg == win32WMMouseAct {
+		focusRootWindowFromChild(hwnd)
 		return win32MAActivate
+	}
+	if msg == win32WMParentNotify {
+		low := wParam & 0xFFFF
+		if low == win32WMLButtonDown || low == win32WMRButtonDown {
+			focusRootWindowFromChild(hwnd)
+		}
 	}
 	ret, _, _ := procDefWindowProcW.Call(hwnd, msg, wParam, lParam)
 	return ret
@@ -391,29 +410,30 @@ func registerWebAppHostClass() {
 // webAppHost manages a WS_CHILD Win32 HWND + WebView2 controller parented directly inside
 // Vinta's main island HWND so Windows DWM composites them atomically above the primary WebView2.
 type webAppHost struct {
-	mu           sync.Mutex
-	hwnd         uintptr
-	controller   uintptr
-	webview      uintptr
-	webview3     uintptr
-	webview8     uintptr
-	webview19    uintptr
-	url          string
-	zoom         float64
-	visible      bool
-	ready        bool
-	suspended    bool
-	userMuted    bool
-	closed       bool
-	bounds       win32Rect
-	lastX        int
-	lastY        int
-	hasLastPos   bool
-	cutouts      []WebAppCutoutRect
-	cornerRadius int
-	hasRegion    bool
-	onSuspended  func()
-	releaseNavCB func()
+	mu             sync.Mutex
+	hwnd           uintptr
+	controller     uintptr
+	webview        uintptr
+	webview3       uintptr
+	webview8       uintptr
+	webview19      uintptr
+	url            string
+	zoom           float64
+	visible        bool
+	ready          bool
+	suspended      bool
+	userMuted      bool
+	closed         bool
+	bounds         win32Rect
+	lastX          int
+	lastY          int
+	hasLastPos     bool
+	cutouts        []WebAppCutoutRect
+	cornerRadius   int
+	hasRegion      bool
+	onSuspended    func()
+	releaseNavCB   func()
+	releaseFocusCB func()
 }
 
 func sanitizeWebAppProfileName(appID string) string {
@@ -546,6 +566,21 @@ func newWebAppHost(parentHwnd uintptr, profileName, rawURL string, x, y, w, h in
 				}
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 6), ctrl, uintptr(unsafe.Pointer(&bounds))) // PutBounds
 				_, _, _ = syscall.SyscallN(comSlot(ctrl, 8), ctrl, uintptr(math.Float64bits(z)))     // PutZoomFactor
+
+				var focusToken int64
+				var releaseFocusCB func()
+				var focusCB uintptr
+				focusCB, releaseFocusCB = newCOMCallback(func(_, _ uintptr) uintptr {
+					focusRootWindowFromChild(targetHwnd)
+					return 0
+				})
+				if fhr, _, _ := syscall.SyscallN(comSlot(ctrl, 15), ctrl, focusCB, uintptr(unsafe.Pointer(&focusToken))); fhr == 0 {
+					host.mu.Lock()
+					host.releaseFocusCB = releaseFocusCB
+					host.mu.Unlock()
+				} else {
+					releaseFocusCB()
+				}
 				if wv != 0 && navURL != "" {
 					var navToken int64
 					var releaseNavCB func()
@@ -1031,6 +1066,7 @@ func (h *webAppHost) close() {
 	wv8 := h.webview8
 	wv19 := h.webview19
 	releaseNavCB := h.releaseNavCB
+	releaseFocusCB := h.releaseFocusCB
 	h.hwnd = 0
 	h.controller = 0
 	h.webview = 0
@@ -1038,11 +1074,15 @@ func (h *webAppHost) close() {
 	h.webview8 = 0
 	h.webview19 = 0
 	h.releaseNavCB = nil
+	h.releaseFocusCB = nil
 	h.mu.Unlock()
 
 	application.InvokeAsync(func() {
 		if releaseNavCB != nil {
 			releaseNavCB()
+		}
+		if releaseFocusCB != nil {
+			releaseFocusCB()
 		}
 		comReleasePtr(wv19)
 		comReleasePtr(wv8)
