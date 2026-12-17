@@ -35,7 +35,7 @@
   import IslandHiddenPill from './island/IslandHiddenPill.svelte'
   import IslandContextMenu from './island/IslandContextMenu.svelte'
   import UndoToast from './UndoToast.svelte'
-  import ResumeBanner from './ResumeBanner.svelte'
+  import IslandBanner from './IslandBanner.svelte'
   import { buildIslandContextMenuItems } from './island/islandContextMenu'
   import { createIslandFileDropController } from './island/islandFileDrop'
   import HomePage from '../pages/HomePage.svelte'
@@ -973,8 +973,8 @@
 
   {#if expanded && !isHidden}
     <UndoToast />
-    {#if activeOverlay === null && onResumeTarget && onDismissResumeBanner}
-      <ResumeBanner
+    {#if activeOverlay === null}
+      <IslandBanner
         targetId={resumeBannerTargetId}
         onResume={onResumeTarget}
         onDismiss={onDismissResumeBanner}

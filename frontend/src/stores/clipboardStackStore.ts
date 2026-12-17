@@ -22,8 +22,10 @@ export interface ClipboardSnippet {
 
 const STORAGE_KEY = 'vinta_clipboard_snippets'
 const AUTO_CAPTURE_KEY = 'vinta_clipboard_auto_capture'
-const MAX_SNIPPETS = 30
-const MAX_IMAGES = 8
+const MAX_SNIPPETS = 20
+const MAX_IMAGES = 4
+const MAX_TOTAL_IMAGE_BYTES = 4 * 1024 * 1024
+const MAX_TEXT_CHARS = 8192
 
 function loadInitialSnippets(): ClipboardSnippet[] {
   if (typeof localStorage === 'undefined') return []
@@ -70,21 +72,23 @@ function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
   const remainingSlots = Math.max(0, MAX_SNIPPETS - pinned.length)
   const combined = [...pinned, ...unpinned.slice(0, remainingSlots)]
 
-  let imageCount = combined.filter((item) => item.kind === 'image').length
-  if (imageCount <= MAX_IMAGES) return combined
-
   const result: ClipboardSnippet[] = []
   let keptImages = 0
+  let totalImageBytes = 0
   for (const item of combined) {
     if (item.kind !== 'image') {
       result.push(item)
       continue
     }
-    if (item.pinned || keptImages < MAX_IMAGES) {
+    const imgBytes = item.imageData?.length ?? 0
+    if (
+      item.pinned ||
+      (keptImages < MAX_IMAGES &&
+        totalImageBytes + imgBytes <= MAX_TOTAL_IMAGE_BYTES)
+    ) {
       result.push(item)
       keptImages++
-    } else {
-      imageCount--
+      totalImageBytes += imgBytes
     }
   }
   return result
@@ -166,7 +170,7 @@ export function setClipboardAutoCapture(enabled: boolean): void {
  * Adds a text snippet to the quick-stack, deduplicating existing entries while keeping pinned items.
  */
 export function addClipboardSnippet(rawText: string, label?: string): void {
-  const text = rawText.trim()
+  const text = rawText.trim().slice(0, MAX_TEXT_CHARS)
   if (!text) return
   clipboardStackStore.update((prev) => {
     const existing = prev.find((item) => item.kind !== 'image' && item.text === text)
@@ -198,13 +202,13 @@ export function addClipboardImage(
   if (!imageData) return
   const labelText =
     width && height ? `Image ${width}x${height}` : 'Clipboard Image'
+  const isSameImage = (item: ClipboardSnippet) =>
+    item.kind === 'image' &&
+    item.imageData?.length === imageData.length &&
+    item.imageData === imageData
   clipboardStackStore.update((prev) => {
-    const existing = prev.find(
-      (item) => item.kind === 'image' && item.imageData === imageData
-    )
-    const filtered = prev.filter(
-      (item) => !(item.kind === 'image' && item.imageData === imageData)
-    )
+    const existing = prev.find(isSameImage)
+    const filtered = prev.filter((item) => !isSameImage(item))
     const created: ClipboardSnippet = {
       id:
         existing?.id ||

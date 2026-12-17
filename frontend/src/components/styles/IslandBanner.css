@@ -4,14 +4,21 @@
   left: 0;
   right: 0;
   z-index: 44;
-  display: flex;
-  justify-content: center;
   padding: 0 14px;
   pointer-events: none;
 }
 
-.resume-banner {
+.resume-banner-deck {
   position: relative;
+  width: 100%;
+  pointer-events: none;
+}
+
+.resume-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   overflow: hidden;
   pointer-events: auto;
   display: flex;
@@ -24,25 +31,75 @@
   padding: 0 8px 0 10px;
   border-radius: 12px;
   border: 1px solid var(--vinta-border);
-  background: var(--vinta-resume-banner-bg);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: color-mix(
+    in srgb,
+    var(--vinta-resume-banner-bg) 86%,
+    var(--vinta-text-primary) 5%
+  );
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--vinta-text-primary);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--vinta-text-primary) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--vinta-text-primary) 10%, transparent),
     var(--vinta-dock-popover-shadow);
   box-sizing: border-box;
-  animation: vintaResumeEnter calc(0.36s * var(--vinta-anim-scale, 1))
-    cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s * var(--vinta-anim-scale, 1)) both;
+  transform-origin: top center;
+  transition:
+    transform calc(0.26s * var(--vinta-anim-scale, 1))
+      cubic-bezier(0.22, 1, 0.36, 1),
+    opacity calc(0.2s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.resume-banner.is-front {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--vinta-text-primary) 12%, transparent),
+    var(--vinta-island-hover-shadow),
+    var(--vinta-dock-popover-shadow);
+  animation: vintaResumeEnter calc(0.32s * var(--vinta-anim-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bridge the 6px gap between fanned cards so hover never drops */
+.resume-banner-slot.is-fanned .resume-banner::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  pointer-events: auto;
+}
+
+.resume-banner.is-stacked {
+  pointer-events: none;
+  background: var(--vinta-resume-banner-bg);
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, var(--vinta-text-primary) 12%, transparent),
+    var(--vinta-dock-popover-shadow);
+}
+
+.resume-banner.is-stacked > * {
+  opacity: 0;
+  transition: opacity calc(0.14s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.resume-banner:not(.is-stacked) > * {
+  transition: opacity calc(0.18s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.resume-banner.variant-auto-pin,
+.resume-banner.variant-pinned-hint {
+  height: auto;
+  min-block-size: 42px;
+  padding: 8px 8px 10px 10px;
 }
 
 .resume-banner:hover {
-  border-color: var(--vinta-border-accent);
-}
-
-.resume-banner:hover .resume-banner-icon-wrap {
-  background: var(--vinta-accent-muted);
-  color: var(--vinta-accent-primary);
+  border-color: var(--vinta-border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--vinta-text-primary) 16%, transparent),
+    0 0 16px color-mix(in srgb, var(--vinta-text-primary) 8%, transparent),
+    var(--vinta-dock-popover-shadow);
 }
 
 .resume-banner-icon-wrap {
@@ -62,11 +119,20 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--vinta-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-inline-size: 0;
   padding-right: 4px;
+}
+
+.resume-banner.variant-auto-pin .resume-banner-msg,
+.resume-banner.variant-pinned-hint .resume-banner-msg {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 
 .resume-banner-action {
@@ -82,6 +148,8 @@
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   flex-shrink: 0;
   transition: transform calc(0.14s * var(--vinta-anim-scale, 1))
@@ -172,6 +240,7 @@
   .resume-banner-progress {
     animation: none;
   }
+  .resume-banner,
   .resume-banner-action,
   .resume-banner-action-arrow,
   .resume-banner-close {

@@ -55,7 +55,7 @@
     type ClipboardSnippet
   } from '../stores/clipboardStackStore'
 
-  let { expanded: _expanded = false }: { expanded?: boolean } = $props()
+  let { expanded = false }: { expanded?: boolean } = $props()
 
   let query = $state('')
   const expandedIds = new SvelteSet<string>()
@@ -252,13 +252,15 @@
                   onclick={() => toggleExpand(item.id)}
                   aria-label={item.text}
                 >
-                  <img
-                    src={item.imageData}
-                    alt={item.text}
-                    class="clipboard-image-thumb"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  {#if expanded}
+                    <img
+                      src={item.imageData}
+                      alt={item.text}
+                      class="clipboard-image-thumb"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  {/if}
                 </button>
                 <span class="clipboard-image-caption">{item.text}</span>
               {:else if expandable}

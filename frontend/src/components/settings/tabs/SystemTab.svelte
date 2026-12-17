@@ -229,6 +229,8 @@
     'vinta_autohide_delay',
     'vinta_click_outside_minimize',
     'vinta_resume_banner_enabled',
+    'vinta_auto_pin_banner_enabled',
+    'vinta_pinned_hint_banner_enabled',
     'vinta_fullscreen_behavior',
     'vinta_return_on_fullscreen_exit',
     'vinta_holiday_source',

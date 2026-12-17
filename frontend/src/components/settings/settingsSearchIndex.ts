@@ -36,6 +36,8 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { tabId: 'behavior', labelKey: 'settings.click_outside_minimize_label', keywords: 'click outside minimize close' },
   { tabId: 'behavior', labelKey: 'settings.expand_on_last_page_label', keywords: 'expand last page resume' },
   { tabId: 'behavior', labelKey: 'settings.resume_banner_label', keywords: 'resume return banner pill' },
+  { tabId: 'behavior', labelKey: 'settings.auto_pin_banner_label', keywords: 'auto pin banner remind file shelf web app' },
+  { tabId: 'behavior', labelKey: 'settings.pinned_hint_banner_label', keywords: 'pinned hint outside click banner remind' },
   { tabId: 'behavior', labelKey: 'settings.autohide_delay_label', keywords: 'delay timeout seconds hide' },
   { tabId: 'behavior', labelKey: 'settings.collapsed_pill_label', keywords: 'collapsed pill dash clock' },
   { tabId: 'behavior', labelKey: 'settings.wake_method_label', keywords: 'wake hover click expand' },

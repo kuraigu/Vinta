@@ -1,0 +1,161 @@
+/* ============================================================================
+   AlarmSatellite Stylesheet
+   ============================================================================ */
+
+.alarm-satellite-shell {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px 0 12px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--vinta-dock-popover-bg);
+  color: var(--vinta-text-primary);
+}
+
+:global(.alarm-sat-diamond-bg) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+
+.alarm-sat-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse at 25% 50%,
+    color-mix(in srgb, var(--vinta-accent-warning) 22%, transparent) 0%,
+    color-mix(in srgb, var(--vinta-accent-danger) 10%, transparent) 55%,
+    transparent 85%
+  );
+  animation: vintaAlarmSatPulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes vintaAlarmSatPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.alarm-satellite-left {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.alarm-satellite-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vinta-accent-warning) 16%, transparent);
+  color: var(--vinta-accent-warning);
+  flex-shrink: 0;
+}
+
+.alarm-satellite-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+  flex: 1;
+  line-height: 1.15;
+}
+
+.alarm-satellite-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alarm-satellite-time {
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--vinta-accent-warning);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alarm-satellite-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.alarm-satellite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform calc(0.14s * var(--vinta-anim-scale, 1)) ease;
+}
+
+.alarm-satellite-btn:hover {
+  transform: scale(1.08);
+}
+
+.alarm-satellite-btn:active {
+  transform: scale(0.94);
+}
+
+.alarm-satellite-btn.snooze {
+  color: var(--vinta-accent-warning);
+}
+
+.alarm-satellite-btn.snooze:hover {
+  background: var(--vinta-accent-warning);
+  color: var(--vinta-text-on-accent);
+}
+
+.alarm-satellite-btn.stop {
+  color: var(--vinta-accent-danger);
+}
+
+.alarm-satellite-btn.stop:hover {
+  background: var(--vinta-accent-danger);
+  color: var(--vinta-text-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-sat-pulse {
+    animation: none;
+  }
+  .alarm-satellite-btn {
+    transition: none;
+  }
+}

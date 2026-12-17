@@ -31,6 +31,7 @@
   } from '../utils/calculatorEngine'
   import {
     tStore,
+    recordLauncherUsage,
     type IslandConfig,
     type AppsOverlayTab,
     type NotificationsOverlayTab,
@@ -240,6 +241,7 @@
           brandId: app.id,
           icon: app.icon,
           run: () => {
+            recordLauncherUsage(`island:${app.id}`)
             app.action()
             closeAndReset()
           }
@@ -285,6 +287,7 @@
         icon: AppWindow,
         desktopApp: dApp,
         run: () => {
+          recordLauncherUsage(`desktop:${dApp.id}`)
           void LaunchWindowsApp(dApp.target)
           closeAndReset()
         }

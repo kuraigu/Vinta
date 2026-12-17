@@ -62,6 +62,7 @@
     updateInfoStore,
     launcherUsageStore,
     launcherPinnedIdsStore,
+    recordLauncherUsage,
     tStore,
     type IslandConfig,
     type OverlayPageId,
@@ -119,16 +120,7 @@
   ])
 
   function recordLaunchUsage(tileKey: string) {
-    launcherUsageStore.update((prev) => {
-      const existing = prev[tileKey]
-      return {
-        ...prev,
-        [tileKey]: {
-          count: (existing?.count ?? 0) + 1,
-          lastUsedAt: Date.now()
-        }
-      }
-    })
+    recordLauncherUsage(tileKey)
   }
 
   async function loadDesktopApps(forceRefresh = false) {
@@ -229,18 +221,22 @@
   let filteredApps = $derived.by(() => {
     if (isCommandMode || isWebSearchMode) return []
     const q = trimmedQuery.toLowerCase()
-    if (!q) return resolvedApps
-    return resolvedApps.filter(
-      (a) =>
-        a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q)
-    )
+    const matches = !q
+      ? resolvedApps
+      : resolvedApps.filter(
+          (a) =>
+            a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q)
+        )
+    return sortByPinAndUsage(matches, 'island:')
   })
 
   let filteredDesktopApps = $derived.by(() => {
     if (isCommandMode || isWebSearchMode) return []
     const q = trimmedQuery.toLowerCase()
-    if (!q) return desktopApps
-    return desktopApps.filter((a) => a.name.toLowerCase().includes(q))
+    const matches = !q
+      ? desktopApps
+      : desktopApps.filter((a) => a.name.toLowerCase().includes(q))
+    return sortByPinAndUsage(matches, 'desktop:')
   })
 
   const pinnedSet = $derived(new Set($launcherPinnedIdsStore))
@@ -255,12 +251,12 @@
       const pa = pinnedSet.has(ka) ? 1 : 0
       const pb = pinnedSet.has(kb) ? 1 : 0
       if (pa !== pb) return pb - pa
-      const ua = $launcherUsageStore[ka]?.count ?? 0
-      const ub = $launcherUsageStore[kb]?.count ?? 0
-      if (ua !== ub) return ub - ua
       const la = $launcherUsageStore[ka]?.lastUsedAt ?? 0
       const lb = $launcherUsageStore[kb]?.lastUsedAt ?? 0
       if (la !== lb) return lb - la
+      const ua = $launcherUsageStore[ka]?.count ?? 0
+      const ub = $launcherUsageStore[kb]?.count ?? 0
+      if (ua !== ub) return ub - ua
       return a.name.localeCompare(b.name)
     })
   }
