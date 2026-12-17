@@ -16,6 +16,7 @@ import {
   Calculator,
   Timer,
   Calendar as CalendarIcon,
+  Clipboard,
   CloudSun,
   FolderDown,
   Activity,
@@ -70,6 +71,9 @@ import GameModePage, {
 import AudioMixerPage, {
   config as audioMixerConfig
 } from '../../AudioMixerPage.svelte'
+import ClipboardPage, {
+  config as clipboardConfig
+} from '../../ClipboardPage.svelte'
 import {
   appsOverlayTabStore,
   dndStore,
@@ -209,6 +213,15 @@ export function createBuiltInApps({
       icon: FolderDown,
       visibilityKey: 'fileshelf',
       action: () => openWorkspace(FileShelfPage, fileShelfConfig)
+    },
+    {
+      id: 'clipboard',
+      nameKey: 'apps.clipboard_name',
+      descKey: 'apps.clipboard_desc',
+      category: 'productivity',
+      icon: Clipboard,
+      visibilityKey: 'clipboard',
+      action: () => openWorkspace(ClipboardPage, clipboardConfig)
     },
     {
       id: 'gamemode',

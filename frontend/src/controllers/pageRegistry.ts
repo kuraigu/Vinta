@@ -7,6 +7,7 @@ import {
   Bell,
   Calculator,
   Calendar,
+  Clipboard,
   CloudSun,
   FileText,
   FolderDown,
@@ -44,6 +45,9 @@ import WeatherPage, {
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
+import ClipboardPage, {
+  config as clipboardConfig
+} from '../pages/ClipboardPage.svelte'
 import ActionCenterPage, {
   config as actionCenterConfig
 } from '../pages/ActionCenterPage.svelte'
@@ -74,6 +78,7 @@ export const PAGE_MAPPINGS: Record<
   calendar: { page: CalendarPage, config: calendarConfig },
   weather: { page: WeatherPage, config: weatherConfig },
   fileshelf: { page: FileShelfPage, config: fileShelfConfig },
+  clipboard: { page: ClipboardPage, config: clipboardConfig },
   actioncenter: { page: ActionCenterPage, config: actionCenterConfig },
   performance: { page: GameModePage, config: gameModeConfig },
   flashcards: { page: FlashcardsPage, config: flashcardsConfig },
@@ -95,6 +100,7 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [CalendarPage, 'calendar'],
   [WeatherPage, 'weather'],
   [FileShelfPage, 'fileshelf'],
+  [ClipboardPage, 'clipboard'],
   [FlashcardsPage, 'flashcards'],
   [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
@@ -116,6 +122,7 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [CalendarPage, 'calendar'],
   [WeatherPage, 'weather'],
   [FileShelfPage, 'fileshelf'],
+  [ClipboardPage, 'clipboard'],
   [FlashcardsPage, 'flashcards'],
   [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
@@ -186,6 +193,16 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     icon: FolderDown,
     pinKey: 'fileshelf',
     visibilityKey: 'fileshelf',
+    dockDynamic: true
+  },
+  {
+    id: 'clipboard',
+    page: ClipboardPage,
+    config: clipboardConfig,
+    labelKey: 'apps.clipboard_name',
+    icon: Clipboard,
+    pinKey: 'clipboard',
+    visibilityKey: 'clipboard',
     dockDynamic: true
   },
   {

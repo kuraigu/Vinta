@@ -1,0 +1,399 @@
+<script lang="ts" module>
+  import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
+
+  export const config: IslandConfig = {
+    minimal: { w: 10, h: 10, r: 5 },
+    expanded: { w: ISLAND_WIDTH_TIERS.standard, h: 360, r: 28 },
+    borderColor: 'var(--vinta-border)',
+    glowColor: 'transparent'
+  }
+</script>
+
+<script lang="ts">
+  /**
+   * @fileoverview Dedicated Clipboard history page for viewing, searching, pinning,
+   * and copying saved clipboard text entries.
+   */
+
+  import { onDestroy } from 'svelte'
+  import { SvelteSet } from 'svelte/reactivity'
+  import {
+    CopyShelfTextToClipboard,
+    CopyClipboardImage,
+    ReadClipboardEntry,
+    ReadClipboardText
+  } from '../../bindings/Vinta/backend/app'
+  import {
+    Clipboard,
+    ClipboardPaste,
+    Copy,
+    Check,
+    Pin,
+    PinOff,
+    ChevronDown,
+    Trash2,
+    X,
+    Radio
+  } from 'lucide-svelte'
+  import PageHeader from '../components/PageHeader.svelte'
+  import HeaderActionButton from '../components/HeaderActionButton.svelte'
+  import SearchInput from '../components/SearchInput.svelte'
+  import EmptyState from '../components/EmptyState.svelte'
+  import ScrollView from '../components/ScrollView.svelte'
+  import { islandTooltip } from '../services/islandTooltip'
+  import { t, tStore } from '../store'
+  import {
+    clipboardStackStore,
+    clipboardAutoCaptureStore,
+    setClipboardAutoCapture,
+    addClipboardSnippet,
+    addClipboardImage,
+    togglePinSnippet,
+    removeClipboardSnippet,
+    clearClipboardSnippets,
+    formatSnippetRelativeTime,
+    type ClipboardSnippet
+  } from '../stores/clipboardStackStore'
+
+  let { expanded: _expanded = false }: { expanded?: boolean } = $props()
+
+  let query = $state('')
+  const expandedIds = new SvelteSet<string>()
+  let copiedId = $state<string | null>(null)
+  let statusMsg = $state('')
+  let statusTimer: ReturnType<typeof setTimeout> | null = null
+
+  let filteredItems = $derived.by(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return $clipboardStackStore
+    return $clipboardStackStore.filter(
+      (item) =>
+        item.text.toLowerCase().includes(q) ||
+        (item.label && item.label.toLowerCase().includes(q))
+    )
+  })
+
+  onDestroy(() => {
+    if (statusTimer) {
+      clearTimeout(statusTimer)
+      statusTimer = null
+    }
+  })
+
+  function showStatus(message: string, itemId: string | null) {
+    copiedId = itemId
+    statusMsg = message
+    if (statusTimer) clearTimeout(statusTimer)
+    statusTimer = setTimeout(() => {
+      copiedId = null
+      statusMsg = ''
+      statusTimer = null
+    }, 1800)
+  }
+
+  function isExpandable(text: string): boolean {
+    return text.includes('\n') || text.length > 64
+  }
+
+  function toggleExpand(id: string) {
+    if (expandedIds.has(id)) {
+      expandedIds.delete(id)
+    } else {
+      expandedIds.add(id)
+    }
+  }
+
+  async function captureCurrentClipboard(): Promise<boolean> {
+    try {
+      const entry = await ReadClipboardEntry()
+      if (entry?.kind === 'image' && entry.imageData) {
+        addClipboardImage(entry.imageData, entry.width, entry.height)
+        return true
+      }
+      if (entry?.kind === 'text' && entry.text?.trim()) {
+        addClipboardSnippet(entry.text)
+        return true
+      }
+    } catch {
+      // Fallback to text-only clipboard APIs
+    }
+
+    let text = ''
+    try {
+      text = (await ReadClipboardText()) || ''
+    } catch {
+      // Fallback to browser clipboard API if native read is unavailable
+    }
+    if (!text.trim()) {
+      try {
+        text = (await navigator.clipboard?.readText()) || ''
+      } catch {
+        text = ''
+      }
+    }
+    if (text && text.trim()) {
+      addClipboardSnippet(text)
+      return true
+    }
+    return false
+  }
+
+  async function handleSaveFromClipboard() {
+    const saved = await captureCurrentClipboard()
+    if (saved) {
+      showStatus(t('clipboard.saved_status'), null)
+    } else {
+      showStatus(t('clipboard.clipboard_empty_status'), null)
+    }
+  }
+
+  async function handleToggleAutoCapture() {
+    const next = !$clipboardAutoCaptureStore
+    setClipboardAutoCapture(next)
+    showStatus(
+      t(
+        next
+          ? 'clipboard.auto_capture_on_status'
+          : 'clipboard.auto_capture_off_status'
+      ),
+      null
+    )
+    if (next) {
+      await captureCurrentClipboard()
+    }
+  }
+
+  async function handleCopyItem(item: ClipboardSnippet) {
+    if (item.kind === 'image' && item.imageData) {
+      try {
+        await CopyClipboardImage(item.imageData)
+        showStatus(t('clipboard.copied_status'), item.id)
+      } catch {
+        showStatus(t('clipboard.copy_failed_status'), null)
+      }
+      return
+    }
+    try {
+      await CopyShelfTextToClipboard(item.text)
+      showStatus(t('clipboard.copied_status'), item.id)
+    } catch {
+      try {
+        await navigator.clipboard.writeText(item.text)
+        showStatus(t('clipboard.copied_status'), item.id)
+      } catch {
+        showStatus(t('clipboard.copy_failed_status'), null)
+      }
+    }
+  }
+</script>
+
+<div
+  class="clipboard-page"
+  data-vinta="clipboard-page"
+  role="region"
+  aria-label={$tStore('clipboard.title')}
+>
+  <div class="clipboard-search-bar no-swipe no-drag">
+    <SearchInput
+      bind:value={query}
+      placeholder={$tStore('clipboard.search_placeholder')}
+      variant="rounded"
+      size="sm"
+      enableShortcut={false}
+    />
+  </div>
+
+  <ScrollView class="clipboard-scroll-area" enableSwipe={false}>
+    {#if $clipboardStackStore.length === 0}
+      <EmptyState
+        seamless={true}
+        icon={Clipboard}
+        title={$tStore('clipboard.empty_title')}
+        description={$tStore('clipboard.empty_desc')}
+        actionLabel={$tStore('clipboard.save_clipboard')}
+        onAction={() => void handleSaveFromClipboard()}
+      />
+    {:else if filteredItems.length === 0}
+      <EmptyState
+        seamless={true}
+        icon={Clipboard}
+        title={$tStore('clipboard.no_match')}
+      />
+    {:else}
+      <div class="clipboard-list no-swipe no-drag" role="list">
+        {#each filteredItems as item (item.id)}
+          {@const isCopied = copiedId === item.id}
+          {@const isExpanded = expandedIds.has(item.id)}
+          {@const isImage = item.kind === 'image' && Boolean(item.imageData)}
+          {@const expandable = !isImage && isExpandable(item.text)}
+          {@const relTime = formatSnippetRelativeTime(item.createdAt)}
+          <div
+            class="clipboard-row-card"
+            class:is-pinned={item.pinned}
+            class:is-expanded={isExpanded}
+            role="listitem"
+          >
+            <div class="clipboard-content-col">
+              <div class="clipboard-meta-row">
+                {#if item.pinned}
+                  <span class="clipboard-pinned-tag">
+                    {$tStore('clipboard.pinned_badge')}
+                  </span>
+                {/if}
+                {#if relTime}
+                  <span class="clipboard-time-label">{relTime}</span>
+                {/if}
+              </div>
+              {#if isImage}
+                <button
+                  type="button"
+                  class="clipboard-image-frame"
+                  class:is-expanded={isExpanded}
+                  onclick={() => toggleExpand(item.id)}
+                  aria-label={item.text}
+                >
+                  <img
+                    src={item.imageData}
+                    alt={item.text}
+                    class="clipboard-image-thumb"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
+                <span class="clipboard-image-caption">{item.text}</span>
+              {:else if expandable}
+                <button
+                  type="button"
+                  class="clipboard-preview-btn"
+                  class:is-expanded={isExpanded}
+                  onclick={() => toggleExpand(item.id)}
+                >
+                  {item.text}
+                </button>
+              {:else}
+                <span class="clipboard-preview-text">
+                  {item.text}
+                </span>
+              {/if}
+            </div>
+
+            <div class="clipboard-row-actions">
+              {#if expandable}
+                <button
+                  type="button"
+                  class="clipboard-action-btn"
+                  aria-expanded={isExpanded}
+                  onclick={() => toggleExpand(item.id)}
+                  aria-label={isExpanded
+                    ? $tStore('clipboard.collapse_item')
+                    : $tStore('clipboard.expand_item')}
+                  use:islandTooltip={isExpanded
+                    ? $tStore('clipboard.collapse_item')
+                    : $tStore('clipboard.expand_item')}
+                >
+                  <ChevronDown
+                    size={14}
+                    class="clipboard-chevron {isExpanded ? 'is-open' : ''}"
+                  />
+                </button>
+              {/if}
+              <button
+                type="button"
+                class="clipboard-action-btn"
+                class:is-pinned={item.pinned}
+                onclick={() => togglePinSnippet(item.id)}
+                aria-label={item.pinned
+                  ? $tStore('clipboard.unpin_item')
+                  : $tStore('clipboard.pin_item')}
+                use:islandTooltip={item.pinned
+                  ? $tStore('clipboard.unpin_item')
+                  : $tStore('clipboard.pin_item')}
+              >
+                {#if item.pinned}
+                  <PinOff size={14} />
+                {:else}
+                  <Pin size={14} />
+                {/if}
+              </button>
+              <button
+                type="button"
+                class="clipboard-action-btn"
+                class:is-copied={isCopied}
+                onclick={() => void handleCopyItem(item)}
+                aria-label={$tStore('clipboard.copy_item')}
+                use:islandTooltip={isCopied
+                  ? $tStore('clipboard.copied_status')
+                  : $tStore('clipboard.copy_item')}
+              >
+                {#if isCopied}
+                  <Check size={14} />
+                {:else}
+                  <Copy size={14} />
+                {/if}
+              </button>
+              <button
+                type="button"
+                class="clipboard-action-btn danger-btn"
+                onclick={() => removeClipboardSnippet(item.id)}
+                aria-label={$tStore('common.delete')}
+                use:islandTooltip={$tStore('common.delete')}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </ScrollView>
+
+  <PageHeader position="bottom" title={$tStore('clipboard.title')}>
+    {#snippet center()}
+      <span
+        class="clipboard-status-pill"
+        class:visible={Boolean(statusMsg)}
+        role="status"
+        aria-live="polite"
+      >
+        {statusMsg}
+      </span>
+    {/snippet}
+
+    {#snippet actions()}
+      <button
+        type="button"
+        class="clipboard-auto-pill no-swipe no-drag"
+        class:is-active={$clipboardAutoCaptureStore}
+        aria-pressed={$clipboardAutoCaptureStore}
+        onclick={() => void handleToggleAutoCapture()}
+        use:islandTooltip={$tStore('clipboard.auto_capture_tooltip')}
+      >
+        <Radio size={12} />
+        <span>{$tStore('clipboard.auto_capture')}</span>
+      </button>
+
+      <HeaderActionButton
+        variant="ghost"
+        tooltip={$tStore('clipboard.save_clipboard')}
+        onclick={() => void handleSaveFromClipboard()}
+        ariaLabel={$tStore('clipboard.save_clipboard')}
+      >
+        <ClipboardPaste size={14} />
+      </HeaderActionButton>
+
+      {#if $clipboardStackStore.length > 0}
+        <HeaderActionButton
+          variant="ghost"
+          state="danger"
+          tooltip={$tStore('clipboard.clear_history')}
+          onclick={clearClipboardSnippets}
+          ariaLabel={$tStore('clipboard.clear_history')}
+        >
+          <Trash2 size={14} />
+        </HeaderActionButton>
+      {/if}
+    {/snippet}
+  </PageHeader>
+</div>
+
+<style src="./styles/ClipboardPage.css"></style>

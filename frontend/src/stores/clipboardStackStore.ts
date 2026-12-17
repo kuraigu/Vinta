@@ -2,16 +2,28 @@
  * @fileoverview Lightweight clipboard text snippet history for FileShelfPage.
  */
 
-import { writable } from 'svelte/store'
+import { writable, get } from 'svelte/store'
+import { Events } from '$lib/events'
+import { SetClipboardSnippetAutoCapture } from '../../bindings/Vinta/backend/app'
+import { activePageIdStore } from '../store'
+import { showClipboardSatellite } from './notificationSatellite'
 
 export interface ClipboardSnippet {
   id: string
+  kind?: 'text' | 'image'
   text: string
+  imageData?: string
+  width?: number
+  height?: number
   createdAt: number
+  pinned?: boolean
+  label?: string
 }
 
 const STORAGE_KEY = 'vinta_clipboard_snippets'
-const MAX_SNIPPETS = 15
+const AUTO_CAPTURE_KEY = 'vinta_clipboard_auto_capture'
+const MAX_SNIPPETS = 30
+const MAX_IMAGES = 8
 
 function loadInitialSnippets(): ClipboardSnippet[] {
   if (typeof localStorage === 'undefined') return []
@@ -34,6 +46,15 @@ function loadInitialSnippets(): ClipboardSnippet[] {
   }
 }
 
+function loadAutoCaptureEnabled(): boolean {
+  if (typeof localStorage === 'undefined') return false
+  try {
+    return localStorage.getItem(AUTO_CAPTURE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 function persistSnippets(items: ClipboardSnippet[]): void {
   if (typeof localStorage === 'undefined') return
   try {
@@ -43,26 +64,192 @@ function persistSnippets(items: ClipboardSnippet[]): void {
   }
 }
 
+function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
+  const pinned = items.filter((item) => item.pinned)
+  const unpinned = items.filter((item) => !item.pinned)
+  const remainingSlots = Math.max(0, MAX_SNIPPETS - pinned.length)
+  const combined = [...pinned, ...unpinned.slice(0, remainingSlots)]
+
+  let imageCount = combined.filter((item) => item.kind === 'image').length
+  if (imageCount <= MAX_IMAGES) return combined
+
+  const result: ClipboardSnippet[] = []
+  let keptImages = 0
+  for (const item of combined) {
+    if (item.kind !== 'image') {
+      result.push(item)
+      continue
+    }
+    if (item.pinned || keptImages < MAX_IMAGES) {
+      result.push(item)
+      keptImages++
+    } else {
+      imageCount--
+    }
+  }
+  return result
+}
+
 export const clipboardStackStore = writable<ClipboardSnippet[]>(
   loadInitialSnippets()
 )
 
+export const clipboardAutoCaptureStore = writable<boolean>(
+  loadAutoCaptureEnabled()
+)
+
+let autoCaptureUnsub: (() => void) | null = null
+let lastAutoCaptureEnabled = false
+
+function syncAutoCaptureSubscription(enabled: boolean): void {
+  if (enabled === lastAutoCaptureEnabled) return
+  lastAutoCaptureEnabled = enabled
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(AUTO_CAPTURE_KEY, enabled ? 'true' : 'false')
+    } catch {
+      // ignore storage write errors
+    }
+  }
+
+  try {
+    void SetClipboardSnippetAutoCapture(enabled).catch(() => {})
+  } catch {
+    // ignore binding errors in non-Wails test environments
+  }
+
+  if (enabled && !autoCaptureUnsub) {
+    autoCaptureUnsub = Events.OnGlobal('clipboard:entry-captured', (ev) => {
+      const data = ev?.data as
+        | {
+            kind?: string
+            text?: string
+            imageData?: string
+            width?: number
+            height?: number
+          }
+        | undefined
+      if (!data) return
+      if (data.kind === 'image' && typeof data.imageData === 'string' && data.imageData) {
+        addClipboardImage(data.imageData, data.width, data.height)
+        if (get(activePageIdStore) !== 'clipboard') {
+          showClipboardSatellite('Image copied')
+        }
+        return
+      }
+      if (typeof data.text === 'string' && data.text.trim()) {
+        addClipboardSnippet(data.text)
+        if (get(activePageIdStore) !== 'clipboard') {
+          showClipboardSatellite(data.text)
+        }
+      }
+    })
+  } else if (!enabled && autoCaptureUnsub) {
+    autoCaptureUnsub()
+    autoCaptureUnsub = null
+  }
+}
+
+clipboardAutoCaptureStore.subscribe((enabled) => {
+  syncAutoCaptureSubscription(enabled)
+})
+
 /**
- * Adds a text snippet to the top of the quick-stack, deduplicating existing entries.
+ * Toggles opt-in Win32 clipboard auto-capture.
  */
-export function addClipboardSnippet(rawText: string): void {
+export function setClipboardAutoCapture(enabled: boolean): void {
+  clipboardAutoCaptureStore.set(enabled)
+}
+
+/**
+ * Adds a text snippet to the quick-stack, deduplicating existing entries while keeping pinned items.
+ */
+export function addClipboardSnippet(rawText: string, label?: string): void {
   const text = rawText.trim()
   if (!text) return
   clipboardStackStore.update((prev) => {
-    const filtered = prev.filter((item) => item.text !== text)
-    const next: ClipboardSnippet[] = [
-      {
-        id: `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text,
-        createdAt: Date.now()
-      },
-      ...filtered
-    ].slice(0, MAX_SNIPPETS)
+    const existing = prev.find((item) => item.kind !== 'image' && item.text === text)
+    const filtered = prev.filter((item) => !(item.kind !== 'image' && item.text === text))
+    const created: ClipboardSnippet = {
+      id:
+        existing?.id ||
+        `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: 'text',
+      text,
+      createdAt: Date.now(),
+      pinned: existing?.pinned ?? false,
+      label: label ?? existing?.label
+    }
+    const next = applyCapacity([created, ...filtered])
+    persistSnippets(next)
+    return next
+  })
+}
+
+/**
+ * Adds a captured PNG image data URL to the clipboard history, deduplicating identical images.
+ */
+export function addClipboardImage(
+  imageData: string,
+  width?: number,
+  height?: number
+): void {
+  if (!imageData) return
+  const labelText =
+    width && height ? `Image ${width}x${height}` : 'Clipboard Image'
+  clipboardStackStore.update((prev) => {
+    const existing = prev.find(
+      (item) => item.kind === 'image' && item.imageData === imageData
+    )
+    const filtered = prev.filter(
+      (item) => !(item.kind === 'image' && item.imageData === imageData)
+    )
+    const created: ClipboardSnippet = {
+      id:
+        existing?.id ||
+        `clip-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: 'image',
+      text: labelText,
+      imageData,
+      width,
+      height,
+      createdAt: Date.now(),
+      pinned: existing?.pinned ?? false,
+      label: existing?.label
+    }
+    const next = applyCapacity([created, ...filtered])
+    persistSnippets(next)
+    return next
+  })
+}
+
+/**
+ * Toggles pinned state for a snippet; pinned snippets are sorted first and never evicted.
+ */
+export function togglePinSnippet(id: string): void {
+  clipboardStackStore.update((prev) => {
+    const updated = prev.map((item) =>
+      item.id === id ? { ...item, pinned: !item.pinned } : item
+    )
+    const next = applyCapacity(updated)
+    persistSnippets(next)
+    return next
+  })
+}
+
+/**
+ * Updates the text and optional label of an existing snippet.
+ */
+export function updateSnippet(id: string, rawText: string, label?: string): void {
+  const text = rawText.trim()
+  if (!text) return
+  clipboardStackStore.update((prev) => {
+    const next = prev.map((item) =>
+      item.id === id
+        ? { ...item, text, label: label !== undefined ? label : item.label }
+        : item
+    )
     persistSnippets(next)
     return next
   })
@@ -80,9 +267,39 @@ export function removeClipboardSnippet(id: string): void {
 }
 
 /**
- * Clears all saved clipboard snippets.
+ * Clears all unpinned (or all) saved clipboard snippets.
  */
 export function clearClipboardSnippets(): void {
-  clipboardStackStore.set([])
-  persistSnippets([])
+  clipboardStackStore.update((prev) => {
+    const pinnedOnly = prev.filter((item) => item.pinned)
+    const next = pinnedOnly.length === prev.length ? [] : pinnedOnly
+    persistSnippets(next)
+    return next
+  })
+}
+
+const snippetRelativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
+  numeric: 'auto'
+})
+
+/**
+ * Formats a snippet creation timestamp as a compact localized relative time label.
+ */
+export function formatSnippetRelativeTime(timestamp: number): string {
+  if (!timestamp) return ''
+  const diffSeconds = Math.round((timestamp - Date.now()) / 1000)
+  const absSeconds = Math.abs(diffSeconds)
+
+  if (absSeconds < 60) {
+    return snippetRelativeTimeFormatter.format(diffSeconds, 'second')
+  }
+  const diffMinutes = Math.round(diffSeconds / 60)
+  if (Math.abs(diffMinutes) < 60) {
+    return snippetRelativeTimeFormatter.format(diffMinutes, 'minute')
+  }
+  const diffHours = Math.round(diffMinutes / 60)
+  if (Math.abs(diffHours) < 24) {
+    return snippetRelativeTimeFormatter.format(diffHours, 'hour')
+  }
+  return snippetRelativeTimeFormatter.format(Math.round(diffHours / 24), 'day')
 }

@@ -9,7 +9,12 @@ import { writable, get } from 'svelte/store'
 import type { AppNotification } from './system'
 import { autoHideDelayStore, notifSatelliteEnabledStore } from './settings'
 
+export type SatelliteMode = 'notification' | 'clipboard'
+
 export const satelliteNotification = writable<AppNotification | null>(null)
+export const satelliteMode = writable<SatelliteMode>('notification')
+
+const CLIPBOARD_SATELLITE_DURATION_MS = 3500
 
 let dismissTimer: number | null = null
 let remainingTimeMs = 8000
@@ -28,6 +33,7 @@ function getDurationMs(): number {
  */
 function handleAutoDismiss() {
   satelliteNotification.set(null)
+  satelliteMode.set('notification')
   dismissTimer = null
   timerStartTime = null
   remainingTimeMs = getDurationMs()
@@ -45,7 +51,29 @@ export function showSatelliteNotification(notif: AppNotification) {
   }
   remainingTimeMs = getDurationMs()
   timerStartTime = Date.now()
+  satelliteMode.set('notification')
   satelliteNotification.set(notif)
+  dismissTimer = window.setTimeout(handleAutoDismiss, remainingTimeMs)
+}
+
+/**
+ * Displays a transient clipboard-captured indicator in the floating satellite surface.
+ */
+export function showClipboardSatellite(previewText: string) {
+  if (dismissTimer !== null) {
+    window.clearTimeout(dismissTimer)
+    dismissTimer = null
+  }
+  remainingTimeMs = CLIPBOARD_SATELLITE_DURATION_MS
+  timerStartTime = Date.now()
+  satelliteMode.set('clipboard')
+  satelliteNotification.set({
+    id: Date.now(),
+    title: 'Clipboard',
+    message: previewText.trim().slice(0, 120),
+    appName: 'Clipboard',
+    timestamp: Date.now()
+  })
   dismissTimer = window.setTimeout(handleAutoDismiss, remainingTimeMs)
 }
 
@@ -80,6 +108,7 @@ export function dismissSatelliteNotification() {
     dismissTimer = null
   }
   satelliteNotification.set(null)
+  satelliteMode.set('notification')
   timerStartTime = null
   remainingTimeMs = getDurationMs()
 }
