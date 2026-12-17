@@ -12,7 +12,7 @@
 
 <script lang="ts">
   import { getContext, untrack } from 'svelte'
-  import { Activity, BellOff, Gamepad2, Settings, Zap } from 'lucide-svelte'
+  import { Activity, BellOff, Gamepad2, Gauge, Settings, Zap } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
@@ -26,6 +26,7 @@
     subscribeToTelemetry,
     systemTelemetryStore
   } from '../stores/systemTelemetry'
+  import { gameModeFpsStore } from '../stores/gameModeFps'
   import {
     activeSettingsTabStore,
     effectiveDndStore,
@@ -33,6 +34,7 @@
     gameModeDndStore,
     gameModeEnabledStore,
     gameModeLowSpecStore,
+    gameModeShowFpsMinimalStore,
     gamingStateStore,
     lowSpecModeStore,
     tStore,
@@ -145,6 +147,9 @@
       <div class="gamemode-minimal-pill">
         <Gamepad2 size={16} class="gamemode-minimal-icon" />
         <span class="gamemode-minimal-label">{$tStore('gamemode.title')}</span>
+        {#if $gameModeShowFpsMinimalStore && isGameModeRunning && $gameModeFpsStore.available && $gameModeFpsStore.fps > 0}
+          <span class="gamemode-minimal-fps">{$gameModeFpsStore.fps} FPS</span>
+        {/if}
         {#if isGameModeRunning || $effectiveLowSpecStore}
           <span class="gamemode-live-dot" aria-hidden="true"></span>
         {/if}
@@ -337,6 +342,19 @@
                   disabled={!$gameModeEnabledStore}
                   ariaLabel={$tStore('gamemode.auto_dnd_label')}
                   onchange={(val) => ($gameModeDndStore = val)}
+                />
+              </SettingItem>
+              <SettingItem
+                label={$tStore('gamemode.show_fps_minimal_label')}
+                description={$tStore('gamemode.show_fps_minimal_desc')}
+                icon={Gauge}
+                disabled={!$gameModeEnabledStore}
+              >
+                <ToggleSwitch
+                  checked={$gameModeShowFpsMinimalStore}
+                  disabled={!$gameModeEnabledStore}
+                  ariaLabel={$tStore('gamemode.show_fps_minimal_label')}
+                  onchange={(val) => ($gameModeShowFpsMinimalStore = val)}
                 />
               </SettingItem>
             </BentoCard>

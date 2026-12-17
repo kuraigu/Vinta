@@ -16,6 +16,7 @@ export const SPLIT_CAPABLE_PAGE_IDS = [
   'weather',
   'fileshelf',
   'clipboard',
+  'capture',
   'habits',
   'flashcards',
   'performance',

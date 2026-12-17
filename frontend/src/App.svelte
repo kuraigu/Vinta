@@ -43,6 +43,7 @@
   import ControlsSatellite from './components/ControlsSatellite.svelte'
   import NotificationSatellite from './components/NotificationSatellite.svelte'
   import OmniSearchSatellite from './components/OmniSearchSatellite.svelte'
+  import CapturePreviewSatellite from './components/CapturePreviewSatellite.svelte'
   import CustomTooltip from './components/CustomTooltip.svelte'
 
   // Services & Utils
@@ -2642,6 +2643,15 @@
             isOmniSearchOpen = false
             isSatelliteHovering = false
           }}
+          onmouseenter={handleSatelliteMouseEnter}
+          onmouseleave={handleSatelliteMouseLeave}
+        />
+        <CapturePreviewSatellite
+          active={!isQuitting &&
+            !isHidden &&
+            !isOnboardingActive &&
+            $hasCompletedOnboardingStore}
+          {expanded}
           onmouseenter={handleSatelliteMouseEnter}
           onmouseleave={handleSatelliteMouseLeave}
         />

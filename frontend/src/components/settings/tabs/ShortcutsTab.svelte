@@ -16,7 +16,9 @@
     CornerDownLeft,
     Layers,
     Search,
-    AppWindow
+    AppWindow,
+    Camera,
+    Crop
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import SettingItem from '../SettingItem.svelte'
@@ -39,6 +41,8 @@
     appsLauncherHotkeyStore,
     desktopAppsHotkeyStore,
     omniSearchHotkeyStore,
+    captureFullHotkeyStore,
+    captureRegionHotkeyStore,
     tStore
   } from '../../../store'
 
@@ -50,6 +54,8 @@
       | 'apps_launcher'
       | 'desktop_apps'
       | 'omni_search'
+      | 'capture_full'
+      | 'capture_region'
     label: string
     description: string
     defaultKey: string
@@ -106,6 +112,22 @@
       defaultKey: 'Alt+Shift+P',
       isGlobal: true,
       icon: Search
+    },
+    {
+      id: 'capture_full',
+      label: $tStore('settings.shortcut_capture_full_label'),
+      description: $tStore('settings.shortcut_capture_full_desc'),
+      defaultKey: 'Alt+Shift+S',
+      isGlobal: true,
+      icon: Camera
+    },
+    {
+      id: 'capture_region',
+      label: $tStore('settings.shortcut_capture_region_label'),
+      description: $tStore('settings.shortcut_capture_region_desc'),
+      defaultKey: 'Alt+Shift+X',
+      isGlobal: true,
+      icon: Crop
     }
   ])
 
@@ -167,6 +189,8 @@
     if (id === 'apps_launcher') return $appsLauncherHotkeyStore
     if (id === 'desktop_apps') return $desktopAppsHotkeyStore
     if (id === 'omni_search') return $omniSearchHotkeyStore
+    if (id === 'capture_full') return $captureFullHotkeyStore
+    if (id === 'capture_region') return $captureRegionHotkeyStore
     return ''
   }
 
@@ -183,6 +207,8 @@
     else if (id === 'apps_launcher') $appsLauncherHotkeyStore = val
     else if (id === 'desktop_apps') $desktopAppsHotkeyStore = val
     else if (id === 'omni_search') $omniSearchHotkeyStore = val
+    else if (id === 'capture_full') $captureFullHotkeyStore = val
+    else if (id === 'capture_region') $captureRegionHotkeyStore = val
   }
 
   /**

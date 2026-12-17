@@ -166,6 +166,7 @@ export interface PageVisibility {
   weather: boolean
   fileshelf: boolean
   clipboard?: boolean
+  capture?: boolean
   performance?: boolean
   flashcards?: boolean
   habits?: boolean
@@ -187,6 +188,7 @@ export const defaultPageVisibility: PageVisibility = {
   weather: true,
   fileshelf: true,
   clipboard: true,
+  capture: true,
   performance: true,
   flashcards: true,
   habits: true,
@@ -204,6 +206,7 @@ export interface DockPinnedApps {
   weather: boolean
   fileshelf: boolean
   clipboard?: boolean
+  capture?: boolean
   webapps?: boolean
   actioncenter?: boolean
   performance?: boolean
@@ -223,6 +226,7 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   weather: false,
   fileshelf: false,
   clipboard: false,
+  capture: false,
   webapps: true,
   actioncenter: false,
   performance: false,
@@ -431,6 +435,7 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_game_mode_enabled: false,
   vinta_game_mode_low_spec: true,
   vinta_game_mode_dnd: false,
+  vinta_gamemode_show_fps_minimal: false,
   autoCheckUpdates: true,
   vinta_anonymous_stats: true,
   vinta_update_channel: 'stable',
@@ -1026,6 +1031,14 @@ export const modeSwitchHotkeyStore = persistentWritable<string>('vinta_hotkey_mo
 export const appsLauncherHotkeyStore = persistentWritable<string>('vinta_hotkey_apps_launcher', 'Alt+Shift+K')
 export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_desktop_apps', 'Alt+Shift+A')
 export const omniSearchHotkeyStore = persistentWritable<string>('vinta_hotkey_omni_search', 'Alt+Shift+P')
+export const captureFullHotkeyStore = persistentWritable<string>('vinta_hotkey_capture_full', 'Alt+Shift+S')
+export const captureRegionHotkeyStore = persistentWritable<string>('vinta_hotkey_capture_region', 'Alt+Shift+X')
+export const captureAutoCopyStore = persistentWritable<boolean>('vinta_capture_auto_copy', false)
+export const captureAutoSaveStore = persistentWritable<boolean>('vinta_capture_auto_save', false)
+export const capturePreviewSecondsStore = persistentWritable<number>('vinta_capture_preview_seconds', 8)
+export const captureSaveDirStore = persistentWritable<string>('vinta_capture_save_dir', '')
+export const captureRecordingMuteDefaultStore = persistentWritable<boolean>('vinta_capture_rec_mute_default', false)
+export const captureRecordingShowPillStore = persistentWritable<boolean>('vinta_capture_rec_show_pill', true)
 
 // ============================================================================
 // 7. System Integration & Updates
@@ -1036,6 +1049,10 @@ export const lowSpecModeStore = persistentWritable<boolean>('vinta_low_spec_mode
 export const gameModeEnabledStore = persistentWritable<boolean>('vinta_game_mode_enabled', false)
 export const gameModeLowSpecStore = persistentWritable<boolean>('vinta_game_mode_low_spec', true)
 export const gameModeDndStore = persistentWritable<boolean>('vinta_game_mode_dnd', false)
+export const gameModeShowFpsMinimalStore = persistentWritable<boolean>(
+  'vinta_gamemode_show_fps_minimal',
+  false
+)
 export interface DetectedGameEntry {
   appName: string
   exeName: string

@@ -26,7 +26,8 @@
     SlidersHorizontal,
     ChevronDown,
     Clipboard,
-    Trash2
+    Trash2,
+    Camera
   } from 'lucide-svelte'
   import type { IslandConfig } from '../../../store'
   import BentoCard from '../../BentoCard.svelte'
@@ -70,6 +71,7 @@
     { id: 'weather', labelKey: 'apps.weather_name', icon: CloudSun },
     { id: 'fileshelf', labelKey: 'apps.fileshelf_name', icon: FolderDown },
     { id: 'clipboard', labelKey: 'apps.clipboard_name', icon: Clipboard },
+    { id: 'capture', labelKey: 'apps.capture_name', icon: Camera },
     { id: 'webapps', labelKey: 'dock.webapps', icon: Globe },
     { id: 'actioncenter', labelKey: 'apps.actioncenter_name', icon: ToggleRight },
     { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
@@ -255,6 +257,14 @@
         checked={$pageVisibilityStore.clipboard !== false}
         onchange={() => togglePage('clipboard')}
         ariaLabel={$tStore('apps.clipboard_name')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('apps.capture_name')} icon={Camera}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.capture !== false}
+        onchange={() => togglePage('capture')}
+        ariaLabel={$tStore('apps.capture_name')}
       />
     </SettingItem>
 

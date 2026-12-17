@@ -6,6 +6,7 @@
   import {
     BellOff,
     Gamepad2,
+    Gauge,
     Maximize2,
     MonitorSmartphone,
     RotateCcw,
@@ -21,6 +22,7 @@
     gameModeEnabledStore,
     gameModeLowSpecStore,
     gameModeDndStore,
+    gameModeShowFpsMinimalStore,
     autoHideBorderlessStore,
     fullscreenBehaviorStore,
     returnOnFullscreenExitStore,
@@ -89,6 +91,22 @@
         bind:checked={$gameModeDndStore}
         disabled={!$gameModeEnabledStore}
         ariaLabel={$tStore('gamemode.auto_dnd_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.show_fps_minimal_label')}
+      description={$tStore('gamemode.show_fps_minimal_desc')}
+      icon={Gauge}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModeShowFpsMinimalStore ===
+        gameModeShowFpsMinimalStore.defaultValue}
+      onReset={() => gameModeShowFpsMinimalStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeShowFpsMinimalStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.show_fps_minimal_label')}
       />
     </SettingItem>
   </BentoCard>
