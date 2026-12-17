@@ -15,6 +15,7 @@ export const SPLIT_CAPABLE_PAGE_IDS = [
   'audiomixer',
   'weather',
   'fileshelf',
+  'clipboard',
   'habits',
   'flashcards',
   'performance',

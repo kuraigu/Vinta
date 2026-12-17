@@ -24,13 +24,21 @@
     Globe,
     Gamepad2,
     SlidersHorizontal,
-    ChevronDown
+    ChevronDown,
+    Clipboard,
+    Trash2
   } from 'lucide-svelte'
   import type { IslandConfig } from '../../../store'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
+  import {
+    clipboardStackStore,
+    clipboardAutoCaptureStore,
+    setClipboardAutoCapture,
+    clearClipboardSnippets
+  } from '../../../stores/clipboardStackStore'
   import {
     pageVisibilityStore,
     defaultPageVisibility,
@@ -61,6 +69,7 @@
     { id: 'timer', labelKey: 'settings.modules_timer_focus', icon: Timer },
     { id: 'weather', labelKey: 'apps.weather_name', icon: CloudSun },
     { id: 'fileshelf', labelKey: 'apps.fileshelf_name', icon: FolderDown },
+    { id: 'clipboard', labelKey: 'apps.clipboard_name', icon: Clipboard },
     { id: 'webapps', labelKey: 'dock.webapps', icon: Globe },
     { id: 'actioncenter', labelKey: 'apps.actioncenter_name', icon: ToggleRight },
     { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
@@ -241,6 +250,14 @@
       />
     </SettingItem>
 
+    <SettingItem label={$tStore('apps.clipboard_name')} icon={Clipboard}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.clipboard !== false}
+        onchange={() => togglePage('clipboard')}
+        ariaLabel={$tStore('apps.clipboard_name')}
+      />
+    </SettingItem>
+
     <SettingItem label={$tStore('apps.weather_name')} icon={CloudSun}>
       <ToggleSwitch
         checked={$pageVisibilityStore.weather !== false}
@@ -395,6 +412,43 @@
         {/each}
       </div>
     {/if}
+  </BentoCard>
+
+  <SettingSectionHeader title={$tStore('settings.modules_clipboard')} />
+
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.modules_clipboard_auto_label')}
+      description={$tStore('settings.modules_clipboard_auto_desc')}
+      icon={Clipboard}
+      disabled={$pageVisibilityStore.clipboard === false}
+    >
+      <ToggleSwitch
+        checked={$clipboardAutoCaptureStore}
+        disabled={$pageVisibilityStore.clipboard === false}
+        onchange={(checked) => setClipboardAutoCapture(checked)}
+        ariaLabel={$tStore('settings.modules_clipboard_auto_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.modules_clipboard_clear_label')}
+      description={$tStore('settings.modules_clipboard_clear_desc', {
+        count: $clipboardStackStore.length
+      })}
+      icon={Trash2}
+      disabled={$clipboardStackStore.length === 0}
+    >
+      <button
+        type="button"
+        class="reset-all-btn"
+        disabled={$clipboardStackStore.length === 0}
+        onclick={clearClipboardSnippets}
+      >
+        <Trash2 size={12} strokeWidth={2.2} />
+        <span>{$tStore('settings.modules_clipboard_clear_btn')}</span>
+      </button>
+    </SettingItem>
   </BentoCard>
 </div>
 

@@ -1,0 +1,266 @@
+/* ============================================================================
+   ClipboardPage Stylesheet
+   ============================================================================ */
+
+.clipboard-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 50px 14px 4px;
+  box-sizing: border-box;
+  position: relative;
+  gap: 8px;
+}
+
+.clipboard-search-bar {
+  flex-shrink: 0;
+}
+
+:global(.clipboard-scroll-area) {
+  flex: 1;
+  min-height: 0;
+}
+
+.clipboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 2px 6px;
+}
+
+.clipboard-row-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--vinta-radius-card);
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border-light);
+  min-inline-size: 0;
+}
+
+.clipboard-row-card.is-pinned {
+  background: var(--vinta-item-bg);
+  border-color: var(--vinta-border);
+}
+
+.clipboard-content-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.clipboard-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.clipboard-pinned-tag {
+  font-family: var(--vinta-font-family);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--vinta-text-secondary);
+  background: var(--vinta-contrast-bg);
+  border: 1px solid var(--vinta-border);
+  border-radius: var(--vinta-radius-pill);
+  padding: 0 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.clipboard-time-label {
+  font-family: var(--vinta-font-family);
+  font-size: 10px;
+  color: var(--vinta-text-muted);
+  white-space: nowrap;
+}
+
+.clipboard-preview-text,
+.clipboard-preview-btn {
+  display: block;
+  width: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: var(--vinta-font-family);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clipboard-preview-btn {
+  cursor: pointer;
+}
+
+.clipboard-preview-btn.is-expanded {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.clipboard-image-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 76px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.clipboard-image-frame.is-expanded {
+  max-height: 180px;
+}
+
+.clipboard-image-thumb {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  max-height: inherit;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.clipboard-image-caption {
+  font-family: var(--vinta-font-family);
+  font-size: 10.5px;
+  color: var(--vinta-text-secondary);
+}
+
+.clipboard-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.clipboard-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0 6px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.clipboard-action-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
+}
+
+.clipboard-action-btn:active {
+  transform: scale(0.96);
+}
+
+.clipboard-action-btn.is-pinned {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-bg);
+  border-color: var(--vinta-border);
+}
+
+.clipboard-action-btn.is-copied {
+  color: var(--vinta-accent-success);
+  border-color: var(--vinta-accent-success);
+}
+
+.clipboard-action-btn.danger-btn:hover {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+  border-color: var(--vinta-accent-danger);
+}
+
+.clipboard-action-btn :global(.clipboard-chevron) {
+  transition: transform 0.16s ease;
+}
+
+.clipboard-action-btn :global(.clipboard-chevron.is-open) {
+  transform: rotate(180deg);
+}
+
+.clipboard-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--vinta-radius-pill);
+  border: 1px solid var(--vinta-border-light);
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-family: var(--vinta-font-family);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.clipboard-auto-pill:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.clipboard-auto-pill.is-active {
+  background: var(--vinta-contrast-bg);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
+}
+
+.clipboard-auto-pill.is-active :global(svg) {
+  color: var(--vinta-accent-success);
+}
+
+.clipboard-status-pill {
+  font-family: var(--vinta-font-family);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.clipboard-status-pill.visible {
+  opacity: 1;
+}
+
+:global(html[data-low-spec='true']) .clipboard-action-btn,
+:global(html[data-low-spec='true']) .clipboard-action-btn :global(.clipboard-chevron),
+:global(html[data-low-spec='true']) .clipboard-auto-pill,
+:global(html[data-low-spec='true']) .clipboard-status-pill {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clipboard-action-btn,
+  .clipboard-action-btn :global(.clipboard-chevron),
+  .clipboard-auto-pill,
+  .clipboard-status-pill {
+    transition: none !important;
+  }
+}

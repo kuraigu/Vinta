@@ -450,6 +450,7 @@ func (a *App) Shutdown(_ context.Context) {
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}
+	a.stopClipboardMonitor()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
 }
@@ -464,6 +465,7 @@ func (a *App) Quit() {
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}
+	a.stopClipboardMonitor()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
 

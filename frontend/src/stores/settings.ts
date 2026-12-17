@@ -165,6 +165,7 @@ export interface PageVisibility {
   calendar: boolean
   weather: boolean
   fileshelf: boolean
+  clipboard?: boolean
   performance?: boolean
   flashcards?: boolean
   habits?: boolean
@@ -185,6 +186,7 @@ export const defaultPageVisibility: PageVisibility = {
   calendar: true,
   weather: true,
   fileshelf: true,
+  clipboard: true,
   performance: true,
   flashcards: true,
   habits: true,
@@ -201,6 +203,7 @@ export interface DockPinnedApps {
   timer: boolean
   weather: boolean
   fileshelf: boolean
+  clipboard?: boolean
   webapps?: boolean
   actioncenter?: boolean
   performance?: boolean
@@ -219,6 +222,7 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   timer: false,
   weather: false,
   fileshelf: false,
+  clipboard: false,
   webapps: true,
   actioncenter: false,
   performance: false,

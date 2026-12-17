@@ -6,13 +6,14 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Bell, X } from 'lucide-svelte'
+  import { Bell, Clipboard, X } from 'lucide-svelte'
   import SatelliteHost from './SatelliteHost.svelte'
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
   } from './notification/VintaNotifIconBadge.svelte'
   import {
     satelliteNotification,
+    satelliteMode,
     dismissSatelliteNotification,
     pauseSatelliteTimer,
     resumeSatelliteTimer
@@ -28,6 +29,9 @@
     requestNativeAppIcon
   } from '../services/iconService'
   import Notification, { config as notifConfig } from './Notification.svelte'
+  import ClipboardPage, {
+    config as clipboardConfig
+  } from '../pages/ClipboardPage.svelte'
   import type { IslandConfig } from '../store'
   import type { FourPartGaps, FourPartRadii } from '../stores/satellites'
   import { swipe } from '../utils/useSwipe'
@@ -63,12 +67,14 @@
     >('navigate')
 
   let currentNotif = $derived($satelliteNotification)
+  let isClipboardMode = $derived($satelliteMode === 'clipboard')
   let nativeIcons = $derived($nativeIconsStore)
 
   /**
    * Computes the auto-hide timeout duration in seconds for the circular ring.
    */
   function computeDurationSeconds(): number {
+    if (isClipboardMode) return 3.5
     if (typeof $autoHideDelayStore === 'number' && $autoHideDelayStore > 0) {
       return $autoHideDelayStore
     }
@@ -220,6 +226,13 @@
    * Navigates to the Notification Center and dismisses the satellite circle.
    */
   function handleCircleClick() {
+    if (isClipboardMode) {
+      if (navigate && $pageVisibilityStore.clipboard !== false) {
+        navigate(ClipboardPage, clipboardConfig, true)
+      }
+      dismissSatelliteNotification()
+      return
+    }
     if ($pageVisibilityStore.notifications !== false) {
       if (openOverlay) {
         openOverlay('notifications', {
@@ -265,7 +278,9 @@
   radius={satelliteRadii}
   gap={satelliteGaps}
   offsetY={verticalOffsetY}
-  active={active && currentNotif !== null && $notifSatelliteEnabledStore}
+  active={active &&
+    currentNotif !== null &&
+    ($notifSatelliteEnabledStore || isClipboardMode)}
   onmouseenter={pauseSatelliteTimer}
   onmouseleave={resumeSatelliteTimer}
 >
@@ -322,7 +337,11 @@
     {#key currentNotif}
       <div class="satellite-core">
         <div class="satellite-avatar-wrap">
-          {#if resolvedIcon}
+          {#if isClipboardMode}
+            <div class="satellite-icon-fallback">
+              <Clipboard size={16} />
+            </div>
+          {:else if resolvedIcon}
             {#if isVintaSemanticIcon(resolvedIcon)}
               <VintaNotifIconBadge icon={resolvedIcon} size={16} />
             {:else}

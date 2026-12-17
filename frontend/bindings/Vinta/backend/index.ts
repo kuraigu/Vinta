@@ -19,6 +19,7 @@ export {
     AnnouncementItem,
     AnnouncementsPayload,
     AppInfo,
+    ClipboardCapturePayload,
     CloudSyncResult,
     Contributor,
     DisplayLayout,

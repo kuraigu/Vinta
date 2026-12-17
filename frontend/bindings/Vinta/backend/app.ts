@@ -182,6 +182,13 @@ export function ConnectGoogleCalendar(clientID: string): $CancellablePromise<$mo
 }
 
 /**
+ * CopyClipboardImage copies a base64 PNG data URL back onto the Windows clipboard as CF_DIB.
+ */
+export function CopyClipboardImage(dataURL: string): $CancellablePromise<void> {
+    return $Call.ByID(4223407413, dataURL);
+}
+
+/**
  * CopyShelfPathsToClipboard copies the files to the system clipboard both as text and as native CF_HDROP file objects.
  */
 export function CopyShelfPathsToClipboard(paths: string[]): $CancellablePromise<void> {
@@ -952,6 +959,22 @@ export function Quit(): $CancellablePromise<void> {
 }
 
 /**
+ * ReadClipboardEntry reads either plain text or an image from the Windows clipboard.
+ */
+export function ReadClipboardEntry(): $CancellablePromise<$models.ClipboardCapturePayload | null> {
+    return $Call.ByID(3952899077).then(($result: any) => {
+        return $$createType52($result);
+    });
+}
+
+/**
+ * ReadClipboardText reads plain Unicode text from the Windows clipboard for manual snippet capture.
+ */
+export function ReadClipboardText(): $CancellablePromise<string> {
+    return $Call.ByID(3135812460);
+}
+
+/**
  * ReadNote reads and returns the JSON content of the requested note file.
  */
 export function ReadNote(fileName: string): $CancellablePromise<string> {
@@ -1180,6 +1203,13 @@ export function SetBluetoothEnabled(enabled: boolean): $CancellablePromise<boole
  */
 export function SetClipboardMonitoring(copyEnabled: boolean, pasteEnabled: boolean): $CancellablePromise<void> {
     return $Call.ByID(2757267531, copyEnabled, pasteEnabled);
+}
+
+/**
+ * SetClipboardSnippetAutoCapture enables or disables the zero-polling Win32 clipboard listener.
+ */
+export function SetClipboardSnippetAutoCapture(enabled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(4234700977, enabled);
 }
 
 /**
@@ -1471,7 +1501,7 @@ export function StartBackgroundUsagePing(): $CancellablePromise<void> {
  */
 export function StartGitHubDeviceFlow(includeNotifications: boolean, includePrivateRepos: boolean): $CancellablePromise<$models.GitHubDeviceCodeInfo> {
     return $Call.ByID(3202903180, includeNotifications, includePrivateRepos).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType53($result);
     });
 }
 
@@ -1535,7 +1565,7 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SubmitFeedbackDirect(kind: string, title: string, describe: string, extra: string): $CancellablePromise<$models.FeedbackSubmitResult | null> {
     return $Call.ByID(2862878421, kind, title, describe, extra).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType55($result);
     });
 }
 
@@ -1683,6 +1713,8 @@ const $$createType47 = $models.NoteFileInfo.createFrom;
 const $$createType48 = $Create.Array($$createType47);
 const $$createType49 = $Create.Array($$createType44);
 const $$createType50 = $models.CloudSyncResult.createFrom;
-const $$createType51 = $models.GitHubDeviceCodeInfo.createFrom;
-const $$createType52 = $models.FeedbackSubmitResult.createFrom;
-const $$createType53 = $Create.Nullable($$createType52);
+const $$createType51 = $models.ClipboardCapturePayload.createFrom;
+const $$createType52 = $Create.Nullable($$createType51);
+const $$createType53 = $models.GitHubDeviceCodeInfo.createFrom;
+const $$createType54 = $models.FeedbackSubmitResult.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);

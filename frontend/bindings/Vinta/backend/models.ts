@@ -366,6 +366,34 @@ export class AppInfo {
 }
 
 /**
+ * ClipboardCapturePayload represents a captured text or image clipboard entry.
+ */
+export class ClipboardCapturePayload {
+    "kind": string;
+    "text"?: string;
+    "imageData"?: string;
+    "width"?: number;
+    "height"?: number;
+
+    /** Creates a new ClipboardCapturePayload instance. */
+    constructor($$source: Partial<ClipboardCapturePayload> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClipboardCapturePayload instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ClipboardCapturePayload {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClipboardCapturePayload($$parsedSource as Partial<ClipboardCapturePayload>);
+    }
+}
+
+/**
  * CloudSyncResult reports the outcome of a Firestore push or pull operation.
  */
 export class CloudSyncResult {
