@@ -16,6 +16,7 @@
     CloudSun,
     Music,
     Gamepad2,
+    Camera,
     Languages,
     Cpu,
     Cloud,
@@ -63,7 +64,8 @@
         { id: 'clock', icon: Clock, badge: 'amber' },
         { id: 'weather', icon: CloudSun, badge: 'cyan' },
         { id: 'media', icon: Music, badge: 'rose' },
-        { id: 'gaming', icon: Gamepad2, badge: 'emerald' }
+        { id: 'gaming', icon: Gamepad2, badge: 'emerald' },
+        { id: 'capture', icon: Camera, badge: 'blue' }
       ]
     },
     {

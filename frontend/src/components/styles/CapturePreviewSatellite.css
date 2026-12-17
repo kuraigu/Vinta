@@ -1,0 +1,239 @@
+/* ============================================================================
+   CapturePreviewSatellite Stylesheet
+   ============================================================================ */
+
+.capture-satellite-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--vinta-dock-popover-bg);
+}
+
+.capture-recording-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 24px;
+}
+
+.capture-rec-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.capture-rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--vinta-accent-danger);
+  flex-shrink: 0;
+  animation: captureRecPulse 1.4s ease-in-out infinite;
+}
+
+.capture-rec-dot.is-paused {
+  animation: none;
+  opacity: 0.45;
+}
+
+@keyframes captureRecPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+
+.capture-rec-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+}
+
+.capture-rec-timer {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vinta-text-secondary);
+  white-space: nowrap;
+}
+
+.capture-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.capture-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-primary);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.capture-icon-btn:hover {
+  background: var(--vinta-contrast-hover);
+}
+
+.capture-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.capture-icon-btn.is-muted {
+  color: var(--vinta-text-muted);
+}
+
+.capture-icon-btn.is-stop {
+  color: var(--vinta-accent-danger);
+}
+
+.capture-preview-card {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.capture-thumb-wrap {
+  position: relative;
+  width: 132px;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vinta-contrast-bg);
+  flex-shrink: 0;
+}
+
+.capture-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.capture-dims-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  background: var(--vinta-dock-popover-bg);
+  color: var(--vinta-text-primary);
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-actions-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.capture-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.capture-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.capture-action-pill:hover {
+  background: var(--vinta-contrast-hover);
+}
+
+.capture-action-pill:active {
+  transform: scale(0.96);
+}
+
+.capture-action-pill.is-confirmed {
+  border-color: var(--vinta-accent-success);
+  color: var(--vinta-accent-success);
+}
+
+.capture-dismiss-btn {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-secondary);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.capture-dismiss-btn:hover {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-contrast-hover);
+}
+
+:global(html[data-low-spec='true']) .capture-rec-dot {
+  animation: none !important;
+}
+
+:global(html[data-low-spec='true']) .capture-icon-btn,
+:global(html[data-low-spec='true']) .capture-action-pill,
+:global(html[data-low-spec='true']) .capture-dismiss-btn {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-rec-dot {
+    animation: none !important;
+  }
+
+  .capture-icon-btn,
+  .capture-action-pill,
+  .capture-dismiss-btn {
+    transition: none !important;
+  }
+}

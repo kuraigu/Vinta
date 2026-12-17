@@ -1,0 +1,222 @@
+/* ============================================================================
+   CapturePage Stylesheet
+   ============================================================================ */
+
+.capture-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 50px 14px 4px;
+  box-sizing: border-box;
+  position: relative;
+  gap: 8px;
+}
+
+.capture-tabs-bar {
+  flex-shrink: 0;
+}
+
+.capture-inline-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 8px;
+}
+
+.capture-browse-btn {
+  height: 30px;
+  padding: 0 10px;
+}
+
+.capture-toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.capture-tool-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--vinta-text-primary);
+  font-family: var(--vinta-font-family);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.capture-tool-btn:hover {
+  background: var(--vinta-hover);
+}
+
+.capture-tool-btn:active {
+  transform: scale(0.97);
+}
+
+.capture-tool-btn.is-recording {
+  border-color: var(--vinta-accent-danger);
+  color: var(--vinta-accent-danger);
+}
+
+.capture-page-rec-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--vinta-radius-card);
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border);
+  flex-shrink: 0;
+}
+
+.capture-page-rec-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.capture-page-rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--vinta-accent-danger);
+  flex-shrink: 0;
+}
+
+.capture-page-rec-dot.is-paused {
+  opacity: 0.45;
+}
+
+.capture-page-rec-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+}
+
+.capture-page-rec-timer {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vinta-text-secondary);
+}
+
+.capture-page-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:global(.capture-scroll-area) {
+  flex: 1;
+  min-height: 0;
+}
+
+.capture-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 6px;
+}
+
+.capture-history-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--vinta-radius-card);
+  background: var(--vinta-surface-card);
+  border: 1px solid var(--vinta-border-light);
+}
+
+.capture-history-thumb {
+  width: 84px;
+  height: 52px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.capture-history-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.capture-history-dims {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--vinta-text-secondary);
+}
+
+.capture-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.capture-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0 6px;
+  border-radius: var(--vinta-radius-button);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.capture-mini-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
+}
+
+.capture-mini-btn:active {
+  transform: scale(0.95);
+}
+
+.capture-mini-btn.is-confirmed {
+  color: var(--vinta-accent-success);
+  border-color: var(--vinta-accent-success);
+}
+
+.capture-mini-btn.is-stop,
+.capture-mini-btn.danger-btn:hover {
+  color: var(--vinta-accent-danger);
+}
+
+:global(html[data-low-spec='true']) .capture-tool-btn,
+:global(html[data-low-spec='true']) .capture-mini-btn {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-tool-btn,
+  .capture-mini-btn {
+    transition: none !important;
+  }
+}

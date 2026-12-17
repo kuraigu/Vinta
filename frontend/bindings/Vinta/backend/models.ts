@@ -366,6 +366,46 @@ export class AppInfo {
 }
 
 /**
+ * CaptureResult holds an in-memory PNG screenshot preview and its pixel dimensions.
+ */
+export class CaptureResult {
+    "id": string;
+    "dataUrl": string;
+    "width": number;
+    "height": number;
+    "capturedAt": number;
+
+    /** Creates a new CaptureResult instance. */
+    constructor($$source: Partial<CaptureResult> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("dataUrl" in $$source)) {
+            this["dataUrl"] = "";
+        }
+        if (!("width" in $$source)) {
+            this["width"] = 0;
+        }
+        if (!("height" in $$source)) {
+            this["height"] = 0;
+        }
+        if (!("capturedAt" in $$source)) {
+            this["capturedAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CaptureResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CaptureResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CaptureResult($$parsedSource as Partial<CaptureResult>);
+    }
+}
+
+/**
  * ClipboardCapturePayload represents a captured text or image clipboard entry.
  */
 export class ClipboardCapturePayload {
@@ -1374,6 +1414,46 @@ export class PublicHoliday {
             $$parsedSource["types"] = $$createField6_0($$parsedSource["types"]);
         }
         return new PublicHoliday($$parsedSource as Partial<PublicHoliday>);
+    }
+}
+
+/**
+ * RecordingState describes the active island recording indicator state.
+ */
+export class RecordingState {
+    "active": boolean;
+    "paused": boolean;
+    "muted": boolean;
+    "elapsedSeconds": number;
+    "source": string;
+
+    /** Creates a new RecordingState instance. */
+    constructor($$source: Partial<RecordingState> = {}) {
+        if (!("active" in $$source)) {
+            this["active"] = false;
+        }
+        if (!("paused" in $$source)) {
+            this["paused"] = false;
+        }
+        if (!("muted" in $$source)) {
+            this["muted"] = false;
+        }
+        if (!("elapsedSeconds" in $$source)) {
+            this["elapsedSeconds"] = 0;
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RecordingState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RecordingState {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RecordingState($$parsedSource as Partial<RecordingState>);
     }
 }
 
