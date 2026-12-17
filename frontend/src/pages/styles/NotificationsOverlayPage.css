@@ -407,3 +407,97 @@
 .releases-github-link {
   padding: 2px 4px 0;
 }
+
+.announcement-collapsed-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.4 / 1;
+  max-height: 112px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-bg);
+  padding: 0;
+  cursor: pointer;
+}
+
+.announcement-collapsed-preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.announcement-collapsed-preview:hover .announcement-collapsed-preview-img {
+  transform: scale(1.02);
+}
+
+.feed-card-expand-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  animation: feedCardReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes feedCardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.announcements-retry-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.announcements-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-item-bg);
+  color: var(--vinta-text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.announcements-retry-btn:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.announcements-retry-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:global(html[data-low-spec='true']) .feed-card-expand-body {
+  animation: none !important;
+}
+
+:global(html[data-low-spec='true']) .announcement-collapsed-preview-img,
+:global(html[data-low-spec='true']) .feed-card-toggle :global(.feed-card-chevron) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-card-expand-body {
+    animation: none !important;
+  }
+
+  .announcement-collapsed-preview-img,
+  .feed-card-toggle :global(.feed-card-chevron) {
+    transition: none !important;
+  }
+}

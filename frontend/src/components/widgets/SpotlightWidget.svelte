@@ -187,6 +187,8 @@
     }
   }
 
+  const SHOW_ENOHOTEL_SPOTLIGHT = false
+
   let spotlightItems: SpotlightItem[] = $derived([
     {
       id: 'support',
@@ -206,20 +208,24 @@
       badgeColorName: 'amber',
       url: 'https://github.com/kuraigu/Vinta'
     },
-    {
-      id: 'enohotel',
-      title: $tStore('spotlight.enohotel_title'),
-      description: $tStore('spotlight.enohotel_desc'),
-      iconType: 'image',
-      iconSrc: enohotelLogoSvg,
-      badgeColorName: 'amber',
-      ambient: {
-        fps: 14,
-        onBake: bakeEnohotelBg,
-        onDraw: drawEnohotelAmbient
-      },
-      url: 'https://enohoteldanielbelda.com/'
-    },
+    ...(SHOW_ENOHOTEL_SPOTLIGHT
+      ? [
+          {
+            id: 'enohotel',
+            title: $tStore('spotlight.enohotel_title'),
+            description: $tStore('spotlight.enohotel_desc'),
+            iconType: 'image' as const,
+            iconSrc: enohotelLogoSvg,
+            badgeColorName: 'amber' as const,
+            ambient: {
+              fps: 14,
+              onBake: bakeEnohotelBg,
+              onDraw: drawEnohotelAmbient
+            },
+            url: 'https://enohoteldanielbelda.com/'
+          }
+        ]
+      : []),
     {
       id: 'appearance',
       title: $tStore('spotlight.appearance_title'),
@@ -240,7 +246,9 @@
     }
   ])
 
-  const initialIndex = Math.floor(Math.random() * 5)
+  const initialIndex = Math.floor(
+    Math.random() * (SHOW_ENOHOTEL_SPOTLIGHT ? 5 : 4)
+  )
 
   async function handleSelect(item: SpotlightItem) {
     if (item.action) {
