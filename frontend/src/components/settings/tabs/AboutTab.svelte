@@ -7,7 +7,9 @@
   import { onMount, getContext } from 'svelte'
   import {
     ArrowUpRight,
+    BarChart3,
     ChevronDown,
+    Scale,
     ShieldCheck,
     GitBranch,
     Bug,
@@ -15,14 +17,17 @@
     Mail
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
+  import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
+  import SettingItem from '../SettingItem.svelte'
   import appIcon from '@appicon-svg'
   import {
     tStore,
     type OverlayPageId,
     type FeedbackOverlayKind
   } from '../../../store'
+  import { anonymousStatsStore } from '../../../stores/settings'
   import {
     GetAppInfo,
     GetContributors
@@ -271,6 +276,34 @@
     </div>
   </BentoCard>
 
+  <!-- Legal & Privacy -->
+  <SettingSectionHeader title={$tStore('about.legal_privacy')} />
+  <BentoCard variant="bento" class="about-links-card">
+    <div class="about-links-stack">
+      <SettingActionButton
+        href={`${appInfo.repoUrl}/blob/main/LICENSE`}
+        target="_blank"
+        rel="noreferrer"
+        fullWidth={true}
+      >
+        <Scale size={14} strokeWidth={2} />
+        <span>{$tStore('about.license_mit')}</span>
+      </SettingActionButton>
+    </div>
+  </BentoCard>
+
+  <SettingItem
+    label={$tStore('about.telemetry_title')}
+    description={$tStore('about.telemetry_desc')}
+    icon={BarChart3}
+    badgeColor="surface"
+  >
+    <ToggleSwitch
+      bind:checked={$anonymousStatsStore}
+      ariaLabel={$tStore('about.telemetry_title')}
+    />
+  </SettingItem>
+
   <!-- Maintainers, Contributors, and Testers -->
   {#snippet creditList(items: ContributorItem[])}
     <BentoCard variant="group" class="contributors-card">
@@ -360,7 +393,9 @@
       </a>
     </div>
     {#if maintainersOpen}
-      {@render creditList(maintainers)}
+      <div class="about-collapsible-panel">
+        {@render creditList(maintainers)}
+      </div>
     {/if}
   {/if}
 
@@ -392,7 +427,9 @@
       {/if}
     </div>
     {#if contributorsOpen}
-      {@render creditList(generalContributors)}
+      <div class="about-collapsible-panel">
+        {@render creditList(generalContributors)}
+      </div>
     {/if}
   {/if}
 
@@ -424,7 +461,9 @@
       {/if}
     </div>
     {#if testersOpen}
-      {@render testerGrid(testerRows)}
+      <div class="about-collapsible-panel">
+        {@render testerGrid(testerRows)}
+      </div>
     {/if}
   {/if}
 </div>

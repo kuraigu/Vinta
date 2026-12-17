@@ -3,7 +3,7 @@
   on top of the active workspace page without destroying workspace state.
 -->
 <script lang="ts">
-  import { onMount, getContext } from 'svelte'
+  import { onMount, getContext, tick } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import {
     Bell,
@@ -14,7 +14,8 @@
     ArrowUpRight,
     Settings,
     User,
-    Trash2
+    Trash2,
+    RefreshCw
   } from 'lucide-svelte'
   import OverlayPage from '../../components/OverlayPage.svelte'
   import BentoCard from '../../components/BentoCard.svelte'
@@ -32,6 +33,10 @@
     getDeveloperAnnouncements,
     getReleaseNotesSeries,
     markAnnouncementsRead,
+    announcementsFetchErrorStore,
+    targetAnnouncementIdStore,
+    extractFirstAnnouncementImage,
+    formatRelativeAnnouncementDate,
     type AnnouncementItem,
     type ReleaseNotesEntry
   } from '../../services/announcementsService'
@@ -144,6 +149,7 @@
   })
 
   const expandedAnnouncements = new SvelteSet<string>()
+  const failedPreviewImages = new SvelteSet<string>()
 
   function isAnnouncementExpanded(item: AnnouncementItem): boolean {
     return expandedAnnouncements.has(item.id)
@@ -156,6 +162,35 @@
       expandedAnnouncements.add(item.id)
     }
   }
+
+  function syncDeepLinkedAnnouncement() {
+    if ($notificationsOverlayTabStore !== 'announcements') return
+    const targetId = $targetAnnouncementIdStore
+    if (!targetId || announcements.length === 0) return
+
+    const exists = announcements.some((a) => a.id === targetId)
+    if (!exists) {
+      targetAnnouncementIdStore.set(null)
+      return
+    }
+
+    expandedAnnouncements.add(targetId)
+    targetAnnouncementIdStore.set(null)
+
+    void tick().then(() => {
+      const el = document.querySelector<HTMLElement>(
+        `[data-announcement-id="${CSS.escape(targetId)}"]`
+      )
+      if (!el) return
+      const isLowSpec =
+        document.documentElement.getAttribute('data-low-spec') === 'true'
+      el.scrollIntoView({
+        behavior: isLowSpec ? 'auto' : 'smooth',
+        block: 'nearest'
+      })
+    })
+  }
+  $effect(syncDeepLinkedAnnouncement)
 
   const expandedReleases = new SvelteSet<string>()
 
@@ -264,9 +299,9 @@
     return `v${clean}`
   }
 
-  async function loadAnnouncements() {
+  async function loadAnnouncements(forceRefresh = false) {
     isLoadingAnnouncements = !getCachedAnnouncements()
-    const payload = await getDeveloperAnnouncements()
+    const payload = await getDeveloperAnnouncements(forceRefresh)
     if (payload && Array.isArray(payload.items)) {
       announcements = payload.items
       hasUnread = payload.hasUnread
@@ -468,88 +503,128 @@
               <EmptyState
                 icon={Megaphone}
                 title={$tStore('announcements.empty_title')}
-                description={$tStore('announcements.empty_desc')}
+                description={$announcementsFetchErrorStore
+                  ? $tStore('announcements.offline_hint')
+                  : $tStore('announcements.empty_desc')}
               />
+              {#if $announcementsFetchErrorStore}
+                <div class="announcements-retry-wrap">
+                  <button
+                    type="button"
+                    class="announcements-retry-btn"
+                    onclick={() => loadAnnouncements(true)}
+                  >
+                    <RefreshCw size={12} />
+                    <span>{$tStore('announcements.retry')}</span>
+                  </button>
+                </div>
+              {/if}
             {:else}
               <div class="overlay-feed-list">
                 {#each visibleAnnouncements as item (item.id)}
                   {@const isExpanded = isAnnouncementExpanded(item)}
-                  <BentoCard
-                    variant="bento"
-                    class="overlay-feed-card {item.isUnread ? 'is-unread' : ''}"
-                  >
-                    <button
-                      type="button"
-                      class="feed-card-toggle"
-                      aria-expanded={isExpanded}
-                      onclick={() => toggleAnnouncement(item)}
+                  {@const previewImage = extractFirstAnnouncementImage(item.body)}
+                  {@const relDate = formatRelativeAnnouncementDate(item.publishedAt)}
+                  <div data-announcement-id={item.id}>
+                    <BentoCard
+                      variant="bento"
+                      class="overlay-feed-card {item.isUnread ? 'is-unread' : ''}"
                     >
-                      <div class="announcement-toggle-meta">
-                        <span class="announcement-toggle-title">
-                          {item.title}
-                        </span>
-                        <div class="post-meta-right">
-                          {#if item.isUnread}
-                            <span class="card-unread-pill">
-                              {$tStore('announcements.new_badge')}
-                            </span>
-                          {/if}
-                          {#if item.publishedAt}
-                            <span class="card-item-date">{item.publishedAt}</span>
-                          {/if}
-                        </div>
-                      </div>
-                      <ChevronDown
-                        size={14}
-                        class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
-                      />
-                    </button>
-
-                    {#if isExpanded}
-                      <div class="author-meta-row">
-                        <div class="author-info-box">
-                          <div class="author-avatar-box">
-                            {#if item.authorAvatar && !failedAvatars.has(item.authorAvatar)}
-                              <img
-                                src={item.authorAvatar}
-                                alt=""
-                                class="author-avatar-img"
-                                onerror={() => {
-                                  if (item.authorAvatar)
-                                    failedAvatars.add(item.authorAvatar)
-                                }}
-                              />
-                            {:else}
-                              <div class="author-avatar-fallback">
-                                <User size={12} />
-                              </div>
+                      <button
+                        type="button"
+                        class="feed-card-toggle"
+                        aria-expanded={isExpanded}
+                        onclick={() => toggleAnnouncement(item)}
+                      >
+                        <div class="announcement-toggle-meta">
+                          <span class="announcement-toggle-title">
+                            {item.title}
+                          </span>
+                          <div class="post-meta-right">
+                            {#if item.isUnread}
+                              <span class="card-unread-pill">
+                                {$tStore('announcements.new_badge')}
+                              </span>
+                            {/if}
+                            {#if relDate || item.publishedAt}
+                              <span class="card-item-date">
+                                {relDate || item.publishedAt}
+                              </span>
                             {/if}
                           </div>
-                          <span class="author-name">
-                            {item.authorName || 'Vinta Team'}
-                          </span>
                         </div>
-                      </div>
+                        <ChevronDown
+                          size={14}
+                          class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
+                        />
+                      </button>
 
-                      {#if item.body}
-                        <div class="feed-card-markdown">
-                          <MarkdownViewer content={item.body} />
-                        </div>
-                      {/if}
-
-                      {#if item.url}
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          class="card-item-link"
+                      {#if !isExpanded && previewImage && !failedPreviewImages.has(previewImage)}
+                        <button
+                          type="button"
+                          class="announcement-collapsed-preview"
+                          onclick={() => toggleAnnouncement(item)}
+                          aria-label={item.title}
                         >
-                          <span>{$tStore('announcements.view_github')}</span>
-                          <ArrowUpRight size={12} />
-                        </a>
+                          <img
+                            src={previewImage}
+                            alt=""
+                            class="announcement-collapsed-preview-img"
+                            loading="lazy"
+                            decoding="async"
+                            onerror={() => failedPreviewImages.add(previewImage)}
+                          />
+                        </button>
                       {/if}
+
+                    {#if isExpanded}
+                      <div class="feed-card-expand-body">
+                        <div class="author-meta-row">
+                          <div class="author-info-box">
+                            <div class="author-avatar-box">
+                              {#if item.authorAvatar && !failedAvatars.has(item.authorAvatar)}
+                                <img
+                                  src={item.authorAvatar}
+                                  alt=""
+                                  class="author-avatar-img"
+                                  onerror={() => {
+                                    if (item.authorAvatar)
+                                      failedAvatars.add(item.authorAvatar)
+                                  }}
+                                />
+                              {:else}
+                                <div class="author-avatar-fallback">
+                                  <User size={12} />
+                                </div>
+                              {/if}
+                            </div>
+                            <span class="author-name">
+                              {item.authorName || 'Vinta Team'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {#if item.body}
+                          <div class="feed-card-markdown">
+                            <MarkdownViewer content={item.body} />
+                          </div>
+                        {/if}
+
+                        {#if item.url}
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            class="card-item-link"
+                          >
+                            <span>{$tStore('announcements.view_github')}</span>
+                            <ArrowUpRight size={12} />
+                          </a>
+                        {/if}
+                      </div>
                     {/if}
                   </BentoCard>
+                  </div>
                 {/each}
               </div>
             {/if}

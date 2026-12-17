@@ -286,3 +286,36 @@
 .about-collapsible-toggle :global(.about-collapsible-chevron.is-open) {
   transform: rotate(180deg);
 }
+
+.about-collapsible-panel {
+  animation: aboutPanelReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes aboutPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:global(html[data-low-spec='true']) .about-collapsible-panel {
+  animation: none !important;
+}
+
+:global(html[data-low-spec='true']) .about-collapsible-toggle :global(.about-collapsible-chevron) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-collapsible-panel {
+    animation: none !important;
+  }
+
+  .about-collapsible-toggle :global(.about-collapsible-chevron) {
+    transition: none !important;
+  }
+}

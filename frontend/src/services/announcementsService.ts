@@ -42,6 +42,72 @@ let lastAnnouncementsFetchMs = 0
 let inFlightAnnouncementsPromise: Promise<AnnouncementsPayload> | null = null
 
 export const announcementsUnreadStore = writable<boolean>(false)
+export const announcementsUnreadCountStore = writable<number>(0)
+export const announcementsFetchErrorStore = writable<boolean>(false)
+export const targetAnnouncementIdStore = writable<string | null>(null)
+
+const MARKDOWN_IMAGE_RE = /!\[[^\]]*\]\(\s*(https:\/\/[^\s)]+)(?:\s+["'][^"']*["'])?\s*\)/i
+const HTML_IMAGE_RE = /<img[^>]+src=["'](https:\/\/[^"']+)["'][^>]*>/i
+
+/**
+ * Extracts the first HTTPS image URL from announcement Markdown or HTML content.
+ */
+export function extractFirstAnnouncementImage(body?: string | null): string | null {
+  if (!body) return null
+  const mdMatch = body.match(MARKDOWN_IMAGE_RE)
+  if (mdMatch?.[1]) return mdMatch[1]
+  const htmlMatch = body.match(HTML_IMAGE_RE)
+  if (htmlMatch?.[1]) return htmlMatch[1]
+  return null
+}
+
+/**
+ * Formats an ISO or RFC date string as a compact localized relative time label.
+ */
+export function formatRelativeAnnouncementDate(dateStr?: string | null): string {
+  if (!dateStr) return ''
+  const timestamp = Date.parse(dateStr)
+  if (Number.isNaN(timestamp)) return ''
+
+  const diffSeconds = Math.round((timestamp - Date.now()) / 1000)
+  const absSeconds = Math.abs(diffSeconds)
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+
+  if (absSeconds < 60) {
+    return rtf.format(diffSeconds, 'second')
+  }
+  const diffMinutes = Math.round(diffSeconds / 60)
+  if (Math.abs(diffMinutes) < 60) {
+    return rtf.format(diffMinutes, 'minute')
+  }
+  const diffHours = Math.round(diffMinutes / 60)
+  if (Math.abs(diffHours) < 24) {
+    return rtf.format(diffHours, 'hour')
+  }
+  const diffDays = Math.round(diffHours / 24)
+  if (Math.abs(diffDays) < 30) {
+    return rtf.format(diffDays, 'day')
+  }
+  const diffMonths = Math.round(diffDays / 30)
+  if (Math.abs(diffMonths) < 12) {
+    return rtf.format(diffMonths, 'month')
+  }
+  return rtf.format(Math.round(diffDays / 365), 'year')
+}
+
+function computeUnreadCount(payload: AnnouncementsPayload | null): number {
+  if (!payload) return 0
+  const explicit = Array.isArray(payload.items)
+    ? payload.items.filter((item) => item.isUnread).length
+    : 0
+  if (explicit > 0) return explicit
+  return payload.hasUnread ? 1 : 0
+}
+
+function syncUnreadStores(payload: AnnouncementsPayload | null): void {
+  announcementsUnreadStore.set(Boolean(payload?.hasUnread))
+  announcementsUnreadCountStore.set(computeUnreadCount(payload))
+}
 
 /**
  * Synchronously returns the cached announcements payload from memory or localStorage
@@ -49,7 +115,7 @@ export const announcementsUnreadStore = writable<boolean>(false)
  */
 export function getCachedAnnouncements(): AnnouncementsPayload | null {
   if (inMemoryAnnouncements) {
-    announcementsUnreadStore.set(Boolean(inMemoryAnnouncements.hasUnread))
+    syncUnreadStores(inMemoryAnnouncements)
     return inMemoryAnnouncements
   }
   if (typeof localStorage === 'undefined') return null
@@ -59,7 +125,7 @@ export function getCachedAnnouncements(): AnnouncementsPayload | null {
     const parsed = JSON.parse(raw) as AnnouncementsPayload
     if (parsed && Array.isArray(parsed.items)) {
       inMemoryAnnouncements = parsed
-      announcementsUnreadStore.set(Boolean(parsed.hasUnread))
+      syncUnreadStores(parsed)
       return parsed
     }
   } catch {
@@ -70,7 +136,7 @@ export function getCachedAnnouncements(): AnnouncementsPayload | null {
 
 function saveCachedAnnouncements(payload: AnnouncementsPayload): void {
   inMemoryAnnouncements = payload
-  announcementsUnreadStore.set(Boolean(payload.hasUnread))
+  syncUnreadStores(payload)
   if (typeof localStorage === 'undefined') return
   try {
     localStorage.setItem(ANNOUNCEMENTS_CACHE_KEY, JSON.stringify(payload))
@@ -171,12 +237,18 @@ export async function getDeveloperAnnouncements(
         hasUnread: false
       }
       lastAnnouncementsFetchMs = Date.now()
+      announcementsFetchErrorStore.set(false)
       if (Array.isArray(payload.items) && payload.items.length > 0) {
         saveCachedAnnouncements(payload)
+      } else {
+        const unreadCount = 0
+        announcementsUnreadStore.set(Boolean(payload.hasUnread))
+        announcementsUnreadCountStore.set(unreadCount)
       }
       return payload
     } catch (err) {
       console.error('Failed to retrieve developer announcements:', err)
+      announcementsFetchErrorStore.set(true)
       return getCachedAnnouncements() || { items: [], hasUnread: false }
     } finally {
       inFlightAnnouncementsPromise = null
@@ -191,6 +263,7 @@ export async function getDeveloperAnnouncements(
  */
 export async function markAnnouncementsRead(): Promise<void> {
   announcementsUnreadStore.set(false)
+  announcementsUnreadCountStore.set(0)
   try {
     await MarkAnnouncementsRead()
     if (inMemoryAnnouncements) {
