@@ -451,6 +451,7 @@ func (a *App) Shutdown(_ context.Context) {
 		a.stopCancel()
 	}
 	a.stopClipboardMonitor()
+	a.stopGameModeFpsMonitor()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
 }
@@ -466,6 +467,7 @@ func (a *App) Quit() {
 		a.stopCancel()
 	}
 	a.stopClipboardMonitor()
+	a.stopGameModeFpsMonitor()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
 

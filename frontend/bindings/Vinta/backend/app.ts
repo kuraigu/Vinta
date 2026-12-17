@@ -1284,6 +1284,13 @@ export function SetForceInteractive(active: boolean): $CancellablePromise<void> 
 }
 
 /**
+ * SetGameModeFpsMonitor starts or stops the non-injecting ETW Present counter for Game Mode.
+ */
+export function SetGameModeFpsMonitor(enabled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(286018543, enabled);
+}
+
+/**
  * SetHardwareAcceleration persists the hardware acceleration preference in settings.json and removes any legacy hw_accel.txt file.
  */
 export function SetHardwareAcceleration(enabled: boolean): $CancellablePromise<void> {

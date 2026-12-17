@@ -1574,6 +1574,8 @@
     "auto_low_spec_desc": "Disable blur and animations while a game is active.",
     "auto_dnd_label": "Do Not Disturb while gaming",
     "auto_dnd_desc": "Mute popup notifications until you exit the game.",
+    "show_fps_minimal_label": "Show FPS in minimal view",
+    "show_fps_minimal_desc": "Display live frame rate in the collapsed Game Mode pill when a game is running.",
     "low_spec_label": "Low Spec Mode",
     "low_spec_desc": "Disable glass blur and animations to save GPU and CPU.",
     "open_settings": "System settings",

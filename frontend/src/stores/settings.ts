@@ -431,6 +431,7 @@ const legacyV1Defaults: Record<string, unknown> = {
   vinta_game_mode_enabled: false,
   vinta_game_mode_low_spec: true,
   vinta_game_mode_dnd: false,
+  vinta_gamemode_show_fps_minimal: false,
   autoCheckUpdates: true,
   vinta_anonymous_stats: true,
   vinta_update_channel: 'stable',
@@ -1036,6 +1037,10 @@ export const lowSpecModeStore = persistentWritable<boolean>('vinta_low_spec_mode
 export const gameModeEnabledStore = persistentWritable<boolean>('vinta_game_mode_enabled', false)
 export const gameModeLowSpecStore = persistentWritable<boolean>('vinta_game_mode_low_spec', true)
 export const gameModeDndStore = persistentWritable<boolean>('vinta_game_mode_dnd', false)
+export const gameModeShowFpsMinimalStore = persistentWritable<boolean>(
+  'vinta_gamemode_show_fps_minimal',
+  false
+)
 export interface DetectedGameEntry {
   appName: string
   exeName: string
