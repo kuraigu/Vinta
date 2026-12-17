@@ -3,7 +3,7 @@
   @description Reusable centered modal dialog overlay for confirmations and actionable prompts.
 -->
 <script lang="ts">
-  import type { Component, Snippet } from 'svelte'
+  import type { ComponentType, Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { tStore } from '../store'
 
@@ -16,7 +16,8 @@
     confirmDisabled?: boolean
     dismissOnBackdropClick?: boolean
     variant?: 'default' | 'accent' | 'danger'
-    icon?: Component
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    icon?: ComponentType<any>
     onConfirm: () => void
     onCancel: () => void
     children?: Snippet

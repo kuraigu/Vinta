@@ -164,7 +164,7 @@
                   <span
                     class="drawer-lyric-word"
                     class:is-lit={wi <= activeLineWordState.wordIdx}
-                  >{token}</span>{#if activeLineWordState.isSpaced && wi < activeLineWordState.tokens.length - 1}&#32;{/if}
+                  >{token}</span>{#if activeLineWordState.isSpaced && wi < activeLineWordState.tokens.length - 1} {/if}
                 {/each}
               {:else}
                 {line.text}
