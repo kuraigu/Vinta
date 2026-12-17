@@ -697,6 +697,14 @@ export const resumeBannerEnabledStore = persistentWritable<boolean>(
   'vinta_resume_banner_enabled',
   true
 )
+export const autoPinBannerEnabledStore = persistentWritable<boolean>(
+  'vinta_auto_pin_banner_enabled',
+  true
+)
+export const pinnedHintBannerEnabledStore = persistentWritable<boolean>(
+  'vinta_pinned_hint_banner_enabled',
+  true
+)
 export const autoHideDelayStore = persistentWritable<number>(
   'vinta_autohide_delay',
   10
@@ -795,6 +803,22 @@ export const launcherUsageStore = persistentWritable<Record<string, LauncherUsag
   'vinta_launcher_usage',
   {}
 )
+
+/**
+ * Records a launcher usage event for an island or desktop app tile.
+ */
+export function recordLauncherUsage(tileKey: string): void {
+  launcherUsageStore.update((prev) => {
+    const existing = prev[tileKey]
+    return {
+      ...prev,
+      [tileKey]: {
+        count: (existing?.count ?? 0) + 1,
+        lastUsedAt: Date.now()
+      }
+    }
+  })
+}
 export const launcherPinnedIdsStore = persistentWritable<string[]>(
   'vinta_launcher_pinned',
   []

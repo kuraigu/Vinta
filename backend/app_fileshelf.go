@@ -1612,7 +1612,7 @@ func (a *App) CopyShelfTextToClipboard(text string) error {
 
 const (
 	maxClipboardSnippetBytes = 16 * 1024
-	maxClipboardImageBytes   = 4 * 1024 * 1024
+	maxClipboardImageBytes   = 1536 * 1024
 	wmClipboardUpdate        = 0x031D
 	wmCloseMsg               = 0x0010
 	wmDestroyMsg             = 0x0002
@@ -2005,11 +2005,17 @@ func clipMonitorWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case wmClipboardUpdate:
 		entry, err := readWin32ClipboardEntry(true)
 		if err == nil && entry != nil {
-			key := entry.Kind + ":" + entry.Text + ":" + entry.ImageData
+			h := sha256.New()
+			h.Write([]byte(entry.Kind))
+			h.Write([]byte{0})
+			h.Write([]byte(entry.Text))
+			h.Write([]byte{0})
+			h.Write([]byte(entry.ImageData))
+			digest := hex.EncodeToString(h.Sum(nil))
 			clipMonitorMu.Lock()
-			isDuplicate := key == clipLastCaptured
+			isDuplicate := digest == clipLastCaptured
 			if !isDuplicate {
-				clipLastCaptured = key
+				clipLastCaptured = digest
 			}
 			clipMonitorMu.Unlock()
 			if !isDuplicate {

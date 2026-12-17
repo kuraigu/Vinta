@@ -487,6 +487,10 @@
     "expand_on_last_page_label": "Expand on Last Page",
     "expand_on_last_page_desc": "Return directly to the last page you minimized from and disable return banners",
     "resume_banner_label": "Show Return Banner",
+    "auto_pin_banner_label": "Show Auto-Pin Banner",
+    "auto_pin_banner_desc": "Notify when a page like File Shelf, Web Apps, or sign-in is automatically pinned",
+    "pinned_hint_banner_label": "Show Pinned Click-Outside Hint",
+    "pinned_hint_banner_desc": "Show a one-time hint when clicking outside does not minimize a pinned page",
     "lyrics_enabled_label": "Show Media Lyrics",
     "lyrics_enabled_desc": "Display synced or plain lyrics in Media Player and minimal view",
     "resume_banner_desc": "Show a quick return banner after minimizing a page to an active widget",
@@ -1647,5 +1651,12 @@
     "clear_history": "Clear session captures",
     "tab_captures": "Captures",
     "tab_settings": "Settings"
+  },
+  "banner": {
+    "do_not_remind": "Do not remind",
+    "auto_pinned_shelf": "File Shelf auto-pinned for drag and drop",
+    "auto_pinned_webapp": "Web App auto-pinned while open",
+    "auto_pinned_auth": "Page auto-pinned during sign-in",
+    "pinned_outside_click_hint": "Page is pinned. Unpin to minimize on outside click"
   }
 }

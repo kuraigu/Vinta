@@ -11,7 +11,9 @@
     Timer,
     MousePointer,
     RotateCcw,
-    Monitor
+    Monitor,
+    Pin,
+    Info
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -30,6 +32,8 @@
     clickOutsideMinimizeStore,
     expandOnLastPageStore,
     resumeBannerEnabledStore,
+    autoPinBannerEnabledStore,
+    pinnedHintBannerEnabledStore,
     autoHideDelayStore,
     feedbackTimeoutSecStore,
     autoHideDisplayStore,
@@ -154,6 +158,34 @@
         bind:checked={$resumeBannerEnabledStore}
         disabled={$expandOnLastPageStore}
         ariaLabel={$tStore('settings.resume_banner_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.auto_pin_banner_label')}
+      description={$tStore('settings.auto_pin_banner_desc')}
+      icon={Pin}
+      isDefault={$autoPinBannerEnabledStore ===
+        autoPinBannerEnabledStore.defaultValue}
+      onReset={() => autoPinBannerEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$autoPinBannerEnabledStore}
+        ariaLabel={$tStore('settings.auto_pin_banner_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.pinned_hint_banner_label')}
+      description={$tStore('settings.pinned_hint_banner_desc')}
+      icon={Info}
+      isDefault={$pinnedHintBannerEnabledStore ===
+        pinnedHintBannerEnabledStore.defaultValue}
+      onReset={() => pinnedHintBannerEnabledStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$pinnedHintBannerEnabledStore}
+        ariaLabel={$tStore('settings.pinned_hint_banner_label')}
       />
     </SettingItem>
 

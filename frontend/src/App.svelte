@@ -7,6 +7,7 @@
 <script lang="ts">
   import { onMount, setContext, untrack, type Component } from 'svelte'
   import { get } from 'svelte/store'
+  import { Info, Pin } from 'lucide-svelte'
   import {
     FocusWindow,
     IsTestMode,
@@ -44,6 +45,7 @@
   import NotificationSatellite from './components/NotificationSatellite.svelte'
   import OmniSearchSatellite from './components/OmniSearchSatellite.svelte'
   import CapturePreviewSatellite from './components/CapturePreviewSatellite.svelte'
+  import AlarmSatellite from './components/AlarmSatellite.svelte'
   import CustomTooltip from './components/CustomTooltip.svelte'
 
   // Services & Utils
@@ -70,6 +72,11 @@
     getActiveSatelliteFootprint,
     resyncAllSatellites
   } from './stores/satellites'
+  import {
+    pushBanner,
+    dismissBanner,
+    clearBannersByVariant
+  } from './stores/bannerStore'
   import { hideTooltip, setCachedUiScale } from './stores/tooltip'
   import {
     debugBoundsOverlay,
@@ -129,7 +136,10 @@
     clickOutsideMinimizeStore,
     expandOnLastPageStore,
     resumeBannerEnabledStore,
+    autoPinBannerEnabledStore,
+    pinnedHintBannerEnabledStore,
     overlayPinnedStore,
+    tStore,
     overlayPinOverrideStore,
     authSignInActiveStore,
     notificationsOverlayTabStore,
@@ -1037,6 +1047,39 @@
     AppControls.doMinimize(navigateTo, undefined, activePage)
   }
 
+  const shownPinnedHintScopes: Record<string, true> = {}
+
+  function maybeShowPinnedOutsideClickHint() {
+    if (
+      !$pinnedHintBannerEnabledStore ||
+      !expanded ||
+      isHidden ||
+      isQuitting ||
+      !$clickOutsideMinimizeStore ||
+      !$overlayPinnedStore ||
+      hasProtectedInteractionOpen()
+    ) {
+      return
+    }
+    const scope = currentPinScope
+    if (shownPinnedHintScopes[scope]) {
+      return
+    }
+    shownPinnedHintScopes[scope] = true
+    const id = `pinned-outside-click-hint:${scope}`
+    pushBanner({
+      id,
+      variant: 'pinned-hint',
+      icon: Info,
+      message: get(tStore)('banner.pinned_outside_click_hint'),
+      actionLabel: get(tStore)('banner.do_not_remind'),
+      onAction: () => {
+        pinnedHintBannerEnabledStore.set(false)
+        dismissBanner(id)
+      }
+    })
+  }
+
   function handleOutsideClick() {
     clearClickOutsideBlur()
     isOmniSearchOpen = false
@@ -1049,6 +1092,9 @@
       $devPinnedStore ||
       hasProtectedInteractionOpen()
     ) {
+      if ($overlayPinnedStore) {
+        maybeShowPinnedOutsideClickHint()
+      }
       return
     }
     collapseForOutsideClick()
@@ -1069,6 +1115,9 @@
       $isWebAppViewportOpenStore ||
       hasProtectedInteractionOpen()
     ) {
+      if ($overlayPinnedStore) {
+        maybeShowPinnedOutsideClickHint()
+      }
       return
     }
 
@@ -1099,6 +1148,7 @@
       : `page:${$activePageIdStore}`
   )
   let authPinScope: string | null = null
+  let lastAutoPinKey: string | null = null
 
   /**
    * Computes and applies per-page and per-condition pin state:
@@ -1113,6 +1163,8 @@
     const overrides = $overlayPinOverrideStore
 
     if (!expanded) {
+      lastAutoPinKey = null
+      clearBannersByVariant('auto-pin')
       if (!authActive) {
         authPinScope = null
       }
@@ -1148,6 +1200,44 @@
 
     if (get(overlayPinnedStore) !== nextPinned) {
       overlayPinnedStore.set(nextPinned)
+    }
+
+    const autoPinReason = isAuthAutoPin
+      ? 'auth'
+      : !hasScopedOverride && isShelfAutoPin
+        ? 'shelf'
+        : !hasScopedOverride && isWebAppAutoPin
+          ? 'webapp'
+          : null
+
+    if (nextPinned && autoPinReason && $activeOverlayStore === null) {
+      const nextKey = `${scope}:${autoPinReason}`
+      if (lastAutoPinKey !== nextKey) {
+        lastAutoPinKey = nextKey
+        if ($autoPinBannerEnabledStore) {
+          const messageKey =
+            autoPinReason === 'auth'
+              ? 'banner.auto_pinned_auth'
+              : autoPinReason === 'shelf'
+                ? 'banner.auto_pinned_shelf'
+                : 'banner.auto_pinned_webapp'
+          const bannerId = `auto-pin:${nextKey}`
+          pushBanner({
+            id: bannerId,
+            variant: 'auto-pin',
+            icon: Pin,
+            message: get(tStore)(messageKey),
+            actionLabel: get(tStore)('banner.do_not_remind'),
+            onAction: () => {
+              autoPinBannerEnabledStore.set(false)
+              dismissBanner(bannerId)
+            }
+          })
+        }
+      }
+    } else {
+      lastAutoPinKey = null
+      clearBannersByVariant('auto-pin')
     }
   })
 
@@ -2118,7 +2208,7 @@
     if (ringingAlarm) {
       wasRingingAlarm = true
       if (isHidden) showWidget()
-      if (activePage !== TimerPage) {
+      if (!expanded && activePage !== TimerPage) {
         navigateTo(TimerPage, timerConfig, false)
       }
     } else if (wasRingingAlarm) {
@@ -2652,6 +2742,16 @@
             !isOnboardingActive &&
             $hasCompletedOnboardingStore}
           {expanded}
+          onmouseenter={handleSatelliteMouseEnter}
+          onmouseleave={handleSatelliteMouseLeave}
+        />
+        <AlarmSatellite
+          active={!isQuitting &&
+            !isHidden &&
+            !isOnboardingActive &&
+            $hasCompletedOnboardingStore &&
+            expanded &&
+            Boolean(ringingAlarm)}
           onmouseenter={handleSatelliteMouseEnter}
           onmouseleave={handleSatelliteMouseLeave}
         />

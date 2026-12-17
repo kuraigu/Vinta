@@ -25,8 +25,7 @@
     Flame,
     Bell,
     SlidersHorizontal,
-    Plus,
-    X
+    Plus
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import TimerMinimalView from './timer/TimerMinimalView.svelte'
@@ -57,8 +56,6 @@
     resetFocus,
     addAlarm,
     updateAlarm,
-    dismissRingingAlarm,
-    snoozeRingingAlarm,
     type TimerAppTab,
     type AlarmItem,
     type AlarmRepeat
@@ -89,15 +86,8 @@
 
   import {
     formatDigitalTime,
-    formatStopwatchDigits,
-    formatAlarmDisplayTime,
-    formatTriggeredTime,
-    formatAlarmRepeatBadge as formatAlarmRepeat
+    formatStopwatchDigits
   } from './timer/timerFormatters'
-
-  function formatAlarmRepeatBadge(alarm: AlarmItem): string {
-    return formatAlarmRepeat(alarm, $tStore)
-  }
 
   function computeActiveMinimalMode() {
     const s = $timerAppStore
@@ -389,58 +379,6 @@
             {/if}
           {/snippet}
         </PageHeader>
-
-        {#if $timerAppStore.ringingAlarm}
-          <div class="expanded-ringing-banner">
-            <div class="ringing-banner-glow" aria-hidden="true"></div>
-            <div class="ringing-banner-left">
-              <div class="banner-bell-badge">
-                <Bell size={16} class="bell-shake" />
-              </div>
-              <div class="banner-info-group">
-                <div class="banner-title-row">
-                  <span class="banner-alarm-title">
-                    {$timerAppStore.ringingAlarm.label || 'Alarm Reminder'}
-                  </span>
-                  <span class="banner-alarm-time">
-                    {formatAlarmDisplayTime(
-                      $timerAppStore.ringingAlarm.time,
-                      is24H
-                    )}
-                  </span>
-                </div>
-                <span class="banner-alarm-meta">
-                  Scheduled for {formatAlarmDisplayTime(
-                    $timerAppStore.ringingAlarm.time,
-                    is24H
-                  )} (Triggered at {formatTriggeredTime(
-                    $timerAppStore.ringingAlarm.triggeredAt,
-                    is24H
-                  )}) • {formatAlarmRepeatBadge(
-                    $timerAppStore.ringingAlarm as unknown as AlarmItem
-                  )}
-                </span>
-              </div>
-            </div>
-
-            <div class="banner-actions">
-              <button
-                class="banner-action-btn snooze"
-                onclick={() => snoozeRingingAlarm()}
-              >
-                <Clock size={12} />
-                <span>{$tStore('timer.snooze')}</span>
-              </button>
-              <button
-                class="banner-action-btn stop"
-                onclick={dismissRingingAlarm}
-              >
-                <X size={12} />
-                <span>{$tStore('timer.dismiss')}</span>
-              </button>
-            </div>
-          </div>
-        {/if}
 
         {#key $timerAppStore.activeTab}
           <div class="timer-tab-transition">
