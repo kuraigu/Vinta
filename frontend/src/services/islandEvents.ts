@@ -86,6 +86,10 @@ import {
 } from './vintaNotification.js'
 import { showSatelliteNotification } from '../stores/notificationSatellite'
 import { getDeveloperAnnouncements } from './announcementsService'
+import {
+  triggerFullScreenshot,
+  triggerRegionScreenshot
+} from '../stores/captureStore'
 
 /**
  * Callbacks provided by the island orchestrator to handle system and runtime events.
@@ -200,6 +204,14 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
   onEvent('hotkey-omni-search', () => {
     callbacks.onOmniSearchHotkey?.()
+  })
+
+  onEvent('hotkey-capture-full', () => {
+    void triggerFullScreenshot()
+  })
+
+  onEvent('hotkey-capture-region', () => {
+    void triggerRegionScreenshot()
   })
 
   // Track last auto-hide notification timestamp per application to prevent spamming

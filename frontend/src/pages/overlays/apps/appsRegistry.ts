@@ -74,6 +74,9 @@ import AudioMixerPage, {
 import ClipboardPage, {
   config as clipboardConfig
 } from '../../ClipboardPage.svelte'
+import CapturePage, {
+  config as captureConfig
+} from '../../CapturePage.svelte'
 import {
   appsOverlayTabStore,
   dndStore,
@@ -222,6 +225,15 @@ export function createBuiltInApps({
       icon: Clipboard,
       visibilityKey: 'clipboard',
       action: () => openWorkspace(ClipboardPage, clipboardConfig)
+    },
+    {
+      id: 'capture',
+      nameKey: 'apps.capture_name',
+      descKey: 'apps.capture_desc',
+      category: 'productivity',
+      icon: Camera,
+      visibilityKey: 'capture',
+      action: () => openWorkspace(CapturePage, captureConfig)
     },
     {
       id: 'gamemode',

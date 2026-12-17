@@ -33,11 +33,20 @@
     VolumeX,
     Wifi,
     WifiOff,
-    Zap
+    Zap,
+    Camera,
+    Crop,
+    Video
   } from 'lucide-svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import { islandTooltip } from '../services/islandTooltip'
+  import {
+    recordingStateStore,
+    toggleScreenRecording,
+    triggerFullScreenshot,
+    triggerRegionScreenshot
+  } from '../stores/captureStore'
   import {
     masterMuteStore,
     masterVolumeStore,
@@ -429,6 +438,65 @@
           <span class="cc-tile-sub">
             {$effectiveLowSpecStore
               ? $tStore('common.on')
+              : $tStore('common.off')}
+          </span>
+        </div>
+      </button>
+
+      <!-- Fullscreen Snip -->
+      <button
+        type="button"
+        class="cc-tile"
+        onclick={() => void triggerFullScreenshot()}
+        use:islandTooltip={{
+          text: $tStore('capture.full_snip_desc'),
+          position: 'top'
+        }}
+      >
+        <div class="cc-tile-icon">
+          <Camera size={18} />
+        </div>
+        <div class="cc-tile-copy">
+          <span class="cc-tile-title">{$tStore('capture.full_snip')}</span>
+          <span class="cc-tile-sub">{$tStore('capture.monitor_sub')}</span>
+        </div>
+      </button>
+
+      <!-- Region Snip -->
+      <button
+        type="button"
+        class="cc-tile"
+        onclick={() => void triggerRegionScreenshot()}
+        use:islandTooltip={{
+          text: $tStore('capture.region_snip_desc'),
+          position: 'top'
+        }}
+      >
+        <div class="cc-tile-icon">
+          <Crop size={18} />
+        </div>
+        <div class="cc-tile-copy">
+          <span class="cc-tile-title">{$tStore('capture.region_snip')}</span>
+          <span class="cc-tile-sub">{$tStore('capture.area_sub')}</span>
+        </div>
+      </button>
+
+      <!-- Screen Recording Indicator -->
+      <button
+        type="button"
+        class="cc-tile"
+        class:is-active={$recordingStateStore.active}
+        aria-pressed={$recordingStateStore.active}
+        onclick={() => void toggleScreenRecording()}
+      >
+        <div class="cc-tile-icon">
+          <Video size={18} />
+        </div>
+        <div class="cc-tile-copy">
+          <span class="cc-tile-title">{$tStore('capture.record')}</span>
+          <span class="cc-tile-sub">
+            {$recordingStateStore.active
+              ? $tStore('capture.recording')
               : $tStore('common.off')}
           </span>
         </div>

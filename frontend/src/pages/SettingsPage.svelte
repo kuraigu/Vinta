@@ -36,6 +36,7 @@
   import WeatherTab from '../components/settings/tabs/WeatherTab.svelte'
   import MediaTab from '../components/settings/tabs/MediaTab.svelte'
   import GamingTab from '../components/settings/tabs/GamingTab.svelte'
+  import CaptureTab from '../components/settings/tabs/CaptureTab.svelte'
   import LanguageTab from '../components/settings/tabs/LanguageTab.svelte'
   import AccountTab from '../components/settings/tabs/AccountTab.svelte'
   import DeveloperTab from '../components/settings/tabs/DeveloperTab.svelte'
@@ -139,6 +140,8 @@
                 <MediaTab />
               {:else if activeTab === 'gaming'}
                 <GamingTab />
+              {:else if activeTab === 'capture'}
+                <CaptureTab />
               {:else if activeTab === 'language'}
                 <LanguageTab />
               {:else if activeTab === 'account'}
