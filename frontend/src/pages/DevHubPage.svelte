@@ -90,6 +90,7 @@
   let copiedEndpoint = $state(false)
   let expandedSessionId = $state<string | null>(null)
   let testMenuCoords = $state<{ x: number; y: number } | null>(null)
+  let hookMenuCoords = $state<{ x: number; y: number } | null>(null)
 
   const testMenuItems = $derived<ContextMenuItem[]>([
     {
@@ -106,6 +107,24 @@
       label: 'Antigravity · Done',
       icon: Check,
       action: () => void triggerTestAIAgentHook('Stop', 'Antigravity')
+    },
+    {
+      label: 'Freebuff · Running tool',
+      icon: Terminal,
+      action: () => void triggerTestAIAgentHook('PreToolUse', 'Freebuff')
+    }
+  ])
+
+  const hookMenuItems = $derived<ContextMenuItem[]>([
+    {
+      label: 'Claude Code',
+      icon: Terminal,
+      action: () => void copyHooksConfig('claude')
+    },
+    {
+      label: 'Freebuff',
+      icon: Terminal,
+      action: () => void copyHooksConfig('freebuff')
     }
   ])
 
@@ -113,6 +132,14 @@
     e.stopPropagation()
     const rect = (e.currentTarget as HTMLElement)?.getBoundingClientRect()
     testMenuCoords = rect
+      ? { x: Math.round(rect.left), y: Math.round(rect.bottom + 6) }
+      : { x: e.clientX, y: e.clientY }
+  }
+
+  function openHookConfigMenu(e: MouseEvent) {
+    e.stopPropagation()
+    const rect = (e.currentTarget as HTMLElement)?.getBoundingClientRect()
+    hookMenuCoords = rect
       ? { x: Math.round(rect.left), y: Math.round(rect.bottom + 6) }
       : { x: e.clientX, y: e.clientY }
   }
@@ -323,10 +350,10 @@
     isRefreshing = false
   }
 
-  async function copyHooksConfig() {
+  async function copyHooksConfig(agent: 'claude' | 'freebuff') {
     if (typeof GetHooksSetupSnippet !== 'function') return
     try {
-      const snippet = await GetHooksSetupSnippet('claude')
+      const snippet = await GetHooksSetupSnippet(agent)
       if (snippet) {
         await navigator.clipboard.writeText(snippet)
         copiedHooksConfig = true
@@ -380,6 +407,7 @@
     if (key.includes('codex') || key.includes('openai')) return 'codex'
     if (key.includes('antigravity')) return 'antigravity'
     if (key.includes('cursor')) return 'cursor'
+    if (key.includes('freebuff')) return 'freebuff'
     if (key.includes('gemini') || key.includes('google')) return 'google'
     return 'github'
   }
@@ -929,6 +957,11 @@
                   </BentoCard>
                 {/each}
               </BentoGrid>
+              {#if $aiAgentIntegrationsStore.some((a) => a.id === 'freebuff')}
+                <p class="devhub-agent-note">
+                  {$tStore('devhub.agents_freebuff_note')}
+                </p>
+              {/if}
             </section>
 
             <section class="devhub-ai-section">
@@ -950,7 +983,7 @@
                       <span>{$tStore('devhub.hooks_clear')}</span>
                     </HeaderActionButton>
                   {/if}
-                  <HeaderActionButton variant="pill" onclick={copyHooksConfig}>
+                  <HeaderActionButton variant="pill" onclick={openHookConfigMenu}>
                     {#if copiedHooksConfig}
                       <Check size={12} />
                       <span>{$tStore('devhub.hooks_copied')}</span>
@@ -1157,6 +1190,17 @@
     items={testMenuItems}
     onclose={() => {
       testMenuCoords = null
+    }}
+  />
+{/if}
+
+{#if hookMenuCoords}
+  <CustomContextMenu
+    x={hookMenuCoords.x}
+    y={hookMenuCoords.y}
+    items={hookMenuItems}
+    onclose={() => {
+      hookMenuCoords = null
     }}
   />
 {/if}

@@ -42,6 +42,7 @@
     if (key.includes('claude')) return 'claude'
     if (key.includes('codex') || key.includes('openai')) return 'codex'
     if (key.includes('antigravity')) return 'antigravity'
+    if (key.includes('freebuff')) return 'freebuff'
     return 'cursor'
   }
 
@@ -240,6 +241,11 @@
         </button>
       </SettingItem>
     {/each}
+    {#if $aiAgentIntegrationsStore.some((a) => a.id === 'freebuff')}
+      <p class="onboarding-account-note">
+        {$tStore('devhub.agents_freebuff_note')}
+      </p>
+    {/if}
     {#if agentError}
       <p class="onboarding-account-error" role="alert">
         {agentError}

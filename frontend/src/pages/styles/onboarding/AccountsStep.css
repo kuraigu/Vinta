@@ -112,6 +112,13 @@
   color: var(--vinta-accent-primary);
 }
 
+.onboarding-account-note {
+  margin: 4px 12px 10px;
+  font-size: 0.7rem;
+  color: var(--vinta-text-muted);
+  text-align: left;
+}
+
 .onboarding-account-error {
   margin: 4px 12px 10px;
   font-size: 0.7rem;
