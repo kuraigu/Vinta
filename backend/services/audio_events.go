@@ -9,9 +9,10 @@ import (
 )
 
 var (
-	audioWatchMu     sync.Mutex
-	audioWatchCancel chan struct{}
-	audioWatchWG     sync.WaitGroup
+	audioWatchMu      sync.Mutex
+	audioWatchCancel  chan struct{}
+	audioWatchRefresh chan struct{}
+	audioWatchWG      sync.WaitGroup
 )
 
 // emitFrontendEvent sends a Wails event to the frontend when it is ready.
@@ -30,11 +31,13 @@ func SetAudioMixerWatch(active bool) {
 	if active {
 		if audioWatchCancel == nil {
 			cancel := make(chan struct{})
+			refresh := make(chan struct{}, 1)
 			audioWatchCancel = cancel
+			audioWatchRefresh = refresh
 			audioWatchWG.Add(1)
 			go func() {
 				defer audioWatchWG.Done()
-				runAudioMixerWatch(cancel)
+				runAudioMixerWatch(cancel, refresh)
 			}()
 		}
 		audioWatchMu.Unlock()
@@ -42,6 +45,7 @@ func SetAudioMixerWatch(active bool) {
 	}
 	cancel := audioWatchCancel
 	audioWatchCancel = nil
+	audioWatchRefresh = nil
 	audioWatchMu.Unlock()
 	if cancel != nil {
 		close(cancel)
@@ -49,8 +53,22 @@ func SetAudioMixerWatch(active bool) {
 	}
 }
 
+// RequestAudioMixerRefresh asks the active mixer watch to sample and emit state immediately.
+func RequestAudioMixerRefresh() {
+	audioWatchMu.Lock()
+	refresh := audioWatchRefresh
+	audioWatchMu.Unlock()
+	if refresh == nil {
+		return
+	}
+	select {
+	case refresh <- struct{}{}:
+	default:
+	}
+}
+
 // runAudioMixerWatch samples active sessions and microphone state, emitting an event only on change.
-func runAudioMixerWatch(cancel <-chan struct{}) {
+func runAudioMixerWatch(cancel <-chan struct{}, refresh <-chan struct{}) {
 	ticker := time.NewTicker(1200 * time.Millisecond)
 	defer ticker.Stop()
 
@@ -93,6 +111,8 @@ func runAudioMixerWatch(cancel <-chan struct{}) {
 		select {
 		case <-cancel:
 			return
+		case <-refresh:
+			sample()
 		case <-ticker.C:
 			sample()
 		}
