@@ -1668,6 +1668,7 @@ func isClipboardSensitive() bool {
 			if hData != 0 {
 				ptr, _, _ := procGlobalLock.Call(hData)
 				if ptr != 0 {
+					//nolint:govet // Win32 HGLOBAL memory layout
 					allow := *(*uint32)(unsafe.Pointer(ptr))
 					_, _, _ = procGlobalUnlock.Call(hData)
 					if allow == 0 {
@@ -1724,6 +1725,7 @@ func readWin32ClipboardText(ignoreSensitive bool) (string, error) {
 		_, _, _ = procGlobalUnlock.Call(hData)
 	}()
 
+	//nolint:govet // Win32 HGLOBAL memory layout
 	text := windows.UTF16PtrToString((*uint16)(unsafe.Pointer(ptr)))
 	trimmed := strings.TrimSpace(text)
 	if trimmed == "" || len(trimmed) > maxClipboardSnippetBytes {
@@ -1816,6 +1818,7 @@ func readWin32ClipboardImageLocked() (string, int, int, bool) {
 				if sizeBytes > 0 && sizeBytes <= maxClipboardImageBytes {
 					ptr, _, _ := procGlobalLock.Call(hData)
 					if ptr != 0 {
+						//nolint:govet // Win32 HGLOBAL memory layout
 						raw := unsafe.Slice((*byte)(unsafe.Pointer(ptr)), int(sizeBytes))
 						copied := make([]byte, len(raw))
 						copy(copied, raw)
@@ -1837,6 +1840,7 @@ func readWin32ClipboardImageLocked() (string, int, int, bool) {
 			if sizeBytes >= 40 && sizeBytes <= maxClipboardImageBytes {
 				ptr, _, _ := procGlobalLock.Call(hData)
 				if ptr != 0 {
+					//nolint:govet // Win32 HGLOBAL memory layout
 					raw := unsafe.Slice((*byte)(unsafe.Pointer(ptr)), int(sizeBytes))
 					copied := make([]byte, len(raw))
 					copy(copied, raw)
@@ -1888,6 +1892,7 @@ func readWin32ClipboardEntry(ignoreSensitive bool) (*ClipboardCapturePayload, er
 			if sizeBytes > 0 && sizeBytes <= (maxClipboardSnippetBytes*4) {
 				ptr, _, _ := procGlobalLock.Call(hData)
 				if ptr != 0 {
+					//nolint:govet // Win32 HGLOBAL memory layout
 					text := windows.UTF16PtrToString((*uint16)(unsafe.Pointer(ptr)))
 					_, _, _ = procGlobalUnlock.Call(hData)
 					trimmed := strings.TrimSpace(text)
@@ -1951,6 +1956,7 @@ func (a *App) CopyClipboardImage(dataURL string) error {
 		return fmt.Errorf("GlobalLock failed")
 	}
 
+	//nolint:govet // Win32 HGLOBAL memory layout
 	dst := unsafe.Slice((*byte)(unsafe.Pointer(ptr)), dibSize)
 	binary.LittleEndian.PutUint32(dst[0:4], 40)
 	binary.LittleEndian.PutUint32(dst[4:8], uint32(width))
