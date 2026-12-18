@@ -109,6 +109,7 @@ export interface TimerAppState {
   // Alarms / Reminders
   alarms: AlarmItem[]
   ringingAlarm: RingingAlarm | null
+  queuedRingingAlarms: RingingAlarm[]
   snoozedAlarms: SnoozedAlarm[]
 }
 
@@ -259,6 +260,7 @@ const initialState: TimerAppState = {
   },
   alarms: loadAlarms(),
   ringingAlarm: null,
+  queuedRingingAlarms: [],
   snoozedAlarms: []
 }
 
@@ -469,6 +471,27 @@ export function setCountdownDuration(seconds: number): void {
       remainingSeconds: clamped,
       totalDurationSeconds: clamped,
       isRunning: false
+    }
+  }))
+}
+
+/**
+ * Adds one minute to the countdown timer without stopping it.
+ */
+export function addCountdownMinute(): void {
+  const state = get(timerAppStore)
+  if (!state.timer.isRunning) {
+    setCountdownDuration(state.timer.remainingSeconds + 60)
+    return
+  }
+
+  timerTargetEnd = (timerTargetEnd ?? Date.now()) + 60000
+  timerAppStore.update((s) => ({
+    ...s,
+    timer: {
+      ...s.timer,
+      remainingSeconds: s.timer.remainingSeconds + 60,
+      totalDurationSeconds: s.timer.totalDurationSeconds + 60
     }
   }))
 }
@@ -932,7 +955,8 @@ export function cleanShowcaseAlarms(): void {
     return {
       ...s,
       alarms: updated,
-      ringingAlarm: null
+      ringingAlarm: null,
+      queuedRingingAlarms: []
     }
   })
 }
@@ -948,9 +972,18 @@ export function updateAlarm(
   updates: Partial<Omit<AlarmItem, 'id'>>
 ): void {
   timerAppStore.update((s) => {
-    const updated = s.alarms.map((item) =>
-      item.id === id ? { ...item, ...updates } : item
-    )
+    const updated = s.alarms.map((item) => {
+      if (item.id !== id) return item
+      const next = { ...item, ...updates }
+      const scheduleChanged =
+        (updates.time !== undefined && updates.time !== item.time) ||
+        (updates.repeat !== undefined && updates.repeat !== item.repeat) ||
+        (updates.days !== undefined &&
+          (updates.days.length !== item.days.length ||
+            updates.days.some((day, index) => day !== item.days[index])))
+      if (scheduleChanged) delete next.lastTriggeredDate
+      return next
+    })
     persistAlarms(updated)
     return { ...s, alarms: updated }
   })
@@ -999,6 +1032,43 @@ function formatAlarmRepeatDescription(
 }
 
 /**
+ * Starts the chime and notification for a ringing alarm.
+ *
+ * @param item Ringing alarm to announce.
+ */
+function announceRingingAlarm(item: RingingAlarm): void {
+  const maxRingMs = Math.max(5, get(alarmMaxRingSecondsStore) || 30) * 1000
+  startAlarmRingingChime(
+    get(alarmVolumeStore),
+    get(alarmSoundPresetStore),
+    maxRingMs,
+    () => autoStopRingingAlarm(item.id)
+  )
+
+  const use24H = get(timeFormatStore) === '24h'
+  const scheduledDisplay = formatTimeBySetting(item.time, use24H)
+  const repeatDesc = formatAlarmRepeatDescription(item.repeat, item.days)
+  const label = item.label?.trim() || 'Alarm'
+  sendToastNotification(label, `${scheduledDisplay} • ${repeatDesc}`)
+}
+
+/**
+ * Moves the next queued alarm to the active ringing slot.
+ */
+function activateNextQueuedAlarm(): void {
+  const state = get(timerAppStore)
+  if (state.ringingAlarm || state.queuedRingingAlarms.length === 0) return
+
+  const [next, ...rest] = state.queuedRingingAlarms
+  timerAppStore.update((s) =>
+    s.ringingAlarm
+      ? s
+      : { ...s, ringingAlarm: next, queuedRingingAlarms: rest }
+  )
+  announceRingingAlarm(next)
+}
+
+/**
  * Checks wall clock against registered and snoozed alarms.
  * Do not gate on pageVisibilityStore.timer: hiding the Timer nav tab must not silence alarms.
  */
@@ -1016,56 +1086,27 @@ function checkAlarmsClock(): void {
   const todayStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`
   const nowTimestamp = now.getTime()
 
-  // 1. Check snoozed alarms ready to ring again
-  const pendingSnoozes = state.snoozedAlarms.filter(
-    (s) => nowTimestamp >= s.snoozeUntil
-  )
-  if (pendingSnoozes.length > 0) {
-    const target = pendingSnoozes[0]
-    const remainingSnoozes = state.snoozedAlarms.filter(
-      (s) => s.id !== target.id
-    )
+  const newlyDue: RingingAlarm[] = []
 
-    const ringing: RingingAlarm = {
-      id: `ring_${Date.now()}`,
+  // 1. Check snoozed alarms ready to ring again
+  const remainingSnoozes = state.snoozedAlarms.filter(
+    (s) => nowTimestamp < s.snoozeUntil
+  )
+  for (const target of state.snoozedAlarms) {
+    if (nowTimestamp < target.snoozeUntil) continue
+    newlyDue.push({
+      id: `ring_${nowTimestamp}_${target.id}`,
       alarmId: target.alarmId,
       time: target.time,
       label: target.label,
       repeat: target.repeat,
       days: target.days,
       triggeredAt: nowTimestamp
-    }
-
-    const maxRingMs = Math.max(5, get(alarmMaxRingSecondsStore) || 30) * 1000
-    startAlarmRingingChime(
-      get(alarmVolumeStore),
-      get(alarmSoundPresetStore),
-      maxRingMs,
-      () => autoStopRingingAlarm(ringing.id)
-    )
-
-    const use24H = get(timeFormatStore) === '24h'
-    const scheduledDisplay = formatTimeBySetting(target.time, use24H)
-    const _sentDisplay = formatTimeBySetting(currentTime, use24H)
-    const repeatDesc = formatAlarmRepeatDescription(target.repeat, target.days)
-
-    const label = target.label?.trim() || 'Alarm'
-    sendToastNotification(
-      label,
-      `${scheduledDisplay} • ${repeatDesc}`
-    )
-
-    timerAppStore.update((s) => ({
-      ...s,
-      ringingAlarm: ringing,
-      snoozedAlarms: remainingSnoozes
-    }))
-    return
+    })
   }
 
   // 2. Check scheduled registered alarms
   let changed = false
-  let newlyRinging: RingingAlarm | null = null
 
   const updatedAlarms = state.alarms.map((alarm) => {
     if (
@@ -1090,17 +1131,15 @@ function checkAlarmsClock(): void {
     }
 
     changed = true
-    if (!newlyRinging && !state.ringingAlarm) {
-      newlyRinging = {
-        id: `ring_${Date.now()}`,
-        alarmId: alarm.id,
-        time: alarm.time,
-        label: alarm.label || 'Reminder',
-        repeat: alarm.repeat,
-        days: alarm.days || [],
-        triggeredAt: nowTimestamp
-      }
-    }
+    newlyDue.push({
+      id: `ring_${nowTimestamp}_${alarm.id}`,
+      alarmId: alarm.id,
+      time: alarm.time,
+      label: alarm.label || 'Reminder',
+      repeat: alarm.repeat,
+      days: alarm.days || [],
+      triggeredAt: nowTimestamp
+    })
 
     const nextEnabled = alarm.repeat === 'once' ? false : alarm.enabled
 
@@ -1111,40 +1150,30 @@ function checkAlarmsClock(): void {
     }
   })
 
-  if (newlyRinging) {
-    const ringingItem = newlyRinging as RingingAlarm
-    const maxRingMs = Math.max(5, get(alarmMaxRingSecondsStore) || 30) * 1000
-    startAlarmRingingChime(
-      get(alarmVolumeStore),
-      get(alarmSoundPresetStore),
-      maxRingMs,
-      () => autoStopRingingAlarm(ringingItem.id)
-    )
+  const snoozesChanged = remainingSnoozes.length !== state.snoozedAlarms.length
+  if (!changed && !snoozesChanged) return
 
-    const use24H = get(timeFormatStore) === '24h'
-    const scheduledDisplay = formatTimeBySetting(ringingItem.time, use24H)
-    const _sentDisplay = formatTimeBySetting(currentTime, use24H)
-    const repeatDesc = formatAlarmRepeatDescription(
-      ringingItem.repeat,
-      ringingItem.days
-    )
+  const activeRinging = state.ringingAlarm ?? newlyDue.shift() ?? null
+  const queuedRingingAlarms = [
+    ...state.queuedRingingAlarms,
+    ...newlyDue
+  ]
+  const startedNew = !state.ringingAlarm && activeRinging !== null
 
-    const label = ringingItem.label?.trim() || 'Alarm'
-    sendToastNotification(
-      label,
-      `${scheduledDisplay} • ${repeatDesc}`
-    )
+  if (changed) {
+    persistAlarms(updatedAlarms)
   }
 
-  if (changed || newlyRinging) {
-    if (changed) {
-      persistAlarms(updatedAlarms)
-    }
-    timerAppStore.update((s) => ({
-      ...s,
-      alarms: updatedAlarms,
-      ringingAlarm: newlyRinging || s.ringingAlarm
-    }))
+  timerAppStore.update((s) => ({
+    ...s,
+    alarms: updatedAlarms,
+    snoozedAlarms: remainingSnoozes,
+    ringingAlarm: activeRinging,
+    queuedRingingAlarms
+  }))
+
+  if (startedNew && activeRinging) {
+    announceRingingAlarm(activeRinging)
   }
 }
 
@@ -1229,7 +1258,9 @@ if (typeof setTimeout !== 'undefined') {
   timerAppStore.subscribe((state) => {
     const key = JSON.stringify([
       state.alarms.map((a) => [a.id, a.enabled, a.time, a.repeat, a.days, a.lastTriggeredDate]),
-      state.snoozedAlarms.map((s) => [s.id, s.snoozeUntil])
+      state.snoozedAlarms.map((s) => [s.id, s.snoozeUntil]),
+      state.ringingAlarm?.id ?? null,
+      state.queuedRingingAlarms.map((a) => a.id)
     ])
     if (key === alarmScheduleKey) return
     alarmScheduleKey = key
@@ -1256,6 +1287,7 @@ function autoStopRingingAlarm(ringId: string): void {
     t('timer.alarm_missed_title'),
     t('timer.alarm_missed_body', { label })
   )
+  activateNextQueuedAlarm()
 }
 
 /**
@@ -1264,6 +1296,7 @@ function autoStopRingingAlarm(ringId: string): void {
 export function dismissRingingAlarm(): void {
   stopAlarmRingingChime()
   timerAppStore.update((s) => ({ ...s, ringingAlarm: null }))
+  activateNextQueuedAlarm()
 }
 
 /**
@@ -1299,6 +1332,7 @@ export function snoozeRingingAlarm(minutes?: number): void {
       snoozedAlarms: [...s.snoozedAlarms, snoozed]
     }
   })
+  activateNextQueuedAlarm()
 }
 
 // ============================================================================
@@ -1316,7 +1350,8 @@ export function isAnyTimerRunning(state: TimerAppState): boolean {
     state.timer.isRunning ||
     state.stopwatch.isRunning ||
     state.focus.isRunning ||
-    Boolean(state.ringingAlarm)
+    Boolean(state.ringingAlarm) ||
+    state.queuedRingingAlarms.length > 0
   )
 }
 

@@ -1083,6 +1083,7 @@
     "alarm_default_label": "Alarm",
     "alarm_missed_title": "Missed Alarm",
     "alarm_missed_body": "\"{label}\" stopped automatically.",
+    "alarm_too_close_warning": "Another enabled alarm is within 5 minutes.",
     "focus_sprint": "Focus Sprint",
     "short_break": "Short Break",
     "long_break": "Long Break",

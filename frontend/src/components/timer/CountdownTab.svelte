@@ -11,7 +11,8 @@
     tStore,
     toggleCountdown,
     resetCountdown,
-    setCountdownDuration
+    setCountdownDuration,
+    addCountdownMinute
   } from '../../store'
 
   interface Props {
@@ -57,8 +58,7 @@
   )
 
   function handleAddMinute(): void {
-    const current = $timerAppStore.timer.remainingSeconds
-    setCountdownDuration(current + 60)
+    addCountdownMinute()
   }
 </script>
 

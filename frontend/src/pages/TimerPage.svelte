@@ -413,6 +413,7 @@
         <AlarmEditorDrawer
           isOpen={isNewAlarmOpen}
           isEditing={Boolean(editingAlarmId)}
+          editingAlarmId={editingAlarmId}
           initialTime={editingAlarm?.time || defaultCreateTime || '16:00'}
           initialLabel={editingAlarm?.label || ''}
           initialRepeat={editingAlarm?.repeat || 'once'}
