@@ -850,12 +850,11 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       })
       .catch(() => {})
   }
-  // Keep a lightweight poll even with BatteryManager so Windows Battery Saver changes still surface.
-  const batteryInterval = window.setInterval(() => {
-    if (!callbacks.getIsHidden()) {
-      updateBattery()
-    }
-  }, 30000)
+  onEvent<BatteryData>('battery-status', (status) => {
+    if (!status || get(isSimulatingBatteryStore)) return
+    batteryCapabilityDiscovered = true
+    batteryDataStore.set(status)
+  })
 
   const updateWireless = () => {
     if (callbacks.getIsHidden() || get(isSimulatingWirelessStore)) return
@@ -873,6 +872,11 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     }
   }
   updateWireless()
+
+  onEvent<WirelessData>('wireless-status', (status) => {
+    if (!status || get(isSimulatingWirelessStore)) return
+    wirelessDataStore.set(status)
+  })
 
   const handleHardwareFocusOrResync = () => {
     if (!callbacks.getIsHidden()) {
@@ -899,16 +903,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   })
   unsubs.push(unsubFollowWindowsDnd)
 
-  const wirelessInterval = window.setInterval(() => {
-    if (!callbacks.getIsHidden()) {
-      updateWireless()
-    }
-  }, 20000)
-
   return () => {
-    window.clearInterval(batteryInterval)
     cleanupBatteryEvents?.()
-    window.clearInterval(wirelessInterval)
     window.removeEventListener('focus', handleHardwareFocusOrResync)
     window.removeEventListener('focus', handleUpdateWakeCheck)
     document.removeEventListener('visibilitychange', handleUpdateWakeCheck)

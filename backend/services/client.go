@@ -173,6 +173,7 @@ func StartServicesListener() {
 
 	if ret == 1 {
 		isStarted = true
+		startHardwareWatch()
 		logMsg("Native C++/WinRT in-process bridge started successfully")
 	} else {
 		logMsg("Failed to initialize native WinRT services")
@@ -182,6 +183,8 @@ func StartServicesListener() {
 // StopServicesListener halts the native WinRT worker threads and unloads the bridge.
 func StopServicesListener() {
 	SetFrontendReady(false)
+	stopHardwareWatch()
+	SetAudioMixerWatch(false)
 
 	serviceMu.Lock()
 	defer serviceMu.Unlock()

@@ -271,7 +271,29 @@
     { id: 'all', label: $tStore('calendar.filter_all'), tooltip: '' }
   ])
 
-  let timer: ReturnType<typeof setInterval>
+  let midnightTimeout: ReturnType<typeof setTimeout> | null = null
+
+  function scheduleMidnightRollover() {
+    const now = new Date()
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      0,
+      100
+    ).getTime()
+    midnightTimeout = setTimeout(
+      () => {
+        if (!document.hidden) {
+          realToday = new Date()
+        }
+        scheduleMidnightRollover()
+      },
+      Math.max(1000, nextMidnight - Date.now())
+    )
+  }
 
   onMount(() => {
     const defView = $calendarDefaultViewStore
@@ -288,11 +310,7 @@
         void syncGoogleCalendar()
       }
     })
-    timer = setInterval(() => {
-      if (!document.hidden) {
-        realToday = new Date()
-      }
-    }, 60000)
+    scheduleMidnightRollover()
   })
 
   function handleCalendarKeydown(e: KeyboardEvent) {
@@ -324,7 +342,7 @@
   }
 
   onDestroy(() => {
-    clearInterval(timer)
+    if (midnightTimeout) clearTimeout(midnightTimeout)
   })
 
   /**

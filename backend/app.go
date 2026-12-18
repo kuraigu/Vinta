@@ -165,6 +165,11 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 				a.window.OpenDevTools()
 			}
 		})
+		wailsApp.Event.On("audio-mixer-watch", func(e *application.CustomEvent) {
+			if active, ok := e.Data.(bool); ok {
+				services.SetAudioMixerWatch(active)
+			}
+		})
 	}
 
 	if procTimeBeginPeriod.Find() == nil {

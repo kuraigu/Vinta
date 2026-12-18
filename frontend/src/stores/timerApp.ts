@@ -503,7 +503,7 @@ export function startStopwatch(): void {
 
   stopwatchStartTime = Date.now()
   if (stopwatchInterval) clearInterval(stopwatchInterval)
-  stopwatchInterval = setInterval(handleStopwatchTick, 35)
+  stopwatchInterval = setInterval(handleStopwatchTick, 100)
 
   timerAppStore.update((s) => ({
     ...s,
@@ -1148,18 +1148,92 @@ function checkAlarmsClock(): void {
   }
 }
 
-// Start alarms background check only while at least one alarm is enabled or snoozed
-let alarmClockInterval: ReturnType<typeof setInterval> | null = null
-if (typeof setInterval !== 'undefined') {
-  timerAppStore.subscribe((state) => {
-    const needsCheck =
-      state.alarms.some((a) => a.enabled) || state.snoozedAlarms.length > 0
-    if (needsCheck && !alarmClockInterval) {
-      alarmClockInterval = setInterval(checkAlarmsClock, 3000)
-    } else if (!needsCheck && alarmClockInterval) {
-      clearInterval(alarmClockInterval)
-      alarmClockInterval = null
+/**
+ * Returns the next time an alarm or snooze should fire, or null when none is pending.
+ *
+ * @param state Snapshot of timer app state.
+ * @param now Current wall clock time.
+ */
+function nextAlarmTimestamp(state: TimerAppState, now: Date): number | null {
+  let next: number | null = null
+  const consider = (ts: number) => {
+    if (next === null || ts < next) next = ts
+  }
+
+  for (const snoozed of state.snoozedAlarms) {
+    consider(snoozed.snoozeUntil)
+  }
+
+  for (const alarm of state.alarms) {
+    if (!alarm.enabled) continue
+    const [hours, minutes] = alarm.time.split(':').map(Number)
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) continue
+
+    for (let offset = 0; offset <= 7; offset++) {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+      const dayOfWeek = day.getDay()
+      if (alarm.repeat === 'weekdays' && (dayOfWeek < 1 || dayOfWeek > 5)) continue
+      if (
+        alarm.repeat === 'custom' &&
+        !(Array.isArray(alarm.days) && alarm.days.includes(dayOfWeek))
+      ) {
+        continue
+      }
+
+      const candidate = new Date(
+        day.getFullYear(),
+        day.getMonth(),
+        day.getDate(),
+        hours,
+        minutes,
+        0,
+        0
+      ).getTime()
+      if (candidate + 60000 <= now.getTime()) {
+        if (alarm.repeat === 'once') break
+        continue
+      }
+      const dateStr = `${day.getFullYear()}-${(day.getMonth() + 1).toString().padStart(2, '0')}-${day.getDate().toString().padStart(2, '0')}`
+      if (alarm.lastTriggeredDate === dateStr) continue
+
+      consider(candidate + 500)
+      break
     }
+  }
+
+  return next
+}
+
+// Start alarms background check only while at least one alarm is enabled or snoozed
+let alarmClockTimeout: ReturnType<typeof setTimeout> | null = null
+let alarmScheduleKey = ''
+
+function scheduleAlarmCheck(state: TimerAppState): void {
+  if (alarmClockTimeout) {
+    clearTimeout(alarmClockTimeout)
+    alarmClockTimeout = null
+  }
+
+  const now = new Date()
+  const next = nextAlarmTimestamp(state, now)
+  if (next === null) return
+
+  alarmClockTimeout = setTimeout(() => {
+    alarmClockTimeout = null
+    checkAlarmsClock()
+    scheduleAlarmCheck(get(timerAppStore))
+  }, Math.max(0, next - now.getTime()))
+}
+
+if (typeof setTimeout !== 'undefined') {
+  timerAppStore.subscribe((state) => {
+    const key = JSON.stringify([
+      state.alarms.map((a) => [a.id, a.enabled, a.time, a.repeat, a.days, a.lastTriggeredDate]),
+      state.snoozedAlarms.map((s) => [s.id, s.snoozeUntil])
+    ])
+    if (key === alarmScheduleKey) return
+    alarmScheduleKey = key
+    scheduleAlarmCheck(state)
   })
 }
 

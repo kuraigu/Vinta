@@ -34,7 +34,7 @@
     switchDefaultEndpoint,
     setMasterVolume,
     toggleMasterMute,
-    startMixerPolling
+    startMixerEvents
   } from '../stores/audioMixer'
   import {
     soundscapeStore,
@@ -87,7 +87,7 @@
   $effect(syncMasterAudioEffect)
 
   onMount(() => {
-    const stopPolling = startMixerPolling()
+    const stopPolling = startMixerEvents()
     return () => {
       stopPolling()
     }
