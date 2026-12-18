@@ -59,7 +59,7 @@
     refreshMicState,
     setAppVolume,
     setMasterVolume,
-    startMixerPolling,
+    startMixerEvents,
     switchDefaultCaptureEndpoint,
     switchDefaultEndpoint,
     toggleAppMute,
@@ -426,7 +426,7 @@
 
   function manageMixerPollingEffect() {
     if (!expanded || $isIslandHiddenStore) return
-    return startMixerPolling()
+    return startMixerEvents()
   }
   $effect(manageMixerPollingEffect)
 

@@ -30,7 +30,8 @@ import { beginAuthSignIn, endAuthSignIn } from './ui'
 import {
   collectDueHabitReminders,
   habitsStore,
-  initHabitsStore
+  initHabitsStore,
+  isHabitScheduledOnDate
 } from './habitsStore'
 import {
   autoDiscardPastEventsStore,
@@ -1259,7 +1260,7 @@ export async function deleteGoogleCalendarEvent(
 // ============================================================================
 // Event Reminder Watcher
 // ============================================================================
-let reminderWatcherInterval: ReturnType<typeof setInterval> | null = null
+let reminderWatcherTimeout: ReturnType<typeof setTimeout> | null = null
 
 /**
  * Checks upcoming, in-progress, and concluded calendar events against current system time
@@ -1405,21 +1406,141 @@ export function checkCalendarEventReminders(): void {
   }
 }
 
-function syncReminderWatcherState(): void {
-  const needsWatcher =
-    get(calendarStore).events.length > 0 || get(habitsStore).enabled
-  if (needsWatcher && !reminderWatcherInterval) {
-    checkCalendarEventReminders()
-    reminderWatcherInterval = setInterval(checkCalendarEventReminders, 15000)
-  } else if (!needsWatcher && reminderWatcherInterval) {
-    clearInterval(reminderWatcherInterval)
-    reminderWatcherInterval = null
-  }
+function parseReminderTime(time: string): { hours: number; minutes: number } | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time)
+  if (!match) return null
+  const hours = parseInt(match[1], 10)
+  const minutes = parseInt(match[2], 10)
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null
+  return { hours, minutes }
 }
 
 /**
- * Starts reactive gating for the 15-second calendar/habit reminder watcher so
- * it only ticks while calendar events exist or daily habits are enabled.
+ * Returns the earliest upcoming reminder check time, capped by the next local midnight.
+ */
+function nextCalendarReminderTimestamp(nowMs: number): number {
+  const now = new Date(nowMs)
+  const nextMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    0,
+    150
+  ).getTime()
+  let next = nextMidnight
+  const consider = (ts: number) => {
+    if (ts < next) next = ts
+  }
+  const todayKey = formatDateKey(now)
+  const tomorrowKey = addDaysToKey(todayKey, 1)
+
+  for (const habit of get(habitsStore).habits) {
+    if (!isHabitScheduledOnDate(habit, now)) continue
+    if (habit.lastCompletedDate === todayKey) continue
+
+    if (habit.snoozedUntil && habit.snoozedUntil > nowMs) {
+      consider(habit.snoozedUntil + 250)
+      continue
+    }
+
+    if (habit.reminderTime) {
+      const parts = parseReminderTime(habit.reminderTime)
+      if (!parts) continue
+      const lastRemindedDay = habit.lastRemindedAt
+        ? formatDateKey(new Date(habit.lastRemindedAt))
+        : ''
+      if (lastRemindedDay === todayKey) continue
+      const candidate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        parts.hours,
+        parts.minutes,
+        0,
+        250
+      ).getTime()
+      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+      continue
+    }
+
+    if (habit.reminderMinutes > 0) {
+      const candidate =
+        (habit.lastRemindedAt || 0) + habit.reminderMinutes * 60 * 1000
+      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+    }
+  }
+
+  const state = get(calendarStore)
+  if (state.events.length > 0) {
+    const expanded = expandEventOccurrences(state.events, todayKey, tomorrowKey)
+    for (const occ of expanded) {
+      const evt = occ.event
+      const master = state.events.find((e) => e.id === evt.id) || evt
+      if (master.reminderMinutes === null) continue
+      if (!master.recurrence && master.notified) continue
+      const alreadyNotified = new Set(master.notifiedOccurrences || [])
+      if (alreadyNotified.has(occ.occurrenceId)) continue
+
+      const isAllDay = Boolean(evt.isAllDay)
+      if (occ.date === todayKey && isAllDay) {
+        const candidate = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+          9,
+          0,
+          0,
+          250
+        ).getTime()
+        consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+        continue
+      }
+      if (isAllDay || !evt.startTime) continue
+      const parts = parseReminderTime(evt.startTime)
+      if (!parts) continue
+      const [year, month, day] = occ.date.split('-').map(Number)
+      const startTs = new Date(
+        year,
+        month - 1,
+        day,
+        parts.hours,
+        parts.minutes,
+        0,
+        250
+      ).getTime()
+      const leadMin =
+        typeof master.reminderMinutes === 'number' ? master.reminderMinutes : 0
+      const candidate = startTs - leadMin * 60 * 1000
+      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+    }
+  }
+
+  return next
+}
+
+function syncReminderWatcherState(): void {
+  if (reminderWatcherTimeout) {
+    clearTimeout(reminderWatcherTimeout)
+    reminderWatcherTimeout = null
+  }
+  const needsWatcher =
+    get(calendarStore).events.length > 0 || get(habitsStore).enabled
+  if (!needsWatcher) return
+
+  const nowMs = Date.now()
+  const nextMs = nextCalendarReminderTimestamp(nowMs)
+  const delay = Math.max(1000, nextMs - nowMs)
+  reminderWatcherTimeout = setTimeout(() => {
+    reminderWatcherTimeout = null
+    checkCalendarEventReminders()
+    syncReminderWatcherState()
+  }, delay)
+}
+
+/**
+ * Starts the calendar and habit reminder watcher, scheduled to the next due reminder.
  */
 export function startCalendarReminderWatcher(): void {
   void initHabitsStore()

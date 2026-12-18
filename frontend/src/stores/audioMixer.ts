@@ -5,8 +5,8 @@
  * and provides controls to switch default audio output devices.
  */
 
-import { get, writable } from 'svelte/store'
-import { isIslandHiddenStore } from './ui'
+import { writable } from 'svelte/store'
+import { Events } from '../lib/events'
 import * as AppApi from '../../bindings/Vinta/backend/app.js'
 import {
   GetAppAudioSessions,
@@ -50,8 +50,8 @@ export const masterMuteStore = writable<boolean>(false)
 export const micMutedStore = writable<boolean>(false)
 export const micPeakStore = writable<number>(0)
 
-let pollTimer: ReturnType<typeof setInterval> | null = null
-let pollSubscriberCount = 0
+let mixerSubscriberCount = 0
+let mixerUpdateUnsub: (() => void) | null = null
 
 /**
  * Fetches the latest list of active application audio sessions.
@@ -300,30 +300,51 @@ export async function refreshMasterAudioState(): Promise<void> {
   }
 }
 
+function applyMixerState(
+  data: { sessions?: AppAudioSession[]; mic?: MicState } | null
+): void {
+  if (!data) return
+  if (Array.isArray(data.sessions)) {
+    audioSessionsStore.set(data.sessions)
+  }
+  if (data.mic) {
+    micMutedStore.set(Boolean(data.mic.isMuted))
+    micPeakStore.set(Number(data.mic.peak) || 0)
+  }
+}
+
+function handleMixerUpdate(rawEvent: unknown): void {
+  const event = rawEvent as { data?: unknown } | undefined
+  const data =
+    event?.data !== undefined
+      ? Array.isArray(event.data)
+        ? event.data[0]
+        : event.data
+      : event
+  applyMixerState(data as { sessions?: AppAudioSession[]; mic?: MicState })
+}
+
 /**
- * Starts periodic polling when an audio mixer UI is opened.
+ * Subscribes to backend audio mixer updates when an audio mixer UI is opened.
  */
-export function startMixerPolling(): () => void {
-  pollSubscriberCount++
-  if (pollSubscriberCount === 1) {
+export function startMixerEvents(): () => void {
+  mixerSubscriberCount++
+  if (mixerSubscriberCount === 1) {
     void refreshAudioSessions()
     void refreshAudioEndpoints()
     void refreshCaptureEndpoints()
     void refreshMasterAudioState()
     void refreshMicState()
-    pollTimer = setInterval(() => {
-      if (!get(isIslandHiddenStore)) {
-        void refreshAudioSessions()
-        void refreshMicState()
-      }
-    }, 1200)
+    mixerUpdateUnsub = Events.OnGlobal('audio-mixer-update', handleMixerUpdate)
+    Events.Emit('audio-mixer-watch', true)
   }
 
   return () => {
-    pollSubscriberCount = Math.max(0, pollSubscriberCount - 1)
-    if (pollSubscriberCount === 0 && pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
+    mixerSubscriberCount = Math.max(0, mixerSubscriberCount - 1)
+    if (mixerSubscriberCount === 0) {
+      mixerUpdateUnsub?.()
+      mixerUpdateUnsub = null
+      Events.Emit('audio-mixer-watch', false)
     }
   }
 }

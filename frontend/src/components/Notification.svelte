@@ -558,18 +558,28 @@
       return
     }
 
-    const currentNow = Date.now()
-    now = currentNow
-    const hasFreshNotif = $notifData.some(
-      (n) => typeof n.timestamp === 'number' && currentNow - n.timestamp < 60000
-    )
-    const intervalMs = hasFreshNotif ? 10000 : 30000
-    const interval = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
-        now = Date.now()
-      }
-    }, intervalMs)
-    return () => clearInterval(interval)
+    now = Date.now()
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+    const scheduleNextUpdate = () => {
+      const currentNow = Date.now()
+      const hasFreshNotif = $notifData.some(
+        (n) =>
+          typeof n.timestamp === 'number' && currentNow - n.timestamp < 60000
+      )
+      const delayMs = hasFreshNotif
+        ? 10000
+        : 60000 - (currentNow % 60000) + 50
+      timeoutId = setTimeout(() => {
+        if (typeof document === 'undefined' || !document.hidden) {
+          now = Date.now()
+        }
+        scheduleNextUpdate()
+      }, Math.max(250, delayMs))
+    }
+    scheduleNextUpdate()
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+    }
   }
   $effect(syncRelativeTimeTicker)
 
