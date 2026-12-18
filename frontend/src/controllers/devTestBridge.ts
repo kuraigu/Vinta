@@ -357,6 +357,7 @@ export function registerDevTestBridge(ctx: DevTestBridgeContext): void {
     timerAppStore.update((s) => ({
       ...s,
       ringingAlarm: null,
+      queuedRingingAlarms: [],
       focus: {
         ...s.focus,
         isRunning: false,

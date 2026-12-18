@@ -5,15 +5,21 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { Check, Minus, Plus } from 'lucide-svelte'
+  import { Check, Minus, Plus, TriangleAlert } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import { timeFormatStore, tStore, type AlarmRepeat } from '../../store'
+  import {
+    timeFormatStore,
+    timerAppStore,
+    tStore,
+    type AlarmRepeat
+  } from '../../store'
 
   interface Props {
     isOpen: boolean
     isEditing: boolean
+    editingAlarmId?: string | null
     initialTime?: string
     initialLabel?: string
     initialRepeat?: AlarmRepeat
@@ -30,6 +36,7 @@
   let {
     isOpen,
     isEditing,
+    editingAlarmId = null,
     initialTime = '09:00',
     initialLabel = '',
     initialRepeat = 'once',
@@ -51,6 +58,24 @@
   let isEditingMinute = $state(false)
 
   let is24H = $derived($timeFormatStore === '24h')
+
+  function minutesSinceMidnight(value: string): number {
+    const [hours, minutes] = value.split(':').map(Number)
+    return (Number.isFinite(hours) ? hours : 0) * 60 +
+      (Number.isFinite(minutes) ? minutes : 0)
+  }
+
+  let hasCloseAlarm = $derived.by(() => {
+    if (!time) return false
+    const currentMinutes = minutesSinceMidnight(time)
+    return $timerAppStore.alarms.some((alarm) => {
+      if (!alarm.enabled || alarm.id === editingAlarmId) return false
+      const otherMinutes = minutesSinceMidnight(alarm.time)
+      const diff = Math.abs(currentMinutes - otherMinutes)
+      const gap = Math.min(diff, 1440 - diff)
+      return gap < 5
+    })
+  })
 
   const DAY_NAME_KEYS = [
     'timer.day_sun',
@@ -123,8 +148,11 @@
     if (is24H) {
       selectedHour = (selectedHour + delta + 24) % 24
     } else {
-      const idx = (selectedHour % 12) + delta
-      selectedHour = (idx + 12) % 12 || 12
+      const current24 =
+        (selectedHour % 12) + (selectedAmPm === 'PM' ? 12 : 0)
+      const next24 = (current24 + delta + 24) % 24
+      selectedHour = next24 % 12 || 12
+      selectedAmPm = next24 >= 12 ? 'PM' : 'AM'
     }
     hourInputText = String(selectedHour).padStart(2, '0')
     emitTimeFields()
@@ -330,6 +358,13 @@
             </div>
           {/if}
         </div>
+
+        {#if hasCloseAlarm}
+          <p class="alarm-overlap-warning" role="status">
+            <TriangleAlert size={14} />
+            <span>{$tStore('timer.alarm_too_close_warning')}</span>
+          </p>
+        {/if}
 
         <div class="drawer-row">
           <label class="drawer-row-label" for="alarm-label-input">

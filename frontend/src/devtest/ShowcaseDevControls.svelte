@@ -542,6 +542,7 @@
       ...s,
       activeTab: 'timer',
       ringingAlarm: null,
+      queuedRingingAlarms: [],
       focus: {
         ...s.focus,
         isRunning: false,
