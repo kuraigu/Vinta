@@ -1887,53 +1887,71 @@ int GetAllAudioSessionsJson(char* outBuf, int maxLen) {
 }
 
 /**
+ * @brief Clears the cached media volume so the next snapshot reads fresh WASAPI values.
+ */
+static void InvalidateMediaVolumeCache() {
+    std::lock_guard<std::mutex> stLock(g_mediaVolStateMutex);
+    g_mediaVolCachedApp.clear();
+    g_lastVolumeSetTime = {};
+    g_lastVolumeReadTime = {};
+}
+
+/**
  * @brief Shared helper that applies a volume or mute change to all audio sessions matching pid.
  */
 static int ModifyAudioSessionByPID(uint32_t pid, bool setVolume, int volumePercent, bool mute) {
-    ComInitScope com;
-    IAudioSessionEnumerator* pSessionEnum = AcquireAudioSessionEnumerator();
-    if (!pSessionEnum)
-        return 0;
-
-    int count = 0;
-    if (FAILED(pSessionEnum->GetCount(&count))) {
-        pSessionEnum->Release();
-        return 0;
-    }
-
-    float clamped = std::max(0.0f, std::min(1.0f, static_cast<float>(volumePercent) / 100.0f));
     int applied = 0;
+    {
+        std::lock_guard<std::mutex> volLock(g_audioVolMutex);
+        ComInitScope com;
+        IAudioSessionEnumerator* pSessionEnum = AcquireAudioSessionEnumerator();
+        if (!pSessionEnum)
+            return 0;
 
-    for (int i = 0; i < count; ++i) {
-        IAudioSessionControl* pControl = nullptr;
-        if (FAILED(pSessionEnum->GetSession(i, &pControl)) || !pControl)
-            continue;
-
-        IAudioSessionControl2* pControl2 = nullptr;
-        if (SUCCEEDED(
-                pControl->QueryInterface(__uuidof(IAudioSessionControl2), reinterpret_cast<void**>(&pControl2))) &&
-            pControl2) {
-            DWORD sPid = 0;
-            pControl2->GetProcessId(&sPid);
-            if (sPid == pid || (pid == 0 && pControl2->IsSystemSoundsSession() == S_OK)) {
-                ISimpleAudioVolume* pVol = nullptr;
-                if (SUCCEEDED(
-                        pControl2->QueryInterface(__uuidof(ISimpleAudioVolume), reinterpret_cast<void**>(&pVol))) &&
-                    pVol) {
-                    if (setVolume)
-                        pVol->SetMasterVolume(clamped, nullptr);
-                    else
-                        pVol->SetMute(mute ? TRUE : FALSE, nullptr);
-                    pVol->Release();
-                    applied++;
-                }
-            }
-            pControl2->Release();
+        int count = 0;
+        if (FAILED(pSessionEnum->GetCount(&count))) {
+            pSessionEnum->Release();
+            return 0;
         }
-        pControl->Release();
+
+        float clamped = std::max(0.0f, std::min(1.0f, static_cast<float>(volumePercent) / 100.0f));
+
+        for (int i = 0; i < count; ++i) {
+            IAudioSessionControl* pControl = nullptr;
+            if (FAILED(pSessionEnum->GetSession(i, &pControl)) || !pControl)
+                continue;
+
+            IAudioSessionControl2* pControl2 = nullptr;
+            if (SUCCEEDED(pControl->QueryInterface(__uuidof(IAudioSessionControl2),
+                                                   reinterpret_cast<void**>(&pControl2))) &&
+                pControl2) {
+                DWORD sPid = 0;
+                pControl2->GetProcessId(&sPid);
+                if (sPid == pid || (pid == 0 && pControl2->IsSystemSoundsSession() == S_OK)) {
+                    ISimpleAudioVolume* pVol = nullptr;
+                    if (SUCCEEDED(pControl2->QueryInterface(__uuidof(ISimpleAudioVolume),
+                                                            reinterpret_cast<void**>(&pVol))) &&
+                        pVol) {
+                        if (setVolume)
+                            pVol->SetMasterVolume(clamped, nullptr);
+                        else
+                            pVol->SetMute(mute ? TRUE : FALSE, nullptr);
+                        pVol->Release();
+                        applied++;
+                    }
+                }
+                pControl2->Release();
+            }
+            pControl->Release();
+        }
+
+        pSessionEnum->Release();
     }
 
-    pSessionEnum->Release();
+    if (applied > 0) {
+        InvalidateMediaVolumeCache();
+        ScheduleEmit();
+    }
     return applied;
 }
 

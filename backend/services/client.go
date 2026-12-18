@@ -241,6 +241,11 @@ func SendMediaControl(action string) {
 
 	cmdBytes := append([]byte(action), 0)
 	_, _, _ = syscall.SyscallN(proc, uintptr(unsafe.Pointer(&cmdBytes[0])))
+
+	if strings.HasPrefix(action, "set_volume:") || strings.HasPrefix(action, "toggle_mute") ||
+		action == "volume_up" || action == "volume_down" || action == "mute" {
+		RequestAudioMixerRefresh()
+	}
 }
 
 // SetNativeRadioState sends radio state request to vintaservices.dll.
