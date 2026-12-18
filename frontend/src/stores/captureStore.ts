@@ -170,7 +170,7 @@ export async function triggerFullScreenshot(): Promise<void> {
       })
     }
   } catch (err) {
-    console.error('Fullscreen capture failed:', err)
+    if (import.meta.env.DEV) console.error('Fullscreen capture failed:', err)
   }
 }
 
@@ -187,7 +187,7 @@ export async function triggerRegionScreenshot(): Promise<void> {
       })
     }
   } catch (err) {
-    console.error('Region capture failed:', err)
+    if (import.meta.env.DEV) console.error('Region capture failed:', err)
   }
 }
 

@@ -89,8 +89,8 @@
   <div class="focus-cycle-bar">
     <div class="cycle-left-group">
       <span class="cycle-text">
-        Cycle {$timerAppStore.focus.currentCycle} / {$timerAppStore.focus
-          .settings.longBreakInterval}
+        {$tStore('timer.cycle')} {$timerAppStore.focus.currentCycle} / {$timerAppStore
+          .focus.settings.longBreakInterval}
       </span>
       <div class="cycle-dots-row">
         {#each Array($timerAppStore.focus.settings.longBreakInterval) as _, idx (idx)}
@@ -115,7 +115,7 @@
               })
             : $tStore('timer.ambience_tooltip_idle')
         }}
-        aria-label="Focus soundscape preset"
+        aria-label={$tStore('timer.focus_soundscape_aria')}
       >
         {#if soundscape.preset === 'rain'}
           <CloudRain size={12} />
@@ -146,11 +146,11 @@
       <span class="dial-large-digits">{focusFormattedDigits}</span>
       <span class="dial-subtitle">
         {#if $timerAppStore.focus.phase === 'focus'}
-          Stay in flow
+          {$tStore('timer.stay_in_flow')}
         {:else if $timerAppStore.focus.phase === 'shortBreak'}
-          Short break
+          {$tStore('timer.short_break')}
         {:else}
-          Extended rest
+          {$tStore('timer.extended_rest')}
         {/if}
       </span>
     </div>
@@ -163,9 +163,9 @@
         class:active={$timerAppStore.focus.phase === 'focus'}
         class:phase-focus={$timerAppStore.focus.phase === 'focus'}
         onclick={() => handleFocusPhaseChange('focus')}
-        use:islandTooltip={'Pomodoro session'}
+        use:islandTooltip={$tStore('timer.pomodoro_session')}
       >
-        Pomodoro
+        {$tStore('timer.focus_tab')}
       </button>
 
       <button
@@ -173,9 +173,9 @@
         class:active={$timerAppStore.focus.phase === 'shortBreak'}
         class:phase-shortBreak={$timerAppStore.focus.phase === 'shortBreak'}
         onclick={() => handleFocusPhaseChange('shortBreak')}
-        use:islandTooltip={'Short break'}
+        use:islandTooltip={$tStore('timer.short_break')}
       >
-        Short Break
+        {$tStore('timer.short_break')}
       </button>
 
       <button
@@ -183,9 +183,9 @@
         class:active={$timerAppStore.focus.phase === 'longBreak'}
         class:phase-longBreak={$timerAppStore.focus.phase === 'longBreak'}
         onclick={() => handleFocusPhaseChange('longBreak')}
-        use:islandTooltip={'Long break'}
+        use:islandTooltip={$tStore('timer.long_break')}
       >
-        Long Break
+        {$tStore('timer.long_break')}
       </button>
     </div>
 
@@ -193,7 +193,7 @@
       <button
         class="ctrl-btn"
         onclick={resetFocus}
-        use:islandTooltip={'Reset session'}
+        use:islandTooltip={$tStore('timer.reset_session')}
       >
         <RotateCcw size={16} />
       </button>
@@ -206,17 +206,17 @@
       >
         {#if $timerAppStore.focus.isRunning}
           <Pause size={16} />
-          <span>Pause</span>
+          <span>{$tStore('timer.pause')}</span>
         {:else}
           <Play size={16} />
-          <span>Start</span>
+          <span>{$tStore('timer.start')}</span>
         {/if}
       </button>
 
       <button
         class="ctrl-btn"
         onclick={skipFocusSession}
-        use:islandTooltip={'Next cycle'}
+        use:islandTooltip={$tStore('timer.next_cycle')}
       >
         <SkipForward size={16} />
       </button>

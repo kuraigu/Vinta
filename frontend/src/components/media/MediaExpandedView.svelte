@@ -374,11 +374,11 @@
             class:is-marquee={isExpandedTitleOverflowing}
           >
             <span class="marquee-text">
-              {media.title || 'Connect Media Player'}
+              {media.title || $tStore('media.connect_player')}
             </span>
             {#if isExpandedTitleOverflowing}
               <span class="marquee-spacer" aria-hidden="true">
-                {media.title || 'Connect Media Player'}
+                {media.title || $tStore('media.connect_player')}
               </span>
             {/if}
           </div>
@@ -584,10 +584,9 @@
                   onclick={(e) => handleSelectAudioDevice(ep.id, e)}
                   onpointermove={(e) =>
                     e.currentTarget.focus({ preventScroll: true })}
+                  use:islandTooltip={{ text: ep.name }}
                 >
-                  <span class="audio-device-name" title={ep.name}>
-                    {ep.name}
-                  </span>
+                  <span class="audio-device-name">{ep.name}</span>
                 </button>
               {/each}
             {/if}

@@ -64,10 +64,11 @@ export async function getNativeAppIcon(
     }
     return res
   } catch (err) {
-    console.warn(
-      `[IconService] Failed to extract native icon for '${sApp}':`,
-      err
-    )
+    if (import.meta.env.DEV)
+      console.warn(
+        `[IconService] Failed to extract native icon for '${sApp}':`,
+        err
+      )
     return ''
   }
 }

@@ -166,7 +166,8 @@ export async function getReleaseNotes(version: string): Promise<string> {
     const res = await GetReleaseNotes(version)
     return String(res || '')
   } catch (err) {
-    console.error('Failed to retrieve release notes:', err)
+    if (import.meta.env.DEV)
+      console.error('Failed to retrieve release notes:', err)
     return 'Release notes are currently unavailable.'
   }
 }
@@ -247,7 +248,8 @@ export async function getDeveloperAnnouncements(
       }
       return payload
     } catch (err) {
-      console.error('Failed to retrieve developer announcements:', err)
+      if (import.meta.env.DEV)
+        console.error('Failed to retrieve developer announcements:', err)
       announcementsFetchErrorStore.set(true)
       return getCachedAnnouncements() || { items: [], hasUnread: false }
     } finally {
@@ -277,6 +279,7 @@ export async function markAnnouncementsRead(): Promise<void> {
       })
     }
   } catch (err) {
-    console.error('Failed to mark announcements as read:', err)
+    if (import.meta.env.DEV)
+      console.error('Failed to mark announcements as read:', err)
   }
 }

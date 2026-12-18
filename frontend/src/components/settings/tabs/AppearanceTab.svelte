@@ -92,7 +92,7 @@
         $themeStore = imported.manifest.id
       }
     } catch (err) {
-      console.error('Failed to import theme:', err)
+      if (import.meta.env.DEV) console.error('Failed to import theme:', err)
     }
   }
 
@@ -100,7 +100,8 @@
     try {
       await openThemesFolder()
     } catch (err) {
-      console.error('Failed to open themes folder:', err)
+      if (import.meta.env.DEV)
+        console.error('Failed to open themes folder:', err)
     }
   }
 

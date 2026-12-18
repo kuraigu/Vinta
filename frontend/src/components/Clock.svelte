@@ -13,6 +13,7 @@
     simulatedClockStore,
     isIslandHiddenStore
   } from '../store'
+  import { islandTooltip } from '../services/islandTooltip'
 
   interface Props {
     expanded?: boolean
@@ -235,7 +236,10 @@
 
       <!-- Normalized Bottom Footer Bar -->
       <div class="bottom-footer-bar">
-        <span class="footer-meta-item timezone-text" title={timezoneName}>
+        <span
+          class="footer-meta-item timezone-text"
+          use:islandTooltip={timezoneName}
+        >
           {timezoneName}
         </span>
         <span class="footer-dot">•</span>

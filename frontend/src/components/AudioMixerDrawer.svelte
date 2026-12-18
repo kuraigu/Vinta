@@ -166,9 +166,13 @@
                   class:is-muted={masterMuted}
                   onclick={() => void toggleMasterMute()}
                   use:islandTooltip={{
-                    text: masterMuted ? 'Unmute Master' : 'Mute Master'
+                    text: masterMuted
+                      ? $tStore('mixer.unmute_master')
+                      : $tStore('mixer.mute_master')
                   }}
-                  aria-label="Toggle Master Mute"
+                  aria-label={masterMuted
+                    ? $tStore('mixer.unmute_master')
+                    : $tStore('mixer.mute_master')}
                 >
                   {#if masterMuted}
                     <VolumeX size={14} />
@@ -178,7 +182,7 @@
                     <Volume1 size={14} />
                   {/if}
                 </button>
-                <span class="master-title">Master</span>
+                <span class="master-title">{$tStore('mixer.master')}</span>
               </div>
 
               <div class="session-slider-cluster">
@@ -205,7 +209,7 @@
             <!-- App Sessions List -->
             {#if displaySessions.length === 0}
               <div class="empty-mixer-state">
-                <span>No active application audio streams</span>
+                <span>{$tStore('mixer.no_app_streams')}</span>
               </div>
             {:else}
               {#each displaySessions as s, idx (s.pid + '-' + (s.processName || s.name) + '-' + idx)}
@@ -226,10 +230,16 @@
                   </div>
 
                   <div class="app-name-wrap">
-                    <span class="app-name-text" title={brand.name || s.name}>
+                    <span
+                      class="app-name-text"
+                      use:islandTooltip={{ text: brand.name || s.name }}
+                    >
                       {brand.name || s.name}
                     </span>
-                    <span class="app-proc-text" title={s.processName || s.name}>
+                    <span
+                      class="app-proc-text"
+                      use:islandTooltip={{ text: s.processName || s.name }}
+                    >
                       {s.processName || s.name}
                     </span>
                   </div>
@@ -250,9 +260,13 @@
                       class:is-muted={s.isMuted}
                       onclick={() => void toggleAppMute(s.pid, s.isMuted)}
                       use:islandTooltip={{
-                        text: s.isMuted ? 'Unmute' : 'Mute'
+                        text: s.isMuted
+                          ? $tStore('mixer.unmute')
+                          : $tStore('mixer.mute')
                       }}
-                      aria-label="Toggle App Mute"
+                      aria-label={s.isMuted
+                        ? $tStore('mixer.unmute')
+                        : $tStore('mixer.mute')}
                     >
                       {#if s.isMuted}
                         <VolumeX size={12} />
@@ -294,11 +308,11 @@
                   class:is-active={soundscape.preset === 'brown'}
                   onclick={() => handleSelectPreset('brown')}
                   use:islandTooltip={{
-                    text: 'Deep Brownian rumble for deep concentration'
+                    text: $tStore('mixer.preset_brown_desc')
                   }}
                 >
                   <Waves size={12} />
-                  <span>Brown Noise</span>
+                  <span>{$tStore('mixer.preset_brown')}</span>
                 </button>
 
                 <button
@@ -306,21 +320,21 @@
                   class:is-active={soundscape.preset === 'rain'}
                   onclick={() => handleSelectPreset('rain')}
                   use:islandTooltip={{
-                    text: 'Gentle rainfall for calming focus'
+                    text: $tStore('mixer.preset_rain_desc')
                   }}
                 >
                   <CloudRain size={12} />
-                  <span>Gentle Rain</span>
+                  <span>{$tStore('mixer.preset_rain')}</span>
                 </button>
 
                 <button
                   class="preset-pill-btn"
                   class:is-active={soundscape.preset === 'static'}
                   onclick={() => handleSelectPreset('static')}
-                  use:islandTooltip={{ text: 'Warm analog tape hiss' }}
+                  use:islandTooltip={{ text: $tStore('mixer.preset_static_desc') }}
                 >
                   <Radio size={12} />
-                  <span>Soft Static</span>
+                  <span>{$tStore('mixer.preset_static')}</span>
                 </button>
               </div>
 
@@ -330,10 +344,12 @@
                   onclick={toggleSoundscape}
                   use:islandTooltip={{
                     text: soundscape.isPlaying
-                      ? 'Pause Ambience'
-                      : 'Play Ambience'
+                      ? $tStore('mixer.pause_ambience')
+                      : $tStore('mixer.play_ambience')
                   }}
-                  aria-label="Toggle Ambient Sound"
+                  aria-label={soundscape.isPlaying
+                    ? $tStore('mixer.pause_ambience')
+                    : $tStore('mixer.play_ambience')}
                 >
                   {#if soundscape.isPlaying}
                     <Pause size={14} />
@@ -361,7 +377,7 @@
                 </div>
 
                 {#if soundscape.isDucked}
-                  <span class="ducking-indicator-badge">Ducked</span>
+                  <span class="ducking-indicator-badge">{$tStore('mixer.ducked')}</span>
                 {/if}
               </div>
             </div>
@@ -370,7 +386,7 @@
             <div class="endpoint-list">
               {#if endpoints.length === 0}
                 <div class="empty-mixer-state">
-                  <span>No playback devices found</span>
+                  <span>{$tStore('mixer.no_output_devices')}</span>
                 </div>
               {:else}
                 {#each endpoints as ep (ep.id)}
@@ -388,7 +404,7 @@
                     {#if ep.isDefault}
                       <span class="endpoint-badge">
                         <Check size={12} class="endpoint-badge-icon" />
-                        <span>Default</span>
+                        <span>{$tStore('mixer.default_badge')}</span>
                       </span>
                     {/if}
                   </button>

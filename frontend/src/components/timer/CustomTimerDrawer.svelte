@@ -8,6 +8,7 @@
   import { Check, ChevronDown, ChevronUp } from 'lucide-svelte'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
+  import { tStore } from '../../store'
 
   interface Props {
     isOpen: boolean
@@ -133,14 +134,18 @@
 
 {#if isOpen}
   <DrawerPanel
-    title="Custom Duration"
+    title={$tStore('timer.custom_duration')}
     variant="overlay"
-    closeTooltip="Close"
+    closeTooltip={$tStore('common.close')}
     {onClose}
   >
     <ScrollView class="drawer-content" enableSwipe={false}>
       <form class="drawer-form" onsubmit={handleSubmit}>
-        <div class="inline-time-hero" role="group" aria-label="Custom Duration">
+        <div
+          class="inline-time-hero"
+          role="group"
+          aria-label={$tStore('timer.custom_duration')}
+        >
           <div
             class="inline-time-unit"
             onwheel={(e) => {
@@ -151,7 +156,7 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Increase hours"
+              aria-label={`${$tStore('common.increase')} ${$tStore('picker.hours')}`}
               onclick={() => stepHours(1)}
             >
               <ChevronUp size={14} />
@@ -162,7 +167,7 @@
               inputmode="numeric"
               maxlength="2"
               class="inline-time-input"
-              aria-label="Hours"
+              aria-label={$tStore('picker.hours')}
               value={hoursInputText}
               onfocus={(e) => {
                 isEditingHours = true
@@ -186,12 +191,12 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Decrease hours"
+              aria-label={`${$tStore('common.decrease')} ${$tStore('picker.hours')}`}
               onclick={() => stepHours(-1)}
             >
               <ChevronDown size={14} />
             </button>
-            <span class="inline-unit-caption">hr</span>
+            <span class="inline-unit-caption">{$tStore('timer.unit_hr')}</span>
           </div>
 
           <span class="inline-time-colon" aria-hidden="true">:</span>
@@ -206,7 +211,7 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Increase minutes"
+              aria-label={`${$tStore('common.increase')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinutes(1)}
             >
               <ChevronUp size={14} />
@@ -217,7 +222,7 @@
               inputmode="numeric"
               maxlength="2"
               class="inline-time-input"
-              aria-label="Minutes"
+              aria-label={$tStore('picker.minutes')}
               value={minutesInputText}
               onfocus={(e) => {
                 isEditingMinutes = true
@@ -241,12 +246,12 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Decrease minutes"
+              aria-label={`${$tStore('common.decrease')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinutes(-1)}
             >
               <ChevronDown size={14} />
             </button>
-            <span class="inline-unit-caption">min</span>
+            <span class="inline-unit-caption">{$tStore('timer.unit_min')}</span>
           </div>
 
           <span class="inline-time-colon" aria-hidden="true">:</span>
@@ -261,7 +266,7 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Increase seconds"
+              aria-label={`${$tStore('common.increase')} ${$tStore('picker.seconds')}`}
               onclick={() => stepSeconds(1)}
             >
               <ChevronUp size={14} />
@@ -272,7 +277,7 @@
               inputmode="numeric"
               maxlength="2"
               class="inline-time-input"
-              aria-label="Seconds"
+              aria-label={$tStore('picker.seconds')}
               value={secondsInputText}
               onfocus={(e) => {
                 isEditingSeconds = true
@@ -296,12 +301,12 @@
             <button
               type="button"
               class="inline-step-btn"
-              aria-label="Decrease seconds"
+              aria-label={`${$tStore('common.decrease')} ${$tStore('picker.seconds')}`}
               onclick={() => stepSeconds(-1)}
             >
               <ChevronDown size={14} />
             </button>
-            <span class="inline-unit-caption">sec</span>
+            <span class="inline-unit-caption">{$tStore('timer.unit_sec')}</span>
           </div>
         </div>
 
@@ -320,7 +325,7 @@
 
         <button type="submit" class="drawer-confirm-btn">
           <Check size={16} />
-          <span>Set Duration</span>
+          <span>{$tStore('timer.set_duration')}</span>
         </button>
       </form>
     </ScrollView>
