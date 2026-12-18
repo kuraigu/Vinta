@@ -60,7 +60,9 @@
           ? 'devhub.agents_codex_desc'
           : id === 'antigravity'
             ? 'devhub.agents_antigravity_desc'
-            : 'devhub.agents_cursor_desc'
+            : id === 'freebuff'
+              ? 'devhub.agents_freebuff_desc'
+              : 'devhub.agents_cursor_desc'
     return `${$tStore(descKey)} ${configPath}`
   }
 
@@ -119,6 +121,7 @@
     if (key.includes('codex') || key.includes('openai')) return 'codex'
     if (key.includes('antigravity')) return 'antigravity'
     if (key.includes('cursor')) return 'cursor'
+    if (key.includes('freebuff')) return 'freebuff'
     return 'github'
   }
 </script>

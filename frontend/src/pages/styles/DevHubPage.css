@@ -850,6 +850,12 @@
   margin-block-start: 10px;
 }
 
+.devhub-agent-note {
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--vinta-text-muted);
+}
+
 .devhub-section-head {
   display: flex;
   align-items: center;

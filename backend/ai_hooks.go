@@ -680,6 +680,15 @@ func (a *App) GetHooksSetupSnippet(agent string) string {
     "stop": [{ "command": "curl -s -X POST %s -H \"Content-Type: application/json\" -d \"{\\\"agent\\\":\\\"Cursor\\\",\\\"event\\\":\\\"Stop\\\"}\"" }]
   }
 }`, endpoint, endpoint)
+	case "freebuff":
+		preEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Freebuff", "PreToolUse"), `"`, `\"`)
+		postEsc := strings.ReplaceAll(agentHookCommand(endpoint, "Freebuff", "PostToolUse"), `"`, `\"`)
+		return fmt.Sprintf(`{
+  "hooks": {
+    "PreToolUse": [{ "hooks": [{ "type": "command", "command": "%s" }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "%s" }] }]
+  }
+}`, preEsc, postEsc)
 	default:
 		return fmt.Sprintf(`{
   "hooks": {
@@ -733,6 +742,12 @@ func getAIAgentSpecs() []aiAgentSpec {
 			name:       "Cursor",
 			detectDir:  func(home string) string { return filepath.Join(home, ".cursor") },
 			configPath: func(home string) string { return filepath.Join(home, ".cursor", "hooks.json") },
+		},
+		{
+			id:         "freebuff",
+			name:       "Freebuff",
+			detectDir:  func(home string) string { return filepath.Join(home, ".agents") },
+			configPath: func(home string) string { return filepath.Join(home, ".agents", "hooks.json") },
 		},
 	}
 }
@@ -870,12 +885,17 @@ func mergeVintaHookIntoConfig(agentID, cfgPath, endpoint string) error {
 		return writeJSONObject(cfgPath, root)
 	}
 
-	// Claude Code & Codex format
+	// Claude Code, Codex, and Freebuff format
 	agentLabel := "Claude Code"
+	events := []string{"SessionStart", "PreToolUse", "PostToolUse", "Stop"}
 	if agentID == "codex" {
 		agentLabel = "Codex"
 	}
-	for _, evName := range []string{"SessionStart", "PreToolUse", "PostToolUse", "Stop"} {
+	if agentID == "freebuff" {
+		agentLabel = "Freebuff"
+		events = []string{"PreToolUse", "PostToolUse"}
+	}
+	for _, evName := range events {
 		existing, _ := hooksMap[evName].([]any)
 		filtered := make([]any, 0, len(existing)+1)
 		for _, item := range existing {
