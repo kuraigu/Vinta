@@ -195,7 +195,7 @@ export async function triggerPauseDownload(): Promise<void> {
     updateLifecycleStatusStore.set('paused')
     downloadProgressStore.update((p) => ({ ...p, status: 'paused' }))
   } catch (err) {
-    console.error('Failed to pause download:', err)
+    if (import.meta.env.DEV) console.error('Failed to pause download:', err)
   }
 }
 
@@ -210,7 +210,7 @@ export async function triggerResumeDownload(): Promise<void> {
       await ResumeUpdateDownload()
     }
   } catch (err) {
-    console.error('Failed to resume download:', err)
+    if (import.meta.env.DEV) console.error('Failed to resume download:', err)
   }
 }
 
@@ -223,7 +223,7 @@ export async function triggerCancelDownload(): Promise<void> {
       await CancelUpdateDownload()
     }
   } catch (err) {
-    console.error('Failed to cancel download:', err)
+    if (import.meta.env.DEV) console.error('Failed to cancel download:', err)
   } finally {
     updateLifecycleStatusStore.set(
       get(updateInfoStore)?.updateAvailable ? 'available' : 'idle'

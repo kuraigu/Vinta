@@ -162,10 +162,12 @@
         class="track-title-mini"
         class:is-marquee={isMiniTitleOverflowing}
       >
-        <span class="marquee-text">{media.title || 'No Media Playing'}</span>
+        <span class="marquee-text">
+          {media.title || $tStore('media.no_media_playing')}
+        </span>
         {#if isMiniTitleOverflowing}
           <span class="marquee-spacer" aria-hidden="true">
-            {media.title || 'No Media Playing'}
+            {media.title || $tStore('media.no_media_playing')}
           </span>
         {/if}
       </span>
@@ -184,7 +186,7 @@
     {:else if media.artist}
       <span class="artist-name-mini">{media.artist}</span>
     {:else if !media.title}
-      <span class="artist-name-mini">Connect Media Player</span>
+      <span class="artist-name-mini">{$tStore('media.connect_player')}</span>
     {/if}
   </div>
 

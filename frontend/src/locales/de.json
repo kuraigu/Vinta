@@ -35,7 +35,12 @@
     "empty": "Leer",
     "open": "Öffnen",
     "retry": "Wiederholen",
-    "back_to_home": "Zurück zur Startseite"
+    "back_to_home": "Zurück zur Startseite",
+    "select": "Select...",
+    "search_placeholder": "Search...",
+    "no_results": "No results found",
+    "increase": "Increase",
+    "decrease": "Decrease"
   },
   "onboarding": {
     "nav_welcome": "Willkommen",
@@ -351,7 +356,10 @@
     "google_readonly_reconnect_hint": "Reconnect Google Calendar in Calendars & Sync to enable editing.",
     "google_write_enabled": "Two-way sync enabled",
     "google_read_only": "Read-only token",
-    "google_reconnect_write": "Reconnect to enable editing Google Calendar"
+    "google_reconnect_write": "Reconnect to enable editing Google Calendar",
+    "no_events_today_short": "No events today",
+    "open_full": "Open full Calendar page",
+    "views_aria": "Calendar views"
   },
   "quick_controls": {
     "title": "Schnellsteuerungen",
@@ -967,7 +975,9 @@
     "unpin_source": "Fixierung von {name} aufheben",
     "switch_to": "Zu {name} wechseln",
     "output_device": "Output device",
-    "no_output_devices": "No output devices"
+    "no_output_devices": "No output devices",
+    "no_media_playing": "No Media Playing",
+    "connect_player": "Connect Media Player"
   },
   "notes": {
     "title": "Kurznotizen",
@@ -1090,7 +1100,36 @@
     "ambience_tooltip_idle": "Play ambient soundscape",
     "reset_stopwatch": "Reset stopwatch",
     "record_lap": "Record lap",
-    "lap_number": "Lap {count}"
+    "lap_number": "Lap {count}",
+    "days": "Days",
+    "day_sun": "Sunday",
+    "day_mon": "Monday",
+    "day_tue": "Tuesday",
+    "day_wed": "Wednesday",
+    "day_thu": "Thursday",
+    "day_fri": "Friday",
+    "day_sat": "Saturday",
+    "save_changes": "Save Changes",
+    "create_alarm": "Create Alarm",
+    "custom_duration": "Custom Duration",
+    "set_duration": "Set Duration",
+    "unit_hr": "hr",
+    "unit_min": "min",
+    "unit_sec": "sec",
+    "pomodoro_settings": "Pomodoro Settings",
+    "preset_tooltip": "{focus}m focus / {break}m break",
+    "pomodoro_length": "Pomodoro Length",
+    "long_break_cycle": "Long Break Cycle",
+    "sound_chimes": "Sound Chimes",
+    "auto_start_breaks": "Auto-start Breaks",
+    "auto_start_pomodoro": "Auto-start Pomodoro",
+    "focus_soundscape_aria": "Focus soundscape preset",
+    "stay_in_flow": "Stay in flow",
+    "extended_rest": "Extended rest",
+    "pomodoro_session": "Pomodoro session",
+    "reset_session": "Reset session",
+    "next_cycle": "Next cycle",
+    "cycle": "Cycle"
   },
   "calculator": {
     "title": "Rechner",
@@ -1472,7 +1511,10 @@
     "preset_static_desc": "Warm analog tape hiss",
     "play_ambience": "Play Ambience",
     "pause_ambience": "Pause Ambience",
-    "ducked": "Ducked"
+    "ducked": "Ducked",
+    "master": "Master",
+    "mute": "Mute",
+    "unmute": "Unmute"
   },
   "picker": {
     "pick_date": "Pick a date",
@@ -1482,6 +1524,7 @@
     "done": "Done",
     "hours": "Hours",
     "minutes": "Minutes",
+    "seconds": "Seconds",
     "back_to_calendar": "Calendar"
   },
   "account": {

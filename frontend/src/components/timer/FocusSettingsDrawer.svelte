@@ -21,9 +21,9 @@
 
 {#if isOpen}
   <DrawerPanel
-    title="Pomodoro Settings"
+    title={$tStore('timer.pomodoro_settings')}
     variant="overlay"
-    closeTooltip="Close settings"
+    closeTooltip={$tStore('common.close')}
     {onClose}
   >
     <ScrollView class="drawer-content" enableSwipe={false}>
@@ -38,7 +38,9 @@
               focusDuration: 25,
               shortBreakDuration: 5
             })}
-          use:islandTooltip={'25m focus / 5m break'}
+          use:islandTooltip={{
+            text: $tStore('timer.preset_tooltip', { focus: 25, break: 5 })
+          }}
         >
           {$tStore('timer.preset_pomodoro')}
         </button>
@@ -52,7 +54,9 @@
               focusDuration: 45,
               shortBreakDuration: 15
             })}
-          use:islandTooltip={'45m focus / 15m break'}
+          use:islandTooltip={{
+            text: $tStore('timer.preset_tooltip', { focus: 45, break: 15 })
+          }}
         >
           45 / 15m
         </button>
@@ -66,19 +70,23 @@
               focusDuration: 50,
               shortBreakDuration: 10
             })}
-          use:islandTooltip={'50m focus / 10m break'}
+          use:islandTooltip={{
+            text: $tStore('timer.preset_tooltip', { focus: 50, break: 10 })
+          }}
         >
           50 / 10m
         </button>
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Pomodoro Length</span>
+        <span class="drawer-row-label">
+          {$tStore('timer.pomodoro_length')}
+        </span>
         <div class="drawer-stepper">
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Decrease pomodoro length"
+            aria-label={`${$tStore('common.decrease')} ${$tStore('timer.pomodoro_length')}`}
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.max(
@@ -95,7 +103,7 @@
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Increase pomodoro length"
+            aria-label={`${$tStore('common.increase')} ${$tStore('timer.pomodoro_length')}`}
             onclick={() =>
               updateFocusSettings({
                 focusDuration: Math.min(
@@ -110,12 +118,12 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Short Break</span>
+        <span class="drawer-row-label">{$tStore('timer.short_break')}</span>
         <div class="drawer-stepper">
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Decrease short break"
+            aria-label={`${$tStore('common.decrease')} ${$tStore('timer.short_break')}`}
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.max(
@@ -132,7 +140,7 @@
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Increase short break"
+            aria-label={`${$tStore('common.increase')} ${$tStore('timer.short_break')}`}
             onclick={() =>
               updateFocusSettings({
                 shortBreakDuration: Math.min(
@@ -147,12 +155,12 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Long Break</span>
+        <span class="drawer-row-label">{$tStore('timer.long_break')}</span>
         <div class="drawer-stepper">
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Decrease long break"
+            aria-label={`${$tStore('common.decrease')} ${$tStore('timer.long_break')}`}
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.max(
@@ -169,7 +177,7 @@
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Increase long break"
+            aria-label={`${$tStore('common.increase')} ${$tStore('timer.long_break')}`}
             onclick={() =>
               updateFocusSettings({
                 longBreakDuration: Math.min(
@@ -184,12 +192,14 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Long Break Cycle</span>
+        <span class="drawer-row-label">
+          {$tStore('timer.long_break_cycle')}
+        </span>
         <div class="drawer-stepper">
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Decrease long break cycle"
+            aria-label={`${$tStore('common.decrease')} ${$tStore('timer.long_break_cycle')}`}
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.max(
@@ -206,7 +216,7 @@
           <button
             type="button"
             class="stepper-btn"
-            aria-label="Increase long break cycle"
+            aria-label={`${$tStore('common.increase')} ${$tStore('timer.long_break_cycle')}`}
             onclick={() =>
               updateFocusSettings({
                 longBreakInterval: Math.min(
@@ -221,29 +231,33 @@
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Sound Chimes</span>
+        <span class="drawer-row-label">{$tStore('timer.sound_chimes')}</span>
         <ToggleSwitch
           checked={$timerAppStore.focus.settings.soundEnabled}
-          ariaLabel="Sound Chimes"
+          ariaLabel={$tStore('timer.sound_chimes')}
           onchange={(checked) => updateFocusSettings({ soundEnabled: checked })}
         />
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Auto-start Breaks</span>
+        <span class="drawer-row-label">
+          {$tStore('timer.auto_start_breaks')}
+        </span>
         <ToggleSwitch
           checked={$timerAppStore.focus.settings.autoStartBreaks}
-          ariaLabel="Auto-start Breaks"
+          ariaLabel={$tStore('timer.auto_start_breaks')}
           onchange={(checked) =>
             updateFocusSettings({ autoStartBreaks: checked })}
         />
       </div>
 
       <div class="drawer-row">
-        <span class="drawer-row-label">Auto-start Pomodoro</span>
+        <span class="drawer-row-label">
+          {$tStore('timer.auto_start_pomodoro')}
+        </span>
         <ToggleSwitch
           checked={$timerAppStore.focus.settings.autoStartFocus}
-          ariaLabel="Auto-start Pomodoro"
+          ariaLabel={$tStore('timer.auto_start_pomodoro')}
           onchange={(checked) =>
             updateFocusSettings({ autoStartFocus: checked })}
         />

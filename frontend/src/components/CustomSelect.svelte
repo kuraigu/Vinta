@@ -39,11 +39,11 @@
     options,
     value = $bindable(),
     defaultValue,
-    placeholder = 'Select...',
+    placeholder = undefined,
     fullWidth = false,
     direction = 'auto',
     searchable = false,
-    searchPlaceholder = 'Search...',
+    searchPlaceholder = undefined,
     onSearch,
     onSelectPayload,
     onChange
@@ -151,8 +151,15 @@
     Events.Emit('vinta:overlay', open ? { open, ...rect } : { open })
   }
 
+  let resolvedPlaceholder = $derived(placeholder || $tStore('common.select'))
+  let resolvedSearchPlaceholder = $derived(
+    searchPlaceholder || $tStore('common.search_placeholder')
+  )
+
   let selectedOption = $derived(options.find((o) => o.value === value))
-  let selectedLabel = $derived(selectedOption?.label || value || placeholder)
+  let selectedLabel = $derived(
+    selectedOption?.label || value || resolvedPlaceholder
+  )
 
   function mountSelectPortal(node: HTMLElement) {
     return portal(node, {
@@ -261,7 +268,7 @@
             bind:this={searchInputNode}
             type="text"
             class="search-field"
-            placeholder={searchPlaceholder}
+            placeholder={resolvedSearchPlaceholder}
             bind:value={searchTerm}
             oninput={handleSearchInput}
             onclick={stopPropagation}
@@ -291,7 +298,7 @@
             {/if}
           </button>
         {:else}
-          <div class="no-options">No results found</div>
+          <div class="no-options">{$tStore('common.no_results')}</div>
         {/each}
       </ScrollView>
     </div>

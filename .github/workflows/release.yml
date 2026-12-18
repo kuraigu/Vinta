@@ -91,7 +91,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -113,7 +113,8 @@ jobs:
 
       - name: Install Wails v3 CLI & Task
         run: |
-          go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+          $version = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3).Trim()
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$version"
           go install github.com/go-task/task/v3/cmd/task@latest
 
       - name: Install Frontend Dependencies

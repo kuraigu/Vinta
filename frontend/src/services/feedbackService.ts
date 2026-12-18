@@ -45,7 +45,8 @@ export async function getSystemDiagnostics(): Promise<SystemDiagnostics | null> 
     const res = await GetSystemDiagnostics()
     return res as unknown as SystemDiagnostics
   } catch (err) {
-    console.error('Failed to get system diagnostics:', err)
+    if (import.meta.env.DEV)
+      console.error('Failed to get system diagnostics:', err)
     return null
   }
 }
@@ -62,7 +63,8 @@ export async function reportFeedback(
   try {
     await OpenFeedbackIssue(title, describe, reproduce)
   } catch (err) {
-    console.error('Failed to open feedback issue:', err)
+    if (import.meta.env.DEV)
+      console.error('Failed to open feedback issue:', err)
   }
 }
 
@@ -77,7 +79,8 @@ export async function requestFeature(
   try {
     await OpenFeatureRequest(title, describe, useCase)
   } catch (err) {
-    console.error('Failed to open feature request:', err)
+    if (import.meta.env.DEV)
+      console.error('Failed to open feature request:', err)
   }
 }
 

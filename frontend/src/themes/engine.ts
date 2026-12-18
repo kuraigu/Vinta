@@ -71,7 +71,8 @@ export async function listThemes(): Promise<ThemeInfo[]> {
       return [...BUILTIN_THEMES, ...(customThemes as unknown as ThemeInfo[])]
     }
   } catch (err) {
-    console.warn('Failed to load custom themes from backend:', err)
+    if (import.meta.env.DEV)
+      console.warn('Failed to load custom themes from backend:', err)
   }
 
   return BUILTIN_THEMES
@@ -174,7 +175,7 @@ function auditThemeTokensInDev(themeId: string, themeCss: string): void {
   const declared = extractDeclaredTokens(darkGoldCss)
   const implemented = extractDeclaredTokens(themeCss)
   const missing = [...declared].filter((token) => !implemented.has(token))
-  if (missing.length > 0) {
+  if (missing.length > 0 && import.meta.env.DEV) {
     console.warn(
       `[Vinta Theme Audit] Theme "${themeId}" is missing ${missing.length} token(s) declared in dark-gold/style.css (using dark-gold base fallback):`,
       missing
@@ -262,10 +263,11 @@ export async function applyThemeToDOM(themeId: string): Promise<void> {
       document.documentElement.dataset.theme = 'dark-gold'
     }
   } catch (err) {
-    console.warn(
-      `Failed to load theme "${normalizedId}", falling back to dark-gold:`,
-      err
-    )
+    if (import.meta.env.DEV)
+      console.warn(
+        `Failed to load theme "${normalizedId}", falling back to dark-gold:`,
+        err
+      )
     styleTag.textContent = `@layer vinta.theme {\n${darkGoldCss}\n}`
     document.documentElement.dataset.theme = 'dark-gold'
   }

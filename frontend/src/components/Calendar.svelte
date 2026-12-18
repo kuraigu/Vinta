@@ -1115,7 +1115,7 @@
             {/if}
             <span class="pill-title-tag">{nextUpcomingEvent.title}</span>
           {:else}
-            <span class="pill-time-tag">No events today</span>
+            <span class="pill-time-tag">{$tStore('calendar.no_events_today_short')}</span>
           {/if}
         </div>
       </div>
@@ -1165,7 +1165,7 @@
           <HorizontalTabSelection
             tabs={calendarTabs}
             bind:value={activeTab}
-            ariaLabel="Calendar views"
+            ariaLabel={$tStore('calendar.views_aria')}
           />
         {/snippet}
         {#snippet actions()}
@@ -1180,8 +1180,8 @@
                   type="button"
                   class="icon-nav-btn"
                   onclick={handlePrev}
-                  aria-label="Previous interval"
-                  use:islandTooltip={'Previous'}
+                  aria-label={$tStore('common.previous')}
+                  use:islandTooltip={$tStore('common.previous')}
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -1189,8 +1189,8 @@
                   type="button"
                   class="icon-nav-btn"
                   onclick={handleNext}
-                  aria-label="Next interval"
-                  use:islandTooltip={'Next'}
+                  aria-label={$tStore('common.next')}
+                  use:islandTooltip={$tStore('common.next')}
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -1427,8 +1427,12 @@
             <span>{todayDateLabel}</span>
             {#if todayEvents.length > 0}
               <span class="agenda-tray-subtitle">
-                • {todayEvents.length}
-                {todayEvents.length === 1 ? 'event' : 'events'}
+                • {$tStore(
+                  todayEvents.length === 1
+                    ? 'calendar.event_single'
+                    : 'calendar.event_plural',
+                  { count: todayEvents.length }
+                )}
               </span>
             {/if}
           </div>
@@ -1439,13 +1443,13 @@
               onclick={() => handleOpenAddModal(formatDateKey(realToday))}
             >
               <Plus size={12} />
-              <span>Add Event</span>
+              <span>{$tStore('calendar.add_event')}</span>
             </button>
             {#if showGoToCalendar && $pageVisibilityStore.calendar !== false}
               <ActionCapsule
-                label="Calendar"
+                label={$tStore('calendar.title')}
                 onclick={handleOpenCalendarPage}
-                tooltip="Open full Calendar page"
+                tooltip={$tStore('calendar.open_full')}
               />
             {/if}
           </div>
@@ -1749,7 +1753,10 @@
               <div class="sources-feed-list">
                 {#each $calendarStore.feeds as feed (feed.id)}
                   <div class="sources-feed-item">
-                    <span class="sources-feed-name" title={feed.url}>
+                    <span
+                      class="sources-feed-name"
+                      use:islandTooltip={feed.url}
+                    >
                       {feed.name}
                     </span>
                     <button

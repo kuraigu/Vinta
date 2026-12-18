@@ -52,16 +52,15 @@
 
   let is24H = $derived($timeFormatStore === '24h')
 
-  const DAY_NAMES = [
-    'Sunday',
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday'
+  const DAY_NAME_KEYS = [
+    'timer.day_sun',
+    'timer.day_mon',
+    'timer.day_tue',
+    'timer.day_wed',
+    'timer.day_thu',
+    'timer.day_fri',
+    'timer.day_sat'
   ]
-  const DAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
   function parseTimeFields(value: string): void {
     const [hStr, mStr] = (value || '09:00').split(':')
@@ -213,12 +212,16 @@
   >
     <ScrollView class="drawer-content" enableSwipe={false}>
       <form class="drawer-form" onsubmit={handleSubmit}>
-        <div class="inline-time-bar" role="group" aria-label="Alarm time">
+        <div
+          class="inline-time-bar"
+          role="group"
+          aria-label={$tStore('timer.alarm_time')}
+        >
           <div class="inline-time-pair" onwheel={handleHourWheel}>
             <button
               type="button"
               class="stepper-btn"
-              aria-label={`Decrease ${$tStore('picker.hours')}`}
+              aria-label={`${$tStore('common.decrease')} ${$tStore('picker.hours')}`}
               onclick={() => stepHour(-1)}
             >
               <Minus size={14} />
@@ -252,7 +255,7 @@
             <button
               type="button"
               class="stepper-btn"
-              aria-label={`Increase ${$tStore('picker.hours')}`}
+              aria-label={`${$tStore('common.increase')} ${$tStore('picker.hours')}`}
               onclick={() => stepHour(1)}
             >
               <Plus size={14} />
@@ -265,7 +268,7 @@
             <button
               type="button"
               class="stepper-btn"
-              aria-label={`Decrease ${$tStore('picker.minutes')}`}
+              aria-label={`${$tStore('common.decrease')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinute(-1)}
             >
               <Minus size={14} />
@@ -299,7 +302,7 @@
             <button
               type="button"
               class="stepper-btn"
-              aria-label={`Increase ${$tStore('picker.minutes')}`}
+              aria-label={`${$tStore('common.increase')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinute(1)}
             >
               <Plus size={14} />
@@ -341,7 +344,7 @@
         </div>
 
         <div class="drawer-row">
-          <span class="drawer-row-label">Repeat</span>
+          <span class="drawer-row-label">{$tStore('timer.alarm_repeat')}</span>
           <div class="repeat-pills-row">
             <button
               type="button"
@@ -351,7 +354,7 @@
                 repeat = 'once'
               }}
             >
-              Once
+              {$tStore('timer.once')}
             </button>
             <button
               type="button"
@@ -361,7 +364,7 @@
                 repeat = 'daily'
               }}
             >
-              Daily
+              {$tStore('timer.every_day')}
             </button>
             <button
               type="button"
@@ -371,7 +374,7 @@
                 repeat = 'weekdays'
               }}
             >
-              Weekdays
+              {$tStore('timer.weekdays')}
             </button>
             <button
               type="button"
@@ -381,25 +384,26 @@
                 repeat = 'custom'
               }}
             >
-              Custom
+              {$tStore('timer.custom')}
             </button>
           </div>
         </div>
 
         {#if repeat === 'custom'}
           <div class="drawer-row">
-            <span class="drawer-row-label">Days</span>
+            <span class="drawer-row-label">{$tStore('timer.days')}</span>
             <div class="custom-days-row">
-              {#each DAY_SHORT as dayLabel, idx (idx)}
+              {#each DAY_NAME_KEYS as dayKey, idx (idx)}
+                {@const dayName = $tStore(dayKey)}
                 <button
                   type="button"
                   class="day-toggle-btn"
                   class:active={days.includes(idx)}
-                  aria-label={DAY_NAMES[idx]}
+                  aria-label={dayName}
                   onclick={() => toggleDay(idx)}
-                  use:islandTooltip={DAY_NAMES[idx]}
+                  use:islandTooltip={dayName}
                 >
-                  {dayLabel}
+                  {dayName.slice(0, 2)}
                 </button>
               {/each}
             </div>
@@ -408,7 +412,9 @@
 
         <button type="submit" class="drawer-confirm-btn">
           <Check size={16} />
-          <span>{isEditing ? 'Save Changes' : 'Create Alarm'}</span>
+          <span>
+            {$tStore(isEditing ? 'timer.save_changes' : 'timer.create_alarm')}
+          </span>
         </button>
       </form>
     </ScrollView>
