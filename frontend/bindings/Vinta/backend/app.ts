@@ -490,6 +490,13 @@ export function GetCacheSize(): $CancellablePromise<number> {
 }
 
 /**
+ * GetCachedLyrics reads a cached lyric JSON payload from %APPDATA%/FreeMatrix Studios/Vinta/lyrics.
+ */
+export function GetCachedLyrics(key: string): $CancellablePromise<string> {
+    return $Call.ByID(3503792963, key);
+}
+
+/**
  * GetCalendarData reads calendar.json from %APPDATA%/FreeMatrix Studios/Vinta.
  */
 export function GetCalendarData(): $CancellablePromise<string> {
@@ -1130,6 +1137,13 @@ export function RevealShelfFileInExplorer(path: string): $CancellablePromise<voi
  */
 export function SaveAIProviderKey(provider: string, apiKey: string): $CancellablePromise<void> {
     return $Call.ByID(788706268, provider, apiKey);
+}
+
+/**
+ * SaveCachedLyrics writes a lyric JSON payload to %APPDATA%/FreeMatrix Studios/Vinta/lyrics.
+ */
+export function SaveCachedLyrics(key: string, content: string): $CancellablePromise<void> {
+    return $Call.ByID(640563164, key, content);
 }
 
 /**

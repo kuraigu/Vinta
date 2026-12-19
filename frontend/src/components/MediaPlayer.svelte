@@ -28,6 +28,9 @@
   import {
     globalMediaStore,
     lyricsEnabledStore,
+    lyricsOffsetMsStore,
+    lyricsTrackOffsetsStore,
+    getEffectiveLyricsOffsetMs,
     pinnedMediaSourceStore,
     isIslandHiddenStore,
     isMediaDrawerOpenStore,
@@ -38,7 +41,12 @@
 
   import { resolveAppBrand, nativeIconsStore } from '../services/iconService'
   import { enhanceArtwork } from '../utils/imageUpscaler'
-  import { fetchLyrics, type LyricLine } from '../services/lyricsService'
+  import {
+    fetchLyrics,
+    type LyricLine,
+    type LyricWord,
+    type LyricsResult
+  } from '../services/lyricsService'
   import { getTrackTextureStyle } from './media/mediaHelpers'
 
   interface Props {
@@ -88,60 +96,98 @@
   let isSessionMenuOpen = $state(false)
   let isAudioMixerOpen = $state(false)
   let isLyricsOpen = $state(false)
-  let syncedLyricLines = $state<LyricLine[]>([])
+  let lyricsResult = $state<LyricsResult>({
+    status: 'not_found',
+    lines: [],
+    plainText: ''
+  })
+  let isLyricsLoading = $state(false)
+  let lyricsRefreshCounter = $state(0)
   let lastNonZeroVol = $state(50)
+
+  const effectiveLyricsOffsetMs = $derived(
+    getEffectiveLyricsOffsetMs(
+      media.title || '',
+      media.artist || '',
+      $lyricsOffsetMsStore,
+      $lyricsTrackOffsetsStore
+    )
+  )
+
+  const syncedLyricLines = $derived<LyricLine[]>(lyricsResult.lines)
 
   let currentLyricInfo = $derived.by(() => {
     if (!$lyricsEnabledStore || syncedLyricLines.length === 0 || !media.isPlaying) {
-      return { text: '', startMs: 0, endMs: 0 }
+      return { text: '', startMs: 0, endMs: 0, words: undefined as LyricWord[] | undefined }
     }
+    const pos = currentPos + effectiveLyricsOffsetMs
     let idx = -1
     for (let i = 0; i < syncedLyricLines.length; i++) {
-      if (currentPos >= syncedLyricLines[i].timeMs) {
+      if (pos >= syncedLyricLines[i].timeMs) {
         idx = i
       } else {
         break
       }
     }
-    if (idx < 0) return { text: '', startMs: 0, endMs: 0 }
+    if (idx < 0) {
+      return { text: '', startMs: 0, endMs: 0, words: undefined as LyricWord[] | undefined }
+    }
     const line = syncedLyricLines[idx]
     if (!line.text || line.text === '···') {
-      return { text: '', startMs: 0, endMs: 0 }
+      return { text: '', startMs: 0, endMs: 0, words: undefined as LyricWord[] | undefined }
     }
     const endMs =
       idx + 1 < syncedLyricLines.length
         ? syncedLyricLines[idx + 1].timeMs
         : Math.max(durationMsState, line.timeMs + 4000)
-    return { text: line.text, startMs: line.timeMs, endMs }
+    return { text: line.text, startMs: line.timeMs, endMs, words: line.words }
   })
 
-  function loadMinimalLyricsEffect() {
+  function handleRefreshLyrics() {
+    lyricsRefreshCounter++
+  }
+
+  let lastRefreshCounter = 0
+
+  function loadLyricsEffect() {
     const enabled = $lyricsEnabledStore
     const title = media.title || ''
     const artist = media.artist || ''
     const duration = Number(media.durationMs || 0)
+    const refreshTick = lyricsRefreshCounter
+    const forceRefresh = refreshTick !== lastRefreshCounter
+    lastRefreshCounter = refreshTick
     if (!enabled || !title.trim()) {
-      syncedLyricLines = []
-      if (!enabled && isLyricsOpen) {
+      lyricsResult = { status: 'not_found', lines: [], plainText: '' }
+      isLyricsLoading = false
+      if (!enabled) {
         isLyricsOpen = false
       }
       return
     }
     const controller = new AbortController()
-    void fetchLyrics(title, artist, duration, controller.signal)
+    isLyricsLoading = true
+    void fetchLyrics(title, artist, duration, controller.signal, {
+      forceRefresh
+    })
       .then((res) => {
         if (!controller.signal.aborted) {
-          syncedLyricLines = res.lines
+          lyricsResult = res
         }
       })
       .catch(() => {
         // Ignore aborted requests on rapid track skip
       })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          isLyricsLoading = false
+        }
+      })
     return () => {
       controller.abort()
     }
   }
-  $effect(loadMinimalLyricsEffect)
+  $effect(loadLyricsEffect)
 
   /**
    * Dispatches a native Win32 window focus request to bring the active media player to foreground.
@@ -980,9 +1026,10 @@
       {isDraggingSeek}
       {progressPercent}
       currentLyricLine={currentLyricInfo.text}
+      currentLyricWords={currentLyricInfo.words}
       lyricStartMs={currentLyricInfo.startMs}
       lyricEndMs={currentLyricInfo.endMs}
-      lyricPosMs={currentPos}
+      lyricPosMs={currentPos + effectiveLyricsOffsetMs}
       onImgError={handleImgError}
       onControl={handleControl}
       onTogglePinSource={togglePinCurrentSource}
@@ -1001,6 +1048,14 @@
       bind:isSessionMenuOpen
       bind:isAudioMixerOpen
       bind:isLyricsOpen
+      {lyricsResult}
+      {isLyricsLoading}
+      lyricsOffsetMs={effectiveLyricsOffsetMs}
+      currentLyricLine={currentLyricInfo.text}
+      currentLyricWords={currentLyricInfo.words}
+      lyricStartMs={currentLyricInfo.startMs}
+      lyricEndMs={currentLyricInfo.endMs}
+      onRefreshLyrics={handleRefreshLyrics}
       {isExpandedArtistOverflowing}
       {expandedArtistDuration}
       bind:expandedArtistNode

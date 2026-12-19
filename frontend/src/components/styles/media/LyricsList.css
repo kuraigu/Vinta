@@ -1,0 +1,103 @@
+/* ============================================================================
+   Shared LyricsList Stylesheet
+   ============================================================================ */
+
+.lyrics-content-area {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 4px 14px;
+  box-sizing: border-box;
+}
+
+.lyrics-content-area.variant-expanded {
+  padding: 2px 2px 10px;
+}
+
+.lyrics-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lyric-line-btn {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--vinta-radius-button);
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.48;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.72;
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.lyrics-content-area.variant-expanded .lyric-line-btn {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.lyric-line-btn:hover {
+  opacity: 1;
+  background: var(--vinta-hover);
+  color: var(--vinta-text-primary);
+}
+
+.lyric-line-btn.is-past {
+  opacity: 0.48;
+}
+
+.lyric-line-btn.is-active {
+  opacity: 1;
+  color: var(--vinta-primary);
+  font-weight: 600;
+  transform: translateX(2px);
+}
+
+.lyric-words-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: 0.12em;
+}
+
+.lyric-words-row.is-spaced {
+  column-gap: 0.28em;
+}
+
+.lyric-word {
+  display: inline-block;
+  opacity: 0.42;
+  transition: opacity 0.14s ease;
+}
+
+.lyric-word.is-lit {
+  opacity: 1;
+}
+
+.lyrics-plain-text {
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--vinta-text-secondary);
+  padding: 4px 6px;
+}
+
+.lyrics-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 12px;
+  font-size: 12px;
+  color: var(--vinta-text-muted);
+  text-align: center;
+}
