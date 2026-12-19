@@ -16,6 +16,7 @@
     variant?: 'overlay' | 'embedded'
     class?: string
     onClose: () => void
+    headerActions?: Snippet
     children?: Snippet
   }
 
@@ -26,6 +27,7 @@
     variant = 'embedded',
     class: className = '',
     onClose,
+    headerActions,
     children
   }: Props = $props()
 
@@ -53,18 +55,23 @@
         <span class="vinta-drawer-tag">{tag}</span>
       {/if}
     </div>
-    <button
-      type="button"
-      class="vinta-drawer-close-btn"
-      use:islandTooltip={{ text: effectiveCloseLabel, align: 'right' }}
-      aria-label={effectiveCloseLabel}
-      onclick={(e) => {
-        e.stopPropagation()
-        onClose()
-      }}
-    >
-      <X size={14} />
-    </button>
+    <div class="vinta-drawer-header-actions">
+      {#if headerActions}
+        {@render headerActions()}
+      {/if}
+      <button
+        type="button"
+        class="vinta-drawer-close-btn"
+        use:islandTooltip={{ text: effectiveCloseLabel, align: 'right' }}
+        aria-label={effectiveCloseLabel}
+        onclick={(e) => {
+          e.stopPropagation()
+          onClose()
+        }}
+      >
+        <X size={14} />
+      </button>
+    </div>
   </header>
 
   <div class="vinta-drawer-body">

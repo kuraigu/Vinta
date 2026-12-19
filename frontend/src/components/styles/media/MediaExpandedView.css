@@ -839,3 +839,37 @@
     transform: translateX(calc(-50% - 20px));
   }
 }
+
+.expanded-live-lyric {
+  margin-top: 4px;
+  min-inline-size: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.expanded-live-lyric-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  max-height: 2.65em;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--vinta-text-secondary);
+}
+
+.expanded-live-lyric-row.is-spaced {
+  column-gap: 0.28em;
+}
+
+.expanded-live-lyric-word {
+  opacity: 0.45;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease;
+}
+
+.expanded-live-lyric-word.is-lit {
+  opacity: 1;
+  color: var(--vinta-text-primary);
+}

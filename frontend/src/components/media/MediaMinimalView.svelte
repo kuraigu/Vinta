@@ -9,9 +9,11 @@
   } from '../../store'
   import {
     getActiveWordIndex,
+    getActiveWordIndexFromTimestamps,
     getLyricTokens,
     pickLyricChunkWithWindow,
-    splitLyricByWidth
+    splitLyricByWidth,
+    type LyricWord
   } from '../../services/lyricsService'
   import { islandTooltip } from '../../services/islandTooltip'
   import Clock from '../Clock.svelte'
@@ -32,6 +34,7 @@
     isDraggingSeek: boolean
     progressPercent: number
     currentLyricLine?: string
+    currentLyricWords?: LyricWord[]
     lyricStartMs?: number
     lyricEndMs?: number
     lyricPosMs?: number
@@ -55,6 +58,7 @@
     isDraggingSeek,
     progressPercent,
     currentLyricLine = '',
+    currentLyricWords,
     lyricStartMs = 0,
     lyricEndMs = 0,
     lyricPosMs = 0,
@@ -107,12 +111,14 @@
   let activeChunkIsSpaced = $derived(activeChunkWindow.text.includes(' '))
   let activeChunkTokens = $derived(getLyricTokens(activeChunkWindow.text))
   let activeWordIdx = $derived(
-    getActiveWordIndex(
-      activeChunkTokens,
-      activeChunkWindow.startMs,
-      activeChunkWindow.endMs,
-      lyricPosMs
-    )
+    currentLyricWords && currentLyricWords.length > 0
+      ? getActiveWordIndexFromTimestamps(currentLyricWords, lyricPosMs)
+      : getActiveWordIndex(
+          activeChunkTokens,
+          activeChunkWindow.startMs,
+          activeChunkWindow.endMs,
+          lyricPosMs
+        )
   )
 </script>
 

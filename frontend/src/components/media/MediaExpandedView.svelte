@@ -28,6 +28,13 @@
   import { islandTooltip } from '../../services/islandTooltip'
   import AudioMixerDrawer from '../AudioMixerDrawer.svelte'
   import LyricsDrawer from './LyricsDrawer.svelte'
+  import {
+    getActiveWordIndex,
+    getActiveWordIndexFromTimestamps,
+    getLyricTokens,
+    type LyricWord,
+    type LyricsResult
+  } from '../../services/lyricsService'
   import Clock from '../Clock.svelte'
   import DynamicEqualizer from '../DynamicEqualizer.svelte'
   import MediaSourcesDrawer from '../MediaSourcesDrawer.svelte'
@@ -44,6 +51,14 @@
     isSessionMenuOpen: boolean
     isAudioMixerOpen: boolean
     isLyricsOpen: boolean
+    lyricsResult: LyricsResult
+    isLyricsLoading: boolean
+    lyricsOffsetMs: number
+    currentLyricLine?: string
+    currentLyricWords?: LyricWord[]
+    lyricStartMs?: number
+    lyricEndMs?: number
+    onRefreshLyrics: () => void
     isExpandedArtistOverflowing: boolean
     expandedArtistDuration: number
     expandedArtistNode: HTMLElement | null
@@ -88,6 +103,14 @@
     isSessionMenuOpen = $bindable(false),
     isAudioMixerOpen = $bindable(false),
     isLyricsOpen = $bindable(false),
+    lyricsResult,
+    isLyricsLoading,
+    lyricsOffsetMs,
+    currentLyricLine = '',
+    currentLyricWords,
+    lyricStartMs = 0,
+    lyricEndMs = 0,
+    onRefreshLyrics,
     isExpandedArtistOverflowing,
     expandedArtistDuration,
     expandedArtistNode = $bindable(null),
@@ -126,6 +149,28 @@
   let audioDeviceMenuEl = $state<HTMLDivElement | null>(null)
   let isAudioDeviceMenuOpen = $state(false)
   let enterAudioDeviceMenuOnOpen = false
+
+  const expandedLyricState = $derived.by(() => {
+    const clean = currentLyricLine.trim()
+    if (!clean || !$lyricsEnabledStore) {
+      return { tokens: [] as string[], isSpaced: true, wordIdx: -1 }
+    }
+    const pos = currentPos + lyricsOffsetMs
+    const isSpaced = clean.includes(' ')
+    if (currentLyricWords && currentLyricWords.length > 0) {
+      return {
+        tokens: currentLyricWords.map((w) => w.text),
+        isSpaced,
+        wordIdx: getActiveWordIndexFromTimestamps(currentLyricWords, pos)
+      }
+    }
+    const tokens = getLyricTokens(clean)
+    return {
+      tokens,
+      isSpaced,
+      wordIdx: getActiveWordIndex(tokens, lyricStartMs, lyricEndMs, pos)
+    }
+  })
 
   const triggerInvokerAttrs: Record<string, unknown> = {
     commandfor: 'media-audio-device-menu',
@@ -322,14 +367,17 @@
   {:else if isLyricsOpen}
     <LyricsDrawer
       title={media.title || ''}
-      artist={media.artist || ''}
       durationMs={media.durationMs || 0}
       currentPosMs={currentPos}
+      offsetMs={lyricsOffsetMs}
+      result={lyricsResult}
+      isLoading={isLyricsLoading}
+      onRefresh={onRefreshLyrics}
       onSeek={onSeekToMs}
       onClose={() => (isLyricsOpen = false)}
     />
   {:else}
-    <!-- Middle Row: Left-aligned Artist (Line 1) + Track Title (Line 2) + Hero Play/Pause Button -->
+    <!-- Middle Row: Left-aligned Artist (Line 1) + Track Title (Line 2) + Active Lyric Line + Hero Play/Pause Button -->
     <div class="middle-section">
       <div class="track-details">
         <!-- Line 1: Artist / Album Name (Subtle Subtitle Style) -->
@@ -383,6 +431,22 @@
             {/if}
           </div>
         </div>
+
+        {#if expandedLyricState.tokens.length > 0}
+          <div class="expanded-live-lyric" aria-live="off">
+            <span
+              class="expanded-live-lyric-row"
+              class:is-spaced={expandedLyricState.isSpaced}
+            >
+              {#each expandedLyricState.tokens as wordText, wi (`exp-l-${wi}`)}
+                <span
+                  class="expanded-live-lyric-word"
+                  class:is-lit={wi <= expandedLyricState.wordIdx}
+                >{wordText}</span>
+              {/each}
+            </span>
+          </div>
+        {/if}
       </div>
 
       <button

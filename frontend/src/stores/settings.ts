@@ -689,6 +689,31 @@ export const lyricsEnabledStore = persistentWritable<boolean>(
   'vinta_lyrics_enabled',
   true
 )
+export const lyricsOffsetMsStore = persistentWritable<number>(
+  'vinta_lyrics_offset_ms',
+  0
+)
+export const lyricsTrackOffsetsStore = persistentWritable<Record<string, number>>(
+  'vinta_lyrics_track_offsets',
+  {}
+)
+
+/**
+ * Resolves the effective lyric sync offset in ms for a track, preferring any per-track override.
+ */
+export function getEffectiveLyricsOffsetMs(
+  title: string,
+  artist: string,
+  globalOffsetMs: number,
+  trackOffsets: Record<string, number>
+): number {
+  const cleanTitle = title.trim().toLowerCase()
+  if (!cleanTitle) return globalOffsetMs
+  const key = `${artist.trim().toLowerCase()}|${cleanTitle}`
+  return Object.prototype.hasOwnProperty.call(trackOffsets, key)
+    ? trackOffsets[key]
+    : globalOffsetMs
+}
 export const expandOnLastPageStore = persistentWritable<boolean>(
   'vinta_expand_on_last_page',
   false

@@ -2,8 +2,11 @@
 package backend
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -156,4 +159,37 @@ func (a *App) GetNotifications() (string, error) {
 func (a *App) SaveNotifications(notificationsJSON string) error {
 	filePath := filepath.Join(GetAppDataDir(), "notifications.json")
 	return writeDPAPIFile(filePath, dpapiNotificationHeader, []byte(notificationsJSON))
+}
+
+func lyricsCachePath(key string) string {
+	normalized := strings.ToLower(strings.TrimSpace(key))
+	sum := sha256.Sum256([]byte(normalized))
+	return filepath.Join(GetAppDataDir(), "lyrics", hex.EncodeToString(sum[:])+".json")
+}
+
+// GetCachedLyrics reads a cached lyric JSON payload from %APPDATA%/FreeMatrix Studios/Vinta/lyrics.
+func (a *App) GetCachedLyrics(key string) (string, error) {
+	if strings.TrimSpace(key) == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(lyricsCachePath(key))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	return string(data), nil
+}
+
+// SaveCachedLyrics writes a lyric JSON payload to %APPDATA%/FreeMatrix Studios/Vinta/lyrics.
+func (a *App) SaveCachedLyrics(key string, content string) error {
+	if strings.TrimSpace(key) == "" {
+		return nil
+	}
+	filePath := lyricsCachePath(key)
+	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(filePath, []byte(content), 0644)
 }

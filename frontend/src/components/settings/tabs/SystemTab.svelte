@@ -226,6 +226,8 @@
     'vinta_autohide',
     'vinta_home_autohide',
     'vinta_media_autohide',
+    'vinta_lyrics_offset_ms',
+    'vinta_lyrics_track_offsets',
     'vinta_autohide_delay',
     'vinta_click_outside_minimize',
     'vinta_resume_banner_enabled',

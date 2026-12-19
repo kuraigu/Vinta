@@ -78,6 +78,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   // Media
   { tabId: 'media', labelKey: 'settings.autohide_media_label', keywords: 'media auto hide player music' },
   { tabId: 'media', labelKey: 'settings.lyrics_enabled_label', keywords: 'lyrics music song sync' },
+  { tabId: 'media', labelKey: 'settings.lyrics_offset_label', keywords: 'lyrics offset delay timing sync track' },
 
   // Gaming
   { tabId: 'gaming', labelKey: 'gamemode.low_spec_label', keywords: 'low spec performance battery blur' },

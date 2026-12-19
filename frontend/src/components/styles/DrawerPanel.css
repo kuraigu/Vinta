@@ -82,6 +82,13 @@
   min-inline-size: 0;
 }
 
+.vinta-drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .vinta-drawer-title {
   font-size: 0.78rem;
   font-weight: 600;
