@@ -84,39 +84,29 @@
     return currentMonitor?.isPrimary ? $uiScaleStore || 1.0 : 1.0
   })
 
-  let selectedScale = $state('1')
-  let lastSyncedMonitorKey = ''
-  let syncingMonitor = false
-
-  function syncScaleFromMonitor() {
-    if (monitorKey !== lastSyncedMonitorKey) {
-      lastSyncedMonitorKey = monitorKey
-      syncingMonitor = true
-      selectedScale = String(activeMonitorScale)
-      queueMicrotask(() => {
-        syncingMonitor = false
-      })
+  function handleScaleChange(val: string) {
+    const num = parseFloat(val)
+    if (isNaN(num) || num < 1.0) return
+    const clamped = Math.max(1.0, Math.min(maxAllowedScale, num))
+    monitorUiScalesStore.update((prev) => ({
+      ...prev,
+      [monitorKey]: clamped
+    }))
+    if (currentMonitor?.isPrimary && $uiScaleStore !== clamped) {
+      $uiScaleStore = clamped
     }
   }
-  $effect(syncScaleFromMonitor)
 
-  function handleScaleEffect() {
-    if (syncingMonitor) return
-    const val = parseFloat(selectedScale)
-    if (!isNaN(val) && val >= 1.0) {
-      const clamped = Math.max(1.0, Math.min(maxAllowedScale, val))
-      if (activeMonitorScale !== clamped) {
-        monitorUiScalesStore.update((prev) => ({
-          ...prev,
-          [monitorKey]: clamped
-        }))
-        if (currentMonitor?.isPrimary) {
-          $uiScaleStore = clamped
-        }
-      }
+  function handleResetScale() {
+    monitorUiScalesStore.update((prev) => {
+      const next = { ...prev }
+      delete next[monitorKey]
+      return next
+    })
+    if (currentMonitor?.isPrimary) {
+      uiScaleStore.reset()
     }
   }
-  $effect(handleScaleEffect)
 
   let isColorblindSafe = $derived($themeStore === 'colorblind-safe')
 
@@ -133,21 +123,12 @@
       icon={Scale}
       flexCol={true}
       isDefault={activeMonitorScale === 1.0}
-      onReset={() => {
-        selectedScale = '1'
-        monitorUiScalesStore.update((prev) => {
-          const next = { ...prev }
-          delete next[monitorKey]
-          return next
-        })
-        if (currentMonitor?.isPrimary) {
-          uiScaleStore.reset()
-        }
-      }}
+      onReset={handleResetScale}
     >
       <CustomSelect
         options={uiScaleOptions}
-        bind:value={selectedScale}
+        value={String(activeMonitorScale)}
+        onChange={handleScaleChange}
         defaultValue="1"
         fullWidth={true}
         direction="auto"
