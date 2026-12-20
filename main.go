@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
@@ -34,7 +35,12 @@ var contributorsMD string
 func main() {
 	// Ensure panic recovery is always first in the defer stack
 	defer backend.SetupPanicRecovery()
+	debug.SetMemoryLimit(256 << 20)
 	backend.WaitForParentExitIfRestarting()
+
+	if !backend.EnsureWebView2Runtime() {
+		os.Exit(1)
+	}
 
 	// Windows Explorer launches Run entries with C:\Windows\System32 as the working directory.
 	if wd, wdErr := os.Getwd(); wdErr == nil {

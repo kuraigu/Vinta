@@ -389,7 +389,8 @@
       activeMonitor?.height,
       activeMonitor?.dpiScale
     )
-    return clampedCustom * (basePhysical / windowDpr)
+    const rawScale = clampedCustom * (basePhysical / windowDpr)
+    return Math.round(rawScale * 1000) / 1000
   })
 
   let hiddenBounds = $derived(
@@ -521,9 +522,11 @@
     return Math.min(totalW, maxMonW)
   })
 
-  let scaledIslandW = $derived(currentIslandW * effectiveUiScale)
+  let scaledIslandW = $derived(Math.round(currentIslandW * effectiveUiScale))
   let scaledIslandH = $derived(
-    (expanded ? currentExpandedH : islandConfig.minimal.h) * effectiveUiScale
+    Math.round(
+      (expanded ? currentExpandedH : islandConfig.minimal.h) * effectiveUiScale
+    )
   )
 
   let virtualMaxY = $derived.by(() =>

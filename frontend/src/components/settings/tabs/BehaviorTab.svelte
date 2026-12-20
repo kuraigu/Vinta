@@ -63,6 +63,27 @@
   ])
 
   let offsetResetStatus = $state<SettingButtonStatus>('idle')
+  let bannerResetStatus = $state<SettingButtonStatus>('idle')
+
+  let dismissedHintBannerNames = $derived.by(() => {
+    const names: string[] = []
+    if (!$autoPinBannerEnabledStore) {
+      names.push($tStore('settings.hint_banners_name_auto_pin'))
+    }
+    if (!$pinnedHintBannerEnabledStore) {
+      names.push($tStore('settings.hint_banners_name_pinned_hint'))
+    }
+    return names
+  })
+
+  function handleReenableHintBanners() {
+    autoPinBannerEnabledStore.set(true)
+    pinnedHintBannerEnabledStore.set(true)
+    bannerResetStatus = 'success'
+    setTimeout(() => {
+      bannerResetStatus = 'idle'
+    }, 1200)
+  }
 
   /**
    * Switches the active display and centers the island on the selected monitor.
@@ -188,6 +209,32 @@
         ariaLabel={$tStore('settings.pinned_hint_banner_label')}
       />
     </SettingItem>
+
+    {#if dismissedHintBannerNames.length > 0 || bannerResetStatus === 'success'}
+      <SettingItem
+        label={$tStore('settings.hint_banners_reset_label')}
+        description={dismissedHintBannerNames.length > 0
+          ? $tStore('settings.hint_banners_reset_desc_some', {
+              items: dismissedHintBannerNames.join(', ')
+            })
+          : $tStore('settings.hint_banners_reset_desc_none')}
+        icon={RotateCcw}
+        flexCol={true}
+      >
+        <SettingActionButton
+          variant="default"
+          status={bannerResetStatus}
+          successLabel={$tStore('settings.hint_banners_reset_done')}
+          disabled={dismissedHintBannerNames.length === 0 &&
+            bannerResetStatus !== 'success'}
+          fullWidth={true}
+          onclick={handleReenableHintBanners}
+        >
+          <RotateCcw size={14} />
+          <span>{$tStore('settings.hint_banners_reset_btn')}</span>
+        </SettingActionButton>
+      </SettingItem>
+    {/if}
 
     <SettingItem
       label={$tStore('settings.autohide_delay_label')}
