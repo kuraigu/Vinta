@@ -193,3 +193,36 @@ func (a *App) SaveCachedLyrics(key string, content string) error {
 	}
 	return os.WriteFile(filePath, []byte(content), 0644)
 }
+
+func widgetCachePath(key string) string {
+	normalized := strings.ToLower(strings.TrimSpace(key))
+	sum := sha256.Sum256([]byte(normalized))
+	return filepath.Join(GetAppDataDir(), "cache", "widgets", hex.EncodeToString(sum[:])+".json")
+}
+
+// GetWidgetCache reads a cached widget JSON payload from %APPDATA%/FreeMatrix Studios/Vinta/cache/widgets.
+func (a *App) GetWidgetCache(key string) (string, error) {
+	if strings.TrimSpace(key) == "" {
+		return "", nil
+	}
+	data, err := os.ReadFile(widgetCachePath(key))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	return string(data), nil
+}
+
+// SaveWidgetCache writes a widget JSON payload to %APPDATA%/FreeMatrix Studios/Vinta/cache/widgets.
+func (a *App) SaveWidgetCache(key string, content string) error {
+	if strings.TrimSpace(key) == "" {
+		return nil
+	}
+	filePath := widgetCachePath(key)
+	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(filePath, []byte(content), 0644)
+}

@@ -4,7 +4,11 @@
 
 import { writable, get } from 'svelte/store'
 import { Events } from '$lib/events'
-import { SetClipboardSnippetAutoCapture } from '../../bindings/Vinta/backend/app'
+import {
+  SetClipboardSnippetAutoCapture,
+  SaveClipboardImageFile,
+  DeleteClipboardImageFile
+} from '../../bindings/Vinta/backend/app'
 import { activePageIdStore } from '../store'
 import { showClipboardSatellite } from './notificationSatellite'
 
@@ -13,6 +17,8 @@ export interface ClipboardSnippet {
   kind?: 'text' | 'image'
   text: string
   imageData?: string
+  imagePath?: string
+  thumbData?: string
   width?: number
   height?: number
   createdAt: number
@@ -66,6 +72,25 @@ function persistSnippets(items: ClipboardSnippet[]): void {
   }
 }
 
+function deleteOrphanedImageFiles(
+  removed: ClipboardSnippet[],
+  remaining: ClipboardSnippet[]
+): void {
+  if (removed.length === 0 || typeof DeleteClipboardImageFile !== 'function') {
+    return
+  }
+  const keptPaths = new Set<string>()
+  for (const item of remaining) {
+    if (item.imagePath) keptPaths.add(item.imagePath)
+  }
+  for (const item of removed) {
+    if (item.imagePath && !keptPaths.has(item.imagePath)) {
+      keptPaths.add(item.imagePath)
+      void DeleteClipboardImageFile(item.imagePath).catch(() => {})
+    }
+  }
+}
+
 function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
   const pinned = items.filter((item) => item.pinned)
   const unpinned = items.filter((item) => !item.pinned)
@@ -80,7 +105,7 @@ function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
       result.push(item)
       continue
     }
-    const imgBytes = item.imageData?.length ?? 0
+    const imgBytes = item.thumbData?.length ?? item.imageData?.length ?? 0
     if (
       item.pinned ||
       (keptImages < MAX_IMAGES &&
@@ -91,6 +116,9 @@ function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
       totalImageBytes += imgBytes
     }
   }
+  const keptIds = new Set(result.map((i) => i.id))
+  const evicted = items.filter((i) => !keptIds.has(i.id))
+  deleteOrphanedImageFiles(evicted, result)
   return result
 }
 
@@ -192,7 +220,8 @@ export function addClipboardSnippet(rawText: string, label?: string): void {
 }
 
 /**
- * Adds a captured PNG image data URL to the clipboard history, deduplicating identical images.
+ * Persists a captured PNG image to disk via the backend and stores only its path
+ * and a lightweight thumbnail in clipboard history.
  */
 export function addClipboardImage(
   imageData: string,
@@ -200,6 +229,44 @@ export function addClipboardImage(
   height?: number
 ): void {
   if (!imageData) return
+  if (typeof SaveClipboardImageFile === 'function') {
+    void SaveClipboardImageFile(imageData)
+      .then((saved) => {
+        if (!saved?.filePath) return
+        const resolvedW = saved.width || width
+        const resolvedH = saved.height || height
+        const labelText =
+          resolvedW && resolvedH
+            ? `Image ${resolvedW}x${resolvedH}`
+            : 'Clipboard Image'
+        const isSameFile = (item: ClipboardSnippet) =>
+          item.kind === 'image' && item.imagePath === saved.filePath
+        clipboardStackStore.update((prev) => {
+          const existing = prev.find(isSameFile)
+          const filtered = prev.filter((item) => !isSameFile(item))
+          const created: ClipboardSnippet = {
+            id:
+              existing?.id ||
+              `clip-img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            kind: 'image',
+            text: labelText,
+            imagePath: saved.filePath,
+            thumbData: saved.thumbData || undefined,
+            width: resolvedW,
+            height: resolvedH,
+            createdAt: Date.now(),
+            pinned: existing?.pinned ?? false,
+            label: existing?.label
+          }
+          const next = applyCapacity([created, ...filtered])
+          persistSnippets(next)
+          return next
+        })
+      })
+      .catch(() => {})
+    return
+  }
+
   const labelText =
     width && height ? `Image ${width}x${height}` : 'Clipboard Image'
   const isSameImage = (item: ClipboardSnippet) =>
@@ -264,7 +331,9 @@ export function updateSnippet(id: string, rawText: string, label?: string): void
  */
 export function removeClipboardSnippet(id: string): void {
   clipboardStackStore.update((prev) => {
+    const removed = prev.filter((item) => item.id === id)
     const next = prev.filter((item) => item.id !== id)
+    deleteOrphanedImageFiles(removed, next)
     persistSnippets(next)
     return next
   })
@@ -277,6 +346,9 @@ export function clearClipboardSnippets(): void {
   clipboardStackStore.update((prev) => {
     const pinnedOnly = prev.filter((item) => item.pinned)
     const next = pinnedOnly.length === prev.length ? [] : pinnedOnly
+    const keptIds = new Set(next.map((i) => i.id))
+    const removed = prev.filter((i) => !keptIds.has(i.id))
+    deleteOrphanedImageFiles(removed, next)
     persistSnippets(next)
     return next
   })

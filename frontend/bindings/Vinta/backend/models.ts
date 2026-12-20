@@ -366,6 +366,54 @@ export class AppInfo {
 }
 
 /**
+ * CacheBreakdown reports disk usage across Vinta's cache subdirectories.
+ */
+export class CacheBreakdown {
+    "iconsBytes": number;
+    "lyricsBytes": number;
+    "clipboardBytes": number;
+    "widgetsBytes": number;
+    "webAppsBytes": number;
+    "tempBytes": number;
+    "totalBytes": number;
+
+    /** Creates a new CacheBreakdown instance. */
+    constructor($$source: Partial<CacheBreakdown> = {}) {
+        if (!("iconsBytes" in $$source)) {
+            this["iconsBytes"] = 0;
+        }
+        if (!("lyricsBytes" in $$source)) {
+            this["lyricsBytes"] = 0;
+        }
+        if (!("clipboardBytes" in $$source)) {
+            this["clipboardBytes"] = 0;
+        }
+        if (!("widgetsBytes" in $$source)) {
+            this["widgetsBytes"] = 0;
+        }
+        if (!("webAppsBytes" in $$source)) {
+            this["webAppsBytes"] = 0;
+        }
+        if (!("tempBytes" in $$source)) {
+            this["tempBytes"] = 0;
+        }
+        if (!("totalBytes" in $$source)) {
+            this["totalBytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CacheBreakdown instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CacheBreakdown {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CacheBreakdown($$parsedSource as Partial<CacheBreakdown>);
+    }
+}
+
+/**
  * CaptureResult holds an in-memory PNG screenshot preview and its pixel dimensions.
  */
 export class CaptureResult {
@@ -430,6 +478,46 @@ export class ClipboardCapturePayload {
     static createFrom($$source: any = {}): ClipboardCapturePayload {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ClipboardCapturePayload($$parsedSource as Partial<ClipboardCapturePayload>);
+    }
+}
+
+/**
+ * ClipboardImageSaveResult describes a captured clipboard PNG persisted to disk.
+ */
+export class ClipboardImageSaveResult {
+    "filePath": string;
+    "thumbData": string;
+    "width": number;
+    "height": number;
+    "size": number;
+
+    /** Creates a new ClipboardImageSaveResult instance. */
+    constructor($$source: Partial<ClipboardImageSaveResult> = {}) {
+        if (!("filePath" in $$source)) {
+            this["filePath"] = "";
+        }
+        if (!("thumbData" in $$source)) {
+            this["thumbData"] = "";
+        }
+        if (!("width" in $$source)) {
+            this["width"] = 0;
+        }
+        if (!("height" in $$source)) {
+            this["height"] = 0;
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClipboardImageSaveResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ClipboardImageSaveResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClipboardImageSaveResult($$parsedSource as Partial<ClipboardImageSaveResult>);
     }
 }
 
