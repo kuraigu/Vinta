@@ -453,6 +453,7 @@
   width: 100%;
   border-radius: var(--vinta-radius-card);
   background: var(--vinta-bg-opaque);
+  background-clip: padding-box;
   border: 1px solid var(--vinta-border);
   overflow: hidden;
   display: flex;

@@ -294,6 +294,7 @@
       style:transform-origin="top left"
       style:zoom={popoverPos.scale}
       role="dialog"
+      tabindex="-1"
       aria-label={effectiveAriaLabel}
       onclick={(e) => e.stopPropagation()}
       onmousedown={(e) => e.stopPropagation()}
