@@ -783,8 +783,8 @@ func (h *webAppHost) applyWindowRegion(hwnd uintptr, w, hPx, cornerRadius int, c
 		baseRgn, _, _ = procCreateRoundRectRgn.Call(
 			0,
 			0,
-			uintptr(w),
-			uintptr(hPx),
+			uintptr(w+1),
+			uintptr(hPx+1),
 			uintptr(diam),
 			uintptr(diam),
 		)

@@ -68,9 +68,6 @@ import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../../GameModePage.svelte'
-import AudioMixerPage, {
-  config as audioMixerConfig
-} from '../../AudioMixerPage.svelte'
 import ClipboardPage, {
   config as clipboardConfig
 } from '../../ClipboardPage.svelte'
