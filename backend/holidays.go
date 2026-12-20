@@ -55,15 +55,33 @@ func (a *App) GetPublicHolidays(year int, countryCode string) ([]PublicHoliday, 
 		}
 	}
 
+	readStaleHolidays := func() ([]PublicHoliday, bool) {
+		raw, readErr := os.ReadFile(cachePath)
+		if readErr != nil || len(raw) == 0 {
+			return nil, false
+		}
+		var cached []PublicHoliday
+		if json.Unmarshal(raw, &cached) == nil {
+			return cached, true
+		}
+		return nil, false
+	}
+
 	client := &http.Client{Timeout: 10 * time.Second}
 	url := fmt.Sprintf("https://date.nager.at/api/v3/PublicHolidays/%d/%s", year, code)
 	resp, err := client.Get(url)
 	if err != nil {
+		if stale, ok := readStaleHolidays(); ok {
+			return stale, nil
+		}
 		return nil, fmt.Errorf("failed to fetch holidays: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
+		if stale, ok := readStaleHolidays(); ok {
+			return stale, nil
+		}
 		return nil, fmt.Errorf("holidays API returned status %d", resp.StatusCode)
 	}
 

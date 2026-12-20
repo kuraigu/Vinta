@@ -336,7 +336,11 @@ export async function refreshGitHubDashboard(
     const dash = await GetGitHubDashboard(forceRefresh)
     if (dash) githubDashboardStore.set(dash)
   } catch {
-    // Keep existing cached view on transient offline errors
+    githubDashboardStore.update((prev) =>
+      prev
+        ? { ...prev, isStale: true, staleReason: prev.staleReason || 'offline' }
+        : prev
+    )
   }
 }
 

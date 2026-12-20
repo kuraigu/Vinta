@@ -137,6 +137,20 @@ export function ClearCache(): $CancellablePromise<void> {
 }
 
 /**
+ * ClearCacheCategory safely clears a specific cache category ("icons", "lyrics", "clipboard", "widgets", "webapps", or "all").
+ */
+export function ClearCacheCategory(category: string): $CancellablePromise<void> {
+    return $Call.ByID(864228882, category);
+}
+
+/**
+ * ClearClipboardImagesDir removes all cached clipboard image files from disk.
+ */
+export function ClearClipboardImagesDir(): $CancellablePromise<void> {
+    return $Call.ByID(3102499447);
+}
+
+/**
  * ClearTooltipBounds removes an active floating tooltip region.
  */
 export function ClearTooltipBounds(id: string): $CancellablePromise<void> {
@@ -221,6 +235,13 @@ export function CopyClipboardImage(dataURL: string): $CancellablePromise<void> {
 }
 
 /**
+ * CopyClipboardImageFile reads a persisted clipboard PNG from disk and places it on the Windows clipboard.
+ */
+export function CopyClipboardImageFile(filePath: string): $CancellablePromise<void> {
+    return $Call.ByID(2791104467, filePath);
+}
+
+/**
  * CopyShelfPathsToClipboard copies the files to the system clipboard both as text and as native CF_HDROP file objects.
  */
 export function CopyShelfPathsToClipboard(paths: string[]): $CancellablePromise<void> {
@@ -255,6 +276,13 @@ export function CreateSettingsBackup(): $CancellablePromise<string> {
  */
 export function DeleteAIProviderKey(provider: string): $CancellablePromise<void> {
     return $Call.ByID(1750654350, provider);
+}
+
+/**
+ * DeleteClipboardImageFile deletes a single persisted clipboard PNG file if it resides in the clipboard cache directory.
+ */
+export function DeleteClipboardImageFile(filePath: string): $CancellablePromise<void> {
+    return $Call.ByID(2569064017, filePath);
 }
 
 /**
@@ -483,6 +511,15 @@ export function GetBootHardwareAcceleration(): $CancellablePromise<boolean> {
 }
 
 /**
+ * GetCacheBreakdown calculates current byte sizes for icons, lyrics, clipboard, widgets, WebApps, and temp sync files.
+ */
+export function GetCacheBreakdown(): $CancellablePromise<$models.CacheBreakdown> {
+    return $Call.ByID(3959232936).then(($result: any) => {
+        return $$createType23($result);
+    });
+}
+
+/**
  * GetCacheSize computes the total byte size of disk caches and temporary sync databases.
  */
 export function GetCacheSize(): $CancellablePromise<number> {
@@ -508,7 +545,7 @@ export function GetCalendarData(): $CancellablePromise<string> {
  */
 export function GetContributors(): $CancellablePromise<$models.Contributor[]> {
     return $Call.ByID(3055720143).then(($result: any) => {
-        return $$createType24($result);
+        return $$createType25($result);
     });
 }
 
@@ -517,7 +554,7 @@ export function GetContributors(): $CancellablePromise<$models.Contributor[]> {
  */
 export function GetCurrentMonitor(): $CancellablePromise<$models.MonitorInfo> {
     return $Call.ByID(3990780328).then(($result: any) => {
-        return $$createType25($result);
+        return $$createType26($result);
     });
 }
 
@@ -527,7 +564,7 @@ export function GetCurrentMonitor(): $CancellablePromise<$models.MonitorInfo> {
  */
 export function GetCustomLocales(): $CancellablePromise<{ [_ in string]?: string }> {
     return $Call.ByID(3983095557).then(($result: any) => {
-        return $$createType26($result);
+        return $$createType27($result);
     });
 }
 
@@ -536,7 +573,7 @@ export function GetCustomLocales(): $CancellablePromise<{ [_ in string]?: string
  */
 export function GetDeveloperAnnouncements(): $CancellablePromise<$models.AnnouncementsPayload> {
     return $Call.ByID(3040284799).then(($result: any) => {
-        return $$createType27($result);
+        return $$createType28($result);
     });
 }
 
@@ -545,7 +582,7 @@ export function GetDeveloperAnnouncements(): $CancellablePromise<$models.Announc
  */
 export function GetDisplayBrightness(): $CancellablePromise<services$0.DisplayBrightnessStatus> {
     return $Call.ByID(961579542).then(($result: any) => {
-        return $$createType28($result);
+        return $$createType29($result);
     });
 }
 
@@ -554,7 +591,7 @@ export function GetDisplayBrightness(): $CancellablePromise<services$0.DisplayBr
  */
 export function GetDisplayLayout(): $CancellablePromise<$models.DisplayLayout> {
     return $Call.ByID(2439750779).then(($result: any) => {
-        return $$createType29($result);
+        return $$createType30($result);
     });
 }
 
@@ -570,7 +607,7 @@ export function GetFlashcardsData(): $CancellablePromise<string> {
  */
 export function GetGitHubDashboard(forceRefresh: boolean): $CancellablePromise<$models.GitHubDashboard> {
     return $Call.ByID(1128878654, forceRefresh).then(($result: any) => {
-        return $$createType30($result);
+        return $$createType31($result);
     });
 }
 
@@ -595,7 +632,7 @@ export function GetGlobalShortcut(): $CancellablePromise<string> {
  */
 export function GetGoogleAccountStatus(): $CancellablePromise<$models.GoogleAccountStatus> {
     return $Call.ByID(3028166463).then(($result: any) => {
-        return $$createType31($result);
+        return $$createType32($result);
     });
 }
 
@@ -613,7 +650,7 @@ export function GetGoogleCalendarStatus(): $CancellablePromise<$models.GoogleCal
  */
 export function GetGoogleCalendars(): $CancellablePromise<$models.GoogleCalendarInfo[]> {
     return $Call.ByID(3760883069).then(($result: any) => {
-        return $$createType33($result);
+        return $$createType34($result);
     });
 }
 
@@ -643,7 +680,7 @@ export function GetHooksSetupSnippet(agent: string): $CancellablePromise<string>
  */
 export function GetInstalledWindowsApps(forceRefresh: boolean): $CancellablePromise<$models.WindowsAppItem[]> {
     return $Call.ByID(38193654, forceRefresh).then(($result: any) => {
-        return $$createType35($result);
+        return $$createType36($result);
     });
 }
 
@@ -652,7 +689,7 @@ export function GetInstalledWindowsApps(forceRefresh: boolean): $CancellableProm
  */
 export function GetIntegrationCapabilities(): $CancellablePromise<$models.IntegrationCapabilities> {
     return $Call.ByID(171443203).then(($result: any) => {
-        return $$createType36($result);
+        return $$createType37($result);
     });
 }
 
@@ -661,7 +698,7 @@ export function GetIntegrationCapabilities(): $CancellablePromise<$models.Integr
  */
 export function GetMasterAudioState(): $CancellablePromise<services$0.MasterVolumeState> {
     return $Call.ByID(1626460924).then(($result: any) => {
-        return $$createType37($result);
+        return $$createType38($result);
     });
 }
 
@@ -670,7 +707,7 @@ export function GetMasterAudioState(): $CancellablePromise<services$0.MasterVolu
  */
 export function GetMasterMicState(): $CancellablePromise<services$0.MicState> {
     return $Call.ByID(1535886047).then(($result: any) => {
-        return $$createType38($result);
+        return $$createType39($result);
     });
 }
 
@@ -694,7 +731,7 @@ export function GetNotifications(): $CancellablePromise<string> {
  */
 export function GetPublicHolidays(year: number, countryCode: string): $CancellablePromise<$models.PublicHoliday[]> {
     return $Call.ByID(1953954609, year, countryCode).then(($result: any) => {
-        return $$createType40($result);
+        return $$createType41($result);
     });
 }
 
@@ -717,7 +754,7 @@ export function GetSettings(): $CancellablePromise<string> {
  */
 export function GetSettingsBackups(): $CancellablePromise<$models.SettingsBackupInfo[]> {
     return $Call.ByID(28732699).then(($result: any) => {
-        return $$createType42($result);
+        return $$createType43($result);
     });
 }
 
@@ -726,7 +763,7 @@ export function GetSettingsBackups(): $CancellablePromise<$models.SettingsBackup
  */
 export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagnostics> {
     return $Call.ByID(306280716).then(($result: any) => {
-        return $$createType43($result);
+        return $$createType44($result);
     });
 }
 
@@ -735,7 +772,7 @@ export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagno
  */
 export function GetSystemTelemetry(): $CancellablePromise<services$0.SystemTelemetry> {
     return $Call.ByID(3760642775).then(($result: any) => {
-        return $$createType44($result);
+        return $$createType45($result);
     });
 }
 
@@ -775,11 +812,18 @@ export function GetWebAppDataSize(): $CancellablePromise<number> {
 }
 
 /**
+ * GetWidgetCache reads a cached widget JSON payload from %APPDATA%/FreeMatrix Studios/Vinta/cache/widgets.
+ */
+export function GetWidgetCache(key: string): $CancellablePromise<string> {
+    return $Call.ByID(3169231281, key);
+}
+
+/**
  * GetWirelessStatus returns current wireless connectivity and Wi-Fi signal status from the services layer.
  */
 export function GetWirelessStatus(): $CancellablePromise<services$0.WirelessStatus> {
     return $Call.ByID(794979391).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType46($result);
     });
 }
 
@@ -802,7 +846,7 @@ export function ImportSettingsFileDialog(): $CancellablePromise<string> {
  */
 export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | null> {
     return $Call.ByID(1943468227).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType48($result);
     });
 }
 
@@ -811,7 +855,7 @@ export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | nul
  */
 export function InspectShelfFiles(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4271776190, paths).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType49($result);
     });
 }
 
@@ -863,7 +907,7 @@ export function LaunchWindowsApp(target: string): $CancellablePromise<void> {
  */
 export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
     return $Call.ByID(2184398716).then(($result: any) => {
-        return $$createType50($result);
+        return $$createType51($result);
     });
 }
 
@@ -872,7 +916,7 @@ export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
  */
 export function ListThemes(): $CancellablePromise<$models.ThemeInfo[]> {
     return $Call.ByID(44849841).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType52($result);
     });
 }
 
@@ -989,7 +1033,7 @@ export function PollGitHubDeviceFlow(deviceCode: string, interval: number): $Can
  */
 export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(2406650291).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType49($result);
     });
 }
 
@@ -998,7 +1042,7 @@ export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileI
  */
 export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(2144646638).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType53($result);
     });
 }
 
@@ -1007,7 +1051,7 @@ export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
  */
 export function PushCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(780770091).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType53($result);
     });
 }
 
@@ -1023,7 +1067,7 @@ export function Quit(): $CancellablePromise<void> {
  */
 export function ReadClipboardEntry(): $CancellablePromise<$models.ClipboardCapturePayload | null> {
     return $Call.ByID(3952899077).then(($result: any) => {
-        return $$createType54($result);
+        return $$createType55($result);
     });
 }
 
@@ -1161,6 +1205,16 @@ export function SaveCapturedScreenshot(dataURL: string, customDir: string): $Can
 }
 
 /**
+ * SaveClipboardImageFile persists a base64 PNG data URL under %APPDATA%/FreeMatrix Studios/Vinta/clipboard
+ * keyed by its SHA-256 hash and returns metadata plus a lightweight thumbnail data URL.
+ */
+export function SaveClipboardImageFile(dataURL: string): $CancellablePromise<$models.ClipboardImageSaveResult | null> {
+    return $Call.ByID(3523167335, dataURL).then(($result: any) => {
+        return $$createType57($result);
+    });
+}
+
+/**
  * SaveFlashcardsData writes flashcards.json to %APPDATA%/FreeMatrix Studios/Vinta.
  */
 export function SaveFlashcardsData(flashcardsJSON: string): $CancellablePromise<void> {
@@ -1200,6 +1254,13 @@ export function SaveSettings(settingsJSON: string): $CancellablePromise<void> {
  */
 export function SaveTimerData(timerJSON: string): $CancellablePromise<void> {
     return $Call.ByID(829444531, timerJSON);
+}
+
+/**
+ * SaveWidgetCache writes a widget JSON payload to %APPDATA%/FreeMatrix Studios/Vinta/cache/widgets.
+ */
+export function SaveWidgetCache(key: string, content: string): $CancellablePromise<void> {
+    return $Call.ByID(4128556980, key, content);
 }
 
 /**
@@ -1535,7 +1596,7 @@ export function Shutdown(): $CancellablePromise<void> {
  */
 export function SignInWithGoogle(): $CancellablePromise<$models.GoogleAccountStatus> {
     return $Call.ByID(257346922).then(($result: any) => {
-        return $$createType31($result);
+        return $$createType32($result);
     });
 }
 
@@ -1582,7 +1643,7 @@ export function StartBackgroundUsagePing(): $CancellablePromise<void> {
  */
 export function StartGitHubDeviceFlow(includeNotifications: boolean, includePrivateRepos: boolean): $CancellablePromise<$models.GitHubDeviceCodeInfo> {
     return $Call.ByID(3202903180, includeNotifications, includePrivateRepos).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType58($result);
     });
 }
 
@@ -1609,7 +1670,7 @@ export function StartNativeFileDrag(paths: string[]): $CancellablePromise<void> 
  */
 export function StartScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(3545437912).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType59($result);
     });
 }
 
@@ -1639,7 +1700,7 @@ export function StopInertiaGlide(): $CancellablePromise<number> {
  */
 export function StopScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(2045269670).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType59($result);
     });
 }
 
@@ -1655,7 +1716,7 @@ export function StopSystemTelemetry(): $CancellablePromise<boolean> {
  */
 export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4085277947, paths).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType49($result);
     });
 }
 
@@ -1664,7 +1725,7 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SubmitFeedbackDirect(kind: string, title: string, describe: string, extra: string): $CancellablePromise<$models.FeedbackSubmitResult | null> {
     return $Call.ByID(2862878421, kind, title, describe, extra).then(($result: any) => {
-        return $$createType58($result);
+        return $$createType61($result);
     });
 }
 
@@ -1703,7 +1764,7 @@ export function ToggleMasterMicMute(): $CancellablePromise<boolean> {
  */
 export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(497909096).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType59($result);
     });
 }
 
@@ -1712,7 +1773,7 @@ export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingS
  */
 export function ToggleRecordingPause(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(509658600).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType59($result);
     });
 }
 
@@ -1802,39 +1863,42 @@ const $$createType19 = $Create.Array($$createType18);
 const $$createType20 = $models.HolidayCountry.createFrom;
 const $$createType21 = $Create.Array($$createType20);
 const $$createType22 = services$0.BatteryStatus.createFrom;
-const $$createType23 = $models.Contributor.createFrom;
-const $$createType24 = $Create.Array($$createType23);
-const $$createType25 = $models.MonitorInfo.createFrom;
-const $$createType26 = $Create.Map($Create.Any, $Create.Any);
-const $$createType27 = $models.AnnouncementsPayload.createFrom;
-const $$createType28 = services$0.DisplayBrightnessStatus.createFrom;
-const $$createType29 = $models.DisplayLayout.createFrom;
-const $$createType30 = $models.GitHubDashboard.createFrom;
-const $$createType31 = $models.GoogleAccountStatus.createFrom;
-const $$createType32 = $models.GoogleCalendarInfo.createFrom;
-const $$createType33 = $Create.Array($$createType32);
-const $$createType34 = $models.WindowsAppItem.createFrom;
-const $$createType35 = $Create.Array($$createType34);
-const $$createType36 = $models.IntegrationCapabilities.createFrom;
-const $$createType37 = services$0.MasterVolumeState.createFrom;
-const $$createType38 = services$0.MicState.createFrom;
-const $$createType39 = $models.PublicHoliday.createFrom;
-const $$createType40 = $Create.Array($$createType39);
-const $$createType41 = $models.SettingsBackupInfo.createFrom;
-const $$createType42 = $Create.Array($$createType41);
-const $$createType43 = $models.SystemDiagnostics.createFrom;
-const $$createType44 = services$0.SystemTelemetry.createFrom;
-const $$createType45 = services$0.WirelessStatus.createFrom;
-const $$createType46 = $models.ThemeInfo.createFrom;
-const $$createType47 = $Create.Nullable($$createType46);
-const $$createType48 = $Create.Array($$createType0);
-const $$createType49 = $models.NoteFileInfo.createFrom;
-const $$createType50 = $Create.Array($$createType49);
-const $$createType51 = $Create.Array($$createType46);
-const $$createType52 = $models.CloudSyncResult.createFrom;
-const $$createType53 = $models.ClipboardCapturePayload.createFrom;
-const $$createType54 = $Create.Nullable($$createType53);
-const $$createType55 = $models.GitHubDeviceCodeInfo.createFrom;
-const $$createType56 = $models.RecordingState.createFrom;
-const $$createType57 = $models.FeedbackSubmitResult.createFrom;
-const $$createType58 = $Create.Nullable($$createType57);
+const $$createType23 = $models.CacheBreakdown.createFrom;
+const $$createType24 = $models.Contributor.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = $models.MonitorInfo.createFrom;
+const $$createType27 = $Create.Map($Create.Any, $Create.Any);
+const $$createType28 = $models.AnnouncementsPayload.createFrom;
+const $$createType29 = services$0.DisplayBrightnessStatus.createFrom;
+const $$createType30 = $models.DisplayLayout.createFrom;
+const $$createType31 = $models.GitHubDashboard.createFrom;
+const $$createType32 = $models.GoogleAccountStatus.createFrom;
+const $$createType33 = $models.GoogleCalendarInfo.createFrom;
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = $models.WindowsAppItem.createFrom;
+const $$createType36 = $Create.Array($$createType35);
+const $$createType37 = $models.IntegrationCapabilities.createFrom;
+const $$createType38 = services$0.MasterVolumeState.createFrom;
+const $$createType39 = services$0.MicState.createFrom;
+const $$createType40 = $models.PublicHoliday.createFrom;
+const $$createType41 = $Create.Array($$createType40);
+const $$createType42 = $models.SettingsBackupInfo.createFrom;
+const $$createType43 = $Create.Array($$createType42);
+const $$createType44 = $models.SystemDiagnostics.createFrom;
+const $$createType45 = services$0.SystemTelemetry.createFrom;
+const $$createType46 = services$0.WirelessStatus.createFrom;
+const $$createType47 = $models.ThemeInfo.createFrom;
+const $$createType48 = $Create.Nullable($$createType47);
+const $$createType49 = $Create.Array($$createType0);
+const $$createType50 = $models.NoteFileInfo.createFrom;
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = $Create.Array($$createType47);
+const $$createType53 = $models.CloudSyncResult.createFrom;
+const $$createType54 = $models.ClipboardCapturePayload.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = $models.ClipboardImageSaveResult.createFrom;
+const $$createType57 = $Create.Nullable($$createType56);
+const $$createType58 = $models.GitHubDeviceCodeInfo.createFrom;
+const $$createType59 = $models.RecordingState.createFrom;
+const $$createType60 = $models.FeedbackSubmitResult.createFrom;
+const $$createType61 = $Create.Nullable($$createType60);

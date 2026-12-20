@@ -20,6 +20,7 @@
   import {
     CopyShelfTextToClipboard,
     CopyClipboardImage,
+    CopyClipboardImageFile,
     ReadClipboardEntry,
     ReadClipboardText
   } from '../../bindings/Vinta/backend/app'
@@ -164,9 +165,13 @@
   }
 
   async function handleCopyItem(item: ClipboardSnippet) {
-    if (item.kind === 'image' && item.imageData) {
+    if (item.kind === 'image' && (item.imagePath || item.imageData)) {
       try {
-        await CopyClipboardImage(item.imageData)
+        if (item.imagePath && typeof CopyClipboardImageFile === 'function') {
+          await CopyClipboardImageFile(item.imagePath)
+        } else if (item.imageData) {
+          await CopyClipboardImage(item.imageData)
+        }
         showStatus(t('clipboard.copied_status'), item.id)
       } catch {
         showStatus(t('clipboard.copy_failed_status'), null)
@@ -224,7 +229,8 @@
         {#each filteredItems as item (item.id)}
           {@const isCopied = copiedId === item.id}
           {@const isExpanded = expandedIds.has(item.id)}
-          {@const isImage = item.kind === 'image' && Boolean(item.imageData)}
+          {@const imgSrc = item.thumbData || item.imageData}
+          {@const isImage = item.kind === 'image' && Boolean(imgSrc)}
           {@const expandable = !isImage && isExpandable(item.text)}
           {@const relTime = formatSnippetRelativeTime(item.createdAt)}
           <div
@@ -254,7 +260,7 @@
                 >
                   {#if expanded}
                     <img
-                      src={item.imageData}
+                      src={imgSrc}
                       alt={item.text}
                       class="clipboard-image-thumb"
                       loading="lazy"

@@ -33,7 +33,10 @@
     importSettingsFromFile,
     restoreLatestSettingsBackup
   } from '../../../store'
-  import type { SettingsBackupInfo } from '../../../../bindings/Vinta/backend/models.js'
+  import type {
+    CacheBreakdown,
+    SettingsBackupInfo
+  } from '../../../../bindings/Vinta/backend/models.js'
   import {
     GetAutostart,
     SetAutostart,
@@ -41,6 +44,9 @@
     RestartApp,
     GetCacheSize,
     ClearCache,
+    GetCacheBreakdown,
+    ClearCacheCategory,
+    TrimMemory,
     GetWebAppDataSize,
     ClearWebAppData,
     ResetSettings,
@@ -187,6 +193,82 @@
   let webAppDataSizeStr = $state('0 B')
   let webAppDataStatus = $state<SettingButtonStatus>('idle')
   let webAppClearTimer: ReturnType<typeof setTimeout> | null = null
+  let breakdown = $state<CacheBreakdown>({
+    iconsBytes: 0,
+    lyricsBytes: 0,
+    clipboardBytes: 0,
+    widgetsBytes: 0,
+    webAppsBytes: 0,
+    tempBytes: 0,
+    totalBytes: 0
+  })
+  let categoryStatus = $state<Record<string, SettingButtonStatus>>({})
+  let trimStatus = $state<SettingButtonStatus>('idle')
+  let trimTimer: ReturnType<typeof setTimeout> | null = null
+
+  async function refreshCacheBreakdown() {
+    if (typeof GetCacheBreakdown !== 'function') return
+    try {
+      const next = await GetCacheBreakdown()
+      if (next) breakdown = next
+    } catch {
+      // Ignore if backend binding is unavailable
+    }
+  }
+
+  async function handleClearCategory(category: string) {
+    categoryStatus = { ...categoryStatus, [category]: 'loading' }
+    try {
+      if (typeof ClearCacheCategory === 'function') {
+        await ClearCacheCategory(category)
+      }
+      if (category === 'widgets' || category === 'all') {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i)
+          if (key && isCacheKey(key)) {
+            localStorage.removeItem(key)
+          }
+        }
+      }
+      if (category === 'all') {
+        notifData.set([])
+      }
+      categoryStatus = { ...categoryStatus, [category]: 'success' }
+      await Promise.all([
+        calculateCacheSize(),
+        calculateWebAppDataSize(),
+        refreshCacheBreakdown()
+      ])
+      setTimeout(() => {
+        categoryStatus = { ...categoryStatus, [category]: 'idle' }
+      }, 2000)
+    } catch {
+      categoryStatus = { ...categoryStatus, [category]: 'error' }
+      setTimeout(() => {
+        categoryStatus = { ...categoryStatus, [category]: 'idle' }
+      }, 2000)
+    }
+  }
+
+  async function handleTrimMemory() {
+    trimStatus = 'loading'
+    try {
+      if (typeof TrimMemory === 'function') {
+        await TrimMemory()
+      }
+      trimStatus = 'success'
+      if (trimTimer) clearTimeout(trimTimer)
+      trimTimer = setTimeout(() => {
+        trimStatus = 'idle'
+      }, 2000)
+    } catch {
+      trimStatus = 'error'
+      if (trimTimer) clearTimeout(trimTimer)
+      trimTimer = setTimeout(() => {
+        trimStatus = 'idle'
+      }, 2000)
+    }
+  }
 
   async function calculateWebAppDataSize() {
     try {
@@ -357,6 +439,7 @@
   function handleCalculateCacheSizeEffect() {
     void calculateCacheSize()
     void calculateWebAppDataSize()
+    void refreshCacheBreakdown()
   }
   $effect(handleCalculateCacheSizeEffect)
 
@@ -539,6 +622,89 @@
         onclick={handleClearCache}
       >
         {$tStore('settings.cache_clear_btn')}
+      </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.cache_breakdown_label')}
+      description={$tStore('settings.cache_breakdown_desc', {
+        icons: formatBytes(breakdown.iconsBytes),
+        lyrics: formatBytes(breakdown.lyricsBytes),
+        clipboard: formatBytes(breakdown.clipboardBytes),
+        widgets: formatBytes(breakdown.widgetsBytes)
+      })}
+      icon={Database}
+      flexCol={true}
+    >
+      <div class="cache-category-grid">
+        <SettingActionButton
+          variant="default"
+          status={categoryStatus.icons ?? 'idle'}
+          successLabel={$tStore('settings.cache_cleared')}
+          onclick={() => void handleClearCategory('icons')}
+        >
+          {$tStore('settings.cache_icons_clear')}
+        </SettingActionButton>
+        <SettingActionButton
+          variant="default"
+          status={categoryStatus.lyrics ?? 'idle'}
+          successLabel={$tStore('settings.cache_cleared')}
+          onclick={() => void handleClearCategory('lyrics')}
+        >
+          {$tStore('settings.cache_lyrics_clear')}
+        </SettingActionButton>
+        <SettingActionButton
+          variant="default"
+          status={categoryStatus.clipboard ?? 'idle'}
+          successLabel={$tStore('settings.cache_cleared')}
+          onclick={() => void handleClearCategory('clipboard')}
+        >
+          {$tStore('settings.cache_clipboard_clear')}
+        </SettingActionButton>
+        <SettingActionButton
+          variant="default"
+          status={categoryStatus.widgets ?? 'idle'}
+          successLabel={$tStore('settings.cache_cleared')}
+          onclick={() => void handleClearCategory('widgets')}
+        >
+          {$tStore('settings.cache_widgets_clear')}
+        </SettingActionButton>
+      </div>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.cache_all_label')}
+      description={$tStore('settings.cache_all_desc', {
+        size: formatBytes(breakdown.totalBytes)
+      })}
+      icon={Database}
+      flexCol={true}
+    >
+      <SettingActionButton
+        variant="default"
+        status={categoryStatus.all ?? 'idle'}
+        successLabel={$tStore('settings.cache_cleared')}
+        fullWidth={true}
+        onclick={() => void handleClearCategory('all')}
+      >
+        {$tStore('settings.cache_all_btn')}
+      </SettingActionButton>
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.trim_memory_label')}
+      description={$tStore('settings.trim_memory_desc')}
+      icon={Cpu}
+      flexCol={true}
+    >
+      <SettingActionButton
+        variant="default"
+        status={trimStatus}
+        successLabel={$tStore('settings.trim_memory_done')}
+        fullWidth={true}
+        onclick={() => void handleTrimMemory()}
+      >
+        {$tStore('settings.trim_memory_btn')}
       </SettingActionButton>
     </SettingItem>
 

@@ -12,6 +12,10 @@ import {
   CloudSnow,
   CloudLightning
 } from 'lucide-svelte'
+import {
+  GetWidgetCache,
+  SaveWidgetCache
+} from '../../bindings/Vinta/backend/app'
 
 export type ForecastDay = {
   day: string
@@ -296,6 +300,21 @@ export function parseWmoCode(
  * Loads current conditions and 7-day forecast from Open-Meteo.
  * Deduplicates concurrent calls and serves cached data when valid.
  */
+async function readDiskWeatherCache(
+  cacheKey: string
+): Promise<WeatherData | null> {
+  if (typeof GetWidgetCache !== 'function') return null
+  try {
+    const raw = await GetWidgetCache(cacheKey)
+    if (!raw) return null
+    const parsed = hydrateWeather(JSON.parse(raw) as WeatherData)
+    memoryCache.set(cacheKey, parsed)
+    return parsed
+  } catch {
+    return null
+  }
+}
+
 export async function fetchWeatherData(
   locationName: string,
   lat: number,
@@ -306,7 +325,9 @@ export async function fetchWeatherData(
   const cacheKey = getCacheKey(lat, lon)
 
   if (simulateOffline) {
-    const fallback = getCachedWeatherData(lat, lon, true)
+    const fallback =
+      getCachedWeatherData(lat, lon, true) ||
+      (await readDiskWeatherCache(cacheKey))
     return fallback ? { ...fallback, isCached: true, isOffline: true } : null
   }
 
@@ -415,11 +436,18 @@ export async function fetchWeatherData(
       } catch {
         // Ignore storage quota errors
       }
+      if (typeof SaveWidgetCache === 'function') {
+        void SaveWidgetCache(cacheKey, JSON.stringify(freshData)).catch(
+          () => {}
+        )
+      }
       notifyWeatherCacheListeners(cacheKey, freshData)
 
       return freshData
     } catch {
-      const stale = getCachedWeatherData(lat, lon, true)
+      const stale =
+        getCachedWeatherData(lat, lon, true) ||
+        (await readDiskWeatherCache(cacheKey))
       return stale ? { ...stale, isCached: true, isOffline: true } : null
     } finally {
       clearTimeout(timeoutId)

@@ -1932,6 +1932,10 @@ func (a *App) CopyClipboardImage(dataURL string) error {
 	if err != nil {
 		return err
 	}
+	return copyPNGBytesToClipboard(rawPng)
+}
+
+func copyPNGBytesToClipboard(rawPng []byte) error {
 	img, err := png.Decode(bytes.NewReader(rawPng))
 	if err != nil {
 		return err
