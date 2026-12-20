@@ -20,6 +20,7 @@ import {
   activeOverlayStore,
   devPinnedStore,
   displayLayoutStore,
+  effectiveLowSpecStore,
   hiddenPillOffsetXStore,
   hiddenPillPositionStore,
   notifSoundStore,
@@ -378,7 +379,15 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     if (ctx.getExpanded() && !ctx.getIsHidden()) {
       ctx.bounds.cancelScheduledTrimMemory()
     } else {
-      ctx.bounds.scheduleTrimMemory(ctx.getIsHidden() ? 20000 : 180000)
+      const lowSpec = get(effectiveLowSpecStore)
+      const delayMs = ctx.getIsHidden()
+        ? lowSpec
+          ? 4000
+          : 20000
+        : lowSpec
+          ? 30000
+          : 180000
+      ctx.bounds.scheduleTrimMemory(delayMs)
     }
   })
   const unsubCollapseIsland = Events.OnGlobal(

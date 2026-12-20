@@ -1,8 +1,8 @@
 <!--
   @component IslandPage
-  @description Shared page host that separates minimal pill and expanded card snippets,
-  pre-warming the expanded view during idle time and toggling visibility via CSS display
-  so pages never tear down or remount their DOM on expand/collapse.
+  @description Shared page host that separates minimal pill and expanded card snippets.
+  Mounts the expanded view lazily on first expand (or after an explicit positive prewarmMs)
+  and toggles visibility via CSS display so pages never tear down or remount on expand/collapse.
 -->
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte'
@@ -18,7 +18,7 @@
     expanded = false,
     minimal,
     expandedContent,
-    prewarmMs = 1200
+    prewarmMs = 0
   }: Props = $props()
 
   let expandedMounted = $state(expanded)
@@ -30,7 +30,7 @@
   })
 
   onMount(() => {
-    if (expandedMounted) return
+    if (expandedMounted || !prewarmMs || prewarmMs <= 0) return
     let idleHandle: number | undefined
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined
     const prewarm = () => {

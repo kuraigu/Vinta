@@ -1093,8 +1093,7 @@
   {#if glanceMode}
     {@render minimal()}
   {:else}
-    <!-- Delay expanded card pre-warming past the initial startup window so active media does not decode artwork or mount drawers on launch. -->
-    <IslandPage {expanded} {minimal} {expandedContent} prewarmMs={4000} />
+    <IslandPage {expanded} {minimal} {expandedContent} />
   {/if}
 </div>
 
