@@ -135,6 +135,7 @@
   animation-play-state: paused !important;
 }
 
+/* Keep frontend/src/data/lowSpecEffects.ts in sync when adding new data-low-spec rules. */
 :global(html[data-low-spec='true'] .vinta-glass),
 :global(html[data-low-spec='true'] .island *) {
   -webkit-backdrop-filter: none !important;

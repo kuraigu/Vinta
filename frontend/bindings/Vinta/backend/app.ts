@@ -100,6 +100,14 @@ export function CheckForUpdates(force: boolean): $CancellablePromise<$models.Upd
 }
 
 /**
+ * CheckGameModeFpsPermission probes whether the current user has rights to start
+ * the DXGI ETW session needed for non-injecting FPS monitoring.
+ */
+export function CheckGameModeFpsPermission(): $CancellablePromise<boolean> {
+    return $Call.ByID(1091059252);
+}
+
+/**
  * CheckPostUpdateInstalled checks if the app was recently upgraded to a new version and updates state.
  */
 export function CheckPostUpdateInstalled(): $CancellablePromise<string> {
@@ -191,6 +199,13 @@ export function CloseWebAppViewport(): $CancellablePromise<void> {
  */
 export function ComputeFileSHA256(path: string): $CancellablePromise<string> {
     return $Call.ByID(3322770937, path);
+}
+
+/**
+ * ConfigureGameModeStabilizer stores user opt-in stabilizer settings.
+ */
+export function ConfigureGameModeStabilizer(cfg: $models.GameModeStabilizerConfig): $CancellablePromise<void> {
+    return $Call.ByID(1843307929, cfg);
 }
 
 /**
@@ -343,6 +358,15 @@ export function DownloadAndInstallUpdate(downloadURL: string): $CancellablePromi
  */
 export function DownloadUpdate(downloadURL: string, checksumsURL: string): $CancellablePromise<void> {
     return $Call.ByID(521641498, downloadURL, checksumsURL);
+}
+
+/**
+ * EnableGameModeFpsPermission triggers a one-time UAC prompt to add the current Windows
+ * user to the built-in "Performance Log Users" group so non-admin ETW FPS tracking works
+ * after the next sign-in.
+ */
+export function EnableGameModeFpsPermission(): $CancellablePromise<void> {
+    return $Call.ByID(1283600859);
 }
 
 /**
@@ -912,11 +936,20 @@ export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
 }
 
 /**
+ * ListRunningWindowApps returns visible top-level desktop windows that can be added to the Game Library.
+ */
+export function ListRunningWindowApps(): $CancellablePromise<$models.InstalledGame[]> {
+    return $Call.ByID(87791758).then(($result: any) => {
+        return $$createType53($result);
+    });
+}
+
+/**
  * ListThemes returns all available built-in and user-installed themes.
  */
 export function ListThemes(): $CancellablePromise<$models.ThemeInfo[]> {
     return $Call.ByID(44849841).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType54($result);
     });
 }
 
@@ -1013,6 +1046,15 @@ export function PauseUpdateDownload(): $CancellablePromise<void> {
 }
 
 /**
+ * PickCustomGameExecutable opens a native Windows file picker for adding a custom game executable.
+ */
+export function PickCustomGameExecutable(): $CancellablePromise<$models.InstalledGame | null> {
+    return $Call.ByID(4223077891).then(($result: any) => {
+        return $$createType55($result);
+    });
+}
+
+/**
  * PinCapturedScreenshot opens an always-on-top draggable reference window for the captured image.
  */
 export function PinCapturedScreenshot(dataURL: string): $CancellablePromise<void> {
@@ -1042,7 +1084,7 @@ export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileI
  */
 export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(2144646638).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType56($result);
     });
 }
 
@@ -1051,7 +1093,7 @@ export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
  */
 export function PushCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(780770091).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType56($result);
     });
 }
 
@@ -1067,7 +1109,7 @@ export function Quit(): $CancellablePromise<void> {
  */
 export function ReadClipboardEntry(): $CancellablePromise<$models.ClipboardCapturePayload | null> {
     return $Call.ByID(3952899077).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType58($result);
     });
 }
 
@@ -1210,7 +1252,7 @@ export function SaveCapturedScreenshot(dataURL: string, customDir: string): $Can
  */
 export function SaveClipboardImageFile(dataURL: string): $CancellablePromise<$models.ClipboardImageSaveResult | null> {
     return $Call.ByID(3523167335, dataURL).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType60($result);
     });
 }
 
@@ -1261,6 +1303,15 @@ export function SaveTimerData(timerJSON: string): $CancellablePromise<void> {
  */
 export function SaveWidgetCache(key: string, content: string): $CancellablePromise<void> {
     return $Call.ByID(4128556980, key, content);
+}
+
+/**
+ * ScanInstalledGames scans Steam, Epic Games, GOG, and Start Menu shortcuts for installed games.
+ */
+export function ScanInstalledGames(): $CancellablePromise<$models.InstalledGame[]> {
+    return $Call.ByID(2103836887).then(($result: any) => {
+        return $$createType53($result);
+    });
 }
 
 /**
@@ -1419,10 +1470,31 @@ export function SetForceInteractive(active: boolean): $CancellablePromise<void> 
 }
 
 /**
+ * SetGameModeConfig updates the enabled game executable whitelist and fullscreen fallback flag.
+ */
+export function SetGameModeConfig(enabledExes: string[], fullscreenFallback: boolean): $CancellablePromise<void> {
+    return $Call.ByID(4117821502, enabledExes, fullscreenFallback);
+}
+
+/**
  * SetGameModeFpsMonitor starts or stops the non-injecting ETW Present counter for Game Mode.
  */
 export function SetGameModeFpsMonitor(enabled: boolean): $CancellablePromise<void> {
     return $Call.ByID(286018543, enabled);
+}
+
+/**
+ * SetGameModeFpsTargetExe updates which game process PID the ETW FPS counter tracks.
+ */
+export function SetGameModeFpsTargetExe(exeName: string): $CancellablePromise<void> {
+    return $Call.ByID(1743111078, exeName);
+}
+
+/**
+ * SetGameModeStabilizerActive enables or restores background EcoQoS, priority, and power plan tuning.
+ */
+export function SetGameModeStabilizerActive(active: boolean, activeGameExe: string): $CancellablePromise<void> {
+    return $Call.ByID(2375039943, active, activeGameExe);
 }
 
 /**
@@ -1643,7 +1715,7 @@ export function StartBackgroundUsagePing(): $CancellablePromise<void> {
  */
 export function StartGitHubDeviceFlow(includeNotifications: boolean, includePrivateRepos: boolean): $CancellablePromise<$models.GitHubDeviceCodeInfo> {
     return $Call.ByID(3202903180, includeNotifications, includePrivateRepos).then(($result: any) => {
-        return $$createType58($result);
+        return $$createType61($result);
     });
 }
 
@@ -1670,7 +1742,7 @@ export function StartNativeFileDrag(paths: string[]): $CancellablePromise<void> 
  */
 export function StartScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(3545437912).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType62($result);
     });
 }
 
@@ -1700,7 +1772,7 @@ export function StopInertiaGlide(): $CancellablePromise<number> {
  */
 export function StopScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(2045269670).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType62($result);
     });
 }
 
@@ -1725,7 +1797,7 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SubmitFeedbackDirect(kind: string, title: string, describe: string, extra: string): $CancellablePromise<$models.FeedbackSubmitResult | null> {
     return $Call.ByID(2862878421, kind, title, describe, extra).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType64($result);
     });
 }
 
@@ -1764,7 +1836,7 @@ export function ToggleMasterMicMute(): $CancellablePromise<boolean> {
  */
 export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(497909096).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType62($result);
     });
 }
 
@@ -1773,7 +1845,7 @@ export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingS
  */
 export function ToggleRecordingPause(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(509658600).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType62($result);
     });
 }
 
@@ -1892,13 +1964,16 @@ const $$createType48 = $Create.Nullable($$createType47);
 const $$createType49 = $Create.Array($$createType0);
 const $$createType50 = $models.NoteFileInfo.createFrom;
 const $$createType51 = $Create.Array($$createType50);
-const $$createType52 = $Create.Array($$createType47);
-const $$createType53 = $models.CloudSyncResult.createFrom;
-const $$createType54 = $models.ClipboardCapturePayload.createFrom;
-const $$createType55 = $Create.Nullable($$createType54);
-const $$createType56 = $models.ClipboardImageSaveResult.createFrom;
-const $$createType57 = $Create.Nullable($$createType56);
-const $$createType58 = $models.GitHubDeviceCodeInfo.createFrom;
-const $$createType59 = $models.RecordingState.createFrom;
-const $$createType60 = $models.FeedbackSubmitResult.createFrom;
-const $$createType61 = $Create.Nullable($$createType60);
+const $$createType52 = $models.InstalledGame.createFrom;
+const $$createType53 = $Create.Array($$createType52);
+const $$createType54 = $Create.Array($$createType47);
+const $$createType55 = $Create.Nullable($$createType52);
+const $$createType56 = $models.CloudSyncResult.createFrom;
+const $$createType57 = $models.ClipboardCapturePayload.createFrom;
+const $$createType58 = $Create.Nullable($$createType57);
+const $$createType59 = $models.ClipboardImageSaveResult.createFrom;
+const $$createType60 = $Create.Nullable($$createType59);
+const $$createType61 = $models.GitHubDeviceCodeInfo.createFrom;
+const $$createType62 = $models.RecordingState.createFrom;
+const $$createType63 = $models.FeedbackSubmitResult.createFrom;
+const $$createType64 = $Create.Nullable($$createType63);

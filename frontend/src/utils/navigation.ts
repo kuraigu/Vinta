@@ -30,7 +30,13 @@ import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import PerformancePage, {
   config as performanceConfig
 } from '../pages/PerformancePage.svelte'
+import GameModePage, {
+  config as gameModeConfig
+} from '../pages/GameModePage.svelte'
 import {
+  gameModeAutoSwitchPageStore,
+  gameModeEnabledStore,
+  gamingStateStore,
   globalMediaStore,
   pageVisibilityStore,
   activeSettingsTabStore,
@@ -59,6 +65,14 @@ export function getFallbackPage(): {
   const isTimerEnabled = get(pageVisibilityStore).timer !== false
   if (isAnyTimerRunning(timerState) && isTimerEnabled) {
     return { page: TimerPage, config: timerConfig }
+  }
+
+  const isGameActive =
+    get(gameModeEnabledStore) &&
+    get(gamingStateStore).active &&
+    get(gameModeAutoSwitchPageStore)
+  if (isGameActive) {
+    return { page: GameModePage, config: gameModeConfig }
   }
 
   const mediaState = get(globalMediaStore)
@@ -161,6 +175,14 @@ export const AppControls = {
     }
     if (currentPage === TimerPage && isAnyTimerRunning(get(timerAppStore))) {
       navigate(TimerPage, timerConfig, false)
+      return
+    }
+    if (
+      currentPage === GameModePage &&
+      get(gameModeEnabledStore) &&
+      get(gamingStateStore).active
+    ) {
+      navigate(GameModePage, gameModeConfig, false)
       return
     }
     const fallback = getFallbackPage()

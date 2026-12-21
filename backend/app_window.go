@@ -51,7 +51,6 @@ var (
 	procGetAncestor              = user32.NewProc("GetAncestor")
 	procGetCursorPos             = user32.NewProc("GetCursorPos")
 	procGetCursorInfo            = user32.NewProc("GetCursorInfo")
-	procGetClipCursor            = user32.NewProc("GetClipCursor")
 	procScreenToClient           = user32.NewProc("ScreenToClient")
 	procIsWindow                 = user32.NewProc("IsWindow")
 	procSetWindowRgn             = user32.NewProc("SetWindowRgn")
@@ -354,6 +353,31 @@ func winStyle(hwnd uintptr) (style, exStyle uint32) {
 	return uint32(s), uint32(ex)
 }
 
+func getProcessFullPath(pid uint32) string {
+	if pid == 0 {
+		return ""
+	}
+	hProc, _, _ := procOpenProcess.Call(0x1000, 0, uintptr(pid))
+	if hProc == 0 {
+		hProc, _, _ = procOpenProcess.Call(0x0400, 0, uintptr(pid))
+	}
+	if hProc == 0 {
+		return ""
+	}
+	var buf [1024]uint16
+	size := uint32(len(buf))
+	res, _, _ := procQueryFullProcessImageName.Call(hProc, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
+	if res == 0 {
+		size = uint32(len(buf))
+		res, _, _ = procQueryFullProcessImageName.Call(hProc, 1, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
+	}
+	_, _, _ = procCloseHandle.Call(hProc)
+	if res == 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(buf[:size])
+}
+
 func getProcessExe(pid uint32) string {
 	if pid == 0 {
 		return ""
@@ -367,27 +391,12 @@ func getProcessExe(pid uint32) string {
 	}
 	pidExeCacheMu.RUnlock()
 
-	hProc, _, _ := procOpenProcess.Call(0x1000, 0, uintptr(pid))
-	if hProc == 0 {
-		hProc, _, _ = procOpenProcess.Call(0x0400, 0, uintptr(pid))
-	}
-	if hProc == 0 {
+	fullPath := getProcessFullPath(pid)
+	if fullPath == "" {
 		return ""
 	}
 
-	var buf [1024]uint16
-	size := uint32(len(buf))
-	res, _, _ := procQueryFullProcessImageName.Call(hProc, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
-	if res == 0 {
-		size = uint32(len(buf))
-		res, _, _ = procQueryFullProcessImageName.Call(hProc, 1, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
-	}
-	_, _, _ = procCloseHandle.Call(hProc)
-	if res == 0 {
-		return ""
-	}
-
-	baseName := strings.ToLower(filepath.Base(syscall.UTF16ToString(buf[:size])))
+	baseName := strings.ToLower(filepath.Base(fullPath))
 	pidExeCacheMu.Lock()
 	if time.Since(pidExeLastClear) >= 30*time.Second || len(pidExeCache) > 256 {
 		clear(pidExeCache)
@@ -1125,38 +1134,61 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	}
 
 	var (
-		gamingActive    bool
-		gamingSig       string
-		activeGames     = make(map[uintptr]activeGameInfo)
-		activeGameOrder []uintptr
+		gamingActive       bool
+		gamingSig          string
+		activeGames        = make(map[uintptr]activeGameInfo)
+		activeGameOrder    []uintptr
+		lastListedProcScan time.Time
+		cachedListedGames  []InstalledGame
 	)
 	syncGamingState := func() {
-		active := len(activeGameOrder) > 0
-		games := make([]map[string]string, 0, len(activeGameOrder))
+		if time.Since(lastListedProcScan) >= 2*time.Second {
+			lastListedProcScan = time.Now()
+			cachedListedGames = findRunningListedGames()
+		}
+
+		games := make([]map[string]string, 0, len(activeGameOrder)+len(cachedListedGames))
+		seenExes := make(map[string]struct{}, len(activeGameOrder)+len(cachedListedGames))
 		var sigBuilder strings.Builder
 		var primaryAppName, primaryExeName, primaryReason string
-		for i, hwnd := range activeGameOrder {
+		appendGame := func(appName, exeName, reason string) {
+			key := strings.ToLower(strings.TrimSpace(exeName))
+			if key != "" {
+				if _, dup := seenExes[key]; dup {
+					return
+				}
+				seenExes[key] = struct{}{}
+			}
+			if primaryAppName == "" && primaryExeName == "" {
+				primaryAppName = appName
+				primaryExeName = exeName
+				primaryReason = reason
+			}
+			games = append(games, map[string]string{
+				"appName": appName,
+				"exeName": exeName,
+				"reason":  reason,
+			})
+			sigBuilder.WriteString(appName)
+			sigBuilder.WriteByte('|')
+			sigBuilder.WriteString(exeName)
+			sigBuilder.WriteByte('|')
+			sigBuilder.WriteString(reason)
+			sigBuilder.WriteByte(';')
+		}
+
+		for _, hwnd := range activeGameOrder {
 			info, ok := activeGames[hwnd]
 			if !ok {
 				continue
 			}
-			if i == 0 {
-				primaryAppName = info.appName
-				primaryExeName = info.exeName
-				primaryReason = info.reason
-			}
-			games = append(games, map[string]string{
-				"appName": info.appName,
-				"exeName": info.exeName,
-				"reason":  info.reason,
-			})
-			sigBuilder.WriteString(info.appName)
-			sigBuilder.WriteByte('|')
-			sigBuilder.WriteString(info.exeName)
-			sigBuilder.WriteByte('|')
-			sigBuilder.WriteString(info.reason)
-			sigBuilder.WriteByte(';')
+			appendGame(info.appName, info.exeName, info.reason)
 		}
+		for _, g := range cachedListedGames {
+			appendGame(g.Name, g.ExeName, "listed_game_process")
+		}
+
+		active := len(games) > 0
 		sig := sigBuilder.String()
 		if active == gamingActive && sig == gamingSig {
 			return
@@ -1387,12 +1419,17 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		// Only trigger fullscreen hide/relocation if the foreground app actually covers Vinta's current monitor.
 		shouldHide, isGaming, reason, appName := shouldHideForMonitor(vintaMon)
 
-		if isGaming {
+		exeName := strings.TrimSpace(getProcessExe(winPID(curFg)))
+		isWhitelistedGame := isListedGameExe(exeName)
+		_, allowFullscreenFallback := getGameModeConfig()
+
+		if isWhitelistedGame || (isGaming && allowFullscreenFallback) {
 			gamingReason := reason
-			if gamingReason == "" {
+			if isWhitelistedGame {
+				gamingReason = "listed_game"
+			} else if gamingReason == "" {
 				gamingReason = "gaming_fullscreen"
 			}
-			exeName := strings.TrimSpace(getProcessExe(winPID(curFg)))
 			activeGames[curFg] = activeGameInfo{
 				appName: appName,
 				exeName: exeName,

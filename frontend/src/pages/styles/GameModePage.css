@@ -49,8 +49,12 @@
 .gamemode-minimal-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 8px;
   padding: 0 12px;
+  box-sizing: border-box;
   min-inline-size: 0;
 }
 
@@ -72,16 +76,27 @@
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--vinta-text-secondary);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.gamemode-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--vinta-accent-primary);
+.gamemode-minimal-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1;
+  min-inline-size: 0;
+}
+
+.gamemode-minimal-stat {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -339,16 +354,35 @@
   margin-left: -5px;
 }
 
+.gamemode-low-spec-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+}
+
+.gamemode-low-spec-info {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+}
+
 .gamemode-cell-copy {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  width: 100%;
   min-inline-size: 0;
   max-width: 100%;
+  overflow: hidden;
 }
 
 .gamemode-cell-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -360,6 +394,9 @@
 }
 
 .gamemode-cell-sub {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   font-size: 11px;
   color: var(--vinta-text-secondary);
   white-space: nowrap;

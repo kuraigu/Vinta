@@ -14,7 +14,13 @@
     snoozeRingingAlarm,
     timerAppStore
   } from '../stores/timerApp'
-  import { tStore, timeFormatStore } from '../store'
+  import {
+    gameModeEnabledStore,
+    gameModeSuppressTimersStore,
+    gamingStateStore,
+    tStore,
+    timeFormatStore
+  } from '../store'
   import { formatAlarmDisplayTime } from '../pages/timer/timerFormatters'
 
   interface Props {
@@ -27,7 +33,12 @@
 
   const alarm = $derived($timerAppStore.ringingAlarm)
   const is24H = $derived($timeFormatStore === '24h')
-  const isVisible = $derived(active && Boolean(alarm))
+  const isSuppressedByGameMode = $derived(
+    $gameModeEnabledStore &&
+      $gamingStateStore.active &&
+      $gameModeSuppressTimersStore
+  )
+  const isVisible = $derived(active && Boolean(alarm) && !isSuppressedByGameMode)
 
   const bottomOffsetY = $derived.by(() => {
     let offset = 0
