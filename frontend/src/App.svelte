@@ -18,6 +18,7 @@
     DisplayLayout,
     MonitorInfo
   } from '../bindings/Vinta/backend/models.js'
+  import { gameModeFpsStore } from './stores/gameModeFps'
   import { Events } from '$lib/events'
 
   // Pages & Configs
@@ -98,7 +99,12 @@
     monitorUiScalesStore,
     animScaleStore,
     effectiveLowSpecStore,
+    gameModeAutoHideMinimalStore,
+    gameModeAutoSwitchPageStore,
     gameModeEnabledStore,
+    gameModeHideVintaStore,
+    gameModeMinimalStatsStore,
+    gameModeShowFpsMinimalStore,
     gamingStateStore,
     getMonitorScaleKey,
     getMonitorBasePhysicalScale,
@@ -403,14 +409,36 @@
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
   let hasMinimalModeIndicator = $derived(
-    ($gameModeEnabledStore && $gamingStateStore.active) ||
-      $effectiveLowSpecStore
+    $activePageIdStore !== 'gamemode' &&
+      (($gameModeEnabledStore && $gamingStateStore.active) ||
+        $effectiveLowSpecStore)
   )
+
+  let gameModeMinimalW = $derived.by(() => {
+    const stats = $gameModeMinimalStatsStore
+    const isActive = $gameModeEnabledStore && $gamingStateStore.active
+    if (!isActive) return islandConfig.minimal.w
+    let width = 52
+    if (
+      stats.fps &&
+      $gameModeShowFpsMinimalStore &&
+      $gameModeFpsStore.available &&
+      $gameModeFpsStore.fps > 0
+    ) {
+      width += 76
+    }
+    if (stats.cpu) width += 72
+    if (stats.gpu) width += 72
+    if (stats.ram) width += 72
+    return Math.max(islandConfig.minimal.w, width)
+  })
 
   let currentMinimalW = $derived(
     (activePage === HomePage
       ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
-      : islandConfig.minimal.w) +
+      : $activePageIdStore === 'gamemode'
+        ? gameModeMinimalW
+        : islandConfig.minimal.w) +
       (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
   )
 
@@ -763,7 +791,9 @@
           : effectiveConfig.expanded.w
         : (isEffectiveHome
             ? calculateHomeMinimalWidth($homeWidgetsVisibilityStore, hasBattery)
-            : effectiveConfig.minimal.w) +
+            : $activePageIdStore === 'gamemode'
+              ? gameModeMinimalW
+              : effectiveConfig.minimal.w) +
           (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
 
     const splitSecondaryId = $splitSecondaryPageIdStore
@@ -847,6 +877,13 @@
     }
     if (activePage === TimerPage) {
       return !isTimerActive
+    }
+    if (
+      $activePageIdStore === 'gamemode' &&
+      $gameModeEnabledStore &&
+      $gamingStateStore.active
+    ) {
+      return $gameModeAutoHideMinimalStore
     }
     return $autoHideStore
   })
@@ -1625,6 +1662,15 @@
     ...(isTimerActive && $pageVisibilityStore.timer !== false
       ? [{ modeId: 'timer', page: TimerPage, config: timerConfig }]
       : []),
+    ...($gameModeEnabledStore && $gamingStateStore.active && PAGE_MAPPINGS.gamemode
+      ? [
+          {
+            modeId: 'gamemode',
+            page: PAGE_MAPPINGS.gamemode.page,
+            config: PAGE_MAPPINGS.gamemode.config
+          }
+        ]
+      : []),
     ...($pageVisibilityStore.devhub !== false && hasLiveAgentSession
       ? [
           {
@@ -2299,6 +2345,25 @@
         $hiddenPillOffsetXStore = targetOffset
       }
       bounds.startTrackingTransition(islandNode, scaleAnimMs(340), false)
+    }
+  })
+
+  let autoSwitchedToGameMode = false
+
+  $effect(function autoSwitchGameModePillEffect() {
+    const active = $gameModeEnabledStore && $gamingStateStore.active
+    const wantSwitch = $gameModeAutoSwitchPageStore && !$gameModeHideVintaStore
+    if (active && wantSwitch && !autoSwitchedToGameMode) {
+      const gm = PAGE_MAPPINGS.gamemode
+      if (gm && !expanded && $activePageIdStore !== 'gamemode') {
+        autoSwitchedToGameMode = true
+        navigateTo(gm.page, gm.config, false)
+      }
+    } else if (!active && autoSwitchedToGameMode) {
+      autoSwitchedToGameMode = false
+      if ($activePageIdStore === 'gamemode' && !expanded) {
+        navigateTo(HomePage, homeConfig, false)
+      }
     }
   })
 

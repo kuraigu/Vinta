@@ -1102,6 +1102,82 @@ export const gameModeShowFpsMinimalStore = persistentWritable<boolean>(
   'vinta_gamemode_show_fps_minimal',
   false
 )
+export const gameModeAutoSwitchPageStore = persistentWritable<boolean>(
+  'vinta_gamemode_auto_switch_page',
+  true
+)
+export const gameModeAutoHideMinimalStore = persistentWritable<boolean>(
+  'vinta_gamemode_auto_hide_minimal',
+  false
+)
+export interface GameModeMinimalStats {
+  fps: boolean
+  cpu: boolean
+  gpu: boolean
+  ram: boolean
+}
+export const gameModeMinimalStatsStore =
+  persistentWritable<GameModeMinimalStats>('vinta_gamemode_minimal_stats', {
+    fps: true,
+    cpu: true,
+    gpu: true,
+    ram: true
+  })
+
+export interface SavedGameEntry {
+  id: string
+  name: string
+  exeName: string
+  exePath: string
+  source: string
+  appId?: string
+  enabled: boolean
+}
+
+export const gameLibraryStore = persistentWritable<SavedGameEntry[]>(
+  'vinta_game_library',
+  []
+)
+export const gameModeFullscreenFallbackStore = persistentWritable<boolean>(
+  'vinta_game_mode_fullscreen_fallback',
+  true
+)
+export const gameModeHideVintaStore = persistentWritable<boolean>(
+  'vinta_game_mode_hide_vinta',
+  false
+)
+export const gameModePauseSoundsStore = persistentWritable<boolean>(
+  'vinta_game_mode_pause_sounds',
+  false
+)
+export const gameModeSuppressTimersStore = persistentWritable<boolean>(
+  'vinta_game_mode_suppress_timers',
+  false
+)
+export const gameModeEcoQoSStore = persistentWritable<boolean>(
+  'vinta_game_mode_eco_qos',
+  true
+)
+export const gameModeBelowNormalStore = persistentWritable<boolean>(
+  'vinta_game_mode_below_normal',
+  true
+)
+export const gameModeAutoPowerPlanStore = persistentWritable<boolean>(
+  'vinta_game_mode_auto_power_plan',
+  false
+)
+export const gameModeBgAppsStore = persistentWritable<string[]>(
+  'vinta_game_mode_bg_apps',
+  [
+    'chrome.exe',
+    'msedge.exe',
+    'brave.exe',
+    'firefox.exe',
+    'steamwebhelper.exe',
+    'EpicWebHelper.exe'
+  ]
+)
+
 export interface DetectedGameEntry {
   appName: string
   exeName: string

@@ -686,6 +686,46 @@ export class FeedbackSubmitResult {
 }
 
 /**
+ * GameModeStabilizerConfig configures safe, non-injecting background stabilization during gameplay.
+ */
+export class GameModeStabilizerConfig {
+    "backgroundApps": string[];
+    "ecoQoS": boolean;
+    "belowNormal": boolean;
+    "autoPowerPlan": boolean;
+
+    /** Creates a new GameModeStabilizerConfig instance. */
+    constructor($$source: Partial<GameModeStabilizerConfig> = {}) {
+        if (!("backgroundApps" in $$source)) {
+            this["backgroundApps"] = [];
+        }
+        if (!("ecoQoS" in $$source)) {
+            this["ecoQoS"] = false;
+        }
+        if (!("belowNormal" in $$source)) {
+            this["belowNormal"] = false;
+        }
+        if (!("autoPowerPlan" in $$source)) {
+            this["autoPowerPlan"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GameModeStabilizerConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GameModeStabilizerConfig {
+        const $$createField0_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("backgroundApps" in $$parsedSource) {
+            $$parsedSource["backgroundApps"] = $$createField0_0($$parsedSource["backgroundApps"]);
+        }
+        return new GameModeStabilizerConfig($$parsedSource as Partial<GameModeStabilizerConfig>);
+    }
+}
+
+/**
  * GitHubContributionDay represents a single day cell in the contribution heatmap.
  */
 export class GitHubContributionDay {
@@ -1302,6 +1342,47 @@ export class HolidayCountry {
     static createFrom($$source: any = {}): HolidayCountry {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new HolidayCountry($$parsedSource as Partial<HolidayCountry>);
+    }
+}
+
+/**
+ * InstalledGame describes a game discovered by the launcher scanner or added manually.
+ */
+export class InstalledGame {
+    "id": string;
+    "name": string;
+    "exeName": string;
+    "exePath": string;
+    "source": string;
+    "appId"?: string;
+
+    /** Creates a new InstalledGame instance. */
+    constructor($$source: Partial<InstalledGame> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("exeName" in $$source)) {
+            this["exeName"] = "";
+        }
+        if (!("exePath" in $$source)) {
+            this["exePath"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InstalledGame instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InstalledGame {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new InstalledGame($$parsedSource as Partial<InstalledGame>);
     }
 }
 

@@ -1,28 +1,44 @@
 <!--
   @component GamingTab
-  @description Game Mode, Low-Spec Mode, and fullscreen display behavior settings.
+  @description Game Mode, Low-Spec Mode, game library scanner, stutter stabilizer,
+  and fullscreen display behavior settings.
 -->
 <script lang="ts">
   import {
+    AlarmClockOff,
     BellOff,
+    EyeOff,
     Gamepad2,
     Gauge,
     Maximize2,
     MonitorSmartphone,
     RotateCcw,
+    VolumeX,
     Zap
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
+  import GameLibraryCard from '../../gaming/GameLibraryCard.svelte'
+  import GameModeMinimalCard from '../../gaming/GameModeMinimalCard.svelte'
+  import LowSpecInfoPopover from '../../LowSpecInfoPopover.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
+  import StutterStabilizerCard from '../../gaming/StutterStabilizerCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
+  import SettingActionButton, {
+    type SettingButtonStatus
+  } from '../SettingActionButton.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
+  import { gameModeFpsStore } from '../../../stores/gameModeFps'
+  import { EnableGameModeFpsPermission } from '../../../../bindings/Vinta/backend/app'
   import {
     lowSpecModeStore,
     gameModeEnabledStore,
     gameModeLowSpecStore,
     gameModeDndStore,
     gameModeShowFpsMinimalStore,
+    gameModeHideVintaStore,
+    gameModePauseSoundsStore,
+    gameModeSuppressTimersStore,
     autoHideBorderlessStore,
     fullscreenBehaviorStore,
     returnOnFullscreenExitStore,
@@ -34,6 +50,22 @@
     { label: $tStore('settings.fullscreen_move_display'), value: 'relocate' },
     { label: $tStore('settings.fullscreen_hide_island'), value: 'hide' }
   ])
+
+  let fpsPermStatus = $state<SettingButtonStatus>('idle')
+
+  async function handleEnableFpsPermission() {
+    if (typeof EnableGameModeFpsPermission !== 'function') return
+    fpsPermStatus = 'loading'
+    try {
+      await EnableGameModeFpsPermission()
+      fpsPermStatus = 'success'
+    } catch {
+      fpsPermStatus = 'error'
+      setTimeout(() => {
+        fpsPermStatus = 'idle'
+      }, 2000)
+    }
+  }
 </script>
 
 <div class="setting-group">
@@ -45,10 +77,13 @@
       isDefault={$lowSpecModeStore === lowSpecModeStore.defaultValue}
       onReset={() => lowSpecModeStore.reset()}
     >
-      <ToggleSwitch
-        bind:checked={$lowSpecModeStore}
-        ariaLabel={$tStore('gamemode.low_spec_label')}
-      />
+      <div class="gaming-lowspec-controls">
+        <LowSpecInfoPopover />
+        <ToggleSwitch
+          bind:checked={$lowSpecModeStore}
+          ariaLabel={$tStore('gamemode.low_spec_label')}
+        />
+      </div>
     </SettingItem>
 
     <SettingItem
@@ -95,6 +130,54 @@
     </SettingItem>
 
     <SettingItem
+      label={$tStore('gamemode.hide_vinta_label')}
+      description={$tStore('gamemode.hide_vinta_desc')}
+      icon={EyeOff}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModeHideVintaStore ===
+        gameModeHideVintaStore.defaultValue}
+      onReset={() => gameModeHideVintaStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeHideVintaStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.hide_vinta_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.pause_sounds_label')}
+      description={$tStore('gamemode.pause_sounds_desc')}
+      icon={VolumeX}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModePauseSoundsStore ===
+        gameModePauseSoundsStore.defaultValue}
+      onReset={() => gameModePauseSoundsStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModePauseSoundsStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.pause_sounds_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('gamemode.suppress_timers_label')}
+      description={$tStore('gamemode.suppress_timers_desc')}
+      icon={AlarmClockOff}
+      disabled={!$gameModeEnabledStore}
+      isDefault={$gameModeSuppressTimersStore ===
+        gameModeSuppressTimersStore.defaultValue}
+      onReset={() => gameModeSuppressTimersStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$gameModeSuppressTimersStore}
+        disabled={!$gameModeEnabledStore}
+        ariaLabel={$tStore('gamemode.suppress_timers_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
       label={$tStore('gamemode.show_fps_minimal_label')}
       description={$tStore('gamemode.show_fps_minimal_desc')}
       icon={Gauge}
@@ -109,7 +192,34 @@
         ariaLabel={$tStore('gamemode.show_fps_minimal_label')}
       />
     </SettingItem>
+
+    {#if $gameModeShowFpsMinimalStore && $gameModeFpsStore.permissionRequired}
+      <SettingItem
+        label={$tStore('gamemode.fps_perm_label')}
+        description={$tStore('gamemode.fps_perm_desc')}
+        icon={Gauge}
+        flexCol={true}
+      >
+        <SettingActionButton
+          variant="default"
+          status={fpsPermStatus}
+          successLabel={$tStore('gamemode.fps_perm_done')}
+          fullWidth={true}
+          onclick={() => void handleEnableFpsPermission()}
+        >
+          {$tStore('gamemode.fps_perm_btn')}
+        </SettingActionButton>
+      </SettingItem>
+    {/if}
   </BentoCard>
+
+  <SettingSectionHeader title={$tStore('gamemode.section_library')} />
+  <GameLibraryCard />
+
+  <GameModeMinimalCard />
+
+  <SettingSectionHeader title={$tStore('gamemode.section_stabilizer')} />
+  <StutterStabilizerCard />
 
   <SettingSectionHeader title={$tStore('settings.section_fullscreen')} />
 
@@ -166,3 +276,5 @@
     {/if}
   </BentoCard>
 </div>
+
+<style src="../../styles/settings/GamingTab.css"></style>

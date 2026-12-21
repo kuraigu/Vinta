@@ -84,10 +84,6 @@ type App struct {
 	hitTestWasButtonDown     bool
 	hitTestLastRectsVer      uint64
 	hitTestRectsScratch      []pillHitBounds
-	hitTestHiddenHitStart    time.Time
-	hitTestHiddenLastPt      point32
-	hitTestHiddenInit        bool
-	hitTestHiddenMoved       bool
 	uiScale                  float64
 	overlayHeight            int
 	undockedMode             bool
@@ -457,6 +453,7 @@ func (a *App) Shutdown(_ context.Context) {
 	}
 	a.stopClipboardMonitor()
 	a.stopGameModeFpsMonitor()
+	restoreGameModeStabilizer()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
@@ -474,6 +471,7 @@ func (a *App) Quit() {
 	}
 	a.stopClipboardMonitor()
 	a.stopGameModeFpsMonitor()
+	restoreGameModeStabilizer()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()

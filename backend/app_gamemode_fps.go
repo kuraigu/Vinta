@@ -2,6 +2,9 @@
 package backend
 
 import (
+	"os/user"
+	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -30,6 +33,7 @@ const (
 	traceLevelInformation     = 4
 	wnodeFlagTracedGUID       = 0x00020000
 	invalidTraceHandle        = ^uintptr(0)
+	errorAccessDenied         = 5
 	errorAlreadyExists        = 183
 	dxgiPresentStartEventID   = 42
 	dxgiPresentMultiEventID   = 43
@@ -45,13 +49,28 @@ var (
 		Data4: [8]byte{0xA6, 0xAD, 0xF0, 0x3C, 0xFE, 0xD5, 0xD3, 0xC9},
 	}
 
-	fpsMu          sync.Mutex
-	fpsRunning     bool
-	fpsTraceHandle = invalidTraceHandle
-	fpsSessionHnd  uintptr
-	fpsStopCh      chan struct{}
-	fpsFrameCount  atomic.Uint64
+	fpsMu           sync.Mutex
+	fpsRunning      bool
+	fpsTraceHandle  = invalidTraceHandle
+	fpsSessionHnd   uintptr
+	fpsStopCh       chan struct{}
+	fpsFrameCount   atomic.Uint64
+	fpsTargetPID    atomic.Uint32
+	fpsCallbackOnce sync.Once
+	fpsCallbackPtr  uintptr
+	fpsSamplesMu    sync.Mutex
+	fpsLastFrameNs  int64
+	fpsFrameDeltas  []float64
 )
+
+const maxFpsDeltaSamples = 512
+
+func getFpsRecordCallback() uintptr {
+	fpsCallbackOnce.Do(func() {
+		fpsCallbackPtr = syscall.NewCallback(fpsEventRecordCallback)
+	})
+	return fpsCallbackPtr
+}
 
 type wnodeHeader struct {
 	BufferSize        uint32
@@ -135,13 +154,107 @@ type eventTraceLogfileW struct {
 	Context             uintptr
 }
 
-func emitFpsEvent(fps int, available bool) {
+func emitFpsEvent(fps int, available bool, permissionRequired bool, onePercentLow int, stutters int) {
 	if app := application.Get(); app != nil && app.Event != nil {
 		app.Event.Emit("gamemode:fps", map[string]any{
-			"fps":       fps,
-			"available": available,
+			"fps":                fps,
+			"available":          available,
+			"permissionRequired": permissionRequired,
+			"onePercentLow":      onePercentLow,
+			"stutters":           stutters,
 		})
 	}
+}
+
+func computeFramePacingMetrics(deltasMs []float64) (onePercentLow int, stutters int) {
+	n := len(deltasMs)
+	if n < 10 {
+		return 0, 0
+	}
+	sorted := make([]float64, n)
+	copy(sorted, deltasMs)
+	sort.Float64s(sorted)
+
+	median := sorted[n/2]
+	p99Idx := int(float64(n-1) * 0.99)
+	p99Ms := sorted[p99Idx]
+	if p99Ms > 0 {
+		onePercentLow = int(1000.0 / p99Ms)
+	}
+	hitchThreshold := median * 2.0
+	if hitchThreshold < 16.0 {
+		hitchThreshold = 16.0
+	}
+	for _, d := range sorted {
+		if d > hitchThreshold {
+			stutters++
+		}
+	}
+	return onePercentLow, stutters
+}
+
+// EnableGameModeFpsPermission triggers a one-time UAC prompt to add the current Windows
+// user to the built-in "Performance Log Users" group so non-admin ETW FPS tracking works
+// after the next sign-in.
+func (a *App) EnableGameModeFpsPermission() error {
+	cur, err := user.Current()
+	if err != nil || cur.Username == "" {
+		return err
+	}
+	verb, _ := syscall.UTF16PtrFromString("runas")
+	exe, _ := syscall.UTF16PtrFromString("net.exe")
+	params, _ := syscall.UTF16PtrFromString(`localgroup "Performance Log Users" "` + cur.Username + `" /add`)
+	shell32 := syscall.NewLazyDLL("shell32.dll")
+	ret, _, callErr := shell32.NewProc("ShellExecuteW").Call(
+		0,
+		uintptr(unsafe.Pointer(verb)),
+		uintptr(unsafe.Pointer(exe)),
+		uintptr(unsafe.Pointer(params)),
+		0,
+		0,
+	)
+	if ret <= 32 {
+		return callErr
+	}
+	return nil
+}
+
+// CheckGameModeFpsPermission probes whether the current user has rights to start
+// the DXGI ETW session needed for non-injecting FPS monitoring.
+func (a *App) CheckGameModeFpsPermission() bool {
+	fpsMu.Lock()
+	alreadyRunning := fpsRunning
+	fpsMu.Unlock()
+	if alreadyRunning {
+		return true
+	}
+
+	probeName := windows.StringToUTF16Ptr(etwSessionName + "Probe")
+	buf, props := buildTracePropertiesBuffer(probeName)
+	var sessHandle uintptr
+	ret, _, _ := procStartTraceW.Call(
+		uintptr(unsafe.Pointer(&sessHandle)),
+		uintptr(unsafe.Pointer(probeName)),
+		uintptr(unsafe.Pointer(props)),
+	)
+	_ = buf
+	if ret == errorAccessDenied {
+		return false
+	}
+	if ret != 0 && ret != errorAlreadyExists {
+		return false
+	}
+	if ret == 0 && sessHandle != 0 {
+		stopBuf, stopProps := buildTracePropertiesBuffer(probeName)
+		_, _, _ = procControlTraceW.Call(
+			sessHandle,
+			uintptr(unsafe.Pointer(probeName)),
+			uintptr(unsafe.Pointer(stopProps)),
+			eventTraceControlStop,
+		)
+		_ = stopBuf
+	}
+	return true
 }
 
 func buildTracePropertiesBuffer(sessionName *uint16) ([]byte, *eventTraceProperties) {
@@ -161,14 +274,75 @@ func buildTracePropertiesBuffer(sessionName *uint16) ([]byte, *eventTracePropert
 	return buf, props
 }
 
+func findPIDByExeName(exeName string) uint32 {
+	target := strings.ToLower(strings.TrimSpace(exeName))
+	if target == "" {
+		return 0
+	}
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0
+	}
+	defer func() { _ = windows.CloseHandle(snap) }()
+
+	var entry windows.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	if err := windows.Process32First(snap, &entry); err != nil {
+		return 0
+	}
+	for {
+		name := strings.ToLower(windows.UTF16ToString(entry.ExeFile[:]))
+		if name == target {
+			return entry.ProcessID
+		}
+		if err := windows.Process32Next(snap, &entry); err != nil {
+			break
+		}
+	}
+	return 0
+}
+
+// SetGameModeFpsTargetExe updates which game process PID the ETW FPS counter tracks.
+func (a *App) SetGameModeFpsTargetExe(exeName string) {
+	pid := findPIDByExeName(exeName)
+	if pid == 0 {
+		fg, _, _ := procGetForegroundWindow.Call()
+		if fg != 0 {
+			pid = winPID(fg)
+		}
+	}
+	prev := fpsTargetPID.Swap(pid)
+	if prev != pid {
+		fpsFrameCount.Store(0)
+		fpsSamplesMu.Lock()
+		fpsLastFrameNs = 0
+		fpsFrameDeltas = nil
+		fpsSamplesMu.Unlock()
+	}
+}
+
 func fpsEventRecordCallback(rec *eventRecord) uintptr {
 	if rec == nil {
 		return 0
 	}
-	id := rec.EventHeader.EventDescriptor.ID
-	if id == dxgiPresentStartEventID || id == dxgiPresentMultiEventID || id == dxgKrnlPresentInfoEventID {
-		fpsFrameCount.Add(1)
+	if rec.EventHeader.EventDescriptor.ID != dxgiPresentStartEventID {
+		return 0
 	}
+	targetPID := fpsTargetPID.Load()
+	if targetPID != 0 && rec.EventHeader.ProcessID != targetPID {
+		return 0
+	}
+	fpsFrameCount.Add(1)
+	nowNs := time.Now().UnixNano()
+	fpsSamplesMu.Lock()
+	if fpsLastFrameNs > 0 {
+		deltaMs := float64(nowNs-fpsLastFrameNs) / 1e6
+		if deltaMs >= 0.2 && deltaMs <= 1000.0 && len(fpsFrameDeltas) < maxFpsDeltaSamples {
+			fpsFrameDeltas = append(fpsFrameDeltas, deltaMs)
+		}
+	}
+	fpsLastFrameNs = nowNs
+	fpsSamplesMu.Unlock()
 	return 0
 }
 
@@ -223,7 +397,11 @@ func (a *App) stopGameModeFpsMonitor() {
 		_ = buf
 	}
 	if wasRunning {
-		emitFpsEvent(0, false)
+		fpsSamplesMu.Lock()
+		fpsLastFrameNs = 0
+		fpsFrameDeltas = nil
+		fpsSamplesMu.Unlock()
+		emitFpsEvent(0, false, false, 0, 0)
 	}
 }
 
@@ -259,7 +437,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 		fpsRunning = false
 		fpsStopCh = nil
 		fpsMu.Unlock()
-		emitFpsEvent(0, false)
+		emitFpsEvent(0, false, ret == errorAccessDenied, 0, 0)
 		return
 	}
 
@@ -286,14 +464,14 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 		fpsRunning = false
 		fpsStopCh = nil
 		fpsMu.Unlock()
-		emitFpsEvent(0, false)
+		emitFpsEvent(0, false, retEnable == errorAccessDenied, 0, 0)
 		return
 	}
 
 	var logfile eventTraceLogfileW
 	logfile.LoggerName = sessionNamePtr
 	logfile.ProcessTraceMode = 0x10000000 | 0x00000100 // PROCESS_TRACE_MODE_EVENT_RECORD | PROCESS_TRACE_MODE_REAL_TIME
-	logfile.EventRecordCallback = syscall.NewCallback(fpsEventRecordCallback)
+	logfile.EventRecordCallback = getFpsRecordCallback()
 
 	traceHnd, _, _ := procOpenTraceW.Call(uintptr(unsafe.Pointer(&logfile)))
 	if traceHnd == invalidTraceHandle || traceHnd == 0 {
@@ -309,7 +487,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 		fpsRunning = false
 		fpsStopCh = nil
 		fpsMu.Unlock()
-		emitFpsEvent(0, false)
+		emitFpsEvent(0, false, false, 0, 0)
 		return
 	}
 
@@ -330,6 +508,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 	fpsSessionHnd = sessionHandle
 	fpsTraceHandle = traceHnd
 	fpsMu.Unlock()
+	emitFpsEvent(0, true, false, 0, 0)
 
 	go func() {
 		_, _, _ = procProcessTrace.Call(
@@ -349,8 +528,13 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			return
 		case <-ticker.C:
 			frames := fpsFrameCount.Swap(0)
+			fpsSamplesMu.Lock()
+			samples := fpsFrameDeltas
+			fpsFrameDeltas = nil
+			fpsSamplesMu.Unlock()
 			if frames > 0 {
-				emitFpsEvent(int(frames), true)
+				onePercentLow, stutters := computeFramePacingMetrics(samples)
+				emitFpsEvent(int(frames), true, false, onePercentLow, stutters)
 			}
 		}
 	}

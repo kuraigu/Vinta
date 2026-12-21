@@ -7,6 +7,17 @@
  */
 
 let audioCtx: AudioContext | null = null
+let gameModeAudioGuard: {
+  shouldPauseSounds: () => boolean
+  shouldSuppressTimers: () => boolean
+} | null = null
+
+export function setGameModeAudioGuard(guard: {
+  shouldPauseSounds: () => boolean
+  shouldSuppressTimers: () => boolean
+}): void {
+  gameModeAudioGuard = guard
+}
 
 function getAudioContext(): AudioContext {
   if (!audioCtx) {
@@ -32,6 +43,7 @@ function getAudioContext(): AudioContext {
  * @param volume Master volume gain multiplier between 0 and 1.
  */
 export function playNotifChime(volume = 0.8): void {
+  if (gameModeAudioGuard?.shouldPauseSounds()) return
   try {
     const ctx = getAudioContext()
     const now = ctx.currentTime
@@ -137,6 +149,7 @@ export function playFocusChime(
   type: 'focusComplete' | 'breakComplete' = 'focusComplete',
   volume = 0.75
 ): void {
+  if (gameModeAudioGuard?.shouldSuppressTimers()) return
   try {
     const ctx = getAudioContext()
     const now = ctx.currentTime
@@ -197,6 +210,7 @@ export function playAlarmPreset(
   preset: AlarmSoundPreset = 'chime',
   volume = 0.85
 ): void {
+  if (gameModeAudioGuard?.shouldSuppressTimers()) return
   try {
     const ctx = getAudioContext()
     const now = ctx.currentTime

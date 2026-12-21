@@ -11,6 +11,7 @@ import type {
   MonitorInfo
 } from '../../bindings/Vinta/backend/models.js'
 import { playNotifChime } from '../services/audioService'
+import { startGameModeSync } from '../services/gameModeSync'
 import { initIslandEvents } from '../services/islandEvents'
 import { getMonitorForOffset } from '../services/islandGestures'
 import type { IslandGestureController } from '../services/islandGestures'
@@ -374,6 +375,10 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     () => ctx.getBoundsForState(),
     () => ctx.getIsHidden()
   )
+  const stopGameModeSync = startGameModeSync({
+    onHideVinta: () => ctx.hideWidget('auto'),
+    onShowVinta: () => ctx.showWidget()
+  })
 
   const unsubStateTrim = Events.OnGlobal('vinta:state-change', () => {
     if (ctx.getExpanded() && !ctx.getIsHidden()) {
@@ -480,6 +485,7 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     clearTimeout(initSyncTimer1)
     clearTimeout(initSyncTimer2)
     stopIdleReconciler()
+    stopGameModeSync()
     unsubStateTrim()
     ctx.finishDragGesture()
     cleanupEvents()

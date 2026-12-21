@@ -886,7 +886,7 @@
             <PageDeck activePage={activePage ?? undefined} {expanded} />
           {/if}
         </div>
-        {#if !expanded && !isHidden && showModeIndicator}
+        {#if !expanded && !isHidden && showModeIndicator && activePrimaryId !== 'gamemode'}
           <div
             class="global-minimal-mode-indicator"
             use:islandTooltip={{ text: modeTooltip, position: 'bottom' }}
@@ -935,7 +935,7 @@
   {/if}
 
   <!-- Shrinking Timeout Bar -->
-  {#if isTimeoutActive && (shouldCurrentPageAutoHide || (activePage !== HomePage && (activePage !== MediaPage || !isMediaActive) && (activePage !== TimerPage || !isTimerActive))) && !expanded && !isHidden}
+  {#if isTimeoutActive && (shouldCurrentPageAutoHide || (activePage !== HomePage && (activePage !== MediaPage || !isMediaActive) && (activePage !== TimerPage || !isTimerActive) && (activePrimaryId !== 'gamemode' || !isGamingNow))) && !expanded && !isHidden}
     {#key hideTrigger}
       <div
         class="timeout-bar"
