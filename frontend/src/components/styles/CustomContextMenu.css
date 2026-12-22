@@ -69,3 +69,33 @@
   background: var(--vinta-border);
   margin: 4px 6px;
 }
+
+.ctx-menu {
+  transform-origin: top center;
+  animation: vintaCtxMenuIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ctx-menu.is-instant {
+  animation: none;
+}
+
+@keyframes vintaCtxMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+:global(html[data-low-spec='true']) .ctx-menu {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx-menu {
+    animation: none !important;
+  }
+}

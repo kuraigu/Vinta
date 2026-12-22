@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
   import type { ComponentType } from 'svelte'
-  import { slide } from 'svelte/transition'
   import { Events } from '$lib/events'
   import { portal, getUiScale, clampToBounds } from '../utils/portal'
 
@@ -110,9 +109,9 @@
   use:mountMenuPortal
   use:clickOutside
   class="ctx-menu no-swipe"
+  class:is-instant={instant}
   style="left: {adjustedX / getUiScale()}px; top: {adjustedY / getUiScale()}px;"
-  transition:slide={{ duration: instant ? 0 : 100, axis: 'y' }}
-  onintroend={() => Events.Emit('vinta:resync-bounds')}
+  onanimationend={() => Events.Emit('vinta:resync-bounds')}
   onmousedown={stopPropagation}
   role="menu"
   tabindex="-1"

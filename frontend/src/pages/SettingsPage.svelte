@@ -50,8 +50,11 @@
 
   let searchQuery = $state('')
   let isSearching = $derived(searchQuery.trim().length > 0)
+  let highlightedSetting = $state<{ label: string; nonce: number } | null>(null)
+  let highlightNonce = 0
 
   setContext('settingsSearchQuery', () => '')
+  setContext('settingsHighlightTarget', () => highlightedSetting)
 
   const searchMatches = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -68,8 +71,12 @@
     })
   })
 
-  function jumpToTab(tabId: string) {
+  function jumpToTab(tabId: string, labelKey: string) {
     $activeSettingsTabStore = tabId
+    highlightedSetting = {
+      label: $tStore(labelKey),
+      nonce: ++highlightNonce
+    }
     searchQuery = ''
   }
 </script>
@@ -96,7 +103,7 @@
                 <button
                   type="button"
                   class="settings-search-row"
-                  onclick={() => jumpToTab(match.tabId)}
+                  onclick={() => jumpToTab(match.tabId, match.labelKey)}
                 >
                   <div class="settings-search-row-text">
                     <span class="settings-search-label">

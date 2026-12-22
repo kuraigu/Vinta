@@ -410,15 +410,24 @@
 
 .announcement-collapsed-preview {
   display: block;
-  width: 100%;
+  width: calc(100% + 28px);
+  margin: 0 -14px -12px;
   aspect-ratio: 2.4 / 1;
-  max-height: 112px;
-  border-radius: 8px;
+  max-height: 120px;
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid var(--vinta-border);
+  border-top: 1px solid var(--vinta-border);
+  border-bottom: none;
+  border-left: none;
+  border-right: none;
   background: var(--vinta-contrast-bg);
   padding: 0;
   cursor: pointer;
+}
+
+.announcement-collapsed-preview.is-expanded {
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--vinta-border);
 }
 
 .announcement-collapsed-preview-img {

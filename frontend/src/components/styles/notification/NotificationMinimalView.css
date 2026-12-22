@@ -161,3 +161,28 @@
   object-fit: cover;
   display: block;
 }
+
+.banner-view {
+  animation: vintaNotifBannerIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes vintaNotifBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:global(html[data-low-spec='true']) .banner-view {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-view {
+    animation: none !important;
+  }
+}

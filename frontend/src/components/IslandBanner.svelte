@@ -18,6 +18,7 @@
   } from '../stores/bannerStore'
   import {
     animScaleStore,
+    effectiveLowSpecStore,
     expandOnLastPageStore,
     resumeBannerEnabledStore,
     tStore
@@ -145,13 +146,45 @@
     dismissBanner(item.id)
   }
 
+  function handleStackFocusOut(e: FocusEvent) {
+    const current = e.currentTarget as HTMLElement | null
+    const next = e.relatedTarget as Node | null
+    if (current && next && current.contains(next)) {
+      return
+    }
+    handleStackLeave()
+  }
+
+  $effect(function cleanupHoverLeaveTimer() {
+    return () => {
+      if (hoverLeaveTimer) {
+        clearTimeout(hoverLeaveTimer)
+        hoverLeaveTimer = null
+      }
+    }
+  })
+
+  $effect(function pruneMeasuredHeights() {
+    const activeKeys = new Set(
+      visibleBanners.map((b) => `${b.id}:${b.createdAt}`)
+    )
+    const keys = Object.keys(measuredHeights)
+    if (keys.some((k) => !activeKeys.has(k))) {
+      const next: Record<string, number> = {}
+      for (const k of keys) {
+        if (activeKeys.has(k)) next[k] = measuredHeights[k]
+      }
+      measuredHeights = next
+    }
+  })
+
   $effect(function resetHoverWhenEmpty() {
     if (visibleBanners.length === 0) {
       isStackHovered = false
     }
   })
 
-  $effect(function autoDismissFallbackForReducedMotion() {
+  $effect(function autoDismissFallbackWithoutAnimation() {
     const frontItem = visibleBanners[0]
     if (!frontItem || $undoToastStore || isStackHovered) {
       return
@@ -159,7 +192,9 @@
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!reducedMotion) {
+    const animationDisabled =
+      reducedMotion || $effectiveLowSpecStore || $animScaleStore <= 0
+    if (!animationDisabled) {
       return
     }
 
@@ -193,7 +228,7 @@
     onmouseenter={handleStackEnter}
     onmouseleave={handleStackLeave}
     onfocusin={handleStackEnter}
-    onfocusout={handleStackLeave}
+    onfocusout={handleStackFocusOut}
   >
     <div class="resume-banner-deck">
       {#each visibleBanners as item, index (`${item.id}:${item.createdAt}`)}

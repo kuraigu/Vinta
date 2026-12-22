@@ -93,3 +93,13 @@
   color: var(--vinta-clear-btn-hover-text);
   box-shadow: var(--vinta-clear-btn-hover-border);
 }
+
+:global(html[data-low-spec='true']) .vinta-header-btn {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinta-header-btn {
+    transition: none !important;
+  }
+}

@@ -559,10 +559,11 @@
                         />
                       </button>
 
-                      {#if !isExpanded && previewImage && !failedPreviewImages.has(previewImage)}
+                      {#if previewImage && !failedPreviewImages.has(previewImage)}
                         <button
                           type="button"
                           class="announcement-collapsed-preview"
+                          class:is-expanded={isExpanded}
                           onclick={() => toggleAnnouncement(item)}
                           aria-label={item.title}
                         >
@@ -578,6 +579,14 @@
                       {/if}
 
                     {#if isExpanded}
+                      {@const expandedBody = previewImage
+                        ? item.body.replace(
+                            new RegExp(
+                              `!\\[[^\\]]*\\]\\(${previewImage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)\\s*`
+                            ),
+                            ''
+                          )
+                        : item.body}
                       <div class="feed-card-expand-body">
                         <div class="author-meta-row">
                           <div class="author-info-box">
@@ -604,9 +613,9 @@
                           </div>
                         </div>
 
-                        {#if item.body}
+                        {#if expandedBody.trim()}
                           <div class="feed-card-markdown">
-                            <MarkdownViewer content={item.body} />
+                            <MarkdownViewer content={expandedBody} />
                           </div>
                         {/if}
 

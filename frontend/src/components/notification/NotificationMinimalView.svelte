@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { fly } from 'svelte/transition'
   import {
     Calendar,
     ChevronUp,
@@ -61,7 +60,7 @@
 
 <div class="banner-view-container">
   {#key latest.id}
-    <div class="banner-view" in:fly={{ y: -6, duration: 140 }}>
+    <div class="banner-view">
       <div class="icon-wrapper">
         <div class="banner-icon">
           {#if canRenderImage(brand.icon)}
