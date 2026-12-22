@@ -2348,21 +2348,45 @@
     }
   })
 
-  let autoSwitchedToGameMode = false
+  const GAME_MODE_AUTO_SWITCH_DELAY_MS = 3000
+  let autoSwitchedGameKey = ''
+  let autoSwitchTimer: ReturnType<typeof setTimeout> | null = null
 
   $effect(function autoSwitchGameModePillEffect() {
     const active = $gameModeEnabledStore && $gamingStateStore.active
     const wantSwitch = $gameModeAutoSwitchPageStore && !$gameModeHideVintaStore
-    if (active && wantSwitch && !autoSwitchedToGameMode) {
-      const gm = PAGE_MAPPINGS.gamemode
-      if (gm && !expanded && $activePageIdStore !== 'gamemode') {
-        autoSwitchedToGameMode = true
-        navigateTo(gm.page, gm.config, false)
-      }
-    } else if (!active && autoSwitchedToGameMode) {
-      autoSwitchedToGameMode = false
+    const gameKey = active
+      ? ($gamingStateStore.exeName || $gamingStateStore.appName || 'active')
+      : ''
+
+    if (autoSwitchTimer) {
+      clearTimeout(autoSwitchTimer)
+      autoSwitchTimer = null
+    }
+
+    if (active && wantSwitch && gameKey !== autoSwitchedGameKey) {
+      autoSwitchTimer = setTimeout(() => {
+        autoSwitchTimer = null
+        const stillActive = $gameModeEnabledStore && $gamingStateStore.active
+        const stillWant = $gameModeAutoSwitchPageStore && !$gameModeHideVintaStore
+        if (!stillActive || !stillWant || expanded) return
+        const gm = PAGE_MAPPINGS.gamemode
+        if (gm && $activePageIdStore !== 'gamemode') {
+          autoSwitchedGameKey = gameKey
+          navigateTo(gm.page, gm.config, false)
+        }
+      }, GAME_MODE_AUTO_SWITCH_DELAY_MS)
+    } else if (!active && autoSwitchedGameKey) {
+      autoSwitchedGameKey = ''
       if ($activePageIdStore === 'gamemode' && !expanded) {
         navigateTo(HomePage, homeConfig, false)
+      }
+    }
+
+    return () => {
+      if (autoSwitchTimer) {
+        clearTimeout(autoSwitchTimer)
+        autoSwitchTimer = null
       }
     }
   })

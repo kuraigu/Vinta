@@ -387,10 +387,10 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
       const lowSpec = get(effectiveLowSpecStore)
       const delayMs = ctx.getIsHidden()
         ? lowSpec
-          ? 4000
-          : 20000
+          ? 20000
+          : 45000
         : lowSpec
-          ? 30000
+          ? 120000
           : 180000
       ctx.bounds.scheduleTrimMemory(delayMs)
     }

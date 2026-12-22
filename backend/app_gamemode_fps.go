@@ -49,6 +49,14 @@ var (
 		Data4: [8]byte{0xA6, 0xAD, 0xF0, 0x3C, 0xFE, 0xD5, 0xD3, 0xC9},
 	}
 
+	// Microsoft-Windows-DxgKrnl {802EC45A-1E99-4B83-9920-87C98277BA9D}
+	dxgKrnlProviderGUID = windows.GUID{
+		Data1: 0x802EC45A,
+		Data2: 0x1E99,
+		Data3: 0x4B83,
+		Data4: [8]byte{0x99, 0x20, 0x87, 0xC9, 0x82, 0x77, 0xBA, 0x9D},
+	}
+
 	fpsMu           sync.Mutex
 	fpsRunning      bool
 	fpsTraceHandle  = invalidTraceHandle
@@ -56,6 +64,7 @@ var (
 	fpsStopCh       chan struct{}
 	fpsFrameCount   atomic.Uint64
 	fpsTargetPID    atomic.Uint32
+	fpsLastDxgiNs   atomic.Int64
 	fpsCallbackOnce sync.Once
 	fpsCallbackPtr  uintptr
 	fpsSamplesMu    sync.Mutex
@@ -314,6 +323,7 @@ func (a *App) SetGameModeFpsTargetExe(exeName string) {
 	prev := fpsTargetPID.Swap(pid)
 	if prev != pid {
 		fpsFrameCount.Store(0)
+		fpsLastDxgiNs.Store(0)
 		fpsSamplesMu.Lock()
 		fpsLastFrameNs = 0
 		fpsFrameDeltas = nil
@@ -325,15 +335,32 @@ func fpsEventRecordCallback(rec *eventRecord) uintptr {
 	if rec == nil {
 		return 0
 	}
-	if rec.EventHeader.EventDescriptor.ID != dxgiPresentStartEventID {
+	id := rec.EventHeader.EventDescriptor.ID
+	provider := rec.EventHeader.ProviderID
+	nowNs := time.Now().UnixNano()
+
+	isDxgi := provider == dxgiProviderGUID && (id == dxgiPresentStartEventID || id == dxgiPresentMultiEventID)
+	isDxgKrnl := provider == dxgKrnlProviderGUID && id == dxgKrnlPresentInfoEventID
+	if !isDxgi && !isDxgKrnl {
 		return 0
 	}
+
 	targetPID := fpsTargetPID.Load()
 	if targetPID != 0 && rec.EventHeader.ProcessID != targetPID {
 		return 0
 	}
+
+	if isDxgi {
+		fpsLastDxgiNs.Store(nowNs)
+	} else {
+		// Avoid double-counting when DXGI present events are already arriving for the target process.
+		lastDxgi := fpsLastDxgiNs.Load()
+		if lastDxgi > 0 && nowNs-lastDxgi < int64(2*time.Second) {
+			return 0
+		}
+	}
+
 	fpsFrameCount.Add(1)
-	nowNs := time.Now().UnixNano()
 	fpsSamplesMu.Lock()
 	if fpsLastFrameNs > 0 {
 		deltaMs := float64(nowNs-fpsLastFrameNs) / 1e6
@@ -468,6 +495,18 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 		return
 	}
 
+	// Best-effort DxgKrnl provider for DX9/OpenGL/Vulkan and swapchains that bypass DXGI event 42.
+	_, _, _ = procEnableTraceEx2.Call(
+		sessionHandle,
+		uintptr(unsafe.Pointer(&dxgKrnlProviderGUID)),
+		eventControlCodeEnable,
+		traceLevelInformation,
+		0xFFFFFFFFFFFFFFFF,
+		0,
+		0,
+		0,
+	)
+
 	var logfile eventTraceLogfileW
 	logfile.LoggerName = sessionNamePtr
 	logfile.ProcessTraceMode = 0x10000000 | 0x00000100 // PROCESS_TRACE_MODE_EVENT_RECORD | PROCESS_TRACE_MODE_REAL_TIME
@@ -522,6 +561,9 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 
+	idleTicks := 0
+	selfPID := windows.GetCurrentProcessId()
+
 	for {
 		select {
 		case <-stopCh:
@@ -533,8 +575,24 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			fpsFrameDeltas = nil
 			fpsSamplesMu.Unlock()
 			if frames > 0 {
+				idleTicks = 0
 				onePercentLow, stutters := computeFramePacingMetrics(samples)
 				emitFpsEvent(int(frames), true, false, onePercentLow, stutters)
+				continue
+			}
+
+			idleTicks++
+			if idleTicks >= 3 {
+				// Fall back to the active foreground PID when a launcher/wrapper PID emits no frames.
+				fg, _, _ := procGetForegroundWindow.Call()
+				if fg != 0 {
+					fgPID := winPID(fg)
+					if fgPID != 0 && fgPID != selfPID && fgPID != fpsTargetPID.Load() {
+						fpsTargetPID.Store(fgPID)
+						fpsLastDxgiNs.Store(0)
+					}
+				}
+				emitFpsEvent(0, true, false, 0, 0)
 			}
 		}
 	}
