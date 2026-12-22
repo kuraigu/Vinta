@@ -857,31 +857,41 @@
       </DockButton>
       {#if ($gameModeEnabledStore && $gamingStateStore.active) || $effectiveLowSpecStore}
         {@const gamingNow = $gameModeEnabledStore && $gamingStateStore.active}
-        {@const extraGames = Math.max(0, $gamingStateStore.games.length - 1)}
-        {@const primaryGameName =
-          $gamingStateStore.appName || $tStore('gamemode.status_game_fallback')}
-        <DockButton
-          tooltip={gamingNow
-            ? $tStore('gamemode.status_gaming', {
-                app:
-                  extraGames > 0
-                    ? `${primaryGameName} (+${extraGames})`
-                    : primaryGameName
-              })
-            : $tStore('gamemode.low_spec_active')}
-          tooltipPosition="bottom"
-          active={activePage === GameModePage}
-          onclick={(e: MouseEvent) => {
-            e.stopPropagation()
-            navigate(GameModePage, gameModeConfig, true)
-          }}
-        >
-          {#if gamingNow}
-            <Gamepad2 size={16} />
-          {:else}
-            <Zap size={16} />
-          {/if}
-        </DockButton>
+        {@const gameModeInStrip =
+          visiblePinnedItems.some(
+            (it) => it.id.replace(/-dynamic$/, '') === 'gamemode'
+          ) ||
+          visibleDynamicItems.some(
+            (it) => it.id.replace(/-dynamic$/, '') === 'gamemode'
+          )}
+        {#if !gamingNow || !gameModeInStrip}
+          {@const extraGames = Math.max(0, $gamingStateStore.games.length - 1)}
+          {@const primaryGameName =
+            $gamingStateStore.appName ||
+            $tStore('gamemode.status_game_fallback')}
+          <DockButton
+            tooltip={gamingNow
+              ? $tStore('gamemode.status_gaming', {
+                  app:
+                    extraGames > 0
+                      ? `${primaryGameName} (+${extraGames})`
+                      : primaryGameName
+                })
+              : $tStore('gamemode.low_spec_active')}
+            tooltipPosition="bottom"
+            active={activePage === GameModePage}
+            onclick={(e: MouseEvent) => {
+              e.stopPropagation()
+              navigate(GameModePage, gameModeConfig, true)
+            }}
+          >
+            {#if gamingNow}
+              <Gamepad2 size={16} />
+            {:else}
+              <Zap size={16} />
+            {/if}
+          </DockButton>
+        {/if}
       {/if}
     </div>
   </div>

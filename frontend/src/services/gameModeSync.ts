@@ -162,15 +162,15 @@ export function startGameModeSync(opts?: {
     }
 
     if (active) {
-      if (typeof TrimMemory === 'function') {
-        void TrimMemory().catch(() => {})
-      }
       if (get(memoryCleanerConfigStore).autoCleanOnGameStart) {
         runAutoClean({ force: true })
       }
       if (get(gameModeHideVintaStore)) {
         hidForGame = true
         opts?.onHideVinta?.()
+        if (typeof TrimMemory === 'function') {
+          void TrimMemory().catch(() => {})
+        }
       }
     } else if (hidForGame) {
       hidForGame = false
