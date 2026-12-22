@@ -1,12 +1,13 @@
 <!--
-  @fileoverview Unified Game Mode, Low Spec Mode, and live System Stats page.
+  @fileoverview Unified Game Mode, Low Spec Mode, Game Library, Stutter Stabilizer,
+  Memory Cleaner, and live System Stats page using SidebarLayout.
 -->
 <script lang="ts" module>
   import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 148, h: 34, r: 16 },
-    expanded: { w: ISLAND_WIDTH_TIERS.standard, h: 404, r: 28 }
+    expanded: { w: ISLAND_WIDTH_TIERS.wide, h: 495, r: 30 }
   }
 </script>
 
@@ -19,23 +20,28 @@
     EyeOff,
     Gamepad2,
     Gauge,
+    Layers,
     Settings,
+    ShieldCheck,
+    SlidersHorizontal,
     VolumeX,
     Zap
   } from 'lucide-svelte'
   import GameLibraryCard from '../components/gaming/GameLibraryCard.svelte'
   import GameModeMinimalCard from '../components/gaming/GameModeMinimalCard.svelte'
   import IslandPage from '../components/IslandPage.svelte'
-  import PageHeader from '../components/PageHeader.svelte'
-  import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import LowSpecInfoPopover from '../components/LowSpecInfoPopover.svelte'
+  import MemoryCleanerCard from '../components/gaming/MemoryCleanerCard.svelte'
   import ScrollView from '../components/ScrollView.svelte'
+  import SidebarLayout, {
+    type SidebarNavItem
+  } from '../components/SidebarLayout.svelte'
   import BentoCard from '../components/BentoCard.svelte'
+  import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import SettingActionButton, {
     type SettingButtonStatus
   } from '../components/settings/SettingActionButton.svelte'
   import SettingItem from '../components/settings/SettingItem.svelte'
-  import SettingSectionHeader from '../components/settings/SettingSectionHeader.svelte'
   import StutterStabilizerCard from '../components/gaming/StutterStabilizerCard.svelte'
   import ToggleSwitch from '../components/ToggleSwitch.svelte'
   import { EnableGameModeFpsPermission } from '../../bindings/Vinta/backend/app'
@@ -75,8 +81,25 @@
     ((page: unknown, config: unknown, expand?: boolean) => void) | undefined
   >('navigate')
 
+  let activeTab = $state<string>('overview')
   let gameIcons = $state<Record<string, string>>({})
   let fpsPermStatus = $state<SettingButtonStatus>('idle')
+
+  let sidebarItems = $derived<SidebarNavItem[]>([
+    { id: 'overview', label: $tStore('gamemode.tab_overview'), icon: Gamepad2 },
+    { id: 'library', label: $tStore('gamemode.tab_library'), icon: Layers },
+    {
+      id: 'stabilizer',
+      label: $tStore('gamemode.tab_stabilizer'),
+      icon: ShieldCheck
+    },
+    { id: 'memory', label: $tStore('gamemode.tab_memory'), icon: Activity },
+    {
+      id: 'minimal',
+      label: $tStore('gamemode.tab_minimal'),
+      icon: SlidersHorizontal
+    }
+  ])
 
   async function handleEnableFpsPermission() {
     if (typeof EnableGameModeFpsPermission !== 'function') return
@@ -241,362 +264,372 @@
     {/snippet}
 
     {#snippet expandedContent()}
-      <div class="gamemode-content">
-        <ScrollView class="gamemode-scroll">
-          <PageHeader title={$tStore('gamemode.title')}>
-            {#snippet actions()}
-              <HeaderActionButton
-                variant="ghost"
-                onclick={openGamingSettings}
-                tooltip={{
-                  text: $tStore('gamemode.open_gaming_settings'),
-                  position: 'top'
-                }}
-                ariaLabel={$tStore('gamemode.open_gaming_settings')}
-              >
-                <Settings size={16} />
-              </HeaderActionButton>
-            {/snippet}
-          </PageHeader>
+      <SidebarLayout
+        title={$tStore('gamemode.title')}
+        items={sidebarItems}
+        activeId={activeTab}
+        onSelect={(id) => (activeTab = id)}
+        sidebarWidth="148px"
+      >
+        {#snippet sidebarFooter()}
+          <HeaderActionButton
+            variant="ghost"
+            onclick={openGamingSettings}
+            tooltip={{
+              text: $tStore('gamemode.open_gaming_settings'),
+              position: 'top'
+            }}
+            ariaLabel={$tStore('gamemode.open_gaming_settings')}
+          >
+            <Settings size={16} />
+          </HeaderActionButton>
+        {/snippet}
 
-          <div class="gamemode-cards">
-            <BentoCard variant="group">
-              <div class="gamemode-dual-strip">
-                <button
-                  type="button"
-                  class="gamemode-status-cell"
-                  class:is-active={isGameModeRunning}
-                  class:is-armed={$gameModeEnabledStore && !isGameModeRunning}
-                  aria-pressed={$gameModeEnabledStore}
-                  aria-label={$tStore('gamemode.enable_label')}
-                  use:islandTooltip={{
-                    text: $tStore('gamemode.enable_desc'),
-                    position: 'top'
-                  }}
-                  onclick={toggleGameMode}
-                >
-                  <div class="gamemode-emblem-wrap">
-                    <span class="gamemode-glow-halo" aria-hidden="true"></span>
-                    <span class="gamemode-pulse-ring" aria-hidden="true"></span>
-                    <div
-                      class="gamemode-emblem"
-                      class:is-game={isGameModeRunning &&
-                        detectedGames.length === 1}
+        {#snippet content()}
+          <ScrollView class="gamemode-scroll">
+            <div class="gamemode-cards">
+              {#if activeTab === 'overview'}
+                <BentoCard variant="group">
+                  <div class="gamemode-dual-strip">
+                    <button
+                      type="button"
+                      class="gamemode-status-cell"
+                      class:is-active={isGameModeRunning}
+                      class:is-armed={$gameModeEnabledStore && !isGameModeRunning}
+                      aria-pressed={$gameModeEnabledStore}
+                      aria-label={$tStore('gamemode.enable_label')}
+                      use:islandTooltip={{
+                        text: $tStore('gamemode.enable_desc'),
+                        position: 'top'
+                      }}
+                      onclick={toggleGameMode}
                     >
-                      {#if isGameModeRunning && detectedGames.length > 1}
-                        <div class="gamemode-icon-stack">
-                          {#each detectedGames.slice(0, 2) as game (getGameIconKey(game))}
-                            {@const iconUri = gameIcons[getGameIconKey(game)]}
-                            <div class="gamemode-stack-tile">
-                              {#if iconUri}
-                                <img
-                                  src={iconUri}
-                                  alt=""
-                                  class="gamemode-app-img"
-                                />
-                              {:else}
-                                <Gamepad2 size={14} />
-                              {/if}
+                      <div class="gamemode-emblem-wrap">
+                        <span class="gamemode-glow-halo" aria-hidden="true"></span>
+                        <span class="gamemode-pulse-ring" aria-hidden="true"></span>
+                        <div
+                          class="gamemode-emblem"
+                          class:is-game={isGameModeRunning}
+                        >
+                          {#if isGameModeRunning && detectedGames.length > 1}
+                            <div class="gamemode-icon-stack">
+                              {#each detectedGames.slice(0, 2) as game (getGameIconKey(game))}
+                                {@const iconUri = gameIcons[getGameIconKey(game)]}
+                                <div class="gamemode-stack-tile">
+                                  {#if iconUri}
+                                    <img
+                                      src={iconUri}
+                                      alt=""
+                                      class="gamemode-app-img"
+                                    />
+                                  {:else}
+                                    <Gamepad2 size={14} />
+                                  {/if}
+                                </div>
+                              {/each}
                             </div>
-                          {/each}
+                          {:else if isGameModeRunning && detectedGames.length === 1}
+                            {@const primaryGame = detectedGames[0]}
+                            {@const iconUri =
+                              gameIcons[getGameIconKey(primaryGame)]}
+                            {#if iconUri}
+                              <img src={iconUri} alt="" class="gamemode-app-img" />
+                            {:else}
+                              <Gamepad2 size={20} />
+                            {/if}
+                          {:else}
+                            <Gamepad2 size={20} />
+                          {/if}
                         </div>
-                      {:else if isGameModeRunning && detectedGames.length === 1}
-                        {@const primaryGame = detectedGames[0]}
-                        {@const iconUri =
-                          gameIcons[getGameIconKey(primaryGame)]}
-                        {#if iconUri}
-                          <img src={iconUri} alt="" class="gamemode-app-img" />
-                        {:else}
-                          <Gamepad2 size={20} />
-                        {/if}
-                      {:else}
-                        <Gamepad2 size={20} />
-                      {/if}
-                    </div>
-                  </div>
-                  <div class="gamemode-cell-copy">
-                    <span class="gamemode-cell-title">
-                      {#if isGameModeRunning && detectedGames.length > 1}
-                        {$tStore('gamemode.status_gaming_multi', {
-                          count: detectedGames.length
-                        })}
-                      {:else if isGameModeRunning}
-                        {cleanGameDisplayName(detectedGames[0]) ||
-                          $tStore('gamemode.status_game_fallback')}
-                      {:else if $gameModeEnabledStore}
-                        {$tStore('gamemode.status_listening')}
-                      {:else}
-                        {$tStore('gamemode.status_off')}
-                      {/if}
-                    </span>
-                    <span class="gamemode-cell-sub">
-                      {#if isGameModeRunning}
-                        {detectedGames[0]?.exeName ||
-                          $tStore('gamemode.badge_running')}
-                      {:else if $gameModeEnabledStore}
-                        {$tStore('gamemode.status_idle')}
-                      {:else}
-                        {$tStore('gamemode.turn_off')}
-                      {/if}
-                    </span>
-                  </div>
-                </button>
-
-                <div class="gamemode-strip-divider" aria-hidden="true"></div>
-
-                <div class="gamemode-low-spec-slot">
-                  <button
-                    type="button"
-                    class="gamemode-status-cell is-low-spec-cell"
-                    class:is-active={$effectiveLowSpecStore}
-                    aria-pressed={$lowSpecModeStore}
-                    aria-label={$tStore('gamemode.low_spec_label')}
-                    use:islandTooltip={{
-                      text: $tStore('gamemode.low_spec_desc'),
-                      position: 'top'
-                    }}
-                    onclick={toggleLowSpecMode}
-                  >
-                    <div class="gamemode-emblem-wrap">
-                      <span class="gamemode-glow-halo" aria-hidden="true"></span>
-                      <span class="gamemode-pulse-ring" aria-hidden="true"></span>
-                      <div class="gamemode-emblem">
-                        <Zap size={20} />
                       </div>
-                    </div>
-                    <div class="gamemode-cell-copy">
-                      <span class="gamemode-cell-title">
-                        {$effectiveLowSpecStore
-                          ? $tStore('gamemode.badge_low_spec')
-                          : $tStore('gamemode.low_spec_inactive')}
-                      </span>
-                      <span class="gamemode-cell-sub">
-                        {$effectiveLowSpecStore
-                          ? $tStore('gamemode.low_spec_active')
-                          : $tStore('gamemode.status_idle')}
-                      </span>
-                    </div>
-                  </button>
-                  <div class="gamemode-low-spec-info">
-                    <LowSpecInfoPopover />
-                  </div>
-                </div>
-              </div>
-
-              {#if isGameModeRunning && detectedGames.length > 1}
-                <div class="gamemode-detected-list">
-                  {#each detectedGames as game (getGameIconKey(game))}
-                    {@const iconUri = gameIcons[getGameIconKey(game)]}
-                    <div class="gamemode-detected-item">
-                      <div class="gamemode-detected-icon">
-                        {#if iconUri}
-                          <img src={iconUri} alt="" class="gamemode-app-img" />
-                        {:else}
-                          <Gamepad2 size={12} />
-                        {/if}
-                      </div>
-                      <span class="gamemode-detected-name">
-                        {cleanGameDisplayName(game) ||
-                          $tStore('gamemode.status_game_fallback')}
-                      </span>
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-            </BentoCard>
-
-            <BentoCard variant="group">
-              <SettingItem
-                label={$tStore('gamemode.auto_low_spec_label')}
-                description={$tStore('gamemode.auto_low_spec_desc')}
-                icon={Zap}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModeLowSpecStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.auto_low_spec_label')}
-                  onchange={(val) => ($gameModeLowSpecStore = val)}
-                />
-              </SettingItem>
-              <SettingItem
-                label={$tStore('gamemode.auto_dnd_label')}
-                description={$tStore('gamemode.auto_dnd_desc')}
-                icon={BellOff}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModeDndStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.auto_dnd_label')}
-                  onchange={(val) => ($gameModeDndStore = val)}
-                />
-              </SettingItem>
-              <SettingItem
-                label={$tStore('gamemode.hide_vinta_label')}
-                description={$tStore('gamemode.hide_vinta_desc')}
-                icon={EyeOff}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModeHideVintaStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.hide_vinta_label')}
-                  onchange={(val) => ($gameModeHideVintaStore = val)}
-                />
-              </SettingItem>
-              <SettingItem
-                label={$tStore('gamemode.pause_sounds_label')}
-                description={$tStore('gamemode.pause_sounds_desc')}
-                icon={VolumeX}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModePauseSoundsStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.pause_sounds_label')}
-                  onchange={(val) => ($gameModePauseSoundsStore = val)}
-                />
-              </SettingItem>
-              <SettingItem
-                label={$tStore('gamemode.suppress_timers_label')}
-                description={$tStore('gamemode.suppress_timers_desc')}
-                icon={AlarmClockOff}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModeSuppressTimersStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.suppress_timers_label')}
-                  onchange={(val) => ($gameModeSuppressTimersStore = val)}
-                />
-              </SettingItem>
-              <SettingItem
-                label={$tStore('gamemode.show_fps_minimal_label')}
-                description={$tStore('gamemode.show_fps_minimal_desc')}
-                icon={Gauge}
-                disabled={!$gameModeEnabledStore}
-              >
-                <ToggleSwitch
-                  checked={$gameModeShowFpsMinimalStore}
-                  disabled={!$gameModeEnabledStore}
-                  ariaLabel={$tStore('gamemode.show_fps_minimal_label')}
-                  onchange={(val) => ($gameModeShowFpsMinimalStore = val)}
-                />
-              </SettingItem>
-              {#if $gameModeShowFpsMinimalStore && $gameModeFpsStore.permissionRequired}
-                <SettingItem
-                  label={$tStore('gamemode.fps_perm_label')}
-                  description={$tStore('gamemode.fps_perm_desc')}
-                  icon={Gauge}
-                  flexCol={true}
-                >
-                  <SettingActionButton
-                    variant="default"
-                    status={fpsPermStatus}
-                    successLabel={$tStore('gamemode.fps_perm_done')}
-                    fullWidth={true}
-                    onclick={() => void handleEnableFpsPermission()}
-                  >
-                    {$tStore('gamemode.fps_perm_btn')}
-                  </SettingActionButton>
-                </SettingItem>
-              {/if}
-            </BentoCard>
-
-            <SettingSectionHeader title={$tStore('gamemode.section_library')} />
-            <GameLibraryCard />
-
-            <GameModeMinimalCard />
-
-            <SettingSectionHeader title={$tStore('gamemode.section_stabilizer')} />
-            <StutterStabilizerCard />
-
-            <BentoCard variant="group">
-              <div class="gamemode-stats-card">
-                <div class="gamemode-stats-header">
-                  <div class="gamemode-stats-title-group">
-                    <Activity size={14} class="gamemode-stats-icon" />
-                    <span class="gamemode-stats-title">
-                      {$tStore('performance.title')}
-                    </span>
-                  </div>
-                  {#if isGameModeRunning && $gameModeDndStore && $effectiveDndStore}
-                    <span class="gamemode-dnd-pill">
-                      <BellOff size={12} />
-                      <span>{$tStore('gamemode.badge_dnd')}</span>
-                    </span>
-                  {/if}
-                </div>
-
-                <div class="gamemode-meters">
-                  {#if isGameModeRunning && $gameModeFpsStore.available && $gameModeFpsStore.onePercentLow > 0}
-                    <div class="gamemode-meter-row">
-                      <div class="gamemode-meter-meta">
-                        <span class="gamemode-meter-label">1% LOW</span>
-                        <span class="gamemode-meter-value">
-                          {$gameModeFpsStore.onePercentLow} FPS
-                          {#if $gameModeFpsStore.stutters > 0}
-                            · {$gameModeFpsStore.stutters} hitch{$gameModeFpsStore.stutters === 1 ? '' : 'es'}
+                      <div class="gamemode-cell-copy">
+                        <span class="gamemode-cell-title">
+                          {#if isGameModeRunning && detectedGames.length > 1}
+                            {$tStore('gamemode.status_gaming_multi', {
+                              count: detectedGames.length
+                            })}
+                          {:else if isGameModeRunning}
+                            {cleanGameDisplayName(detectedGames[0]) ||
+                              $tStore('gamemode.status_game_fallback')}
+                          {:else if $gameModeEnabledStore}
+                            {$tStore('gamemode.status_listening')}
+                          {:else}
+                            {$tStore('gamemode.status_off')}
+                          {/if}
+                        </span>
+                        <span class="gamemode-cell-sub">
+                          {#if isGameModeRunning}
+                            {detectedGames[0]?.exeName ||
+                              $tStore('gamemode.badge_running')}
+                          {:else if $gameModeEnabledStore}
+                            {$tStore('gamemode.status_idle')}
+                          {:else}
+                            {$tStore('gamemode.turn_off')}
                           {/if}
                         </span>
                       </div>
+                    </button>
+
+                    <div class="gamemode-strip-divider" aria-hidden="true"></div>
+
+                    <div class="gamemode-low-spec-slot">
+                      <button
+                        type="button"
+                        class="gamemode-status-cell is-low-spec-cell"
+                        class:is-active={$effectiveLowSpecStore}
+                        aria-pressed={$lowSpecModeStore}
+                        aria-label={$tStore('gamemode.low_spec_label')}
+                        use:islandTooltip={{
+                          text: $tStore('gamemode.low_spec_desc'),
+                          position: 'top'
+                        }}
+                        onclick={toggleLowSpecMode}
+                      >
+                        <div class="gamemode-emblem-wrap">
+                          <span class="gamemode-glow-halo" aria-hidden="true"></span>
+                          <span class="gamemode-pulse-ring" aria-hidden="true"></span>
+                          <div class="gamemode-emblem">
+                            <Zap size={20} />
+                          </div>
+                        </div>
+                        <div class="gamemode-cell-copy">
+                          <span class="gamemode-cell-title">
+                            {$effectiveLowSpecStore
+                              ? $tStore('gamemode.badge_low_spec')
+                              : $tStore('gamemode.low_spec_inactive')}
+                          </span>
+                          <span class="gamemode-cell-sub">
+                            {$effectiveLowSpecStore
+                              ? $tStore('gamemode.low_spec_active')
+                              : $tStore('gamemode.status_idle')}
+                          </span>
+                        </div>
+                      </button>
+                      <div class="gamemode-low-spec-info">
+                        <LowSpecInfoPopover />
+                      </div>
+                    </div>
+                  </div>
+
+                  {#if isGameModeRunning && detectedGames.length > 1}
+                    <div class="gamemode-detected-list">
+                      {#each detectedGames as game (getGameIconKey(game))}
+                        {@const iconUri = gameIcons[getGameIconKey(game)]}
+                        <div class="gamemode-detected-item">
+                          <div class="gamemode-detected-icon">
+                            {#if iconUri}
+                              <img src={iconUri} alt="" class="gamemode-app-img" />
+                            {:else}
+                              <Gamepad2 size={12} />
+                            {/if}
+                          </div>
+                          <span class="gamemode-detected-name">
+                            {cleanGameDisplayName(game) ||
+                              $tStore('gamemode.status_game_fallback')}
+                          </span>
+                        </div>
+                      {/each}
                     </div>
                   {/if}
+                </BentoCard>
 
-                  <div
-                    class="gamemode-meter-row"
-                    use:islandTooltip={{ text: `CPU: ${cpuPct}%` }}
+                <BentoCard variant="group">
+                  <SettingItem
+                    label={$tStore('gamemode.auto_low_spec_label')}
+                    description={$tStore('gamemode.auto_low_spec_desc')}
+                    icon={Zap}
+                    disabled={!$gameModeEnabledStore}
                   >
-                    <div class="gamemode-meter-meta">
-                      <span class="gamemode-meter-label">CPU</span>
-                      <span class="gamemode-meter-value">{cpuPct}%</span>
+                    <ToggleSwitch
+                      checked={$gameModeLowSpecStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.auto_low_spec_label')}
+                      onchange={(val) => ($gameModeLowSpecStore = val)}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label={$tStore('gamemode.auto_dnd_label')}
+                    description={$tStore('gamemode.auto_dnd_desc')}
+                    icon={BellOff}
+                    disabled={!$gameModeEnabledStore}
+                  >
+                    <ToggleSwitch
+                      checked={$gameModeDndStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.auto_dnd_label')}
+                      onchange={(val) => ($gameModeDndStore = val)}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label={$tStore('gamemode.hide_vinta_label')}
+                    description={$tStore('gamemode.hide_vinta_desc')}
+                    icon={EyeOff}
+                    disabled={!$gameModeEnabledStore}
+                  >
+                    <ToggleSwitch
+                      checked={$gameModeHideVintaStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.hide_vinta_label')}
+                      onchange={(val) => ($gameModeHideVintaStore = val)}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label={$tStore('gamemode.pause_sounds_label')}
+                    description={$tStore('gamemode.pause_sounds_desc')}
+                    icon={VolumeX}
+                    disabled={!$gameModeEnabledStore}
+                  >
+                    <ToggleSwitch
+                      checked={$gameModePauseSoundsStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.pause_sounds_label')}
+                      onchange={(val) => ($gameModePauseSoundsStore = val)}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label={$tStore('gamemode.suppress_timers_label')}
+                    description={$tStore('gamemode.suppress_timers_desc')}
+                    icon={AlarmClockOff}
+                    disabled={!$gameModeEnabledStore}
+                  >
+                    <ToggleSwitch
+                      checked={$gameModeSuppressTimersStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.suppress_timers_label')}
+                      onchange={(val) => ($gameModeSuppressTimersStore = val)}
+                    />
+                  </SettingItem>
+                  <SettingItem
+                    label={$tStore('gamemode.show_fps_minimal_label')}
+                    description={$tStore('gamemode.show_fps_minimal_desc')}
+                    icon={Gauge}
+                    disabled={!$gameModeEnabledStore}
+                  >
+                    <ToggleSwitch
+                      checked={$gameModeShowFpsMinimalStore}
+                      disabled={!$gameModeEnabledStore}
+                      ariaLabel={$tStore('gamemode.show_fps_minimal_label')}
+                      onchange={(val) => ($gameModeShowFpsMinimalStore = val)}
+                    />
+                  </SettingItem>
+                  {#if $gameModeShowFpsMinimalStore && $gameModeFpsStore.permissionRequired}
+                    <SettingItem
+                      label={$tStore('gamemode.fps_perm_label')}
+                      description={$tStore('gamemode.fps_perm_desc')}
+                      icon={Gauge}
+                      flexCol={true}
+                    >
+                      <SettingActionButton
+                        variant="default"
+                        status={fpsPermStatus}
+                        successLabel={$tStore('gamemode.fps_perm_done')}
+                        fullWidth={true}
+                        onclick={() => void handleEnableFpsPermission()}
+                      >
+                        {$tStore('gamemode.fps_perm_btn')}
+                      </SettingActionButton>
+                    </SettingItem>
+                  {/if}
+                </BentoCard>
+
+                <BentoCard variant="group">
+                  <div class="gamemode-stats-card">
+                    <div class="gamemode-stats-header">
+                      <div class="gamemode-stats-title-group">
+                        <Activity size={14} class="gamemode-stats-icon" />
+                        <span class="gamemode-stats-title">
+                          {$tStore('performance.title')}
+                        </span>
+                      </div>
+                      {#if isGameModeRunning && $gameModeDndStore && $effectiveDndStore}
+                        <span class="gamemode-dnd-pill">
+                          <BellOff size={12} />
+                          <span>{$tStore('gamemode.badge_dnd')}</span>
+                        </span>
+                      {/if}
                     </div>
-                    <div class="gamemode-meter-track">
+
+                    <div class="gamemode-meters">
+                      {#if isGameModeRunning && $gameModeFpsStore.available && $gameModeFpsStore.fps > 0}
+                        <div class="gamemode-meter-row">
+                          <div class="gamemode-meter-meta">
+                            <span class="gamemode-meter-label">FPS</span>
+                            <span class="gamemode-meter-value">
+                              {$gameModeFpsStore.fps}
+                              {#if $gameModeFpsStore.onePercentLow > 0}
+                                · 1% low {$gameModeFpsStore.onePercentLow}
+                              {/if}
+                              {#if $gameModeFpsStore.stutters > 0}
+                                · {$gameModeFpsStore.stutters} hitch{$gameModeFpsStore.stutters === 1 ? '' : 'es'}
+                              {/if}
+                            </span>
+                          </div>
+                        </div>
+                      {/if}
+
                       <div
-                        class="gamemode-meter-fill tone-{getLoadTone(cpuPct)}"
-                        style="transform: scaleX({cpuPct / 100});"
-                      ></div>
+                        class="gamemode-meter-row"
+                        use:islandTooltip={{ text: `CPU: ${cpuPct}%` }}
+                      >
+                        <div class="gamemode-meter-meta">
+                          <span class="gamemode-meter-label">CPU</span>
+                          <span class="gamemode-meter-value">{cpuPct}%</span>
+                        </div>
+                        <div class="gamemode-meter-track">
+                          <div
+                            class="gamemode-meter-fill tone-{getLoadTone(cpuPct)}"
+                            style="transform: scaleX({cpuPct / 100});"
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div
+                        class="gamemode-meter-row"
+                        use:islandTooltip={{ text: ramTooltip }}
+                      >
+                        <div class="gamemode-meter-meta">
+                          <span class="gamemode-meter-label">RAM</span>
+                          <span class="gamemode-meter-value">{ramPct}%</span>
+                        </div>
+                        <div class="gamemode-meter-track">
+                          <div
+                            class="gamemode-meter-fill tone-{getLoadTone(ramPct)}"
+                            style="transform: scaleX({ramPct / 100});"
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div
+                        class="gamemode-meter-row"
+                        use:islandTooltip={{ text: `GPU: ${gpuPct}%` }}
+                      >
+                        <div class="gamemode-meter-meta">
+                          <span class="gamemode-meter-label">GPU</span>
+                          <span class="gamemode-meter-value">{gpuPct}%</span>
+                        </div>
+                        <div class="gamemode-meter-track">
+                          <div
+                            class="gamemode-meter-fill tone-{getLoadTone(gpuPct)}"
+                            style="transform: scaleX({gpuPct / 100});"
+                          ></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  <div
-                    class="gamemode-meter-row"
-                    use:islandTooltip={{ text: ramTooltip }}
-                  >
-                    <div class="gamemode-meter-meta">
-                      <span class="gamemode-meter-label">RAM</span>
-                      <span class="gamemode-meter-value">{ramPct}%</span>
-                    </div>
-                    <div class="gamemode-meter-track">
-                      <div
-                        class="gamemode-meter-fill tone-{getLoadTone(ramPct)}"
-                        style="transform: scaleX({ramPct / 100});"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div
-                    class="gamemode-meter-row"
-                    use:islandTooltip={{ text: `GPU: ${gpuPct}%` }}
-                  >
-                    <div class="gamemode-meter-meta">
-                      <span class="gamemode-meter-label">GPU</span>
-                      <span class="gamemode-meter-value">{gpuPct}%</span>
-                    </div>
-                    <div class="gamemode-meter-track">
-                      <div
-                        class="gamemode-meter-fill tone-{getLoadTone(gpuPct)}"
-                        style="transform: scaleX({gpuPct / 100});"
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </BentoCard>
-          </div>
-        </ScrollView>
-      </div>
+                </BentoCard>
+              {:else if activeTab === 'library'}
+                <GameLibraryCard />
+              {:else if activeTab === 'stabilizer'}
+                <StutterStabilizerCard />
+              {:else if activeTab === 'memory'}
+                <MemoryCleanerCard />
+              {:else if activeTab === 'minimal'}
+                <GameModeMinimalCard />
+              {/if}
+            </div>
+          </ScrollView>
+        {/snippet}
+      </SidebarLayout>
     {/snippet}
   </IslandPage>
 </div>
