@@ -10,6 +10,28 @@
   white-space: nowrap;
 }
 
+.kbd-pill-btn {
+  cursor: pointer;
+  transition:
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.15s ease;
+}
+
+.kbd-pill-btn:hover {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-accent-primary);
+}
+
+.kbd-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.kbd-pill-btn.is-recording {
+  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
 .onboarding-hotkey-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

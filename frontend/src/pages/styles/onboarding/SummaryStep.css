@@ -1,0 +1,36 @@
+.onboarding-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+:global(.summary-stat-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  padding: 10px 12px !important;
+  text-align: left;
+}
+
+.summary-stat-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.summary-stat-value {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}

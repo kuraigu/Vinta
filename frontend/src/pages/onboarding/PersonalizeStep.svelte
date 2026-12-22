@@ -1,6 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Gamepad2, Gauge, Palette, Power, Scale } from 'lucide-svelte'
+  import {
+    Clock as ClockIcon,
+    CloudSun,
+    Gamepad2,
+    Gauge,
+    Palette,
+    Power,
+    Scale
+  } from 'lucide-svelte'
   import { SetAutostart } from '../../../bindings/Vinta/backend/app.js'
   import {
     animScaleStore,
@@ -12,7 +20,9 @@
     monitorUiScalesStore,
     tStore,
     themeStore,
-    uiScaleStore
+    timeFormatStore,
+    uiScaleStore,
+    weatherUnitStore
   } from '../../store'
   import { BUILTIN_THEMES, listThemes } from '../../themes/engine'
   import type { ThemeInfo } from '../../themes/types'
@@ -256,6 +266,41 @@
       defaultValue="1"
       fullWidth={true}
       direction="auto"
+    />
+  </SettingItem>
+
+  <SettingItem
+    icon={ClockIcon}
+    badgeColor="blue"
+    label={$tStore('onboarding.clock_format_label')}
+    flexCol={true}
+  >
+    <SegmentedControl
+      size="sm"
+      fullWidth={true}
+      options={[
+        { value: '12h', label: '12h' },
+        { value: '24h', label: '24h' }
+      ]}
+      bind:value={$timeFormatStore}
+    />
+  </SettingItem>
+
+  <SettingItem
+    icon={CloudSun}
+    badgeColor="amber"
+    label={$tStore('onboarding.weather_unit_label')}
+    flexCol={true}
+  >
+    <SegmentedControl
+      size="sm"
+      fullWidth={true}
+      options={[
+        { value: 'celsius', label: '°C' },
+        { value: 'fahrenheit', label: '°F' },
+        { value: 'kelvin', label: 'K' }
+      ]}
+      bind:value={$weatherUnitStore}
     />
   </SettingItem>
 
