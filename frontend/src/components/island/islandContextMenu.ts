@@ -85,7 +85,7 @@ export function buildIslandContextMenuItems(
     })
     if (!isUndocked) {
       items.push({
-        label: t('context_menu.hide_island'),
+        label: t('common.hide_island'),
         icon: EyeOff,
         action: () => onHideWidget?.()
       })

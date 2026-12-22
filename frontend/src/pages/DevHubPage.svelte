@@ -188,7 +188,7 @@
   const mainTabs: TabItem<'github' | 'ai'>[] = $derived([
     {
       id: 'github',
-      label: $tStore('devhub.tab_github'),
+      label: $tStore('common.github'),
       icon: Terminal,
       tooltip: ''
     },
@@ -424,10 +424,10 @@
     }
     const mins = Math.floor(diff / 60)
     if (mins < 60) {
-      return $tStore('devhub.hooks_mins_ago').replace('{count}', String(mins))
+      return $tStore('common.mins_ago').replace('{count}', String(mins))
     }
     const hrs = Math.floor(mins / 60)
-    return $tStore('devhub.hooks_hours_ago').replace('{count}', String(hrs))
+    return $tStore('common.hours_ago').replace('{count}', String(hrs))
   }
 
   function formatToolActivity(toolName?: string): string {
@@ -450,7 +450,7 @@
   function formatHookStatus(status: string, toolName?: string): string {
     if (status === 'running_tool') return formatToolActivity(toolName)
     if (status === 'waiting') return $tStore('devhub.hooks_status_waiting')
-    if (status === 'completed') return $tStore('devhub.hooks_status_completed')
+    if (status === 'completed') return $tStore('common.done')
     return $tStore('devhub.hooks_status_active')
   }
 
@@ -577,8 +577,8 @@
           <HeaderActionButton
             variant="ghost"
             disabled={isRefreshing}
-            ariaLabel={$tStore('devhub.refresh')}
-            tooltip={{ text: $tStore('devhub.refresh'), position: 'bottom' }}
+            ariaLabel={$tStore('common.refresh')}
+            tooltip={{ text: $tStore('common.refresh'), position: 'bottom' }}
             onclick={handleRefresh}
           >
             <RefreshCw size={16} />
@@ -822,7 +822,7 @@
                       <span class="heatmap-cell level-2 legend-dot"></span>
                       <span class="heatmap-cell level-3 legend-dot"></span>
                       <span class="heatmap-cell level-4 legend-dot"></span>
-                      <span>{$tStore('devhub.legend_more')}</span>
+                      <span>{$tStore('common.more')}</span>
                     </div>
                   </div>
                 {/if}
@@ -832,7 +832,7 @@
                 tabs={ghSubTabs}
                 bind:value={ghSubTab}
                 colorVariant="primary"
-                ariaLabel={$tStore('devhub.tab_github')}
+                ariaLabel={$tStore('common.github')}
               />
 
               {#if activeItems.length === 0}
@@ -928,7 +928,7 @@
                           class:connected={agent.connected}
                         >
                           {agent.connected
-                            ? $tStore('devhub.agents_connected')
+                            ? $tStore('common.connected')
                             : agent.detected
                               ? $tStore('devhub.agents_not_connected')
                               : $tStore('devhub.agents_not_found')}
@@ -946,7 +946,7 @@
                     >
                       <span>
                         {#if agent.connected}
-                          {$tStore('devhub.agents_disconnect')}
+                          {$tStore('common.disconnect')}
                         {:else if !agent.detected}
                           {$tStore('devhub.agents_not_found_short')}
                         {:else}
@@ -980,13 +980,13 @@
                       state="danger"
                       onclick={() => void clearAIAgentHooks()}
                     >
-                      <span>{$tStore('devhub.hooks_clear')}</span>
+                      <span>{$tStore('common.clear')}</span>
                     </HeaderActionButton>
                   {/if}
                   <HeaderActionButton variant="pill" onclick={openHookConfigMenu}>
                     {#if copiedHooksConfig}
                       <Check size={12} />
-                      <span>{$tStore('devhub.hooks_copied')}</span>
+                      <span>{$tStore('common.copied')}</span>
                     {:else}
                       <Copy size={12} />
                       <span>{$tStore('devhub.hooks_copy_config')}</span>

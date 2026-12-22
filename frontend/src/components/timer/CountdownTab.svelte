@@ -121,7 +121,7 @@
       <button
         class="ctrl-btn"
         onclick={resetCountdown}
-        use:islandTooltip={$tStore('timer.reset')}
+        use:islandTooltip={$tStore('common.reset')}
       >
         <RotateCcw size={16} />
       </button>
@@ -130,12 +130,12 @@
         class="primary-pill-btn"
         onclick={toggleCountdown}
         use:islandTooltip={$timerAppStore.timer.isRunning
-          ? $tStore('timer.pause')
+          ? $tStore('common.pause')
           : $tStore('timer.start')}
       >
         {#if $timerAppStore.timer.isRunning}
           <Pause size={16} />
-          <span>{$tStore('timer.pause')}</span>
+          <span>{$tStore('common.pause')}</span>
         {:else}
           <Play size={16} />
           <span>{$tStore('timer.start')}</span>

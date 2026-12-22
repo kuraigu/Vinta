@@ -565,7 +565,7 @@
             <div class="morph-ctx-divider"></div>
             <div class="morph-ctx-item is-hide">
               <EyeOff size={12} strokeWidth={2.2} />
-              <span>{$tStore('onboarding.diag_ctx_hide')}</span>
+              <span>{$tStore('common.hide')}</span>
             </div>
           </div>
 

@@ -111,7 +111,7 @@
         />
       {:else if isPaused}
         <ActionCapsule
-          label={$tStore('update_alerts.resume_btn')}
+          label={$tStore('common.resume')}
           variant="frosted"
           onclick={handleResume}
         />

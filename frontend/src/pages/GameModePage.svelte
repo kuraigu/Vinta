@@ -364,7 +364,7 @@
                           {:else if $gameModeEnabledStore}
                             {$tStore('gamemode.status_idle')}
                           {:else}
-                            {$tStore('gamemode.turn_off')}
+                            {$tStore('common.off')}
                           {/if}
                         </span>
                       </div>

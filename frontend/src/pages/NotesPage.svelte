@@ -806,7 +806,7 @@
     const source = notes[idx]
     if (!source) return
     const existingTitles = new Set(notes.map((n) => n.title.toLowerCase()))
-    const copyWord = $tStore('notes.copy_suffix')
+    const copyWord = $tStore('common.copy')
     const baseName = `${source.title || $tStore('notes.untitled')} (${copyWord})`
     let copyTitle = baseName
     let counter = 2
@@ -867,7 +867,7 @@
       y: e.clientY,
       items: buildTextEditMenuItems(target, {
         cut: $tStore('context_menu.cut'),
-        copy: $tStore('context_menu.copy'),
+        copy: $tStore('common.copy'),
         paste: $tStore('context_menu.paste'),
         selectAll: $tStore('context_menu.select_all')
       })

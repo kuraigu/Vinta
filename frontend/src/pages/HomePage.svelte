@@ -44,7 +44,7 @@
     GraduationCap,
     ListChecks,
     FileText,
-    Activity,
+    Gamepad2,
     Terminal,
     Columns2,
     Columns3
@@ -58,7 +58,7 @@
   import WeatherWidget from '../components/widgets/WeatherWidget.svelte'
   import MediaGlanceWidget from '../components/widgets/MediaGlanceWidget.svelte'
   import BriefFeedWidget from '../components/widgets/BriefFeedWidget.svelte'
-  import SystemStatsWidget from '../components/widgets/SystemStatsWidget.svelte'
+  import GamingWidget from '../components/widgets/GamingWidget.svelte'
   import ActionCenterWidget from '../components/widgets/ActionCenterWidget.svelte'
   import FlashcardsGlanceWidget from '../components/widgets/FlashcardsGlanceWidget.svelte'
   import HabitsGlanceWidget from '../components/widgets/HabitsGlanceWidget.svelte'
@@ -131,7 +131,7 @@
   let updateModalConfirmLabel = $derived.by(() => {
     const status = $updateLifecycleStatusStore
     if (status === 'ready') return $tStore('update_alerts.restart_btn')
-    if (status === 'paused') return $tStore('update_alerts.resume_btn')
+    if (status === 'paused') return $tStore('common.resume')
     if (status === 'downloading' || status === 'verifying') {
       return $tStore('update_alerts.view_updates_btn')
     }
@@ -256,6 +256,7 @@
       !$homeWidgetsVisibilityStore.battery &&
       !$homeWidgetsVisibilityStore.wireless &&
       !$homeWidgetsVisibilityStore.actionCenter &&
+      !$homeWidgetsVisibilityStore.gaming &&
       !$homeWidgetsVisibilityStore.systemStats &&
       $homeWidgetsVisibilityStore.spotlight === false &&
       $homeWidgetsVisibilityStore.announcements === false &&
@@ -291,7 +292,7 @@
     flashcards: ['1x1', '1x2', '2x1'],
     habits: ['1x1', '1x2', '2x1'],
     pinnedNote: ['1x1', '1x2', '2x1'],
-    systemStats: ['1x1', '1x2', '2x1', '2x2'],
+    gaming: ['1x1', '1x2', '2x1', '2x2'],
     devhub: ['1x1', '1x2', '2x1']
   }
 
@@ -357,7 +358,7 @@
     { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
     { id: 'habits', labelKey: 'habits.title', icon: ListChecks },
     { id: 'pinnedNote', labelKey: 'apps.notes_name', icon: FileText },
-    { id: 'systemStats', labelKey: 'settings.modules_stats_glance', icon: Activity },
+    { id: 'gaming', labelKey: 'gamemode.title', icon: Gamepad2 },
     { id: 'devhub', labelKey: 'devhub.title', icon: Terminal }
   ]
 
@@ -707,7 +708,7 @@
           showScrollIndicators={true}
           hideIndicatorOnScroll={true}
           scrollStep={180}
-          scrollIndicatorLabel={$tStore('home.scroll_cue_more')}
+          scrollIndicatorLabel={$tStore('common.more')}
           scrollIndicatorAriaLabel={$tStore('home.scroll_cue_aria')}
         >
           <div class="social-feed-container" bind:this={feedContainerEl}>
@@ -798,7 +799,7 @@
               >
                 {#if isCustomizing}
                   <Check size={14} aria-hidden="true" />
-                  <span>{$tStore('home.customize_done')}</span>
+                  <span>{$tStore('common.done')}</span>
                 {:else}
                   <SlidersHorizontal size={14} aria-hidden="true" />
                   <span>{$tStore('home.customize_btn')}</span>
@@ -913,14 +914,14 @@
                       oncontextmenu={(e) =>
                         handleWidgetContextMenu(e, 'pinnedNote')}
                     />
-                  {:else if widgetId === 'systemStats' && $homeWidgetsVisibilityStore.systemStats}
-                    <SystemStatsWidget
-                      size={getWidgetSize('systemStats')}
+                  {:else if (widgetId === 'gaming' || widgetId === 'systemStats') && ($homeWidgetsVisibilityStore.gaming || $homeWidgetsVisibilityStore.systemStats)}
+                    <GamingWidget
+                      size={getWidgetSize('gaming')}
                       active={expanded}
                       showMenuButton={$homeWidgetMenuEnabledStore}
                       onreorder={reorderHomeWidgets}
                       oncontextmenu={(e) =>
-                        handleWidgetContextMenu(e, 'systemStats')}
+                        handleWidgetContextMenu(e, 'gaming')}
                     />
                   {:else if widgetId === 'devhub' && $homeWidgetsVisibilityStore.devhub}
                     <DevHubWidget

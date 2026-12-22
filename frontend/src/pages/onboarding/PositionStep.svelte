@@ -38,11 +38,11 @@
       options={[
         {
           value: 'top-left',
-          label: $tStore('onboarding.align_left')
+          label: $tStore('common.left')
         },
         {
           value: 'center',
-          label: $tStore('onboarding.align_center')
+          label: $tStore('common.center')
         },
         {
           value: 'top-right',

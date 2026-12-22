@@ -429,7 +429,7 @@
       const playing = Boolean($globalMediaStore?.isPlaying)
       menu.push(
         {
-          label: playing ? $tStore('media.pause') : $tStore('media.play'),
+          label: playing ? $tStore('common.pause') : $tStore('media.play'),
           icon: playing ? Pause : Play,
           action: () => {
             SendMediaControl(playing ? 'pause' : 'play').catch(() => {})
@@ -578,7 +578,7 @@
         <DockButton
           tooltip={backTargetId === 'webapps'
             ? $tStore('dock.back_to_webapps')
-            : $tStore('dock.back')}
+            : $tStore('common.back')}
           tooltipPosition="bottom"
           onclick={(e: MouseEvent) => {
             e.stopPropagation()

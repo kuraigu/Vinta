@@ -452,10 +452,10 @@
       <button
         class="hero-play-btn"
         use:islandTooltip={media.isPlaying
-          ? $tStore('media.pause')
+          ? $tStore('common.pause')
           : $tStore('media.play')}
         aria-label={media.isPlaying
-          ? $tStore('media.pause')
+          ? $tStore('common.pause')
           : $tStore('media.play')}
         onclick={(e) => onControl('play_pause', e)}
       >
@@ -660,12 +660,12 @@
           class="vol-icon-btn"
           use:islandTooltip={{
             text: media.isMuted
-              ? $tStore('media.unmute')
+              ? $tStore('common.unmute')
               : $tStore('media.mute'),
             align: 'right'
           }}
           aria-label={media.isMuted
-            ? $tStore('media.unmute')
+            ? $tStore('common.unmute')
             : $tStore('media.mute')}
           onclick={(e) => onControl('toggle_mute', e)}
         >

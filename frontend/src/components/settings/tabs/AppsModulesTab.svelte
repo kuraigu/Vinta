@@ -456,7 +456,7 @@
         onclick={clearClipboardSnippets}
       >
         <Trash2 size={12} strokeWidth={2.2} />
-        <span>{$tStore('settings.modules_clipboard_clear_btn')}</span>
+        <span>{$tStore('common.clear')}</span>
       </button>
     </SettingItem>
   </BentoCard>

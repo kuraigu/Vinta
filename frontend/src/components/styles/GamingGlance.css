@@ -1,19 +1,19 @@
 /* ============================================================================
-   System Stats Unified Stylesheet
-   Follows docs/DESIGN.md: theme tokens, bento radii, no hardcoded colors
+   GamingGlance Widget Stylesheet
+   Replaces retired SystemStats widget with theme-tokenized gaming card
    ============================================================================ */
 
-:global(.system-stats-glance-card) {
+:global(.gaming-glance-card) {
   gap: 10px;
   padding: 12px 14px;
   cursor: pointer;
 }
 
-:global(.system-stats-glance-card.is-disabled) {
+:global(.gaming-glance-card.is-disabled) {
   cursor: default;
 }
 
-.glance-header {
+.gaming-glance-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -21,7 +21,7 @@
   gap: 8px;
 }
 
-.glance-title-group {
+.gaming-glance-title-group {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -29,17 +29,16 @@
   font-weight: 600;
   color: var(--vinta-text-secondary);
   min-width: 0;
+  flex: 1;
+}
+
+.gaming-glance-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-:global(.stats-header-icon) {
-  color: var(--vinta-text-muted);
-  flex-shrink: 0;
-}
-
-.glance-actions-group {
+.gaming-glance-actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -47,7 +46,8 @@
   color: var(--vinta-text-muted);
 }
 
-.stats-game-badge {
+.gaming-fps-badge,
+.gaming-state-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -58,10 +58,15 @@
   color: var(--vinta-accent-primary);
   font-size: 10.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-:global(.system-stats-glance-card) :global(.glance-nav-chevron) {
+.gaming-state-badge.low-spec {
+  padding: 0 6px;
+}
+
+:global(.gaming-glance-card) :global(.glance-nav-chevron) {
   opacity: 0.6;
   flex-shrink: 0;
   transition:
@@ -69,13 +74,13 @@
     opacity 0.15s ease;
 }
 
-:global(.system-stats-glance-card:hover) :global(.glance-nav-chevron) {
+:global(.gaming-glance-card:hover) :global(.glance-nav-chevron) {
   opacity: 1;
   transform: translateX(2px);
   color: var(--vinta-text-primary);
 }
 
-.system-stats-rings-row {
+.gaming-rings-row {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -154,7 +159,7 @@
   text-transform: uppercase;
 }
 
-:global([data-widget-size='1x1']) .system-stats-rings-row {
+:global([data-widget-size='1x1']) .gaming-rings-row {
   justify-content: space-between;
   gap: 4px;
   flex: 1;
@@ -169,7 +174,7 @@
   font-size: 10px;
 }
 
-:global([data-widget-size='2x2']) .system-stats-rings-row {
+:global([data-widget-size='2x2']) .gaming-rings-row {
   flex: 1;
   align-items: center;
 }
@@ -181,4 +186,14 @@
 
 :global([data-widget-size='2x2']) .value {
   font-size: 12px;
+}
+
+:global(html[data-low-spec='true']) :global(.gaming-glance-card) :global(.glance-nav-chevron) {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.gaming-glance-card) :global(.glance-nav-chevron) {
+    transition: none !important;
+  }
 }

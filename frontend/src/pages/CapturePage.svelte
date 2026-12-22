@@ -239,8 +239,8 @@
           class="capture-mini-btn"
           onclick={() => void toggleRecordingPause()}
           aria-label={recording.paused
-            ? $tStore('capture.resume')
-            : $tStore('capture.pause')}
+            ? $tStore('common.resume')
+            : $tStore('common.pause')}
         >
           {#if recording.paused}
             <Play size={14} />
@@ -388,8 +388,8 @@
                   class="capture-mini-btn"
                   class:is-confirmed={isCopied}
                   onclick={() => void handleCopy(item)}
-                  aria-label={$tStore('capture.copy')}
-                  use:islandTooltip={$tStore('capture.copy')}
+                  aria-label={$tStore('common.copy')}
+                  use:islandTooltip={$tStore('common.copy')}
                 >
                   {#if isCopied}
                     <Check size={14} />
@@ -402,8 +402,8 @@
                   class="capture-mini-btn"
                   class:is-confirmed={Boolean(item.savedPath)}
                   onclick={() => void handleSave(item)}
-                  aria-label={$tStore('capture.save')}
-                  use:islandTooltip={$tStore('capture.save')}
+                  aria-label={$tStore('common.save')}
+                  use:islandTooltip={$tStore('common.save')}
                 >
                   {#if item.savedPath}
                     <Check size={14} />
@@ -424,8 +424,8 @@
                   type="button"
                   class="capture-mini-btn"
                   onclick={() => void handleOpen(item)}
-                  aria-label={$tStore('capture.open')}
-                  use:islandTooltip={$tStore('capture.open')}
+                  aria-label={$tStore('common.open')}
+                  use:islandTooltip={$tStore('common.open')}
                 >
                   <ExternalLink size={14} />
                 </button>

@@ -1,10 +1,10 @@
 <!--
-  @component SystemStatsWidget
-  @description Modular Home system telemetry widget with `data-vinta-widget="systemStats"` scoping.
+  @component GamingWidget
+  @description Modular Home gaming widget with `data-vinta-widget="gaming"` scoping.
 -->
 <script lang="ts">
   import WidgetFrame from './WidgetFrame.svelte'
-  import SystemStats from '../SystemStats.svelte'
+  import GamingGlance from '../GamingGlance.svelte'
   import type { WidgetSizePreset } from '../../stores/settings'
 
   interface Props {
@@ -25,11 +25,11 @@
 </script>
 
 <WidgetFrame
-  id="systemStats"
+  id="gaming"
   {size}
   {showMenuButton}
   {onreorder}
   {oncontextmenu}
 >
-  <SystemStats expanded={active} />
+  <GamingGlance expanded={active} />
 </WidgetFrame>

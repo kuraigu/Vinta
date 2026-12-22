@@ -200,7 +200,7 @@
           <span>
             {event.source === 'google'
               ? $tStore('calendar.delete_google_short')
-              : $tStore('calendar.delete')}
+              : $tStore('common.delete')}
           </span>
         </button>
       {:else}
@@ -209,7 +209,7 @@
 
       <div class="modal-footer-right">
         <button type="button" class="modal-btn-cancel" onclick={onClose}>
-          {$tStore('calendar.cancel')}
+          {$tStore('common.cancel')}
         </button>
         {#if canModify}
           <button

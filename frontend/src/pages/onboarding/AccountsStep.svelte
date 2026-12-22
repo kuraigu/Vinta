@@ -148,7 +148,7 @@
       icon={Terminal}
       badgeColor="purple"
       label={`@${$githubStatusStore.username}`}
-      description={$tStore('account.github_connected_sub')}
+      description={$tStore('common.connected')}
     >
       <button
         type="button"
@@ -156,7 +156,7 @@
         onclick={() => void disconnectGitHubAccount()}
       >
         <LogOut size={14} />
-        <span>{$tStore('account.disconnect')}</span>
+        <span>{$tStore('common.disconnect')}</span>
       </button>
     </SettingItem>
   {:else}
@@ -219,7 +219,7 @@
       <SettingItem
         label={agent.name}
         description={agent.connected
-          ? $tStore('devhub.agents_connected')
+          ? $tStore('common.connected')
           : agent.detected
             ? $tStore('devhub.agents_not_connected')
             : $tStore('devhub.agents_not_found')}
@@ -236,7 +236,7 @@
           onclick={() => void handleToggleAgentHook(agent.id, agent.connected)}
         >
           {#if agent.connected}
-            {$tStore('devhub.agents_disconnect')}
+            {$tStore('common.disconnect')}
           {:else if !agent.detected}
             {$tStore('devhub.agents_not_found_short')}
           {:else}

@@ -103,7 +103,7 @@
 
       <div class="month-nav-right">
         <button type="button" class="today-btn" onclick={onJumpToToday}>
-          {$tStore('calendar.today')}
+          {$tStore('common.today')}
         </button>
 
         <div class="month-stepper-pills">

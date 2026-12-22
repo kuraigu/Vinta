@@ -261,11 +261,11 @@
                       onclick={() => void toggleAppMute(s.pid, s.isMuted)}
                       use:islandTooltip={{
                         text: s.isMuted
-                          ? $tStore('mixer.unmute')
+                          ? $tStore('common.unmute')
                           : $tStore('mixer.mute')
                       }}
                       aria-label={s.isMuted
-                        ? $tStore('mixer.unmute')
+                        ? $tStore('common.unmute')
                         : $tStore('mixer.mute')}
                     >
                       {#if s.isMuted}
@@ -404,7 +404,7 @@
                     {#if ep.isDefault}
                       <span class="endpoint-badge">
                         <Check size={12} class="endpoint-badge-icon" />
-                        <span>{$tStore('mixer.default_badge')}</span>
+                        <span>{$tStore('common.default')}</span>
                       </span>
                     {/if}
                   </button>

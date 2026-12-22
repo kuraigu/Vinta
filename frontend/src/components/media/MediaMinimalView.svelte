@@ -233,11 +233,11 @@
           class="minimal-glance-play"
           use:islandTooltip={{
             text: media.isPlaying
-              ? $tStore('media.pause')
+              ? $tStore('common.pause')
               : $tStore('media.play')
           }}
           aria-label={media.isPlaying
-            ? $tStore('media.pause')
+            ? $tStore('common.pause')
             : $tStore('media.play')}
           onclick={(e) => onControl('play_pause', e)}
         >

@@ -600,12 +600,12 @@
 
     const diffMinutes = Math.floor(diffSeconds / 60)
     if (diffMinutes < 60) {
-      return translate('notification.time_minutes_ago', { count: diffMinutes })
+      return translate('common.mins_ago', { count: diffMinutes })
     }
 
     const diffHours = Math.floor(diffMinutes / 60)
     if (diffHours < 24) {
-      return translate('notification.time_hours_ago', { count: diffHours })
+      return translate('common.hours_ago', { count: diffHours })
     }
 
     const diffDays = Math.floor(diffHours / 24)
@@ -811,7 +811,7 @@
               >
                 <Trash2 size={14} />
                 {#if isConfirmingClear}
-                  <span>{$tStore('notification.confirm_clear')}</span>
+                  <span>{$tStore('common.confirm')}</span>
                 {/if}
               </button>
             {/if}

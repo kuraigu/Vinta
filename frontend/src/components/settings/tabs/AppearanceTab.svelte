@@ -126,7 +126,7 @@
   )
 
   const glowIntensityOptions = $derived([
-    { label: $tStore('appearance.glow_disabled'), value: 'disabled' },
+    { label: $tStore('common.disabled'), value: 'disabled' },
     { label: $tStore('appearance.glow_subtle'), value: 'subtle' },
     { label: $tStore('appearance.glow_vibrant'), value: 'vibrant' }
   ])
@@ -196,7 +196,7 @@
               strokeWidth={2.2}
               class={isLoadingThemes ? 'spinning' : ''}
             />
-            <span>{$tStore('appearance.refresh_themes')}</span>
+            <span>{$tStore('common.refresh')}</span>
           </SettingActionButton>
         </div>
 

@@ -452,7 +452,7 @@ export function createQuickCommands({
     {
       id: 'hide',
       keywords: 'hide collapse minimize island',
-      titleKey: 'apps.cmd_hide',
+      titleKey: 'common.hide_island',
       descKey: 'apps.cmd_hide_desc',
       icon: EyeOff,
       action: () => {

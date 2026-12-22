@@ -127,13 +127,13 @@
 </script>
 
 <div class="setting-group">
-  <SettingSectionHeader title={$tStore('account.github_section')} />
+  <SettingSectionHeader title={$tStore('common.github')} />
 
   <BentoCard variant="group">
     {#if $githubStatusStore.connected}
       <SettingItem
         label="@{$githubStatusStore.username}"
-        description={$tStore('account.github_connected_sub')}
+        description={$tStore('common.connected')}
         icon={Terminal}
       >
         <button
@@ -142,7 +142,7 @@
           onclick={() => void disconnectGitHubAccount()}
         >
           <LogOut size={14} />
-          <span>{$tStore('account.disconnect')}</span>
+          <span>{$tStore('common.disconnect')}</span>
         </button>
       </SettingItem>
     {:else}
@@ -251,7 +251,7 @@
               void handleToggleAgentHook(agent.id, agent.connected)}
           >
             {#if agent.connected}
-              {$tStore('devhub.agents_disconnect')}
+              {$tStore('common.disconnect')}
             {:else if !agent.detected}
               {$tStore('devhub.agents_not_found_short')}
             {:else}
@@ -270,7 +270,7 @@
             class="account-ghost-btn danger"
             onclick={() => void clearAIAgentHooks()}
           >
-            {$tStore('devhub.hooks_clear')}
+            {$tStore('common.clear')}
           </button>
         </div>
       </SettingItem>
