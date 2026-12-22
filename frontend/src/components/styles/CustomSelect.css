@@ -177,3 +177,45 @@
   color: var(--vinta-primary);
   font-weight: 600;
 }
+
+.select-dropdown.portaled {
+  transform-origin: top center;
+  animation: vintaSelectPopIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.select-dropdown.portaled.is-drop-up {
+  transform-origin: bottom center;
+  animation-name: vintaSelectPopInUp;
+}
+
+@keyframes vintaSelectPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vintaSelectPopInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+:global(html[data-low-spec='true']) .select-dropdown.portaled {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-dropdown.portaled {
+    animation: none !important;
+  }
+}

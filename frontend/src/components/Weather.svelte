@@ -4,7 +4,6 @@
 <script lang="ts">
   import { onMount, getContext } from 'svelte'
   import { get } from 'svelte/store'
-  import { slide } from 'svelte/transition'
   import {
     Wind,
     Droplets,
@@ -424,7 +423,7 @@
       </div>
 
       {#if !isPage && isForecastOpen}
-        <div class="forecast-drawer" transition:slide={{ duration: 220 }}>
+        <div class="forecast-drawer">
           <div class="drawer-metrics-row">
             <div class="drawer-chip">
               <Wind size={12} class="chip-icon" />

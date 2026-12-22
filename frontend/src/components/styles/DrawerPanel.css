@@ -23,7 +23,7 @@
   border: 1px solid var(--vinta-border);
   border-radius: var(--vinta-radius-card);
   box-shadow: var(--vinta-dock-popover-shadow);
-  animation: vintaDrawerFadeIn 0.16s ease-out;
+  animation: vintaDrawerFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Overlay Variant (fullscreen sliding sheet inside an application page like Timer/Alarms) */
@@ -35,7 +35,7 @@
   justify-content: space-between;
   z-index: 50;
   border-radius: inherit;
-  animation: vintaDrawerSlideUp 0.18s ease-out;
+  animation: vintaDrawerSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes vintaDrawerFadeIn {
@@ -145,6 +145,10 @@
   border-color: var(--vinta-border);
 }
 
+.vinta-drawer-close-btn:active {
+  transform: scale(0.92);
+}
+
 .vinta-drawer-panel.variant-overlay .vinta-drawer-close-btn {
   width: 24px;
   height: 24px;
@@ -163,4 +167,20 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+:global(html[data-low-spec='true']) .vinta-drawer-panel.variant-embedded,
+:global(html[data-low-spec='true']) .vinta-drawer-panel.variant-overlay,
+:global(html[data-low-spec='true']) .vinta-drawer-close-btn {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinta-drawer-panel.variant-embedded,
+  .vinta-drawer-panel.variant-overlay,
+  .vinta-drawer-close-btn {
+    animation: none !important;
+    transition: none !important;
+  }
 }

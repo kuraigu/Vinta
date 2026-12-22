@@ -5,7 +5,6 @@
   and notifies the native backend when opened so the dropdown menu isn't clipped by the window frame.
 -->
 <script lang="ts">
-  import { slide } from 'svelte/transition'
   import { Events } from '$lib/events'
   import { ChevronDown, Search } from 'lucide-svelte'
   import FlagIcon from './FlagIcon.svelte'
@@ -247,7 +246,7 @@
       use:mountSelectPortal
       use:clickOutside
       class="select-dropdown portaled no-swipe"
-      transition:slide={{ duration: 120 }}
+      class:is-drop-up={dropdownRect.dropUp}
       style="
         position: fixed;
         zoom: {uiScale};

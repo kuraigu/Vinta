@@ -106,6 +106,60 @@
   opacity: 1;
   background: var(--vinta-contrast-hover);
   color: var(--vinta-accent-primary);
+  transform: rotate(-30deg);
+}
+
+.setting-reset-btn:active {
+  transform: rotate(-30deg) scale(0.9);
+}
+
+.setting-highlight-anchor {
+  position: relative;
+  border-radius: var(--vinta-radius-card, 14px);
+}
+
+.setting-highlight-anchor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.setting-highlight-anchor.is-search-highlighted::after {
+  animation: settingSearchPulse 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes settingSearchPulse {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+:global(html[data-low-spec='true']) .setting-reset-btn,
+:global(html[data-low-spec='true']) .setting-highlight-anchor.is-search-highlighted::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setting-reset-btn,
+  .setting-highlight-anchor.is-search-highlighted::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .setting-description {

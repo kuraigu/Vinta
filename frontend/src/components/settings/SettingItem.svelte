@@ -4,12 +4,12 @@
   title label, and description subtitle alongside a right-aligned control slot.
 -->
 <script lang="ts">
-  import { getContext, type Snippet, type ComponentType } from 'svelte'
+  import { getContext, tick, type Snippet, type ComponentType } from 'svelte'
   import { RotateCcw } from 'lucide-svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge, { type IconBadgeColor } from '../IconBadge.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import { tStore } from '../../store'
+  import { effectiveLowSpecStore, tStore } from '../../store'
 
   interface Props {
     label: string
@@ -45,6 +45,34 @@
   const getSearchQuery = getContext<(() => string) | undefined>(
     'settingsSearchQuery'
   )
+  const getHighlightTarget = getContext<
+    (() => { label: string; nonce: number } | null) | undefined
+  >('settingsHighlightTarget')
+
+  let itemEl = $state<HTMLElement | null>(null)
+  let isSearchHighlighted = $state(false)
+  let lastHighlightNonce = 0
+
+  $effect(function scrollToHighlightedSetting() {
+    const target = getHighlightTarget?.()
+    if (!target || target.nonce === lastHighlightNonce) return
+    if (target.label.trim().toLowerCase() !== label.trim().toLowerCase()) return
+    lastHighlightNonce = target.nonce
+    isSearchHighlighted = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+    void tick().then(() => {
+      itemEl?.scrollIntoView({
+        behavior: $effectiveLowSpecStore ? 'auto' : 'smooth',
+        block: 'center'
+      })
+    })
+    timer = setTimeout(() => {
+      isSearchHighlighted = false
+    }, 1500)
+    return () => {
+      if (timer) clearTimeout(timer)
+    }
+  })
 
   let matchesSearch = $derived.by(() => {
     const q = getSearchQuery?.().trim().toLowerCase() || ''
@@ -58,6 +86,12 @@
 
 {#if matchesSearch}
   {#snippet cardContent()}
+    <div
+      bind:this={itemEl}
+      class="setting-highlight-anchor"
+      class:is-search-highlighted={isSearchHighlighted}
+      onanimationend={() => (isSearchHighlighted = false)}
+    >
     <BentoCard variant="setting" {flexCol} {disabled}>
       <div class="setting-label-group">
         {#if iconSlot}
@@ -104,6 +138,7 @@
         </div>
       {/if}
     </BentoCard>
+    </div>
   {/snippet}
 
   {#if nested}

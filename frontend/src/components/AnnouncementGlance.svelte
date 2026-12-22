@@ -139,32 +139,28 @@
     {:else}
       <button
         type="button"
-        class="glance-subject-link"
+        class="glance-announcement-unit"
         onclick={handleOpenAnnouncements}
       >
-        <span class="glance-title">
-          {latestItem?.title || $tStore('announcements.default_title')}
-        </span>
-        <ChevronRight size={14} class="glance-nav-chevron" />
+        <div class="glance-subject-row">
+          <span class="glance-title">
+            {latestItem?.title || $tStore('announcements.default_title')}
+          </span>
+          <ChevronRight size={14} class="glance-nav-chevron" />
+        </div>
+        {#if previewImage && !previewFailed}
+          <div class="glance-preview-frame">
+            <img
+              src={previewImage}
+              alt=""
+              class="glance-preview-img"
+              loading="lazy"
+              decoding="async"
+              onerror={() => (previewFailed = true)}
+            />
+          </div>
+        {/if}
       </button>
-
-      {#if previewImage && !previewFailed}
-        <button
-          type="button"
-          class="glance-preview-frame"
-          onclick={handleOpenAnnouncements}
-          aria-label={latestItem?.title || $tStore('announcements.title')}
-        >
-          <img
-            src={previewImage}
-            alt=""
-            class="glance-preview-img"
-            loading="lazy"
-            decoding="async"
-            onerror={() => (previewFailed = true)}
-          />
-        </button>
-      {/if}
     {/if}
 
     <div class="glance-actions-row">
