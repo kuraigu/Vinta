@@ -22,7 +22,16 @@
     glowColor: 'transparent'
   }
 
-  let savedStepIndex = 0
+  const ONBOARDING_STEP_STORAGE_KEY = 'vinta_onboarding_step'
+  let savedStepIndex = (() => {
+    try {
+      const raw = localStorage.getItem(ONBOARDING_STEP_STORAGE_KEY)
+      const parsed = raw ? parseInt(raw, 10) : 0
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+    } catch {
+      return 0
+    }
+  })()
 </script>
 
 <script lang="ts">
@@ -35,6 +44,7 @@
     Palette,
     SlidersHorizontal,
     Cloud,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight
   } from 'lucide-svelte'
@@ -63,6 +73,7 @@
   import ShortcutsStep from './onboarding/ShortcutsStep.svelte'
   import AccountsStep from './onboarding/AccountsStep.svelte'
   import PersonalizeStep from './onboarding/PersonalizeStep.svelte'
+  import SummaryStep from './onboarding/SummaryStep.svelte'
   import HomePage, { config as homeConfig } from './HomePage.svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import Clock from '../components/Clock.svelte'
@@ -85,6 +96,9 @@
 
   function syncSavedStepIndex() {
     savedStepIndex = currentStep
+    try {
+      localStorage.setItem(ONBOARDING_STEP_STORAGE_KEY, String(currentStep))
+    } catch {}
   }
   $effect(syncSavedStepIndex)
 
@@ -152,6 +166,14 @@
       pose: 'celebrate',
       badgeColor: 'rose',
       icon: Palette
+    },
+    {
+      id: 'summary',
+      navKey: 'onboarding.nav_summary',
+      titleKey: 'onboarding.step_summary_title',
+      pose: 'celebrate',
+      badgeColor: 'emerald',
+      icon: CheckCircle2
     }
   ]
 
@@ -320,6 +342,7 @@
     savedStepIndex = 0
     hasCompletedOnboardingStore.set(true)
     try {
+      localStorage.removeItem(ONBOARDING_STEP_STORAGE_KEY)
       localStorage.setItem(
         'vinta_has_completed_onboarding',
         JSON.stringify(true)
@@ -447,6 +470,8 @@
                     <AccountsStep />
                   {:else if currentStep === 6}
                     <PersonalizeStep />
+                  {:else if currentStep === 7}
+                    <SummaryStep />
                   {/if}
                 </div>
               {/key}
@@ -463,6 +488,16 @@
             </button>
 
             <div class="pane-footer-actions">
+              {#if currentStep < steps.length - 1}
+                <button
+                  type="button"
+                  class="onboarding-skip-link"
+                  onclick={handleNext}
+                >
+                  {$tStore('onboarding.skip_step')}
+                </button>
+              {/if}
+
               {#if currentStep > 0}
                 <button
                   type="button"

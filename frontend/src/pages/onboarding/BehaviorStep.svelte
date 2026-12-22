@@ -4,7 +4,10 @@
     Clock as ClockIcon,
     EyeOff,
     FolderInput,
-    Timer
+    Gamepad2,
+    Shield,
+    Timer,
+    Zap
   } from 'lucide-svelte'
   import { autoHideDelayStore, homeAutoHideStore, tStore } from '../../store'
   import BentoCard from '../../components/BentoCard.svelte'
@@ -78,5 +81,23 @@
     badgeColor="rose"
     label={$tStore('onboarding.behavior_notif_title')}
     description={$tStore('onboarding.behavior_notif_desc')}
+  />
+  <SettingItem
+    icon={Gamepad2}
+    badgeColor="purple"
+    label={$tStore('onboarding.behavior_gamemode_title')}
+    description={$tStore('onboarding.behavior_gamemode_desc')}
+  />
+  <SettingItem
+    icon={Zap}
+    badgeColor="amber"
+    label={$tStore('onboarding.behavior_lowspec_title')}
+    description={$tStore('onboarding.behavior_lowspec_desc')}
+  />
+  <SettingItem
+    icon={Shield}
+    badgeColor="blue"
+    label={$tStore('onboarding.behavior_privacy_title')}
+    description={$tStore('onboarding.behavior_privacy_desc')}
   />
 </BentoCard>
