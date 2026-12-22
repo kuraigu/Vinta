@@ -518,6 +518,18 @@
   function syncHomeClockTicker() {
     if ($isIslandHiddenStore) return
     internalTime = new Date()
+
+    const handleClockResync = () => {
+      internalTime = new Date()
+    }
+    const handleClockVisibility = () => {
+      if (!document.hidden) {
+        internalTime = new Date()
+      }
+    }
+    window.addEventListener('focus', handleClockResync)
+    document.addEventListener('visibilitychange', handleClockVisibility)
+
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     const scheduleNextMinute = () => {
       const now = new Date()
@@ -525,9 +537,7 @@
         (60 - now.getSeconds()) * 1000 - now.getMilliseconds()
       timeoutId = setTimeout(
         () => {
-          if (!document.hidden) {
-            internalTime = new Date()
-          }
+          internalTime = new Date()
           scheduleNextMinute()
         },
         Math.max(250, msToNextMinute + 50)
@@ -536,6 +546,8 @@
     scheduleNextMinute()
     return () => {
       if (timeoutId) clearTimeout(timeoutId)
+      window.removeEventListener('focus', handleClockResync)
+      document.removeEventListener('visibilitychange', handleClockVisibility)
     }
   }
   $effect(syncHomeClockTicker)

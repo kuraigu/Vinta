@@ -24,15 +24,29 @@
   let internalTime = $state(new Date())
 
   function syncClockTicker() {
-    if ($isIslandHiddenStore) return
+    if (expanded && $isIslandHiddenStore) return
     internalTime = new Date()
+
+    const handleClockResync = () => {
+      internalTime = new Date()
+    }
+    const handleClockVisibility = () => {
+      if (!document.hidden) {
+        internalTime = new Date()
+      }
+    }
+    window.addEventListener('focus', handleClockResync)
+    document.addEventListener('visibilitychange', handleClockVisibility)
+
     if (expanded) {
       const timer = setInterval(() => {
-        if (!document.hidden) {
-          internalTime = new Date()
-        }
+        internalTime = new Date()
       }, 1000)
-      return () => clearInterval(timer)
+      return () => {
+        clearInterval(timer)
+        window.removeEventListener('focus', handleClockResync)
+        document.removeEventListener('visibilitychange', handleClockVisibility)
+      }
     }
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     const scheduleNextMinute = () => {
@@ -40,9 +54,7 @@
       const msToNextMin = (60 - now.getSeconds()) * 1000 - now.getMilliseconds()
       timeoutId = setTimeout(
         () => {
-          if (!document.hidden) {
-            internalTime = new Date()
-          }
+          internalTime = new Date()
           scheduleNextMinute()
         },
         Math.max(250, msToNextMin + 50)
@@ -51,6 +63,8 @@
     scheduleNextMinute()
     return () => {
       if (timeoutId) clearTimeout(timeoutId)
+      window.removeEventListener('focus', handleClockResync)
+      document.removeEventListener('visibilitychange', handleClockVisibility)
     }
   }
   $effect(syncClockTicker)
