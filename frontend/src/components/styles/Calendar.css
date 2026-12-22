@@ -813,3 +813,16 @@
   background: color-mix(in srgb, var(--vinta-accent-success) 10%, transparent);
   color: var(--vinta-accent-success);
 }
+
+:global(.calendar-sync-spinning) {
+  animation: calendar-sync-spin 0.9s linear infinite;
+}
+
+@keyframes calendar-sync-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

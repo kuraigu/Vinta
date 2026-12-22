@@ -6,6 +6,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    AlertTriangle,
     Cloud,
     CloudDownload,
     CloudUpload,
@@ -148,6 +149,10 @@
           </span>
         </button>
       </SettingItem>
+      <p class="account-warning" role="note">
+        <AlertTriangle size={14} class="account-warning-icon" />
+        <span>{$tStore('account.google_testing_warning')}</span>
+      </p>
     {/if}
 
     {#if googleFeedback}

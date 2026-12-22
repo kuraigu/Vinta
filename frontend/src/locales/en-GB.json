@@ -1557,6 +1557,7 @@
     "google_section": "Google Account & Cloud Sync",
     "google_title": "Google Account",
     "google_desc": "Sign in once with Google to back up your settings, calendar, flashcards, and habits via Firebase and unlock Google Calendar sync.",
+    "google_testing_warning": "Google sign-in is currently in testing mode and limited to approved test accounts while verification is pending.",
     "sign_in_google": "Sign in with Google",
     "signing_in": "Signing in...",
     "sign_out": "Sign Out",

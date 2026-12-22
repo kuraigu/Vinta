@@ -152,6 +152,9 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 
 	form := url.Values{}
 	form.Set("client_id", clientID)
+	if clientSecret := GetEnvConfig("VINTA_GOOGLE_CLIENT_SECRET"); clientSecret != "" {
+		form.Set("client_secret", clientSecret)
+	}
 	form.Set("code", authCode)
 	form.Set("code_verifier", verifier)
 	form.Set("grant_type", "authorization_code")
@@ -165,7 +168,7 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 
 	tokenBody, _ := io.ReadAll(io.LimitReader(tokenResp.Body, 1024*1024))
 	if tokenResp.StatusCode != http.StatusOK {
-		return a.GetGoogleAccountStatus(), fmt.Errorf("google token error %d", tokenResp.StatusCode)
+		return a.GetGoogleAccountStatus(), formatGoogleTokenError(tokenResp.StatusCode, tokenBody)
 	}
 
 	var tok struct {
@@ -225,6 +228,26 @@ func (a *App) SignOutGoogle() error {
 	return updateCredentialVault(func(v *credentialVault) {
 		v.Google = googleCredentialRecord{}
 	})
+}
+
+func formatGoogleTokenError(statusCode int, body []byte) error {
+	var oauthErr struct {
+		Error            string `json:"error"`
+		ErrorDescription string `json:"error_description"`
+	}
+	if err := json.Unmarshal(body, &oauthErr); err == nil {
+		code := strings.TrimSpace(oauthErr.Error)
+		desc := strings.TrimSpace(oauthErr.ErrorDescription)
+		switch {
+		case code != "" && desc != "":
+			return fmt.Errorf("google token error %d (%s: %s)", statusCode, code, desc)
+		case code != "":
+			return fmt.Errorf("google token error %d (%s)", statusCode, code)
+		case desc != "":
+			return fmt.Errorf("google token error %d (%s)", statusCode, desc)
+		}
+	}
+	return fmt.Errorf("google token error %d", statusCode)
 }
 
 func fetchGoogleUserProfile(accessToken string) (email, name, picture string) {

@@ -15,6 +15,7 @@ var (
 	buildFirebaseAuthDomain = ""
 	buildFirebaseProjectID  = ""
 	buildGoogleClientID     = ""
+	buildGoogleClientSecret = ""
 	buildGitHubClientID     = ""
 	buildStatsURL           = ""
 )
@@ -94,6 +95,8 @@ func GetEnvConfig(key string) string {
 		return strings.TrimSpace(buildFirebaseProjectID)
 	case "VINTA_GOOGLE_CLIENT_ID":
 		return strings.TrimSpace(buildGoogleClientID)
+	case "VINTA_GOOGLE_CLIENT_SECRET":
+		return strings.TrimSpace(buildGoogleClientSecret)
 	case "VINTA_GITHUB_CLIENT_ID":
 		return strings.TrimSpace(buildGitHubClientID)
 	case "VINTA_STATS_URL":
