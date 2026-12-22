@@ -15,6 +15,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"Vinta/backend/services"
+	"Vinta/pkg/winmem"
 )
 
 // screenWidth and screenHeight cache the display dimensions for window bounds centering.
@@ -402,6 +403,18 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			if app := application.Get(); app != nil {
 				app.Event.Emit("reset-position")
 			}
+		})
+		menu.Add("Clean Memory").OnClick(func(_ *application.Context) {
+			go func() {
+				res, _ := a.CleanGameModeMemory(winmem.Options{
+					WorkingSets:        true,
+					LowPriorityStandby: true,
+					ModifiedPageList:   true,
+				})
+				if app := application.Get(); app != nil {
+					app.Event.Emit("vinta:memory-cleaned", res)
+				}
+			}()
 		})
 		menu.AddSeparator()
 		menu.Add("Toggle Theme").OnClick(func(_ *application.Context) {

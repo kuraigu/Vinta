@@ -5,12 +5,17 @@
 
 import { get } from 'svelte/store'
 import {
+  CleanGameModeMemory,
   ConfigureGameModeStabilizer,
   SetGameModeConfig,
   SetGameModeFpsTargetExe,
   SetGameModeStabilizerActive,
   TrimMemory
 } from '../../bindings/Vinta/backend/app'
+import { Events } from '$lib/events'
+import { t } from './i18n'
+import { notifyMemoryCleaned } from './vintaNotification'
+import { systemTelemetryStore } from '../stores/systemTelemetry'
 import {
   gameLibraryStore,
   gameModeAutoPowerPlanStore,
@@ -22,7 +27,8 @@ import {
   gameModeHideVintaStore,
   gameModePauseSoundsStore,
   gameModeSuppressTimersStore,
-  gamingStateStore
+  gamingStateStore,
+  memoryCleanerConfigStore
 } from '../store'
 import { setGameModeAudioGuard } from './audioService'
 
@@ -93,6 +99,48 @@ export function startGameModeSync(opts?: {
     syncStabilizerConfigToBackend()
   })
 
+  let lastAutoCleanAt = 0
+
+  function formatCleanMessage(freedBytes?: number): string {
+    const freedMB = Math.round((freedBytes ?? 0) / (1024 * 1024))
+    return freedMB > 0
+      ? t('gamemode.mem_clean_freed', { size: `${freedMB} MB` })
+      : t('gamemode.mem_clean_done')
+  }
+
+  function runAutoClean(cleanOpts?: { force?: boolean; scheduled?: boolean }) {
+    const cfg = get(memoryCleanerConfigStore)
+    if (typeof CleanGameModeMemory !== 'function') return
+    if (!cleanOpts?.force && !cfg.autoCleanEnabled) return
+    const now = Date.now()
+    if (
+      !cleanOpts?.force &&
+      !cleanOpts?.scheduled &&
+      now - lastAutoCleanAt < 5 * 60 * 1000
+    ) {
+      return
+    }
+    lastAutoCleanAt = now
+    void CleanGameModeMemory({
+      workingSets: cfg.workingSets,
+      lowPriorityStandby: cfg.lowPriorityStandby,
+      standbyList: cfg.standbyList,
+      modifiedPageList: cfg.modifiedPageList,
+      systemFileCache: cfg.systemFileCache,
+      combinedPageList: cfg.combinedPageList,
+      registryCache: cfg.registryCache,
+      excludeProcesses: cfg.excludeProcesses
+    })
+      .then((res) => {
+        memoryCleanerConfigStore.update((prev) => ({
+          ...prev,
+          lastCleanedAt: Date.now()
+        }))
+        notifyMemoryCleaned(formatCleanMessage(res?.freedBytes))
+      })
+      .catch(() => {})
+  }
+
   const reconcileActiveState = () => {
     const gaming = get(gamingStateStore)
     const enabled = get(gameModeEnabledStore)
@@ -117,6 +165,9 @@ export function startGameModeSync(opts?: {
       if (typeof TrimMemory === 'function') {
         void TrimMemory().catch(() => {})
       }
+      if (get(memoryCleanerConfigStore).autoCleanOnGameStart) {
+        runAutoClean({ force: true })
+      }
       if (get(gameModeHideVintaStore)) {
         hidForGame = true
         opts?.onHideVinta?.()
@@ -130,6 +181,47 @@ export function startGameModeSync(opts?: {
   const unsubGaming = gamingStateStore.subscribe(reconcileActiveState)
   const unsubEnabled = gameModeEnabledStore.subscribe(reconcileActiveState)
 
+  let intervalHandle: ReturnType<typeof setInterval> | null = null
+  let lastIntervalHours = 0
+
+  const syncAutoCleanSchedule = () => {
+    const cfg = get(memoryCleanerConfigStore)
+    const nextHours =
+      cfg.autoCleanEnabled && cfg.autoCleanIntervalHours > 0
+        ? cfg.autoCleanIntervalHours
+        : 0
+    if (nextHours === lastIntervalHours) return
+    lastIntervalHours = nextHours
+    if (intervalHandle) {
+      clearInterval(intervalHandle)
+      intervalHandle = null
+    }
+    if (nextHours > 0) {
+      intervalHandle = setInterval(
+        () => runAutoClean({ scheduled: true }),
+        nextHours * 60 * 60 * 1000
+      )
+    }
+  }
+
+  const unsubMemCfg = memoryCleanerConfigStore.subscribe(syncAutoCleanSchedule)
+  const unsubTelemetry = systemTelemetryStore.subscribe((tel) => {
+    const cfg = get(memoryCleanerConfigStore)
+    if (!cfg.autoCleanEnabled) return
+    if (tel.ramPercent >= cfg.autoCleanThresholdPct) {
+      runAutoClean()
+    }
+  })
+
+  const unsubMemCleaned = Events.OnGlobal('vinta:memory-cleaned', (ev) => {
+    const res = ev?.data as { freedBytes?: number } | undefined
+    memoryCleanerConfigStore.update((prev) => ({
+      ...prev,
+      lastCleanedAt: Date.now()
+    }))
+    notifyMemoryCleaned(formatCleanMessage(res?.freedBytes))
+  })
+
   return () => {
     unsubLib()
     unsubFallback()
@@ -139,6 +231,10 @@ export function startGameModeSync(opts?: {
     unsubPower()
     unsubGaming()
     unsubEnabled()
+    unsubMemCfg()
+    unsubTelemetry()
+    unsubMemCleaned()
+    if (intervalHandle) clearInterval(intervalHandle)
     if (wasActive && typeof SetGameModeStabilizerActive === 'function') {
       void SetGameModeStabilizerActive(false, '').catch(() => {})
     }

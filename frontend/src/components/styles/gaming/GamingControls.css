@@ -121,6 +121,7 @@
 .gaming-preset-chips {
   display: flex;
   flex-wrap: wrap;
+  flex-wrap: balance;
   gap: 6px;
   inline-size: 100%;
 }
@@ -149,4 +150,29 @@
 .gaming-preset-chip.is-active {
   border-color: var(--vinta-accent-primary);
   color: var(--vinta-accent-primary);
+}
+
+.mem-usage-track {
+  inline-size: 100%;
+  block-size: 6px;
+  border-radius: 9999px;
+  background: var(--vinta-border);
+  overflow: clip;
+}
+
+.mem-usage-fill {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 9999px;
+  transform-origin: left center;
+  background: var(--vinta-text-primary);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mem-usage-fill.is-elevated {
+  background: var(--vinta-accent-warning);
+}
+
+.mem-usage-fill.is-high {
+  background: var(--vinta-accent-danger);
 }

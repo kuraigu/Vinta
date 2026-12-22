@@ -1178,6 +1178,39 @@ export const gameModeBgAppsStore = persistentWritable<string[]>(
   ]
 )
 
+export interface MemoryCleanerConfig {
+  workingSets: boolean
+  lowPriorityStandby: boolean
+  standbyList: boolean
+  modifiedPageList: boolean
+  systemFileCache: boolean
+  combinedPageList: boolean
+  registryCache: boolean
+  excludeProcesses: string[]
+  lastCleanedAt: number
+  autoCleanOnGameStart: boolean
+  autoCleanEnabled: boolean
+  autoCleanThresholdPct: number
+  autoCleanIntervalHours: number
+}
+
+export const memoryCleanerConfigStore =
+  persistentWritable<MemoryCleanerConfig>('vinta_memory_cleaner_config', {
+    workingSets: true,
+    lowPriorityStandby: true,
+    standbyList: false,
+    modifiedPageList: true,
+    systemFileCache: false,
+    combinedPageList: false,
+    registryCache: false,
+    excludeProcesses: [],
+    lastCleanedAt: 0,
+    autoCleanOnGameStart: true,
+    autoCleanEnabled: false,
+    autoCleanThresholdPct: 85,
+    autoCleanIntervalHours: 0
+  })
+
 export interface DetectedGameEntry {
   appName: string
   exeName: string
