@@ -138,7 +138,7 @@
           onclick={() => void refreshRunningApps()}
         >
           <RefreshCw size={14} />
-          <span>{$tStore('gamemode.add_running_app_refresh')}</span>
+          <span>{$tStore('common.refresh')}</span>
         </SettingActionButton>
       </div>
 

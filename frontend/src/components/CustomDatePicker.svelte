@@ -377,7 +377,7 @@
           class="popover-today-btn"
           onclick={handleJumpToday}
         >
-          {$tStore('picker.today')}
+          {$tStore('common.today')}
         </button>
         {#if viewMode !== 'calendar'}
           <button

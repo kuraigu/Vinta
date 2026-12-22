@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Activity, Gauge, Palette, Power, Scale } from 'lucide-svelte'
+  import { Gamepad2, Gauge, Palette, Power, Scale } from 'lucide-svelte'
   import { SetAutostart } from '../../../bindings/Vinta/backend/app.js'
   import {
     animScaleStore,
@@ -171,10 +171,12 @@
     }
   }
 
-  function handleToggleSystemStats() {
+  function handleToggleGamingWidget() {
+    const next = !($homeWidgetsVisibilityStore.gaming || $homeWidgetsVisibilityStore.systemStats)
     $homeWidgetsVisibilityStore = {
       ...$homeWidgetsVisibilityStore,
-      systemStats: !$homeWidgetsVisibilityStore.systemStats
+      gaming: next,
+      systemStats: false
     }
   }
 </script>
@@ -212,7 +214,7 @@
       options={[
         {
           value: '0',
-          label: $tStore('appearance.anim_off')
+          label: $tStore('common.off')
         },
         {
           value: '0.7',
@@ -271,15 +273,15 @@
   </SettingItem>
 
   <SettingItem
-    icon={Activity}
+    icon={Gamepad2}
     badgeColor="cyan"
-    label={$tStore('onboarding.system_stats')}
-    description={$tStore('onboarding.system_stats_desc')}
+    label={$tStore('onboarding.gaming_widget')}
+    description={$tStore('onboarding.gaming_widget_desc')}
   >
     <ToggleSwitch
-      checked={Boolean($homeWidgetsVisibilityStore.systemStats)}
-      onchange={() => handleToggleSystemStats()}
-      ariaLabel={$tStore('onboarding.system_stats')}
+      checked={Boolean($homeWidgetsVisibilityStore.gaming || $homeWidgetsVisibilityStore.systemStats)}
+      onchange={() => handleToggleGamingWidget()}
+      ariaLabel={$tStore('onboarding.gaming_widget')}
     />
   </SettingItem>
 </BentoCard>

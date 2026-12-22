@@ -1,10 +1,11 @@
 <!--
-  @component SystemStats
-  @description Mini telemetry display showing CPU load, RAM utilization, and GPU usage percentages.
+  @component GamingGlance
+  @description Compact Home gaming card showing active game status, live FPS when available,
+  CPU/RAM/GPU usage rings, and quick Game Mode access.
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Activity, ChevronRight, Gamepad2 } from 'lucide-svelte'
+  import { ChevronRight, Gamepad2, Gauge, Zap } from 'lucide-svelte'
   import {
     systemTelemetryStore,
     subscribeToTelemetry
@@ -15,7 +16,9 @@
   import GameModePage, {
     config as gameModeConfig
   } from '../pages/GameModePage.svelte'
+  import { gameModeFpsStore } from '../stores/gameModeFps'
   import {
+    effectiveLowSpecStore,
     gameModeEnabledStore,
     gamingStateStore,
     pageVisibilityStore,
@@ -44,16 +47,21 @@
     }
   })
 
-  let isUnifiedGamingEnabled = $derived(
+  let isGamingPageEnabled = $derived(
     $pageVisibilityStore.gamemode !== false ||
       $pageVisibilityStore.performance !== false
   )
   let isGamingActive = $derived(
     $gameModeEnabledStore && $gamingStateStore.active
   )
+  let liveFps = $derived(
+    $gameModeFpsStore.available && $gameModeFpsStore.fps > 0
+      ? Math.round($gameModeFpsStore.fps)
+      : 0
+  )
 
   function handleCardClick() {
-    if (!isUnifiedGamingEnabled) return
+    if (!isGamingPageEnabled) return
     if (typeof navigate === 'function') {
       navigate(GameModePage, gameModeConfig, true)
     }
@@ -92,35 +100,46 @@
 {#if expanded}
   <BentoCard
     variant="bento"
-    class="system-stats-glance-card {isUnifiedGamingEnabled ? '' : 'is-disabled'}"
-    onclick={isUnifiedGamingEnabled ? handleCardClick : undefined}
+    class="gaming-glance-card {isGamingPageEnabled ? '' : 'is-disabled'}"
+    onclick={isGamingPageEnabled ? handleCardClick : undefined}
   >
-    <div class="glance-header">
-      <div class="glance-title-group">
-        <IconBadge icon={Activity} color="surface" size="sm" />
-        <span>{$tStore('performance.title')}</span>
+    <div class="gaming-glance-header">
+      <div class="gaming-glance-title-group">
+        <IconBadge icon={Gamepad2} color="surface" size="sm" />
+        <span class="gaming-glance-title">
+          {isGamingActive && $gamingStateStore.appName
+            ? $gamingStateStore.appName
+            : $tStore('gamemode.title')}
+        </span>
       </div>
-      <div class="glance-actions-group">
-        {#if isGamingActive}
+      <div class="gaming-glance-actions">
+        {#if isGamingActive && liveFps > 0}
           <span
-            class="stats-game-badge"
-            use:islandTooltip={{
-              text:
-                $gamingStateStore.appName ||
-                $tStore('gamemode.badge_running')
-            }}
+            class="gaming-fps-badge"
+            use:islandTooltip={`${liveFps} FPS`}
           >
-            <Gamepad2 size={12} />
+            <Gauge size={12} />
+            <span>{liveFps}</span>
+          </span>
+        {:else if isGamingActive}
+          <span class="gaming-state-badge">
             <span>{$tStore('gamemode.badge_running')}</span>
           </span>
+        {:else if $effectiveLowSpecStore}
+          <span
+            class="gaming-state-badge low-spec"
+            use:islandTooltip={$tStore('gamemode.low_spec_active')}
+          >
+            <Zap size={12} />
+          </span>
         {/if}
-        {#if isUnifiedGamingEnabled}
+        {#if isGamingPageEnabled}
           <ChevronRight size={14} class="glance-nav-chevron" />
         {/if}
       </div>
     </div>
 
-    <div class="system-stats-rings-row">
+    <div class="gaming-rings-row">
       <div
         class="stat-item"
         use:islandTooltip={{ text: `CPU: ${cpuPctRounded}%` }}
@@ -192,4 +211,4 @@
   </BentoCard>
 {/if}
 
-<style src="./styles/SystemStats.css"></style>
+<style src="./styles/GamingGlance.css"></style>

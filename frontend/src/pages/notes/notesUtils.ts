@@ -42,10 +42,10 @@ export function formatTimeAgo(
   const diff = Math.floor((Date.now() - timestamp) / 1000)
   if (diff < 60) return t('notes.just_now')
   if (diff < 3600) {
-    return t('notes.mins_ago', { count: Math.floor(diff / 60) })
+    return t('common.mins_ago', { count: Math.floor(diff / 60) })
   }
   if (diff < 86400) {
-    return t('notes.hours_ago', { count: Math.floor(diff / 3600) })
+    return t('common.hours_ago', { count: Math.floor(diff / 3600) })
   }
   return t('notes.days_ago', { count: Math.floor(diff / 86400) })
 }

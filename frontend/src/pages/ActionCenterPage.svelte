@@ -253,7 +253,7 @@
     if (wireless.wifiConnected) {
       return wireless.wifiSsid
         ? `${wireless.wifiSsid} (${wireless.wifiSignal}%)`
-        : `${$tStore('action_center.connected')} (${wireless.wifiSignal}%)`
+        : `${$tStore('common.connected')} (${wireless.wifiSignal}%)`
     }
     return $tStore('action_center.disconnected')
   })
@@ -264,7 +264,7 @@
     if (!wireless.bluetoothEnabled) return $tStore('common.off')
     if (wireless.bluetoothConnected) {
       const base =
-        wireless.bluetoothDeviceName || $tStore('action_center.connected')
+        wireless.bluetoothDeviceName || $tStore('common.connected')
       return wireless.bluetoothBattery !== undefined
         ? `${base} (${wireless.bluetoothBattery}%)`
         : base

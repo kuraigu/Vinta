@@ -83,7 +83,7 @@
     >
       {#if $timerAppStore.stopwatch.isRunning}
         <Pause size={16} />
-        <span>{$tStore('timer.pause')}</span>
+        <span>{$tStore('common.pause')}</span>
       {:else}
         <Play size={16} />
         <span>{$tStore('timer.start')}</span>

@@ -146,7 +146,7 @@
       <SegmentedControl
         fullWidth={true}
         options={[
-          { value: '0', label: $tStore('appearance.anim_off') },
+          { value: '0', label: $tStore('common.off') },
           { value: '0.7', label: $tStore('appearance.anim_snappy') },
           { value: '1', label: $tStore('appearance.anim_default') },
           { value: '1.3', label: $tStore('appearance.anim_smooth') },

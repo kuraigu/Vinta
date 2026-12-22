@@ -85,7 +85,7 @@
       <ScrollView
         showScrollIndicators={true}
         hideScrollbar={true}
-        scrollIndicatorLabel={$tStore('home.scroll_cue_more')}
+        scrollIndicatorLabel={$tStore('common.more')}
       >
         {#if items && items.length > 0}
           <div class="sidebar-nav-list" role="tablist">

@@ -132,7 +132,7 @@
     title={editingApp
       ? $tStore('apps.edit_web_app')
       : $tStore('apps.add_web_app')}
-    closeTooltip={$tStore('apps.web_cancel')}
+    closeTooltip={$tStore('common.cancel')}
     {onClose}
   >
     <div class="web-app-drawer-content">
@@ -213,7 +213,7 @@
             class="web-app-btn web-app-btn-secondary"
             onclick={onClose}
           >
-            {$tStore('apps.web_cancel')}
+            {$tStore('common.cancel')}
           </button>
           <button type="submit" class="web-app-btn web-app-btn-primary">
             {$tStore('apps.web_save')}

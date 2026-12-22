@@ -216,7 +216,7 @@
     {#if saveStatus === 'saving'}
       <span>{$tStore('notes.saving')}</span>
     {:else if saveStatus === 'saved'}
-      <span class="state-saved-text">{$tStore('notes.saved')}</span>
+      <span class="state-saved-text">{$tStore('common.saved')}</span>
     {/if}
   </div>
 </div>

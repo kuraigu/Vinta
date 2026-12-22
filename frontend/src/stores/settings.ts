@@ -98,6 +98,7 @@ export interface HomeWidgetsVisibility {
   wireless: boolean
   actionCenter: boolean
   media?: boolean
+  gaming?: boolean
   systemStats?: boolean
   spotlight?: boolean
   announcements?: boolean
@@ -116,6 +117,7 @@ export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
   wireless: true,
   actionCenter: true,
   media: true,
+  gaming: false,
   systemStats: false,
   spotlight: true,
   announcements: true,
@@ -136,7 +138,7 @@ export const defaultHomeWidgetsOrder: string[] = [
   'flashcards',
   'habits',
   'pinnedNote',
-  'systemStats',
+  'gaming',
   'devhub'
 ]
 
@@ -150,7 +152,7 @@ export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
   flashcards: '1x1',
   habits: '1x1',
   pinnedNote: '2x1',
-  systemStats: '2x1',
+  gaming: '2x1',
   devhub: '2x1'
 }
 
@@ -1360,8 +1362,8 @@ export function calculateHomeExpandedHeight(
     totalHeight += GAP + 96
   }
 
-  // 8. System Stats glance card
-  if (visibility.systemStats) {
+  // 8. Gaming widget glance card
+  if (visibility.gaming || visibility.systemStats) {
     totalHeight += GAP + 128
   }
 

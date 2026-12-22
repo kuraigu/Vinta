@@ -395,7 +395,7 @@
           class="popover-act-btn done"
           onclick={() => (isOpen = false)}
         >
-          {$tStore('picker.done')}
+          {$tStore('common.done')}
         </button>
       </div>
     </div>

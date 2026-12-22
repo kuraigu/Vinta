@@ -1023,7 +1023,7 @@
           action: () => void OpenWebAppInExternalBrowser(current.url)
         },
         {
-          label: $tStore('apps.web_edit'),
+          label: $tStore('common.edit'),
           icon: Pencil,
           action: () => openEditModal(current)
         },
@@ -1068,7 +1068,7 @@
           action: () => void OpenWebAppInExternalBrowser(target.url)
         },
         {
-          label: $tStore('apps.web_edit'),
+          label: $tStore('common.edit'),
           icon: Pencil,
           action: () => openEditModal(target)
         },
@@ -1115,7 +1115,7 @@
     }
     const tileItems: ContextMenuItem[] = [
       {
-        label: $tStore('apps.ctx_open'),
+        label: $tStore('common.open'),
         icon: Globe,
         action: () => openWebApp(target)
       }
@@ -1129,7 +1129,7 @@
     }
     tileItems.push(
       {
-        label: $tStore('apps.web_edit'),
+        label: $tStore('common.edit'),
         icon: Pencil,
         action: () => openEditModal(target)
       },
@@ -1250,10 +1250,10 @@
                 disabled={!activeWebApp}
                 onclick={() => void WebAppGoBack()}
                 tooltip={{
-                  text: $tStore('apps.web_nav_back'),
+                  text: $tStore('common.back'),
                   position: 'top'
                 }}
-                ariaLabel={$tStore('apps.web_nav_back')}
+                ariaLabel={$tStore('common.back')}
               >
                 <ChevronLeft size={14} />
               </HeaderActionButton>

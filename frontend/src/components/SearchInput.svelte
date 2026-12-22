@@ -70,10 +70,10 @@
       inputEl,
       {
         cut: $tStore('context_menu.cut'),
-        copy: $tStore('context_menu.copy'),
+        copy: $tStore('common.copy'),
         paste: $tStore('context_menu.paste'),
         selectAll: $tStore('context_menu.select_all'),
-        clear: $tStore('context_menu.clear')
+        clear: $tStore('common.clear')
       },
       () => {
         value = ''

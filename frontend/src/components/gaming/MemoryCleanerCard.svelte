@@ -284,7 +284,7 @@
           onclick={() => void refreshRunningApps()}
         >
           <RefreshCw size={14} />
-          <span>{$tStore('gamemode.add_running_app_refresh')}</span>
+          <span>{$tStore('common.refresh')}</span>
         </SettingActionButton>
       </div>
 
@@ -349,7 +349,7 @@
   <SettingItem
     label={$tStore('gamemode.mem_interval_label')}
     description={$memoryCleanerConfigStore.autoCleanIntervalHours === 0
-      ? $tStore('gamemode.mem_interval_off')
+      ? $tStore('common.off')
       : $tStore('gamemode.mem_interval_desc')}
     icon={Timer}
     flexCol={true}

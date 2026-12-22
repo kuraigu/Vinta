@@ -302,14 +302,14 @@
                   onclick={triggerPauseDownload}
                 >
                   <Pause size={12} strokeWidth={2} />
-                  <span>{$tStore('settings.updates_pause')}</span>
+                  <span>{$tStore('common.pause')}</span>
                 </SettingActionButton>
                 <SettingActionButton
                   variant="default"
                   onclick={triggerCancelDownload}
                 >
                   <X size={12} strokeWidth={2} />
-                  <span>{$tStore('settings.updates_cancel')}</span>
+                  <span>{$tStore('common.cancel')}</span>
                 </SettingActionButton>
               {:else if $updateLifecycleStatusStore === 'paused'}
                 <SettingActionButton
@@ -317,14 +317,14 @@
                   onclick={triggerResumeDownload}
                 >
                   <Play size={12} strokeWidth={2} />
-                  <span>{$tStore('settings.updates_resume')}</span>
+                  <span>{$tStore('common.resume')}</span>
                 </SettingActionButton>
                 <SettingActionButton
                   variant="default"
                   onclick={triggerCancelDownload}
                 >
                   <X size={12} strokeWidth={2} />
-                  <span>{$tStore('settings.updates_cancel')}</span>
+                  <span>{$tStore('common.cancel')}</span>
                 </SettingActionButton>
               {:else if $updateLifecycleStatusStore === 'verifying'}
                 <SettingActionButton variant="default" disabled={true}>
@@ -348,7 +348,7 @@
                     handleOpenURL($updateInfoStore.release.htmlUrl)}
                 >
                   <ArrowUpRight size={14} strokeWidth={2} />
-                  <span>{$tStore('settings.updates_github')}</span>
+                  <span>{$tStore('common.github')}</span>
                 </SettingActionButton>
               {/if}
             </div>

@@ -57,8 +57,8 @@
   ])
 
   let pillPositionOptions = $derived([
-    { label: $tStore('settings.pill_pos_left'), value: 'top-left' },
-    { label: $tStore('settings.pill_pos_center'), value: 'center' },
+    { label: $tStore('common.left'), value: 'top-left' },
+    { label: $tStore('common.center'), value: 'center' },
     { label: $tStore('settings.pill_pos_right'), value: 'top-right' }
   ])
 

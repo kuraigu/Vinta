@@ -133,7 +133,7 @@
           disabled={isRetrying}
         >
           <RefreshCw size={12} class={isRetrying ? 'is-spinning' : ''} />
-          <span>{$tStore('announcements.retry')}</span>
+          <span>{$tStore('common.retry')}</span>
         </button>
       </div>
     {:else}

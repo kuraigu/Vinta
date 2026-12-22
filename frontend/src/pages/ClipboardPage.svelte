@@ -142,7 +142,7 @@
   async function handleSaveFromClipboard() {
     const saved = await captureCurrentClipboard()
     if (saved) {
-      showStatus(t('clipboard.saved_status'), null)
+      showStatus(t('common.saved'), null)
     } else {
       showStatus(t('clipboard.clipboard_empty_status'), null)
     }
@@ -172,7 +172,7 @@
         } else if (item.imageData) {
           await CopyClipboardImage(item.imageData)
         }
-        showStatus(t('clipboard.copied_status'), item.id)
+        showStatus(t('common.copied'), item.id)
       } catch {
         showStatus(t('clipboard.copy_failed_status'), null)
       }
@@ -180,11 +180,11 @@
     }
     try {
       await CopyShelfTextToClipboard(item.text)
-      showStatus(t('clipboard.copied_status'), item.id)
+      showStatus(t('common.copied'), item.id)
     } catch {
       try {
         await navigator.clipboard.writeText(item.text)
-        showStatus(t('clipboard.copied_status'), item.id)
+        showStatus(t('common.copied'), item.id)
       } catch {
         showStatus(t('clipboard.copy_failed_status'), null)
       }
@@ -330,7 +330,7 @@
                 onclick={() => void handleCopyItem(item)}
                 aria-label={$tStore('clipboard.copy_item')}
                 use:islandTooltip={isCopied
-                  ? $tStore('clipboard.copied_status')
+                  ? $tStore('common.copied')
                   : $tStore('clipboard.copy_item')}
               >
                 {#if isCopied}

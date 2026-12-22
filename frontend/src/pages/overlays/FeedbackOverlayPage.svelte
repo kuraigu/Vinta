@@ -80,7 +80,7 @@
     },
     {
       value: 'github',
-      label: $tStore('about.feedback_destination_github')
+      label: $tStore('common.github')
     }
   ])
 
@@ -469,7 +469,7 @@
           onclick={handleClear}
         >
           <RotateCcw size={14} />
-          <span>{$tStore('about.feedback_clear')}</span>
+          <span>{$tStore('common.clear')}</span>
         </button>
 
         <div class="feedback-submit-group">

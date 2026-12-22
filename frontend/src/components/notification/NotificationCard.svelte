@@ -352,7 +352,7 @@
               <span>
                 {notif.isUpdate
                   ? $tStore('notification.view_update')
-                  : $tStore('notification.open')}
+                  : $tStore('common.open')}
               </span>
             </button>
           </div>

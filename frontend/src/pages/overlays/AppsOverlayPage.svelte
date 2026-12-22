@@ -505,7 +505,7 @@
 
     if (desktopItem || islandItem) {
       items.push({
-        label: $tStore('apps.ctx_open'),
+        label: $tStore('common.open'),
         icon: ExternalLink,
         action: () => {
           if (desktopItem) launchDesktopApp(desktopItem)

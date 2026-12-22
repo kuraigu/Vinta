@@ -81,7 +81,7 @@
     <div class="button-wrapper">
       <DockButton
         shape="rounded"
-        tooltip={$tStore('controls.hide')}
+        tooltip={$tStore('common.hide')}
         tooltipSubtitle={wakeHint}
         tooltipPosition={expandedTooltipSide}
         onclick={(e: MouseEvent) => AppControls.doHide(navigate, hidePill, e)}

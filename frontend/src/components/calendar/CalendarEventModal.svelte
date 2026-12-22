@@ -585,7 +585,7 @@
           class="modal-btn-cancel"
           onclick={() => (pendingPrompt = null)}
         >
-          {$tStore('calendar.cancel')}
+          {$tStore('common.cancel')}
         </button>
         <button
           type="button"
@@ -597,7 +597,7 @@
           {pendingPrompt === 'delete'
             ? isGoogleEdit
               ? $tStore('calendar.delete_google_short')
-              : $tStore('calendar.delete')
+              : $tStore('common.delete')
             : $tStore('calendar.save_changes')}
         </button>
       </div>
@@ -613,7 +613,7 @@
           <span>
             {isGoogleEdit
               ? $tStore('calendar.delete_google_short')
-              : $tStore('calendar.delete')}
+              : $tStore('common.delete')}
           </span>
         </button>
       {:else}
@@ -626,7 +626,7 @@
           class="modal-btn-cancel"
           onclick={() => (isOpen = false)}
         >
-          {$tStore('calendar.cancel')}
+          {$tStore('common.cancel')}
         </button>
         <button
           type="button"

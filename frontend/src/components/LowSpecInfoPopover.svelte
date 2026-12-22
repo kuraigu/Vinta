@@ -22,7 +22,7 @@
   let popoverPos = $state({ top: 0, left: 0, uiScale: 1 })
 
   let statusKey = $derived.by(() => {
-    if (!$effectiveLowSpecStore) return 'gamemode.low_spec_state_off'
+    if (!$effectiveLowSpecStore) return 'common.off'
     if ($lowSpecModeStore) return 'gamemode.low_spec_state_manual'
     if (
       $gameModeEnabledStore &&

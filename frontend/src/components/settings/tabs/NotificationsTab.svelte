@@ -268,7 +268,7 @@
               onclick={() => unmuteApp(appKey)}
             >
               <Bell size={14} aria-hidden="true" />
-              <span>{$tStore('settings.notif_unmute_btn')}</span>
+              <span>{$tStore('common.unmute')}</span>
             </button>
           </SettingItem>
         {:else}
@@ -279,7 +279,7 @@
               onclick={() => unmuteApp(appKey)}
             >
               <Bell size={14} aria-hidden="true" />
-              <span>{$tStore('settings.notif_unmute_btn')}</span>
+              <span>{$tStore('common.unmute')}</span>
             </button>
           </SettingItem>
         {/if}

@@ -262,14 +262,14 @@
   $effect(syncActiveTabOnHolidayToggle)
 
   let agendaFilterTabs: TabItem<'all' | 'today' | 'upcoming'>[] = $derived([
-    { id: 'all', label: $tStore('calendar.filter_all'), tooltip: '' },
-    { id: 'today', label: $tStore('calendar.filter_today'), tooltip: '' },
+    { id: 'all', label: $tStore('common.all'), tooltip: '' },
+    { id: 'today', label: $tStore('common.today'), tooltip: '' },
     { id: 'upcoming', label: $tStore('calendar.filter_upcoming'), tooltip: '' }
   ])
 
   let holidayFilterTabs: TabItem<'upcoming' | 'all'>[] = $derived([
     { id: 'upcoming', label: $tStore('calendar.filter_upcoming'), tooltip: '' },
-    { id: 'all', label: $tStore('calendar.filter_all'), tooltip: '' }
+    { id: 'all', label: $tStore('common.all'), tooltip: '' }
   ])
 
   let midnightTimeout: ReturnType<typeof setTimeout> | null = null
@@ -1196,7 +1196,7 @@
           {#if activeTab === 'month' || activeTab === 'week' || activeTab === 'day'}
             <div class="month-nav-right">
               <button type="button" class="today-btn" onclick={jumpToToday}>
-                {$tStore('calendar.today')}
+                {$tStore('common.today')}
               </button>
 
               <div class="month-stepper-pills">
@@ -1726,7 +1726,7 @@
                   class="sources-btn danger"
                   onclick={() => void disconnectGoogleCalendar()}
                 >
-                  <span>{$tStore('calendar.disconnect')}</span>
+                  <span>{$tStore('common.disconnect')}</span>
                 </button>
               </div>
             </BentoCard>

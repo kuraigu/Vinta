@@ -952,11 +952,11 @@
                             onclick={() => void toggleAppMute(s.pid, s.isMuted)}
                             use:islandTooltip={{
                               text: s.isMuted
-                                ? $tStore('media.unmute')
+                                ? $tStore('common.unmute')
                                 : $tStore('media.mute')
                             }}
                             aria-label={s.isMuted
-                              ? $tStore('media.unmute')
+                              ? $tStore('common.unmute')
                               : $tStore('media.mute')}
                           >
                             {#if s.isMuted}

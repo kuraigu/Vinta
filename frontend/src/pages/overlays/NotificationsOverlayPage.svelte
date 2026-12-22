@@ -407,7 +407,7 @@
         >
           <Trash2 size={16} />
           {#if isConfirmingClear}
-            <span>{$tStore('notification.confirm_clear')}</span>
+            <span>{$tStore('common.confirm')}</span>
           {/if}
         </button>
       {/if}
@@ -450,7 +450,7 @@
               bind:this={filterBarEl}
               class="app-filter-bar"
               role="tablist"
-              aria-label={$tStore('notification.filter_all')}
+              aria-label={$tStore('common.all')}
               onwheel={handleFilterBarWheel}
             >
               <button
@@ -459,7 +459,7 @@
                 class:is-active={selectedAppFilter === null}
                 onclick={() => (selectedAppFilter = null)}
               >
-                <span>{$tStore('notification.filter_all')}</span>
+                <span>{$tStore('common.all')}</span>
               </button>
               {#each appFilterEntries as entry (entry.key)}
                 <button
@@ -515,7 +515,7 @@
                     onclick={() => loadAnnouncements(true)}
                   >
                     <RefreshCw size={12} />
-                    <span>{$tStore('announcements.retry')}</span>
+                    <span>{$tStore('common.retry')}</span>
                   </button>
                 </div>
               {/if}

@@ -49,7 +49,7 @@
 
   let fullscreenBehaviorOptions = $derived([
     { label: $tStore('settings.fullscreen_move_display'), value: 'relocate' },
-    { label: $tStore('settings.fullscreen_hide_island'), value: 'hide' }
+    { label: $tStore('common.hide_island'), value: 'hide' }
   ])
 
   let fpsPermStatus = $state<SettingButtonStatus>('idle')

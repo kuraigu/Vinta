@@ -162,11 +162,11 @@
             class="capture-icon-btn"
             onclick={() => void toggleRecordingPause()}
             aria-label={recording.paused
-              ? $tStore('capture.resume')
-              : $tStore('capture.pause')}
+              ? $tStore('common.resume')
+              : $tStore('common.pause')}
             use:islandTooltip={recording.paused
-              ? $tStore('capture.resume')
-              : $tStore('capture.pause')}
+              ? $tStore('common.resume')
+              : $tStore('common.pause')}
           >
             {#if recording.paused}
               <Play size={14} />
@@ -227,14 +227,14 @@
               class="capture-action-pill"
               class:is-confirmed={copiedState}
               onclick={() => void handleCopy()}
-              use:islandTooltip={$tStore('capture.copy')}
+              use:islandTooltip={$tStore('common.copy')}
             >
               {#if copiedState}
                 <Check size={12} />
               {:else}
                 <Copy size={12} />
               {/if}
-              <span>{$tStore('capture.copy')}</span>
+              <span>{$tStore('common.copy')}</span>
             </button>
 
             <button
@@ -242,14 +242,14 @@
               class="capture-action-pill"
               class:is-confirmed={savedState || Boolean(preview.savedPath)}
               onclick={() => void handleSave()}
-              use:islandTooltip={$tStore('capture.save')}
+              use:islandTooltip={$tStore('common.save')}
             >
               {#if savedState || preview.savedPath}
                 <Check size={12} />
               {:else}
                 <Save size={12} />
               {/if}
-              <span>{$tStore('capture.save')}</span>
+              <span>{$tStore('common.save')}</span>
             </button>
 
             <button
@@ -266,10 +266,10 @@
               type="button"
               class="capture-action-pill"
               onclick={() => void openActiveCapture()}
-              use:islandTooltip={$tStore('capture.open')}
+              use:islandTooltip={$tStore('common.open')}
             >
               <ExternalLink size={12} />
-              <span>{$tStore('capture.open')}</span>
+              <span>{$tStore('common.open')}</span>
             </button>
           </div>
 

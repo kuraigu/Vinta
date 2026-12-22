@@ -153,11 +153,11 @@
   async function handleCopySnippet(id: string, text: string) {
     try {
       await CopyShelfTextToClipboard(text)
-      setSnippetCopyFeedback(t('fileshelf.copied_status'), id)
+      setSnippetCopyFeedback(t('common.copied'), id)
     } catch {
       try {
         await navigator.clipboard.writeText(text)
-        setSnippetCopyFeedback(t('fileshelf.copied_status'), id)
+        setSnippetCopyFeedback(t('common.copied'), id)
       } catch {
         setSnippetCopyFeedback(t('fileshelf.copy_failed_status'), null)
       }
@@ -701,7 +701,7 @@
                     void handleCopySnippet(snippet.id, snippet.text)}
                   aria-label={$tStore('fileshelf.copy_snippet')}
                   use:islandTooltip={isCopied
-                    ? $tStore('fileshelf.copied_status')
+                    ? $tStore('common.copied')
                     : $tStore('fileshelf.copy_snippet')}
                 >
                   {#if isCopied}

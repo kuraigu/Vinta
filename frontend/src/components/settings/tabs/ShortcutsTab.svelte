@@ -332,7 +332,7 @@
         setShortcutValue(id, trimmed)
         savedFlashes = { ...savedFlashes, [id]: true }
         if (!collision) {
-          setShortcutStatus(id, $tStore('settings.shortcut_saved'), 'success')
+          setShortcutStatus(id, $tStore('common.saved'), 'success')
         }
         setTimeout(() => {
           savedFlashes = { ...savedFlashes, [id]: false }
@@ -532,7 +532,7 @@
               style="color: var(--vinta-accent-success);"
             >
               <Check size={14} />
-              <span>{$tStore('settings.shortcut_saved')}</span>
+              <span>{$tStore('common.saved')}</span>
             </span>
           {:else if keyCaps.length > 0}
             <span class="key-caps-list">

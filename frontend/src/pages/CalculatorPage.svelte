@@ -386,7 +386,7 @@
     class="calc-display-card"
     onclick={handleCopyResult}
     use:islandTooltip={copiedIndicator
-      ? $tStore('calculator.copied')
+      ? $tStore('common.copied')
       : $tStore('calculator.click_to_copy')}
   >
     <div class="display-history-row">
@@ -394,7 +394,7 @@
         {historyFormula}
       </span>
       {#if copiedIndicator}
-        <span class="live-preview-text">{$tStore('calculator.copied')}</span>
+        <span class="live-preview-text">{$tStore('common.copied')}</span>
       {:else if livePreview}
         <span class="live-preview-text">{livePreview}</span>
       {/if}
