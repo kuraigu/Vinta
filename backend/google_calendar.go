@@ -283,6 +283,9 @@ func (a *App) ConnectGoogleCalendar(clientID string) (GoogleCalendarStatus, erro
 		"grant_type":    {"authorization_code"},
 		"redirect_uri":  {redirectURI},
 	}
+	if clientSecret := GetEnvConfig("VINTA_GOOGLE_CLIENT_SECRET"); clientSecret != "" {
+		tokenForm.Set("client_secret", clientSecret)
+	}
 
 	httpClient := &http.Client{Timeout: 15 * time.Second}
 	resp, err := httpClient.PostForm("https://oauth2.googleapis.com/token", tokenForm)
@@ -293,7 +296,7 @@ func (a *App) ConnectGoogleCalendar(clientID string) (GoogleCalendarStatus, erro
 
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
 	if resp.StatusCode != http.StatusOK {
-		return a.GetGoogleCalendarStatus(), fmt.Errorf("token exchange returned %d", resp.StatusCode)
+		return a.GetGoogleCalendarStatus(), formatGoogleTokenError(resp.StatusCode, body)
 	}
 
 	var tokenResp struct {
@@ -360,11 +363,16 @@ func ensureValidGoogleAccessToken(client *http.Client) (*googleTokenVault, error
 		return nil, fmt.Errorf("google calendar is not connected")
 	}
 
-	resp, err := client.PostForm("https://oauth2.googleapis.com/token", url.Values{
+	refreshForm := url.Values{
 		"client_id":     {vault.ClientID},
 		"refresh_token": {vault.RefreshToken},
 		"grant_type":    {"refresh_token"},
-	})
+	}
+	if clientSecret := GetEnvConfig("VINTA_GOOGLE_CLIENT_SECRET"); clientSecret != "" {
+		refreshForm.Set("client_secret", clientSecret)
+	}
+
+	resp, err := client.PostForm("https://oauth2.googleapis.com/token", refreshForm)
 	if err != nil {
 		return nil, err
 	}

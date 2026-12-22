@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Cloud, Cpu, LogOut, Terminal } from 'lucide-svelte'
+  import { AlertTriangle, Cloud, Cpu, LogOut, Terminal } from 'lucide-svelte'
   import { tStore } from '../../store'
   import {
     aiAgentIntegrationsStore,
@@ -130,6 +130,10 @@
         </span>
       </button>
     </SettingItem>
+    <p class="onboarding-account-warning" role="note">
+      <AlertTriangle size={14} class="onboarding-account-warning-icon" />
+      <span>{$tStore('account.google_testing_warning')}</span>
+    </p>
   {/if}
   {#if googleError}
     <p class="onboarding-account-error" role="alert">

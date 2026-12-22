@@ -46,6 +46,7 @@
     connectGoogleCalendar,
     disconnectGoogleCalendar,
     syncGoogleCalendar,
+    maybeAutoSyncGoogleCalendar,
     ensureGoogleRangeLoaded,
     createGoogleCalendarEvent,
     updateGoogleCalendarEvent,
@@ -295,6 +296,19 @@
     )
   }
 
+  const GOOGLE_POLL_INTERVAL_MS = 120_000
+  let googleSyncInterval: ReturnType<typeof setInterval> | null = null
+
+  function handleCalendarWindowFocus() {
+    maybeAutoSyncGoogleCalendar()
+  }
+
+  function handleCalendarVisibilityChange() {
+    if (document.visibilityState === 'visible') {
+      maybeAutoSyncGoogleCalendar()
+    }
+  }
+
   onMount(() => {
     const defView = $calendarDefaultViewStore
     if (defView === 'workWeek') {
@@ -310,6 +324,13 @@
         void syncGoogleCalendar()
       }
     })
+    window.addEventListener('focus', handleCalendarWindowFocus)
+    document.addEventListener('visibilitychange', handleCalendarVisibilityChange)
+    googleSyncInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        maybeAutoSyncGoogleCalendar(90_000)
+      }
+    }, GOOGLE_POLL_INTERVAL_MS)
     scheduleMidnightRollover()
   })
 
@@ -343,6 +364,9 @@
 
   onDestroy(() => {
     if (midnightTimeout) clearTimeout(midnightTimeout)
+    if (googleSyncInterval) clearInterval(googleSyncInterval)
+    window.removeEventListener('focus', handleCalendarWindowFocus)
+    document.removeEventListener('visibilitychange', handleCalendarVisibilityChange)
   })
 
   /**
@@ -1196,6 +1220,23 @@
                 </button>
               </div>
             </div>
+          {/if}
+          {#if $googleCalendarStatusStore.connected}
+            <HeaderActionButton
+              variant="ghost"
+              disabled={$calendarStore.isSyncing}
+              onclick={() => void syncGoogleCalendar()}
+              ariaLabel={$tStore('calendar.sync_now')}
+              tooltip={{
+                text: $tStore('calendar.sync_now'),
+                position: 'bottom'
+              }}
+            >
+              <RefreshCw
+                size={16}
+                class={$calendarStore.isSyncing ? 'calendar-sync-spinning' : ''}
+              />
+            </HeaderActionButton>
           {/if}
           <HeaderActionButton
             variant="ghost"

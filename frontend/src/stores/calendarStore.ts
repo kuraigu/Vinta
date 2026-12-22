@@ -1102,11 +1102,16 @@ function mapGoogleDTOToEvent(ev: ExtendedGoogleEventDTO): CalendarEvent {
   }
 }
 
+const GOOGLE_AUTO_SYNC_COOLDOWN_MS = 30_000
+let lastGoogleSyncAttemptMs = 0
+
 /**
  * Fetches Google Calendar events and applies holiday anti-doubling rules.
  */
 export async function syncGoogleCalendar(daysAhead = 90): Promise<void> {
   if (typeof FetchGoogleCalendarEvents !== 'function') return
+  if (get(calendarStore).isSyncing) return
+  lastGoogleSyncAttemptMs = Date.now()
   calendarStore.update((s) => ({ ...s, isSyncing: true, lastSyncError: '' }))
   try {
     const raw = (await FetchGoogleCalendarEvents(daysAhead)) as ExtendedGoogleEventDTO[]
@@ -1133,6 +1138,18 @@ export async function syncGoogleCalendar(daysAhead = 90): Promise<void> {
         err instanceof Error ? err.message : 'Google Calendar sync failed'
     }))
   }
+}
+
+/**
+ * Triggers a throttled Google Calendar sync when connected and outside the cooldown window.
+ */
+export function maybeAutoSyncGoogleCalendar(
+  minIntervalMs = GOOGLE_AUTO_SYNC_COOLDOWN_MS
+): void {
+  if (!get(googleCalendarStatusStore).connected) return
+  if (get(calendarStore).isSyncing) return
+  if (Date.now() - lastGoogleSyncAttemptMs < minIntervalMs) return
+  void syncGoogleCalendar()
 }
 
 /**

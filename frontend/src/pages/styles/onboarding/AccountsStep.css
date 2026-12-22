@@ -126,3 +126,23 @@
   color: var(--vinta-accent-danger);
   text-align: left;
 }
+
+.onboarding-account-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 4px 12px 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vinta-accent-warning);
+  background: var(--vinta-accent-warning-hover-bg);
+  color: var(--vinta-accent-warning);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.onboarding-account-warning :global(.onboarding-account-warning-icon) {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
