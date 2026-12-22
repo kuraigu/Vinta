@@ -254,3 +254,17 @@ export function notifyCalendarEvent(params: {
 export function notifyTimerAlert(title: string, message: string): void {
   sendVintaNotification({ title, message, icon: 'vinta-icon:timer' })
 }
+
+/**
+ * Sends a memory cleaned alert under the unified Vinta sender.
+ */
+export function notifyMemoryCleaned(message: string): void {
+  sendVintaNotification({
+    title: t('gamemode.mem_clean_done'),
+    message,
+    icon: 'vinta-icon:memory',
+    playSound: false,
+    emitNativeToast: false,
+    dedupeKey: 'vinta-mem-clean'
+  })
+}

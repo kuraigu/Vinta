@@ -12,6 +12,7 @@
     Bell,
     Calendar,
     CheckCircle2,
+    Cpu,
     Download,
     EyeOff,
     ListChecks,
@@ -50,6 +51,8 @@
     <Monitor {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'timer'}
     <AlarmClock {size} color="var(--vinta-text-secondary, currentColor)" />
+  {:else if kind === 'memory'}
+    <Cpu {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else}
     <Bell {size} color="var(--vinta-text-secondary, currentColor)" />
   {/if}

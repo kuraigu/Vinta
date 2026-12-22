@@ -20,6 +20,7 @@
   import GameLibraryCard from '../../gaming/GameLibraryCard.svelte'
   import GameModeMinimalCard from '../../gaming/GameModeMinimalCard.svelte'
   import LowSpecInfoPopover from '../../LowSpecInfoPopover.svelte'
+  import MemoryCleanerCard from '../../gaming/MemoryCleanerCard.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
   import StutterStabilizerCard from '../../gaming/StutterStabilizerCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -220,6 +221,9 @@
 
   <SettingSectionHeader title={$tStore('gamemode.section_stabilizer')} />
   <StutterStabilizerCard />
+
+  <SettingSectionHeader title={$tStore('gamemode.section_memory_cleaner')} />
+  <MemoryCleanerCard />
 
   <SettingSectionHeader title={$tStore('settings.section_fullscreen')} />
 

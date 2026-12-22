@@ -4,7 +4,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .gamemode-page::before {
@@ -155,12 +155,8 @@
   background: var(--vinta-hover);
 }
 
-.gamemode-status-cell:hover .gamemode-emblem {
-  transform: scale(1.06);
-}
-
 .gamemode-status-cell:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .gamemode-status-cell:focus-visible {
