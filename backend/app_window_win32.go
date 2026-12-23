@@ -114,4 +114,3 @@ func isFullscreenStyle(style uint32) bool {
 	}
 	return (style&(WS_CAPTION|WS_THICKFRAME)) == 0 || (style&WS_POPUP) != 0
 }
-

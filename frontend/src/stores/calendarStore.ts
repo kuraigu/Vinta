@@ -43,8 +43,7 @@ import {
   addDaysToKey,
   eventHasOccurrenceOnOrAfter,
   expandEventOccurrences,
-  serializeRRule,
-  type RecurrenceRule
+  serializeRRule
 } from '../components/calendar/recurrenceEngine'
 
 import type {

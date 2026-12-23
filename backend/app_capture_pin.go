@@ -18,7 +18,6 @@ type pinnedCaptureData struct {
 	height   int32
 }
 
-
 func pinCaptureWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case capWmNcHitTest:
@@ -198,4 +197,3 @@ func (a *App) PinCapturedScreenshot(dataURL string) error {
 
 	return nil
 }
-

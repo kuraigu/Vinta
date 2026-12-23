@@ -10,6 +10,7 @@ import (
 	"strings"
 )
 
+// AIAgentIntegrationInfo describes an external AI coding agent's hook config status.
 type AIAgentIntegrationInfo struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`

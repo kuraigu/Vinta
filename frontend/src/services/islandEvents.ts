@@ -46,6 +46,8 @@ import {
   screenShareDetectedStore,
   activeOverlayStore,
   pageVisibilityStore,
+  homeWidgetsVisibilityStore,
+  hiddenPillOffsetXStore,
   activeSettingsTabStore,
   updateInfoStore,
   updateLifecycleStatusStore,

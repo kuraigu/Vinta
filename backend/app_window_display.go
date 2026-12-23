@@ -60,6 +60,7 @@ func ComputeOverlayHeightForScale(vTop, vHeight int, monitors []MonitorInfo, uiS
 
 // SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
 
+// InvalidateDisplayCache clears the cached display metrics so the next query re-enumerates monitors.
 func InvalidateDisplayCache() {
 	cachedDisplayMu.Lock()
 	lastDisplayFetch = time.Time{}
@@ -205,7 +206,6 @@ func (a *App) getHwnd() uintptr {
 	}
 	return getMyWindowHwnd()
 }
-
 
 func getMonitorDpiScale(hMonitor uintptr) float64 {
 	if hMonitor != 0 && procGetDpiForMonitor.Find() == nil {

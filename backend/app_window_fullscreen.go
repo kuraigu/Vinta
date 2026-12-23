@@ -211,7 +211,6 @@ func getEnumSnipCallback() uintptr {
 	return cbEnumSnipPtr
 }
 
-
 func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	if vintaHwnd == 0 {
 		return

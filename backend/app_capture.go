@@ -143,7 +143,6 @@ var (
 	regionClassName = windows.StringToUTF16Ptr("VintaRegionSnipClass")
 )
 
-
 func captureScreenRectToBGRA(x, y, w, h int) ([]byte, error) {
 	if w <= 0 || h <= 0 {
 		return nil, fmt.Errorf("invalid capture dimensions")
@@ -654,7 +653,6 @@ func (a *App) ChooseCaptureSaveFolder() (string, error) {
 	}
 	return filepath.Clean(paths[0]), nil
 }
-
 
 func emitRecordingState(state RecordingState) {
 	if app := application.Get(); app != nil && app.Event != nil {

@@ -246,4 +246,3 @@ func ensureWebAppEnvironment(onReady func(env uintptr)) error {
 	}
 	return nil
 }
-

@@ -20,6 +20,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+// ReleaseAsset represents a downloadable release file asset.
 type ReleaseAsset struct {
 	Name        string `json:"name"`
 	DownloadURL string `json:"downloadUrl"`
@@ -94,6 +95,7 @@ type ghReleaseResponse struct {
 
 // CheckPostUpdateInstalled checks if the app was recently upgraded to a new version and updates state.
 
+// DownloadUpdate downloads the release asset at downloadURL and verifies it against checksumsURL.
 func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 	if downloadURL == "" {
 		return fmt.Errorf("no download URL provided")
@@ -513,6 +515,7 @@ func calcPercent(downloaded, total int64) float64 {
 
 // cleanVersion trims any leading 'v' or 'V' and whitespace.
 
+// OpenURL opens targetURL in the user's default browser.
 func (a *App) OpenURL(targetURL string) error {
 	if targetURL == "" {
 		return nil

@@ -312,7 +312,7 @@ var (
 	lastWebviewScanTime   time.Time
 )
 
-
+// SetUndockedMode updates undocked tracking and shrinks/trims the overlay when docking back.
 func (a *App) SetUndockedMode(undocked bool) {
 	a.pillHitMu.Lock()
 	if a.undockedMode == undocked {
@@ -401,6 +401,7 @@ func (a *App) resizeOverlayHeight(minHeight int) {
 
 // InvalidateDisplayCache clears the cached display metrics so the next query re-enumerates monitors.
 
+// GetDisplayLayout returns the virtual desktop geometry and current monitor state.
 func (a *App) GetDisplayLayout() DisplayLayout {
 	vLeft, vTop, vWidth, vHeight, pCenter, monitors := GetDisplayMetrics()
 	a.fullscreenRelocatedMu.Lock()

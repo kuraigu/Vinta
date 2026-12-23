@@ -15,6 +15,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+// CheckPostUpdateInstalled reports the newly installed version once after an update completes.
 func (a *App) CheckPostUpdateInstalled() string {
 	stateDir := filepath.Join(GetAppDataDir(), "cache")
 	_ = os.MkdirAll(stateDir, 0755)

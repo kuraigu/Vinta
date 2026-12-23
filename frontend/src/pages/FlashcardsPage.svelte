@@ -24,7 +24,8 @@
     Pencil,
     List,
     ArrowLeftRight,
-    Download
+    Upload,
+    RotateCw
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
