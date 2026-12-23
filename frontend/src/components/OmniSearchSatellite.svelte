@@ -31,6 +31,7 @@
   } from '../utils/calculatorEngine'
   import {
     tStore,
+    omniSearchHotkeyStore,
     recordLauncherUsage,
     type IslandConfig,
     type AppsOverlayTab,
@@ -110,7 +111,7 @@
   let nativeIcons = $derived($nativeIconsStore)
 
   const panelWidth = $derived(
-    Math.min(368, Math.max(280, Math.round(activeMonitorWidth / uiScale) - 32))
+    Math.min(460, Math.max(280, Math.round(activeMonitorWidth / uiScale) - 32))
   )
 
   const builtInApps = createBuiltInApps({
@@ -198,6 +199,56 @@
   })
 
   const MAX_RESULTS = 8
+  const MAX_RECENTS = 6
+  const OMNI_RECENTS_KEY = 'vinta_omni_recents'
+
+  interface OmniUsageEntry {
+    count: number
+    lastUsedAt: number
+  }
+
+  let omniRecents = $state<Record<string, OmniUsageEntry>>(
+    (() => {
+      try {
+        const raw = localStorage.getItem(OMNI_RECENTS_KEY)
+        return raw ? (JSON.parse(raw) as Record<string, OmniUsageEntry>) : {}
+      } catch {
+        return {}
+      }
+    })()
+  )
+
+  function recordOmniUsage(id: string) {
+    const prev = omniRecents[id]
+    const next = {
+      ...omniRecents,
+      [id]: {
+        count: (prev?.count || 0) + 1,
+        lastUsedAt: Date.now()
+      }
+    }
+    omniRecents = next
+    try {
+      localStorage.setItem(OMNI_RECENTS_KEY, JSON.stringify(next))
+    } catch {}
+  }
+
+  function clearOmniRecents() {
+    omniRecents = {}
+    try {
+      localStorage.removeItem(OMNI_RECENTS_KEY)
+    } catch {}
+  }
+
+  function matchScore(entry: IndexedEntry, q: string): number {
+    const title = entry.item.title.toLowerCase()
+    const base =
+      title === q ? 300 : title.startsWith(q) ? 200 : title.includes(q) ? 100 : 10
+    const usage = omniRecents[entry.item.id]
+    const countBoost = Math.min(50, (usage?.count || 0) * 5)
+    const recencyBoost = usage?.lastUsedAt ? 10 : 0
+    return base + countBoost + recencyBoost
+  }
 
   interface IndexedEntry {
     searchText: string
@@ -218,6 +269,7 @@
           kind: 'command',
           icon: cmd.icon,
           run: () => {
+            recordOmniUsage(`cmd:${cmd.id}`)
             cmd.action()
             closeAndReset()
           }
@@ -241,6 +293,7 @@
           brandId: app.id,
           icon: app.icon,
           run: () => {
+            recordOmniUsage(`app:${app.id}`)
             recordLauncherUsage(`island:${app.id}`)
             app.action()
             closeAndReset()
@@ -264,6 +317,7 @@
           brandId: 'settings',
           icon: SlidersHorizontal,
           run: () => {
+            recordOmniUsage(entry.id)
             navigateToTarget(`settings:${entry.tab}`, {
               openWorkspace,
               openOverlay
@@ -287,12 +341,25 @@
         icon: AppWindow,
         desktopApp: dApp,
         run: () => {
+          recordOmniUsage(`desktop:${dApp.id}`)
           recordLauncherUsage(`desktop:${dApp.id}`)
           void LaunchWindowsApp(dApp.target)
           closeAndReset()
         }
       }
     }))
+  )
+
+  const allIndexedById = $derived.by(() => {
+    const map: Record<string, OmniResultItem> = {}
+    for (const grp of [indexedApps, indexedSettings, indexedCommands, indexedDesktopApps]) {
+      for (const e of grp) map[e.item.id] = e.item
+    }
+    return map
+  })
+
+  const isShowingRecents = $derived(
+    !trimmedQuery && !isCommandMode && !isWebSearchMode && !mathEvaluation
   )
 
   const results = $derived.by<OmniResultItem[]>(() => {
@@ -358,17 +425,33 @@
     }
 
     if (!q) {
+      const recentEntries = Object.entries(omniRecents)
+        .filter(([id]) => Boolean(allIndexedById[id]))
+        .sort((a, b) => b[1].lastUsedAt - a[1].lastUsedAt)
+        .slice(0, MAX_RECENTS)
+      for (const [id] of recentEntries) {
+        const found = allIndexedById[id]
+        if (found) items.push(found)
+      }
       return items
     }
 
+    const matches: { score: number; lastUsed: number; item: OmniResultItem }[] = []
     const groups = [indexedApps, indexedSettings, indexedCommands, indexedDesktopApps]
     for (const group of groups) {
       for (const entry of group) {
         if (entry.searchText.includes(q)) {
-          items.push(entry.item)
-          if (items.length >= MAX_RESULTS) return items
+          matches.push({
+            score: matchScore(entry, q),
+            lastUsed: omniRecents[entry.item.id]?.lastUsedAt || 0,
+            item: entry.item
+          })
         }
       }
+    }
+    matches.sort((a, b) => b.score - a.score || b.lastUsed - a.lastUsed)
+    for (const m of matches.slice(0, MAX_RESULTS - items.length)) {
+      items.push(m.item)
     }
 
     return items
@@ -453,6 +536,11 @@
         aria-label={$tStore('omni_search.placeholder')}
         onkeydown={handleKeydown}
       />
+      {#if !query}
+        <kbd class="omni-search-hotkey-badge" aria-hidden="true">
+          {$omniSearchHotkeyStore || 'Alt+Shift+P'}
+        </kbd>
+      {/if}
       <button
         type="button"
         class="omni-search-clear"
@@ -464,6 +552,20 @@
     </div>
 
     {#if results.length > 0}
+      {#if isShowingRecents}
+        <div class="omni-recents-header">
+          <span class="omni-recents-label">
+            {$tStore('omni_search.recent_group')}
+          </span>
+          <button
+            type="button"
+            class="omni-recents-clear"
+            onclick={clearOmniRecents}
+          >
+            {$tStore('omni_search.clear_recents')}
+          </button>
+        </div>
+      {/if}
       <div class="omni-search-results" role="listbox">
         {#each results as item, idx (item.id)}
           {@const IconComponent = item.icon}

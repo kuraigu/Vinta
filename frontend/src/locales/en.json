@@ -1684,6 +1684,8 @@
     "no_results": "No matching apps, settings, or commands.",
     "badge_app": "Vinta App",
     "badge_settings": "Settings",
+    "recent_group": "Recent",
+    "clear_recents": "Clear recents",
     "badge_command": "Command",
     "badge_desktop": "Desktop",
     "badge_math": "Math",

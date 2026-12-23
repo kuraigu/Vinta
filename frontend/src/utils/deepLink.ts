@@ -63,6 +63,12 @@ export const SETTINGS_DEEP_LINKS: SettingsDeepLinkEntry[] = [
     keywords: 'theme dark light glass opacity glow colors'
   },
   {
+    id: 'settings-accessibility',
+    tab: 'accessibility',
+    titleKey: 'settings.tabs.accessibility',
+    keywords: 'scale zoom size animation motion colorblind contrast'
+  },
+  {
     id: 'settings-modules',
     tab: 'modules',
     titleKey: 'settings.tabs.modules',
@@ -87,6 +93,12 @@ export const SETTINGS_DEEP_LINKS: SettingsDeepLinkEntry[] = [
     keywords: 'notifications dnd sound chime satellite'
   },
   {
+    id: 'settings-alarms',
+    tab: 'alarms',
+    titleKey: 'settings.tabs.alarms',
+    keywords: 'alarm snooze volume ringtone auto stop'
+  },
+  {
     id: 'settings-clock',
     tab: 'clock',
     titleKey: 'settings.tabs.clock',
@@ -97,6 +109,24 @@ export const SETTINGS_DEEP_LINKS: SettingsDeepLinkEntry[] = [
     tab: 'weather',
     titleKey: 'settings.tabs.weather',
     keywords: 'weather location celsius fahrenheit'
+  },
+  {
+    id: 'settings-media',
+    tab: 'media',
+    titleKey: 'settings.tabs.media',
+    keywords: 'media music player lyrics offset'
+  },
+  {
+    id: 'settings-gaming',
+    tab: 'gaming',
+    titleKey: 'settings.tabs.gaming',
+    keywords: 'game mode fps low spec fullscreen borderless dnd'
+  },
+  {
+    id: 'settings-capture',
+    tab: 'capture',
+    titleKey: 'settings.tabs.capture',
+    keywords: 'capture screenshot recording screen region'
   },
   {
     id: 'settings-language',
@@ -111,22 +141,28 @@ export const SETTINGS_DEEP_LINKS: SettingsDeepLinkEntry[] = [
     keywords: 'account google github cloud sync'
   },
   {
+    id: 'settings-developer',
+    tab: 'developer',
+    titleKey: 'settings.tabs.developer',
+    keywords: 'developer github ai agent hooks claude codex cursor'
+  },
+  {
     id: 'settings-system',
     tab: 'system',
     titleKey: 'settings.tabs.system',
     keywords: 'startup cache backup export import reset'
   },
   {
-    id: 'settings-about',
-    tab: 'about',
-    titleKey: 'settings.tabs.about',
-    keywords: 'about version license credits'
-  },
-  {
     id: 'settings-updates',
     tab: 'updates',
     titleKey: 'settings.tabs.updates',
     keywords: 'updates release version check'
+  },
+  {
+    id: 'settings-about',
+    tab: 'about',
+    titleKey: 'settings.tabs.about',
+    keywords: 'about version license credits'
   }
 ]
 

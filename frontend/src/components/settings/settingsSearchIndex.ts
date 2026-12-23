@@ -88,6 +88,9 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { tabId: 'gaming', labelKey: 'settings.autohide_borderless_label', keywords: 'fullscreen borderless hide' },
   { tabId: 'gaming', labelKey: 'settings.fullscreen_behavior_label', keywords: 'fullscreen relocate hide monitor' },
 
+  // Capture
+  { tabId: 'capture', labelKey: 'settings.tabs.capture', keywords: 'capture screenshot screen recording region video' },
+
   // Account
   { tabId: 'account', labelKey: 'account.google_title', keywords: 'google account signin cloud' },
   { tabId: 'account', labelKey: 'account.cloud_backup_label', keywords: 'backup sync cloud google' },
