@@ -223,3 +223,5 @@
     </div>
   </div>
 </div>
+
+<style src="../styles/timer/FocusTab.css"></style>
