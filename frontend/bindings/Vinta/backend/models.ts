@@ -1691,6 +1691,36 @@ export class ReleaseInfo {
 }
 
 /**
+ * ReleaseNoteEntry represents a single published GitHub release changelog.
+ */
+export class ReleaseNoteEntry {
+    "version": string;
+    "body": string;
+    "publishedAt"?: string;
+    "url"?: string;
+
+    /** Creates a new ReleaseNoteEntry instance. */
+    constructor($$source: Partial<ReleaseNoteEntry> = {}) {
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReleaseNoteEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReleaseNoteEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReleaseNoteEntry($$parsedSource as Partial<ReleaseNoteEntry>);
+    }
+}
+
+/**
  * SatelliteBounds represents the position, dimensions, radius, and anchor configuration for a floating satellite dock.
  */
 export class SatelliteBounds {

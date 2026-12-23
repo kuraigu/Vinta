@@ -1503,7 +1503,18 @@
   },
   "release_notes": {
     "title": "Mga Release Note",
-    "view_all_github": "Tingnan lahat ng releases sa GitHub"
+    "view_all_github": "Tingnan lahat ng releases sa GitHub",
+    "whats_new_title": "Ano ang Bago sa Vinta",
+    "unavailable": "Hindi available ang mga release note sa ngayon.",
+    "fallback_highlight_1": "Mas mabilis na performance at mas maayos na mga transition ng island",
+    "fallback_highlight_2": "Pinahusay na bento card surfaces at styling ng theme",
+    "fallback_highlight_3": "Pangkalahatang stability at mga bug fix",
+    "fallback_summary": "Tingnan ang mga pinakabagong feature, pagpapahusay, at pag-aayos sa build na ito.",
+    "current_badge": "Kasalukuyan",
+    "current_section": "Naka-install na bersyon",
+    "other_section": "Iba pang mga release",
+    "outdated_warning": "May mas bagong bersyon ({version}) na available.",
+    "open_updates": "Buksan ang Updates"
   },
   "update_alerts": {
     "available_title": "May bagong Vinta {version}",

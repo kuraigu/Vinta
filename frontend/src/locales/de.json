@@ -1284,7 +1284,18 @@
   },
   "release_notes": {
     "title": "Versionshinweise",
-    "view_all_github": "Alle Versionen auf GitHub anzeigen"
+    "view_all_github": "Alle Versionen auf GitHub anzeigen",
+    "whats_new_title": "Neu in Vinta",
+    "unavailable": "Versionshinweise sind derzeit nicht verfügbar.",
+    "fallback_highlight_1": "Leistungsverbesserungen und flüssigere Island-Übergänge",
+    "fallback_highlight_2": "Verfeinerte Bento-Kartenoberflächen und Theme-Stile",
+    "fallback_highlight_3": "Allgemeine Stabilitätsverbesserungen und Fehlerbehebungen",
+    "fallback_summary": "Entdecke die neuesten Funktionen, Verbesserungen und Korrekturen in diesem Build.",
+    "current_badge": "Aktuell",
+    "current_section": "Installierte Version",
+    "other_section": "Weitere Versionen",
+    "outdated_warning": "Eine neuere Version ({version}) ist verfügbar.",
+    "open_updates": "Updates öffnen"
   },
   "update_alerts": {
     "available_title": "Vinta {version} ist da",

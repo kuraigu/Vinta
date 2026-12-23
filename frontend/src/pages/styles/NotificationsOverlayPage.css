@@ -169,6 +169,70 @@
   vertical-align: super;
 }
 
+.overlay-section-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+  padding: 6px 4px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-outdated-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--vinta-radius-md, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-dnd-active-bg);
+  color: var(--vinta-dnd-active-text);
+}
+
+.overlay-outdated-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.overlay-outdated-text span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-outdated-action {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-bg);
+  color: var(--vinta-text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-outdated-action:hover {
+  background: var(--vinta-contrast-hover);
+}
+
+.overlay-release-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
 .overlay-version-pill {
   display: inline-flex;
   align-items: center;
@@ -181,6 +245,24 @@
   color: var(--vinta-text-secondary);
   font-size: 0.72rem;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-current-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .notif-overlay-empty {

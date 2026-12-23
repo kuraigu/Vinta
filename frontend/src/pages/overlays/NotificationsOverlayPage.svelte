@@ -15,7 +15,8 @@
     Settings,
     User,
     Trash2,
-    RefreshCw
+    RefreshCw,
+    AlertTriangle
   } from 'lucide-svelte'
   import OverlayPage from '../../components/OverlayPage.svelte'
   import BentoCard from '../../components/BentoCard.svelte'
@@ -30,7 +31,9 @@
   import appIcon from '@appicon'
   import {
     getCachedAnnouncements,
+    getCachedRecentReleases,
     getDeveloperAnnouncements,
+    getReleaseNotes,
     getReleaseNotesSeries,
     markAnnouncementsRead,
     announcementsFetchErrorStore,
@@ -44,6 +47,7 @@
     notifData,
     dndStore,
     appInfoStore,
+    updateInfoStore,
     notificationsOverlayTabStore,
     activeSettingsTabStore,
     tStore,
@@ -76,13 +80,16 @@
   const SEEN_RELEASE_VERSION_KEY = 'vinta_seen_release_notes_version'
 
   const cached = getCachedAnnouncements()
+  const cachedReleases = getCachedRecentReleases()
   let announcements = $state<AnnouncementItem[]>(cached?.items || [])
   let visibleAnnouncements = $derived(announcements.slice(0, MAX_ANNOUNCEMENTS))
   let hasUnread = $state<boolean>(cached?.hasUnread || false)
   let isLoadingAnnouncements = $state<boolean>(!cached)
-  let releaseNotesSeries = $state<ReleaseNotesEntry[]>([])
-  let isLoadingNotes = $state<boolean>(true)
-  let loadedExtraTabs = false
+  let releaseNotesSeries = $state<ReleaseNotesEntry[]>(cachedReleases)
+  let fallbackCurrentRelease = $state<ReleaseNotesEntry | null>(null)
+  let isLoadingNotes = $state<boolean>(cachedReleases.length === 0)
+  let loadedAnnouncements = false
+  let loadedReleases = false
   let failedAvatars = new SvelteSet<string>()
   let isConfirmingClear = $state(false)
   let clearConfirmTimeout: number | undefined
@@ -293,10 +300,13 @@
     }
   ])
 
+  function normalizeVersion(ver: string | undefined): string {
+    return (ver || '').trim().replace(/^v+/i, '').toLowerCase()
+  }
+
   function formatVersion(ver: string | undefined): string {
-    if (!ver) return 'v0.1.0'
-    const clean = ver.trim().replace(/^v+/i, '')
-    return `v${clean}`
+    const clean = (ver || '').trim().replace(/^v+/i, '')
+    return clean ? `v${clean}` : 'v0.1.0'
   }
 
   async function loadAnnouncements(forceRefresh = false) {
@@ -309,16 +319,99 @@
     isLoadingAnnouncements = false
   }
 
-  async function loadReleaseNotes() {
-    isLoadingNotes = true
-    const version = $appInfoStore?.version || '0.1.0'
-    releaseNotesSeries = await getReleaseNotesSeries(version)
-    isLoadingNotes = false
+  function openUpdateSettings() {
+    $activeSettingsTabStore = 'updates'
+    onClose()
+    navigate?.(SettingsPage, settingsConfig, true)
+  }
+
+  function parseSemver(ver: string | undefined): {
+    major: number
+    minor: number
+    patch: number
+    pre: string
+  } | null {
+    const clean = normalizeVersion(ver)
+    const match = clean.match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/)
+    if (!match) return null
+    return {
+      major: Number(match[1]),
+      minor: Number(match[2]),
+      patch: Number(match[3]),
+      pre: match[4] || ''
+    }
+  }
+
+  function compareVersions(a: string | undefined, b: string | undefined): number {
+    const pa = parseSemver(a)
+    const pb = parseSemver(b)
+    if (!pa || !pb) return 0
+    if (pa.major !== pb.major) return pa.major - pb.major
+    if (pa.minor !== pb.minor) return pa.minor - pb.minor
+    if (pa.patch !== pb.patch) return pa.patch - pb.patch
+    if (!pa.pre && pb.pre) return 1
+    if (pa.pre && !pb.pre) return -1
+    return pa.pre.localeCompare(pb.pre)
+  }
+
+  const installedVersionKey = $derived(normalizeVersion($appInfoStore?.version))
+
+  const newerReleaseVersion = $derived.by(() => {
+    if ($updateInfoStore?.updateAvailable && $updateInfoStore.latestVersion) {
+      return $updateInfoStore.latestVersion
+    }
+    const latestFromList = releaseNotesSeries[0]?.version
     if (
-      $notificationsOverlayTabStore === 'releases' &&
-      releaseNotesSeries[0]?.version
+      latestFromList &&
+      installedVersionKey &&
+      compareVersions(latestFromList, installedVersionKey) > 0
     ) {
-      markLatestReleaseSeen(releaseNotesSeries[0].version)
+      return latestFromList
+    }
+    return ''
+  })
+
+  const currentReleaseEntry = $derived.by(() => {
+    if (!installedVersionKey) return releaseNotesSeries[0] || null
+    const match = releaseNotesSeries.find(
+      (entry) => normalizeVersion(entry.version) === installedVersionKey
+    )
+    return match || fallbackCurrentRelease
+  })
+
+  const otherReleases = $derived.by(() => {
+    if (!currentReleaseEntry) return releaseNotesSeries
+    const currentKey = normalizeVersion(currentReleaseEntry.version)
+    return releaseNotesSeries.filter(
+      (entry) => normalizeVersion(entry.version) !== currentKey
+    )
+  })
+
+  async function loadReleaseNotes() {
+    isLoadingNotes = releaseNotesSeries.length === 0
+    try {
+      const version = $appInfoStore?.version || '0.1.0'
+      const normalized = normalizeVersion(version)
+      releaseNotesSeries = await getReleaseNotesSeries(version)
+      const hasInstalled = releaseNotesSeries.some(
+        (entry) => normalizeVersion(entry.version) === normalized
+      )
+      if (!hasInstalled && normalized) {
+        const currentBody = await getReleaseNotes(version)
+        fallbackCurrentRelease = currentBody
+          ? { version: normalized, body: currentBody }
+          : null
+      } else {
+        fallbackCurrentRelease = null
+      }
+      if (
+        $notificationsOverlayTabStore === 'releases' &&
+        releaseNotesSeries[0]?.version
+      ) {
+        markLatestReleaseSeen(releaseNotesSeries[0].version)
+      }
+    } finally {
+      isLoadingNotes = false
     }
   }
 
@@ -335,13 +428,17 @@
     ) {
       markLatestReleaseSeen(releaseNotesSeries[0].version)
     }
-    if (loadedExtraTabs) return
     if (
-      $notificationsOverlayTabStore === 'announcements' ||
-      $notificationsOverlayTabStore === 'releases'
+      $notificationsOverlayTabStore === 'announcements' &&
+      !loadedAnnouncements
     ) {
-      loadedExtraTabs = true
+      loadedAnnouncements = true
       void loadAnnouncements()
+    } else if (
+      $notificationsOverlayTabStore === 'releases' &&
+      !loadedReleases
+    ) {
+      loadedReleases = true
       void loadReleaseNotes()
     }
   }
@@ -646,31 +743,94 @@
               </div>
             {:else}
               <div class="overlay-feed-list">
-                {#each releaseNotesSeries as entry (entry.version)}
-                  {@const isExpanded = isReleaseExpanded(entry.version)}
+                {#if newerReleaseVersion}
+                  <div class="overlay-outdated-banner" role="status">
+                    <div class="overlay-outdated-text">
+                      <AlertTriangle size={14} />
+                      <span>
+                        {$tStore('release_notes.outdated_warning', {
+                          version: formatVersion(newerReleaseVersion)
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="overlay-outdated-action"
+                      onclick={openUpdateSettings}
+                    >
+                      {$tStore('release_notes.open_updates')}
+                    </button>
+                  </div>
+                {/if}
+
+                {#if currentReleaseEntry}
+                  {@const isCurrentExpanded = isReleaseExpanded(
+                    currentReleaseEntry.version
+                  )}
+                  <div class="overlay-section-label">
+                    {$tStore('release_notes.current_section')}
+                  </div>
                   <BentoCard variant="bento" class="overlay-feed-card">
                     <button
                       type="button"
                       class="feed-card-toggle"
-                      aria-expanded={isExpanded}
-                      onclick={() => toggleRelease(entry.version)}
+                      aria-expanded={isCurrentExpanded}
+                      onclick={() => toggleRelease(currentReleaseEntry.version)}
                     >
-                      <div class="overlay-version-pill">
-                        <ScrollText size={12} />
-                        <span>{formatVersion(entry.version)}</span>
+                      <div class="overlay-release-heading">
+                        <div class="overlay-version-pill">
+                          <ScrollText size={12} />
+                          <span>{formatVersion(currentReleaseEntry.version)}</span>
+                        </div>
+                        <span class="overlay-current-badge">
+                          {$tStore('release_notes.current_badge')}
+                        </span>
                       </div>
                       <ChevronDown
                         size={14}
-                        class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
+                        class="feed-card-chevron {isCurrentExpanded ? 'is-open' : ''}"
                       />
                     </button>
-                    {#if isExpanded}
+                    {#if isCurrentExpanded}
                       <div class="feed-card-markdown">
-                        <MarkdownViewer content={entry.body} />
+                        <MarkdownViewer content={currentReleaseEntry.body} />
                       </div>
                     {/if}
                   </BentoCard>
-                {/each}
+                {/if}
+
+                {#if otherReleases.length > 0}
+                  <div class="overlay-section-label">
+                    {$tStore('release_notes.other_section')}
+                  </div>
+                  {#each otherReleases as entry (entry.version)}
+                    {@const isExpanded = isReleaseExpanded(entry.version)}
+                    <BentoCard variant="bento" class="overlay-feed-card">
+                      <button
+                        type="button"
+                        class="feed-card-toggle"
+                        aria-expanded={isExpanded}
+                        onclick={() => toggleRelease(entry.version)}
+                      >
+                        <div class="overlay-release-heading">
+                          <div class="overlay-version-pill">
+                            <ScrollText size={12} />
+                            <span>{formatVersion(entry.version)}</span>
+                          </div>
+                        </div>
+                        <ChevronDown
+                          size={14}
+                          class="feed-card-chevron {isExpanded ? 'is-open' : ''}"
+                        />
+                      </button>
+                      {#if isExpanded}
+                        <div class="feed-card-markdown">
+                          <MarkdownViewer content={entry.body} />
+                        </div>
+                      {/if}
+                    </BentoCard>
+                  {/each}
+                {/if}
                 {#if $appInfoStore?.repoUrl}
                   <a
                     href="{$appInfoStore.repoUrl}/releases"
