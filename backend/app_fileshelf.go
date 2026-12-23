@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
@@ -23,6 +24,7 @@ import (
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"golang.org/x/sys/windows"
 )
 
 var (
@@ -428,20 +430,84 @@ func (a *App) InspectShelfFiles(paths []string) []ShelfFileItem {
 	return items
 }
 
+const lastDialogDirSettingsKey = "vinta_last_dialog_dir"
+
+func getLastDialogFolder() string {
+	settingsMap, _ := readSettingsMap(GetAppDataDir())
+	raw, ok := settingsMap[lastDialogDirSettingsKey].(string)
+	if !ok {
+		return ""
+	}
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	clean := filepath.Clean(trimmed)
+	info, err := os.Stat(clean)
+	if err != nil || !info.IsDir() {
+		return ""
+	}
+	return clean
+}
+
+func setLastDialogFolder(path string) {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return
+	}
+	clean := filepath.Clean(trimmed)
+	dir := clean
+	if info, err := os.Stat(clean); err == nil {
+		if !info.IsDir() {
+			dir = filepath.Dir(clean)
+		}
+	} else {
+		dir = filepath.Dir(clean)
+	}
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return
+	}
+
+	appDir := GetAppDataDir()
+	if err := os.MkdirAll(appDir, 0755); err != nil {
+		return
+	}
+	settingsMap, _ := readSettingsMap(appDir)
+	settingsMap[lastDialogDirSettingsKey] = dir
+	out, err := json.Marshal(settingsMap)
+	if err != nil {
+		return
+	}
+	filePath := filepath.Join(appDir, "settings.json")
+	tmpPath := filepath.Join(appDir, "settings.json.tmp")
+	if err := os.WriteFile(tmpPath, out, 0644); err != nil {
+		return
+	}
+	_ = os.Remove(filePath)
+	if err := os.Rename(tmpPath, filePath); err != nil {
+		_ = os.WriteFile(filePath, out, 0644)
+	}
+}
+
 // PromptChooseShelfFiles opens a native multi-file selection dialog and returns the inspected shelf items.
 func (a *App) PromptChooseShelfFiles() ([]ShelfFileItem, error) {
 	app := application.Get()
 	if app == nil || app.Dialog == nil {
 		return nil, fmt.Errorf("dialog service unavailable")
 	}
-	paths, err := app.Dialog.OpenFile().
+	dialog := app.Dialog.OpenFile().
 		SetTitle("Add Files to Vinta Shelf").
 		CanChooseFiles(true).
-		CanChooseDirectories(true).
-		PromptForMultipleSelection()
+		CanChooseDirectories(true)
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
+	paths, err := dialog.PromptForMultipleSelection()
 	if err != nil || len(paths) == 0 {
 		return nil, nil
 	}
+	setLastDialogFolder(paths[0])
 	return a.InspectShelfFiles(paths), nil
 }
 
@@ -499,6 +565,42 @@ func (a *App) RevealShelfFileInExplorer(path string) error {
 		return fmt.Errorf("empty path")
 	}
 	return exec.Command("explorer.exe", fmt.Sprintf("/select,%s", clean)).Start()
+}
+
+// OpenShelfFile opens a file with its default Windows application or opens a folder in Explorer.
+func (a *App) OpenShelfFile(path string) error {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if clean == "" {
+		return fmt.Errorf("empty path")
+	}
+	if _, err := os.Stat(clean); err != nil {
+		return err
+	}
+	verb, err := windows.UTF16PtrFromString("open")
+	if err != nil {
+		return err
+	}
+	target, err := windows.UTF16PtrFromString(clean)
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, verb, target, nil, nil, windows.SW_SHOWNORMAL)
+}
+
+// OpenShelfFileWith opens the native Windows "Open with" application picker for a file.
+func (a *App) OpenShelfFileWith(path string) error {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if clean == "" {
+		return fmt.Errorf("empty path")
+	}
+	info, err := os.Stat(clean)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		return fmt.Errorf("cannot use open with on a directory")
+	}
+	return exec.Command("rundll32.exe", "shell32.dll,OpenAs_RunDLL", clean).Start()
 }
 
 // BundleShelfZip compresses the specified files and directories into a timestamped .zip archive.

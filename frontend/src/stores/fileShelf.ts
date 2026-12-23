@@ -9,8 +9,11 @@ import { writable, get } from 'svelte/store'
 import { Events } from '$lib/events'
 import {
   BundleShelfZip,
+  ConsumePendingShelfPaths,
   CopyShelfPathsToClipboard,
   InspectShelfFiles,
+  OpenShelfFile,
+  OpenShelfFileWith,
   PromptChooseShelfFiles,
   RevealShelfFileInExplorer,
   StartNativeFileDrag,
@@ -396,6 +399,42 @@ export async function revealShelfFileInExplorer(path: string): Promise<void> {
     await RevealShelfFileInExplorer(path)
   } catch {
     setShelfStatus('Failed to reveal file in Explorer')
+  }
+}
+
+/**
+ * Opens a staged file in its default Windows application or opens a folder in Explorer.
+ */
+export async function openShelfFile(path: string): Promise<void> {
+  try {
+    await OpenShelfFile(path)
+  } catch {
+    setShelfStatus('Failed to open file')
+  }
+}
+
+/**
+ * Opens the native Windows "Open with" application picker for a staged file.
+ */
+export async function openShelfFileWith(path: string): Promise<void> {
+  try {
+    await OpenShelfFileWith(path)
+  } catch {
+    setShelfStatus('Failed to open app picker')
+  }
+}
+
+/**
+ * Drains any --add-to-shelf paths queued during cold launch and adds them to the shelf.
+ */
+export async function consumePendingShelfPaths(): Promise<ShelfFileItem[]> {
+  if (typeof ConsumePendingShelfPaths !== 'function') return []
+  try {
+    const paths = await ConsumePendingShelfPaths()
+    if (!Array.isArray(paths) || paths.length === 0) return []
+    return await addFilesToShelf(paths)
+  } catch {
+    return []
   }
 }
 

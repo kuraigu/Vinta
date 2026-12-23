@@ -14,7 +14,8 @@
     History,
     Download,
     Upload,
-    Globe
+    Globe,
+    FolderPlus
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -40,6 +41,8 @@
   import {
     GetAutostart,
     SetAutostart,
+    GetFileShelfExplorerMenuEnabled,
+    SetFileShelfExplorerMenuEnabled,
     GetBootHardwareAcceleration,
     RestartApp,
     GetCacheSize,
@@ -54,6 +57,7 @@
   } from '../../../../bindings/Vinta/backend/app.js'
 
   let bootHwAccel = $state<boolean | null>(null)
+  let explorerShelfMenuEnabled = $state(false)
   let detectedRenderer = $state('')
   let needsHwAccelRestart = $derived(
     bootHwAccel !== null && $hardwareAccelStore !== bootHwAccel
@@ -144,6 +148,17 @@
       }
     }
 
+    if (typeof GetFileShelfExplorerMenuEnabled === 'function') {
+      try {
+        const enabled = await GetFileShelfExplorerMenuEnabled()
+        if (typeof enabled === 'boolean') {
+          explorerShelfMenuEnabled = enabled
+        }
+      } catch {
+        // Ignore if backend binding is unavailable
+      }
+    }
+
     if (typeof GetBootHardwareAcceleration === 'function') {
       try {
         const activeAtBoot = await GetBootHardwareAcceleration()
@@ -183,6 +198,22 @@
         await SetAutostart(nextVal)
       } catch {
         $autostartStore = !nextVal
+      }
+    }
+  }
+
+  /**
+   * Registers or removes the per-user "Add to Vinta File Shelf" Windows Explorer menu entry.
+   *
+   * @param nextVal - Target menu registration state.
+   */
+  async function handleExplorerShelfMenuChange(nextVal: boolean) {
+    explorerShelfMenuEnabled = nextVal
+    if (typeof SetFileShelfExplorerMenuEnabled === 'function') {
+      try {
+        await SetFileShelfExplorerMenuEnabled(nextVal)
+      } catch {
+        explorerShelfMenuEnabled = !nextVal
       }
     }
   }
@@ -576,6 +607,18 @@
         checked={$autostartStore}
         onchange={(checked) => void handleAutostartChange(checked)}
         ariaLabel={$tStore('settings.startup_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.explorer_shelf_menu_label')}
+      description={$tStore('settings.explorer_shelf_menu_desc')}
+      icon={FolderPlus}
+    >
+      <ToggleSwitch
+        checked={explorerShelfMenuEnabled}
+        onchange={(checked) => void handleExplorerShelfMenuChange(checked)}
+        ariaLabel={$tStore('settings.explorer_shelf_menu_label')}
       />
     </SettingItem>
 

@@ -42,7 +42,9 @@
     FolderOpen,
     File,
     Clipboard,
-    ClipboardPaste
+    ClipboardPaste,
+    ExternalLink,
+    AppWindow
   } from 'lucide-svelte'
   import ShelfToolbar from './fileshelf/ShelfToolbar.svelte'
   import SnippetsTab from './fileshelf/SnippetsTab.svelte'
@@ -74,6 +76,8 @@
     dragFilesOut,
     copyShelfPaths,
     bundleShelfToZip,
+    openShelfFile,
+    openShelfFileWith,
     revealShelfFileInExplorer,
     formatFileSize,
     type ShelfFileItem
@@ -157,6 +161,21 @@
         : [item.path]
     const menu: ContextMenuItem[] = [
       {
+        label: $tStore('fileshelf.open_file'),
+        icon: ExternalLink,
+        action: () => void openShelfFile(item.path)
+      }
+    ]
+    if (!item.isDir) {
+      menu.push({
+        label: $tStore('fileshelf.open_with'),
+        icon: AppWindow,
+        action: () => void openShelfFileWith(item.path)
+      })
+    }
+    menu.push(
+      { label: '', action: () => {}, divider: true },
+      {
         label: $tStore('fileshelf.copy_file'),
         icon: Copy,
         action: () => void copyShelfPaths([item.path])
@@ -166,7 +185,7 @@
         icon: Link2,
         action: () => void handleCopyPlainPath(item.path)
       }
-    ]
+    )
     if (!item.isDir) {
       menu.push({
         label: $tStore('fileshelf.copy_sha256'),
@@ -521,7 +540,6 @@
               onmousedown={(e) => handleTileMouseDown(e, item)}
               oncontextmenu={(e) => handleTileContextMenu(e, item)}
               ondragstart={(e) => e.preventDefault()}
-              ondblclick={() => void revealShelfFileInExplorer(item.path)}
             >
               <div class="tile-stage">
                 {#if item.previewData}

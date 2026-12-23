@@ -643,15 +643,20 @@ func (a *App) ChooseCaptureSaveFolder() (string, error) {
 	if app == nil || app.Dialog == nil {
 		return "", fmt.Errorf("dialog service unavailable")
 	}
-	paths, err := app.Dialog.OpenFile().
+	dialog := app.Dialog.OpenFile().
 		SetTitle("Choose Screenshots Folder").
 		CanChooseDirectories(true).
-		CanChooseFiles(false).
-		PromptForMultipleSelection()
+		CanChooseFiles(false)
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
+	paths, err := dialog.PromptForMultipleSelection()
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
-	return filepath.Clean(paths[0]), nil
+	chosen := filepath.Clean(paths[0])
+	setLastDialogFolder(chosen)
+	return chosen, nil
 }
 
 func emitRecordingState(state RecordingState) {

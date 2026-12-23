@@ -64,6 +64,9 @@ func (a *App) ExportSettingsFileDialog(defaultName string) (string, error) {
 	dialog.SetMessage("Export Vinta Settings")
 	dialog.SetFilename(defaultName)
 	dialog.AddFilter("JSON Files (*.json)", "*.json")
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
 
 	targetPath, err := dialog.PromptForSingleSelection()
 	if err != nil {
@@ -72,6 +75,7 @@ func (a *App) ExportSettingsFileDialog(defaultName string) (string, error) {
 	if targetPath == "" {
 		return "", nil
 	}
+	setLastDialogFolder(targetPath)
 
 	currentJSON, _ := a.GetSettings()
 	var rawSettings any
@@ -107,6 +111,9 @@ func (a *App) ImportSettingsFileDialog() (string, error) {
 	dialog := wailsApp.Dialog.OpenFile()
 	dialog.SetTitle("Import Vinta Settings")
 	dialog.AddFilter("JSON Files (*.json)", "*.json")
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
 
 	selectedPath, err := dialog.PromptForSingleSelection()
 	if err != nil {
@@ -115,6 +122,7 @@ func (a *App) ImportSettingsFileDialog() (string, error) {
 	if selectedPath == "" {
 		return "", nil
 	}
+	setLastDialogFolder(selectedPath)
 
 	info, err := os.Stat(selectedPath)
 	if err != nil {

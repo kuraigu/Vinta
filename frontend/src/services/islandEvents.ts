@@ -26,7 +26,11 @@ import SettingsPage, {
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
-import { initFileShelfStore, addFilesToShelf } from '../stores/fileShelf'
+import {
+  initFileShelfStore,
+  addFilesToShelf,
+  consumePendingShelfPaths
+} from '../stores/fileShelf'
 import { playNotifChime } from './audioService'
 import {
   themeStore,
@@ -607,7 +611,15 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   })
 
   // Native File Drop into File Holding Shelf
-  void initFileShelfStore()
+  void initFileShelfStore().then(() =>
+    consumePendingShelfPaths().then((added) => {
+      if (added.length > 0 && get(pageVisibilityStore).fileshelf !== false) {
+        callbacks.showWidget()
+        callbacks.triggerGlow()
+        callbacks.navigateTo(FileShelfPage, fileShelfConfig, true)
+      }
+    })
+  )
   onEvent('vinta-files-dropped', (rawPayload: unknown) => {
     const droppedPaths: string[] = Array.isArray(rawPayload)
       ? rawPayload
