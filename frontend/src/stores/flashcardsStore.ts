@@ -10,15 +10,34 @@ import {
 import type {
   Flashcard,
   FlashcardDeck,
+  FlashcardOptions,
   FlashcardsState,
+  ParsedImportCard,
+  ReviewLogEntry,
   ReviewRating
 } from './flashcards/types'
-import { parseImportedPairs, serializeDeck } from './flashcards/importExport'
+import {
+  normalizeTags,
+  parseImportText,
+  serializeDeck
+} from './flashcards/importExport'
 
 export * from './flashcards/types'
-export { escapeCsvCell, parseCsvRows, parseImportedPairs, serializeDeck } from './flashcards/importExport'
+export {
+  checkTypedAnswer,
+  escapeCsvCell,
+  extractClozeAnswers,
+  normalizeTags,
+  parseClozeSegments,
+  parseCsvRows,
+  parseImportText,
+  parseImportedPairs,
+  serializeDeck
+} from './flashcards/importExport'
+export { computeFlashcardStats } from './flashcards/stats'
 
 const STORAGE_FALLBACK_KEY = 'vinta_flashcards_fallback'
+const MAX_REVIEW_LOG_ENTRIES = 5000
 
 function createStarterDecks(): FlashcardDeck[] {
   const now = Date.now()
@@ -32,6 +51,8 @@ function createStarterDecks(): FlashcardDeck[] {
           id: 'qs-1',
           front: 'What is the 20-20-20 eye rule?',
           back: 'Every 20 minutes, look 20 feet away for 20 seconds.',
+          kind: 'basic',
+          tags: ['wellness'],
           intervalDays: 0,
           ease: 2.5,
           reps: 0,
@@ -41,6 +62,8 @@ function createStarterDecks(): FlashcardDeck[] {
           id: 'qs-2',
           front: 'How do you open Desktop Apps from anywhere?',
           back: 'Press Alt+Shift+K from any window.',
+          kind: 'basic',
+          tags: ['shortcuts'],
           intervalDays: 0,
           ease: 2.5,
           reps: 0,
@@ -48,8 +71,10 @@ function createStarterDecks(): FlashcardDeck[] {
         },
         {
           id: 'qs-3',
-          front: 'How long is a Pomodoro focus sprint?',
-          back: '25 minutes of focus followed by a 5-minute break.',
+          front: 'A Pomodoro sprint is {{25 minutes}} of focus followed by a {{5-minute}} break.',
+          back: '25 minutes, 5-minute',
+          kind: 'cloze',
+          tags: ['focus'],
           intervalDays: 0,
           ease: 2.5,
           reps: 0,
@@ -88,6 +113,9 @@ export function getNextIntervalLabel(
 export const flashcardsStore = writable<FlashcardsState>({
   decks: [],
   activeDeckId: null,
+  dailyGoal: 20,
+  reviewLog: [],
+  focusDeckId: null,
   initialized: false
 })
 
@@ -110,7 +138,10 @@ function persistFlashcards(state: FlashcardsState): void {
   saveTimer = setTimeout(() => {
     const payload = JSON.stringify({
       decks: state.decks,
-      activeDeckId: state.activeDeckId
+      activeDeckId: state.activeDeckId,
+      dailyGoal: state.dailyGoal,
+      reviewLog: state.reviewLog.slice(-MAX_REVIEW_LOG_ENTRIES),
+      focusDeckId: state.focusDeckId
     })
     try {
       localStorage.setItem(STORAGE_FALLBACK_KEY, payload)
@@ -148,18 +179,33 @@ export async function initFlashcardsStore(): Promise<void> {
 
   let decks: FlashcardDeck[] = []
   let activeDeckId: string | null = null
+  let dailyGoal = 20
+  let reviewLog: ReviewLogEntry[] = []
+  let focusDeckId: string | null = null
 
   if (raw && raw !== '{}') {
     try {
       const parsed = JSON.parse(raw) as {
         decks?: FlashcardDeck[]
         activeDeckId?: string | null
+        dailyGoal?: number
+        reviewLog?: ReviewLogEntry[]
+        focusDeckId?: string | null
       }
       if (Array.isArray(parsed.decks)) {
         decks = parsed.decks
       }
       if (typeof parsed.activeDeckId === 'string') {
         activeDeckId = parsed.activeDeckId
+      }
+      if (typeof parsed.dailyGoal === 'number' && parsed.dailyGoal >= 1) {
+        dailyGoal = Math.min(500, Math.round(parsed.dailyGoal))
+      }
+      if (Array.isArray(parsed.reviewLog)) {
+        reviewLog = parsed.reviewLog.slice(-MAX_REVIEW_LOG_ENTRIES)
+      }
+      if (typeof parsed.focusDeckId === 'string') {
+        focusDeckId = parsed.focusDeckId
       }
     } catch {
       // ignore malformed json
@@ -181,6 +227,9 @@ export async function initFlashcardsStore(): Promise<void> {
   const nextState: FlashcardsState = {
     decks,
     activeDeckId,
+    dailyGoal,
+    reviewLog,
+    focusDeckId,
     initialized: true
   }
   flashcardsStore.set(nextState)
@@ -199,6 +248,15 @@ function updateAndPersist(
 
 export function setActiveFlashcardDeck(deckId: string): void {
   updateAndPersist((prev) => ({ ...prev, activeDeckId: deckId }))
+}
+
+export function setDailyGoal(goal: number): void {
+  const clamped = Math.max(1, Math.min(500, Math.round(Number(goal) || 20)))
+  updateAndPersist((prev) => ({ ...prev, dailyGoal: clamped }))
+}
+
+export function setFocusDeckId(deckId: string | null): void {
+  updateAndPersist((prev) => ({ ...prev, focusDeckId: deckId }))
 }
 
 export function createFlashcardDeck(name: string): string {
@@ -223,13 +281,12 @@ export function deleteFlashcardDeck(deckId: string): void {
       prev.activeDeckId === deckId
         ? (decks[0]?.id ?? null)
         : prev.activeDeckId
-    return { ...prev, decks, activeDeckId }
+    const focusDeckId =
+      prev.focusDeckId === deckId ? null : prev.focusDeckId
+    return { ...prev, decks, activeDeckId, focusDeckId }
   })
 }
 
-/**
- * Renames an existing flashcard deck.
- */
 export function renameFlashcardDeck(deckId: string, name: string): void {
   const trimmed = name.trim()
   if (!trimmed) return
@@ -241,9 +298,6 @@ export function renameFlashcardDeck(deckId: string, name: string): void {
   }))
 }
 
-/**
- * Restores the built-in starter deck (Focus & Study Essentials) and selects it.
- */
 export function restoreStarterDeck(): void {
   const starter = createStarterDecks()[0]
   updateAndPersist((prev) => {
@@ -256,14 +310,24 @@ export function restoreStarterDeck(): void {
   })
 }
 
-export function addFlashcard(deckId: string, front: string, back: string): void {
+export function addFlashcard(
+  deckId: string,
+  front: string,
+  back: string,
+  opts?: FlashcardOptions
+): void {
   const f = front.trim()
-  const b = back.trim()
+  const kind = opts?.kind === 'cloze' ? 'cloze' : 'basic'
+  const b = kind === 'cloze' ? back.trim() || f : back.trim()
   if (!f || !b) return
   const card: Flashcard = {
     id: `card-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     front: f,
     back: b,
+    kind,
+    tags: normalizeTags(opts?.tags),
+    frontImage: opts?.frontImage || undefined,
+    backImage: opts?.backImage || undefined,
     intervalDays: 0,
     ease: 2.5,
     reps: 0,
@@ -288,9 +352,6 @@ export function deleteFlashcard(deckId: string, cardId: string): void {
   }))
 }
 
-/**
- * Restores a previously deleted flashcard into its deck.
- */
 export function restoreFlashcard(
   deckId: string,
   card: Flashcard,
@@ -311,14 +372,12 @@ export function restoreFlashcard(
   }))
 }
 
-/**
- * Updates the front and back text of an existing flashcard.
- */
 export function updateFlashcard(
   deckId: string,
   cardId: string,
   front: string,
-  back: string
+  back: string,
+  opts?: FlashcardOptions
 ): void {
   const f = front.trim()
   const b = back.trim()
@@ -329,18 +388,31 @@ export function updateFlashcard(
       d.id === deckId
         ? {
             ...d,
-            cards: d.cards.map((c) =>
-              c.id === cardId ? { ...c, front: f, back: b } : c
-            )
+            cards: d.cards.map((c) => {
+              if (c.id !== cardId) return c
+              return {
+                ...c,
+                front: f,
+                back: b,
+                kind: opts?.kind ?? c.kind,
+                tags:
+                  opts?.tags !== undefined ? normalizeTags(opts.tags) : c.tags,
+                frontImage:
+                  opts?.frontImage !== undefined
+                    ? opts.frontImage || undefined
+                    : c.frontImage,
+                backImage:
+                  opts?.backImage !== undefined
+                    ? opts.backImage || undefined
+                    : c.backImage
+              }
+            })
           }
         : d
     )
   }))
 }
 
-/**
- * Serializes a deck to JSON or CSV for clipboard/file export.
- */
 export function exportFlashcardDeck(
   deckId: string,
   format: 'json' | 'csv'
@@ -350,19 +422,20 @@ export function exportFlashcardDeck(
   return serializeDeck(deck, format)
 }
 
-/**
- * Imports cards from JSON or CSV text into the specified deck.
- * Returns the number of imported cards.
- */
-export function importCardsIntoDeck(deckId: string, raw: string): number {
-  const pairs = parseImportedPairs(raw)
-  if (pairs.length === 0) return 0
-
+export function importParsedCards(
+  deckId: string,
+  cards: ParsedImportCard[]
+): number {
+  if (!cards || cards.length === 0) return 0
   const now = Date.now()
-  const newCards: Flashcard[] = pairs.map((p, idx) => ({
+  const newCards: Flashcard[] = cards.map((p, idx) => ({
     id: `card-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
     front: p.front,
-    back: p.back,
+    back: p.back || p.front,
+    kind: p.kind === 'cloze' ? 'cloze' : 'basic',
+    tags: normalizeTags(p.tags),
+    frontImage: p.frontImage || undefined,
+    backImage: p.backImage || undefined,
     intervalDays: 0,
     ease: 2.5,
     reps: 0,
@@ -378,8 +451,12 @@ export function importCardsIntoDeck(deckId: string, raw: string): number {
   return newCards.length
 }
 
+export function importCardsIntoDeck(deckId: string, raw: string): number {
+  return importParsedCards(deckId, parseImportText(raw))
+}
+
 /**
- * Applies spaced-repetition scheduling for a reviewed flashcard.
+ * Applies spaced-repetition scheduling for a reviewed flashcard and appends a review log entry.
  */
 export function reviewFlashcard(
   deckId: string,
@@ -388,49 +465,57 @@ export function reviewFlashcard(
 ): void {
   const now = Date.now()
   const dayMs = 24 * 60 * 60 * 1000
-  updateAndPersist((prev) => ({
-    ...prev,
-    decks: prev.decks.map((d) => {
-      if (d.id !== deckId) return d
-      return {
-        ...d,
-        cards: d.cards.map((c) => {
-          if (c.id !== cardId) return c
-          if (rating === 'again') {
+  updateAndPersist((prev) => {
+    const nextLog: ReviewLogEntry[] = [
+      ...prev.reviewLog,
+      { ts: now, cardId, deckId, rating }
+    ].slice(-MAX_REVIEW_LOG_ENTRIES)
+
+    return {
+      ...prev,
+      reviewLog: nextLog,
+      decks: prev.decks.map((d) => {
+        if (d.id !== deckId) return d
+        return {
+          ...d,
+          cards: d.cards.map((c) => {
+            if (c.id !== cardId) return c
+            if (rating === 'again') {
+              return {
+                ...c,
+                reps: 0,
+                intervalDays: 0,
+                ease: Math.max(1.3, c.ease - 0.2),
+                dueAt: now + 10 * 60 * 1000
+              }
+            }
+            const nextReps = c.reps + 1
+            let nextInterval = 1
+            let nextEase = c.ease
+            if (rating === 'good') {
+              nextInterval =
+                c.reps === 0
+                  ? 1
+                  : c.reps === 1
+                    ? 3
+                    : Math.max(1, Math.round(c.intervalDays * c.ease))
+            } else {
+              nextEase = Math.min(3.0, c.ease + 0.15)
+              nextInterval =
+                c.reps === 0
+                  ? 3
+                  : Math.max(2, Math.round(c.intervalDays * nextEase * 1.35))
+            }
             return {
               ...c,
-              reps: 0,
-              intervalDays: 0,
-              ease: Math.max(1.3, c.ease - 0.2),
-              dueAt: now + 10 * 60 * 1000
+              reps: nextReps,
+              intervalDays: nextInterval,
+              ease: nextEase,
+              dueAt: now + nextInterval * dayMs
             }
-          }
-          const nextReps = c.reps + 1
-          let nextInterval = 1
-          let nextEase = c.ease
-          if (rating === 'good') {
-            nextInterval =
-              c.reps === 0
-                ? 1
-                : c.reps === 1
-                  ? 3
-                  : Math.max(1, Math.round(c.intervalDays * c.ease))
-          } else {
-            nextEase = Math.min(3.0, c.ease + 0.15)
-            nextInterval =
-              c.reps === 0
-                ? 3
-                : Math.max(2, Math.round(c.intervalDays * nextEase * 1.35))
-          }
-          return {
-            ...c,
-            reps: nextReps,
-            intervalDays: nextInterval,
-            ease: nextEase,
-            dueAt: now + nextInterval * dayMs
-          }
-        })
-      }
-    })
-  }))
+          })
+        }
+      })
+    }
+  })
 }

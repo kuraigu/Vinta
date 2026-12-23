@@ -323,6 +323,13 @@ export function DeleteClipboardImageFile(filePath: string): $CancellablePromise<
 }
 
 /**
+ * DeleteFlashcardImage removes a stored flashcard image by sanitized filename.
+ */
+export function DeleteFlashcardImage(filename: string): $CancellablePromise<void> {
+    return $Call.ByID(2646655289, filename);
+}
+
+/**
  * DeleteGoogleCalendarEvent permanently deletes an event (or series) from Google Calendar.
  */
 export function DeleteGoogleCalendarEvent(calendarID: string, eventID: string): $CancellablePromise<void> {
@@ -647,6 +654,13 @@ export function GetDisplayLayout(): $CancellablePromise<$models.DisplayLayout> {
  */
 export function GetFileShelfExplorerMenuEnabled(): $CancellablePromise<boolean> {
     return $Call.ByID(3540930594);
+}
+
+/**
+ * GetFlashcardImageDataURL loads a flashcard image by sanitized filename and returns a data URL.
+ */
+export function GetFlashcardImageDataURL(filename: string): $CancellablePromise<string> {
+    return $Call.ByID(3722597413, filename);
 }
 
 /**
@@ -1110,6 +1124,13 @@ export function PickCustomGameExecutable(): $CancellablePromise<$models.Installe
 }
 
 /**
+ * PickFlashcardImage opens a native image picker and stores the chosen file in flashcards-media.
+ */
+export function PickFlashcardImage(): $CancellablePromise<string> {
+    return $Call.ByID(86861211);
+}
+
+/**
  * PinCapturedScreenshot opens an always-on-top draggable reference window for the captured image.
  */
 export function PinCapturedScreenshot(dataURL: string): $CancellablePromise<void> {
@@ -1316,6 +1337,13 @@ export function SaveClipboardImageFile(dataURL: string): $CancellablePromise<$mo
     return $Call.ByID(3523167335, dataURL).then(($result: any) => {
         return $$createType64($result);
     });
+}
+
+/**
+ * SaveFlashcardImage validates and stores a base64-encoded image under %APPDATA%/FreeMatrix Studios/Vinta/flashcards-media.
+ */
+export function SaveFlashcardImage(dataBase64: string, ext: string): $CancellablePromise<string> {
+    return $Call.ByID(2097446291, dataBase64, ext);
 }
 
 /**

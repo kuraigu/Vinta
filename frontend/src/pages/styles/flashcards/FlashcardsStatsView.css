@@ -1,0 +1,117 @@
+.fc-stats-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:global(.fc-stats-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px;
+  padding: 12px !important;
+}
+
+.fc-stats-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vinta-text-secondary);
+}
+
+.fc-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.fc-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-hover);
+}
+
+.fc-stat-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vinta-text-primary);
+}
+
+.fc-stat-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+.fc-heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(7, 10px);
+  grid-auto-flow: column;
+  gap: 3px;
+}
+
+.fc-heat-cell {
+  border-radius: 3px;
+  background: var(--vinta-contrast-hover);
+}
+
+.fc-heat-cell.level-1 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.3;
+}
+
+.fc-heat-cell.level-2 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.55;
+}
+
+.fc-heat-cell.level-3 {
+  background: var(--vinta-accent-primary);
+  opacity: 0.78;
+}
+
+.fc-heat-cell.level-4 {
+  background: var(--vinta-accent-primary);
+  opacity: 1;
+}
+
+.fc-forecast-chart {
+  width: 100%;
+  height: 72px;
+  display: block;
+}
+
+.fc-deck-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fc-deck-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.fc-deck-stat-name {
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.fc-deck-stat-meta {
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

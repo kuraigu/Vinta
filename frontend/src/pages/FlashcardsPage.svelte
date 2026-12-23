@@ -1,13 +1,13 @@
 <!--
   @component FlashcardsPage
-  @description Spaced-repetition micro-study flashcards page with single-row PageHeader and BentoCard study view.
+  @description Spaced-repetition flashcards page with Study/Browse/Stats tabs, daily goals, typing mode, cloze, tags, images, and bulk import.
 -->
 <script module lang="ts">
   import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
     minimal: { w: 170, h: 36, r: 18 },
-    expanded: { w: ISLAND_WIDTH_TIERS.standard, h: 410, r: 28 },
+    expanded: { w: ISLAND_WIDTH_TIERS.standard, h: 460, r: 28 },
     borderColor: 'var(--vinta-border)',
     glowColor: 'transparent'
   }
@@ -25,7 +25,9 @@
     List,
     ArrowLeftRight,
     Upload,
-    RotateCw
+    RotateCw,
+    BarChart3,
+    BookOpen
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
@@ -33,18 +35,25 @@
   import BentoCard from '../components/BentoCard.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import SearchInput from '../components/SearchInput.svelte'
+  import HorizontalTabSelection, {
+    type TabItem
+  } from '../components/HorizontalTabSelection.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
   import FlashcardsDeckBar from './flashcards/FlashcardsDeckBar.svelte'
   import FlashcardsStudyView from './flashcards/FlashcardsStudyView.svelte'
   import FlashcardsBrowseView from './flashcards/FlashcardsBrowseView.svelte'
+  import FlashcardsCardEditor from './flashcards/FlashcardsCardEditor.svelte'
   import FlashcardsImportExportPanel from './flashcards/FlashcardsImportExportPanel.svelte'
+  import FlashcardsStatsView from './flashcards/FlashcardsStatsView.svelte'
   import {
     flashcardsStore,
     dueFlashcardsCount,
+    computeFlashcardStats,
     initFlashcardsStore,
     setActiveFlashcardDeck,
+    setDailyGoal,
     createFlashcardDeck,
     renameFlashcardDeck,
     deleteFlashcardDeck,
@@ -56,6 +65,7 @@
     restoreStarterDeck,
     exportFlashcardDeck,
     importCardsIntoDeck,
+    type CardKind,
     type ReviewRating,
     type Flashcard
   } from '../stores/flashcardsStore'
@@ -68,14 +78,21 @@
 
   let { expanded = false }: Props = $props()
 
+  let activeTab = $state<'study' | 'browse' | 'stats'>('study')
   let flipped = $state(false)
   let practiceAll = $state(false)
   let reverseCards = $state(false)
-  let browseMode = $state(false)
+  let typingMode = $state(false)
+
   let browseQuery = $state('')
+  let selectedTag = $state<string | null>(null)
   let editingCardId = $state<string | null>(null)
   let editCardFront = $state('')
   let editCardBack = $state('')
+  let editCardKind = $state<CardKind>('basic')
+  let editCardTags = $state<string[]>([])
+  let editCardFrontImage = $state('')
+  let editCardBackImage = $state('')
 
   let showAddCard = $state(false)
   let showNewDeck = $state(false)
@@ -88,11 +105,23 @@
   let renameDeckValue = $state('')
   let newFront = $state('')
   let newBack = $state('')
+  let newKind = $state<CardKind>('basic')
+  let newTags = $state<string[]>([])
+  let newFrontImage = $state('')
+  let newBackImage = $state('')
+
+  let importTargetDeckId = $state('')
   let importText = $state('')
   let importFeedback = $state('')
 
   let sessionReviewed = $state(0)
   let sessionBaselineTotal = $state(0)
+  let sessionRatings = $state<Record<ReviewRating, number>>({
+    again: 0,
+    good: 0,
+    easy: 0
+  })
+  let sessionStartedAt = $state(Date.now())
 
   let pointerStart = { x: 0, y: 0, active: false }
   let suppressNextFlip = false
@@ -112,6 +141,16 @@
       null
   )
 
+  const reviewedToday = $derived(
+    computeFlashcardStats($flashcardsStore).reviewedToday
+  )
+
+  const pageTabs = $derived<TabItem<'study' | 'browse' | 'stats'>[]>([
+    { id: 'study', label: $tStore('flashcards.study_mode'), icon: BookOpen },
+    { id: 'browse', label: $tStore('flashcards.browse_cards'), icon: List },
+    { id: 'stats', label: $tStore('flashcards.tab_stats'), icon: BarChart3 }
+  ])
+
   const dueCards = $derived.by(() => {
     if (!activeDeck) return []
     const now = Date.now()
@@ -124,14 +163,28 @@
 
   const currentCard = $derived(studyQueue[0] ?? null)
 
+  const availableTags = $derived.by(() => {
+    if (!activeDeck) return []
+    const seen: Record<string, true> = {}
+    for (const c of activeDeck.cards) {
+      for (const t of c.tags ?? []) seen[t] = true
+    }
+    return Object.keys(seen).sort()
+  })
+
   const filteredBrowseCards = $derived.by(() => {
     if (!activeDeck) return []
     const q = browseQuery.trim().toLowerCase()
-    if (!q) return activeDeck.cards
-    return activeDeck.cards.filter(
-      (c) =>
-        c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q)
-    )
+    return activeDeck.cards.filter((c) => {
+      if (selectedTag && !(c.tags ?? []).includes(selectedTag)) return false
+      if (!q) return true
+      const tagMatch = (c.tags ?? []).some((t) => t.toLowerCase().includes(q))
+      return (
+        c.front.toLowerCase().includes(q) ||
+        c.back.toLowerCase().includes(q) ||
+        tagMatch
+      )
+    })
   })
 
   const sessionTotal = $derived(
@@ -143,6 +196,8 @@
   function resetSessionCounters() {
     sessionReviewed = 0
     sessionBaselineTotal = studyQueue.length
+    sessionRatings = { again: 0, good: 0, easy: 0 }
+    sessionStartedAt = Date.now()
   }
 
   const filteredDecks = $derived.by(() => {
@@ -157,7 +212,7 @@
     setActiveFlashcardDeck(deckId)
     flipped = false
     practiceAll = false
-    browseMode = false
+    selectedTag = null
     editingCardId = null
     showDeckPicker = false
     closeSubPanels()
@@ -179,13 +234,17 @@
       sessionBaselineTotal = studyQueue.length
     }
     sessionReviewed += 1
+    sessionRatings = {
+      ...sessionRatings,
+      [rating]: sessionRatings[rating] + 1
+    }
     flipped = false
     reviewFlashcard(activeDeck.id, currentCard.id, rating)
   }
 
   function handleCardPointerDown(e: PointerEvent) {
     const target = e.target as HTMLElement | null
-    if (target?.closest('button, kbd')) return
+    if (target?.closest('button, kbd, input')) return
     pointerStart = { x: e.clientX, y: e.clientY, active: true }
   }
 
@@ -211,7 +270,7 @@
     newDeckName = ''
     showNewDeck = false
     flipped = false
-    browseMode = false
+    activeTab = 'study'
     resetSessionCounters()
   }
 
@@ -222,10 +281,20 @@
   }
 
   function handleAddCard() {
-    if (!activeDeck || !newFront.trim() || !newBack.trim()) return
-    addFlashcard(activeDeck.id, newFront, newBack)
+    if (!activeDeck || !newFront.trim()) return
+    if (newKind === 'basic' && !newBack.trim()) return
+    addFlashcard(activeDeck.id, newFront, newBack, {
+      kind: newKind,
+      tags: newTags,
+      frontImage: newFrontImage || undefined,
+      backImage: newBackImage || undefined
+    })
     newFront = ''
     newBack = ''
+    newKind = 'basic'
+    newTags = []
+    newFrontImage = ''
+    newBackImage = ''
     showAddCard = false
     flipped = false
   }
@@ -234,12 +303,27 @@
     editingCardId = card.id
     editCardFront = card.front
     editCardBack = card.back
+    editCardKind = card.kind === 'cloze' ? 'cloze' : 'basic'
+    editCardTags = [...(card.tags ?? [])]
+    editCardFrontImage = card.frontImage || ''
+    editCardBackImage = card.backImage || ''
   }
 
   function saveEditBrowseCard() {
-    if (!activeDeck || !editingCardId) return
-    if (!editCardFront.trim() || !editCardBack.trim()) return
-    updateFlashcard(activeDeck.id, editingCardId, editCardFront, editCardBack)
+    if (!activeDeck || !editingCardId || !editCardFront.trim()) return
+    if (editCardKind === 'basic' && !editCardBack.trim()) return
+    updateFlashcard(
+      activeDeck.id,
+      editingCardId,
+      editCardFront,
+      editCardKind === 'cloze' ? editCardBack.trim() || editCardFront : editCardBack,
+      {
+        kind: editCardKind,
+        tags: editCardTags,
+        frontImage: editCardFrontImage,
+        backImage: editCardBackImage
+      }
+    )
     editingCardId = null
   }
 
@@ -280,8 +364,9 @@
   }
 
   function handleImportText() {
-    if (!activeDeck || !importText.trim()) return
-    const count = importCardsIntoDeck(activeDeck.id, importText)
+    const targetId = importTargetDeckId || activeDeck?.id
+    if (!targetId || !importText.trim()) return
+    const count = importCardsIntoDeck(targetId, importText)
     if (count > 0) {
       importText = ''
       importFeedback = $tStore('flashcards.imported_notice', { count })
@@ -293,11 +378,12 @@
   function handleImportFile(e: Event) {
     const input = e.currentTarget as HTMLInputElement
     const file = input.files?.[0]
-    if (!file || !activeDeck) return
+    const targetId = importTargetDeckId || activeDeck?.id
+    if (!file || !targetId) return
     const reader = new FileReader()
     reader.onload = () => {
       const text = typeof reader.result === 'string' ? reader.result : ''
-      const count = importCardsIntoDeck(activeDeck.id, text)
+      const count = importCardsIntoDeck(targetId, text)
       importFeedback =
         count > 0
           ? $tStore('flashcards.imported_notice', { count })
@@ -310,7 +396,7 @@
   function handleStudyKeydown(e: KeyboardEvent) {
     if (
       !expanded ||
-      browseMode ||
+      activeTab !== 'study' ||
       showAddCard ||
       showNewDeck ||
       showRenameDeck ||
@@ -379,6 +465,7 @@
         icon: Upload,
         action: () => {
           closeSubPanels()
+          importTargetDeckId = activeDeck?.id || ''
           showImportExport = true
         }
       },
@@ -389,7 +476,7 @@
           restoreStarterDeck()
           flipped = false
           practiceAll = false
-          browseMode = false
+          activeTab = 'study'
           resetSessionCounters()
         }
       }
@@ -445,25 +532,6 @@
             <HeaderActionButton
               variant="ghost"
               tooltip={{
-                text: browseMode
-                  ? $tStore('flashcards.study_mode')
-                  : $tStore('flashcards.browse_cards'),
-                position: 'bottom'
-              }}
-              ariaLabel={browseMode
-                ? $tStore('flashcards.study_mode')
-                : $tStore('flashcards.browse_cards')}
-              onclick={() => {
-                closeSubPanels()
-                browseMode = !browseMode
-                editingCardId = null
-              }}
-            >
-              <List size={16} />
-            </HeaderActionButton>
-            <HeaderActionButton
-              variant="ghost"
-              tooltip={{
                 text: $tStore('flashcards.add_card'),
                 position: 'bottom'
               }}
@@ -486,6 +554,14 @@
           </HeaderActionButton>
         {/snippet}
       </PageHeader>
+
+      <div class="fc-tabs-row no-swipe no-drag">
+        <HorizontalTabSelection
+          tabs={pageTabs}
+          bind:value={activeTab}
+          ariaLabel={$tStore('flashcards.title')}
+        />
+      </div>
 
       <FlashcardsDeckBar
         decks={$flashcardsStore.decks}
@@ -592,6 +668,8 @@
           </BentoCard>
         {:else if showImportExport && activeDeck}
           <FlashcardsImportExportPanel
+            decks={$flashcardsStore.decks}
+            bind:targetDeckId={importTargetDeckId}
             bind:importText
             {importFeedback}
             onExport={handleExportDeck}
@@ -600,42 +678,34 @@
             onCancel={() => (showImportExport = false)}
           />
         {:else if showAddCard && activeDeck}
-          <BentoCard variant="bento" class="fc-form-card">
-            <textarea
-              class="fc-textarea"
-              rows="2"
-              placeholder={$tStore('flashcards.front_placeholder')}
-              bind:value={newFront}></textarea>
-            <textarea
-              class="fc-textarea"
-              rows="2"
-              placeholder={$tStore('flashcards.back_placeholder')}
-              bind:value={newBack}></textarea>
-            <div class="fc-form-actions">
-              <button
-                type="button"
-                class="fc-btn secondary"
-                onclick={() => (showAddCard = false)}
-              >
-                {$tStore('common.cancel')}
-              </button>
-              <button
-                type="button"
-                class="fc-btn primary"
-                disabled={!newFront.trim() || !newBack.trim()}
-                onclick={handleAddCard}
-              >
-                {$tStore('common.save')}
-              </button>
-            </div>
-          </BentoCard>
-        {:else if browseMode && activeDeck}
+          <FlashcardsCardEditor
+            bind:front={newFront}
+            bind:back={newBack}
+            bind:kind={newKind}
+            bind:tags={newTags}
+            bind:frontImage={newFrontImage}
+            bind:backImage={newBackImage}
+            onSave={handleAddCard}
+            onCancel={() => (showAddCard = false)}
+          />
+        {:else if activeTab === 'stats'}
+          <FlashcardsStatsView state={$flashcardsStore} />
+        {:else if activeTab === 'browse' && activeDeck}
           <FlashcardsBrowseView
             bind:browseQuery
+            {selectedTag}
+            {availableTags}
             filteredCards={filteredBrowseCards}
             {editingCardId}
             bind:editCardFront
             bind:editCardBack
+            bind:editCardKind
+            bind:editCardTags
+            bind:editCardFrontImage
+            bind:editCardBackImage
+            onSelectTag={(tag) => {
+              selectedTag = tag
+            }}
             onStartEdit={startEditBrowseCard}
             onCancelEdit={() => (editingCardId = null)}
             onSaveEdit={saveEditBrowseCard}
@@ -649,8 +719,17 @@
             {flipped}
             {reverseCards}
             {promptFaceIsBack}
+            {typingMode}
+            dailyGoal={$flashcardsStore.dailyGoal}
+            {reviewedToday}
             {sessionReviewed}
             {sessionTotal}
+            {sessionRatings}
+            {sessionStartedAt}
+            onToggleTypingMode={() => {
+              typingMode = !typingMode
+            }}
+            onUpdateDailyGoal={(g) => setDailyGoal(g)}
             onToggleFlip={() => {
               if (suppressNextFlip) {
                 suppressNextFlip = false

@@ -152,3 +152,8 @@
   background: var(--vinta-contrast-hover);
   color: inherit;
 }
+
+.fc-tabs-row {
+  display: flex;
+  align-items: center;
+}
