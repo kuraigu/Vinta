@@ -131,11 +131,15 @@ func (a *App) PickCustomGameExecutable() (*InstalledGame, error) {
 	dialog := app.Dialog.OpenFile().
 		SetTitle("Select Game Executable").
 		AddFilter("Executables (*.exe)", "*.exe")
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
 	selected, err := dialog.PromptForSingleSelection()
 	if err != nil || strings.TrimSpace(selected) == "" {
 		return nil, err
 	}
 	cleanPath := filepath.Clean(selected)
+	setLastDialogFolder(cleanPath)
 	base := filepath.Base(cleanPath)
 	name := strings.TrimSuffix(base, filepath.Ext(base))
 	return &InstalledGame{

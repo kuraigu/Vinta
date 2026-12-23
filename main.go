@@ -66,6 +66,9 @@ func main() {
 	}
 
 	app := backend.NewApp(icon)
+	if startupShelfPaths := backend.ParseAddToShelfArgs(os.Args[1:]); len(startupShelfPaths) > 0 {
+		app.QueuePendingShelfPaths(startupShelfPaths)
+	}
 	devTools := devtest.NewDevTest()
 	cache := backend.NewCache()
 	themeService := backend.NewThemeService()
@@ -150,8 +153,12 @@ func main() {
 		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "vinta-dynamic-island",
-			OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 				if a := application.Get(); a != nil {
+					if shelfPaths := backend.ParseAddToShelfArgs(data.Args); len(shelfPaths) > 0 {
+						a.Event.Emit("vinta-files-dropped", shelfPaths)
+						return
+					}
 					a.Event.Emit("show-pill")
 				}
 			},

@@ -101,6 +101,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
 
   // System
   { tabId: 'system', labelKey: 'settings.startup_label', keywords: 'startup launch boot windows' },
+  { tabId: 'system', labelKey: 'settings.explorer_shelf_menu_label', keywords: 'explorer context menu right click file shelf' },
   { tabId: 'system', labelKey: 'settings.hardware_accel_label', keywords: 'hardware acceleration gpu' },
   { tabId: 'system', labelKey: 'settings.cache_label', keywords: 'cache clear storage' },
   { tabId: 'system', labelKey: 'settings.webapp_data_label', keywords: 'webapp data clear cookies' },

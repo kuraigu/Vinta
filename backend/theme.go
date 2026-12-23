@@ -190,6 +190,9 @@ func (s *ThemeService) ImportThemeDialog() (*ThemeInfo, error) {
 	dialog := wailsApp.Dialog.OpenFile()
 	dialog.SetTitle("Import Vinta Theme")
 	dialog.AddFilter("Vinta Theme Packages (*.vintatheme;*.zip)", "*.vintatheme;*.zip")
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
 
 	selectedPath, err := dialog.PromptForSingleSelection()
 	if err != nil {
@@ -198,6 +201,7 @@ func (s *ThemeService) ImportThemeDialog() (*ThemeInfo, error) {
 	if selectedPath == "" {
 		return nil, nil
 	}
+	setLastDialogFolder(selectedPath)
 
 	manifest, err := readZipManifest(selectedPath)
 	if err != nil {
