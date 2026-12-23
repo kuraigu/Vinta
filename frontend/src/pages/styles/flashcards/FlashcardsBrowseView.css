@@ -148,3 +148,44 @@
   font-weight: 600;
   color: var(--vinta-text-primary);
 }
+
+.fc-tag-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.fc-filter-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fc-filter-chip.is-active {
+  background: var(--vinta-accent-muted);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-accent-primary);
+}
+
+.fc-browse-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.fc-mini-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-muted);
+}

@@ -26,6 +26,7 @@ export interface FocusTimerSettings {
   soundEnabled: boolean
   autoStartBreaks: boolean
   autoStartFocus: boolean
+  focusDeckId?: string | null
 }
 
 export interface LapRecord {

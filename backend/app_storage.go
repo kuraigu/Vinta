@@ -3,12 +3,15 @@ package backend
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"unsafe"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
 )
 
@@ -225,4 +228,123 @@ func (a *App) SaveWidgetCache(key string, content string) error {
 		return err
 	}
 	return os.WriteFile(filePath, []byte(content), 0644)
+}
+
+const maxFlashcardImageBytes = 5 * 1024 * 1024
+
+func flashcardsMediaDir() string {
+	return filepath.Join(GetAppDataDir(), "flashcards-media")
+}
+
+func normalizeFlashcardImageExt(ext string) (string, string, error) {
+	lower := strings.ToLower(strings.TrimSpace(ext))
+	if !strings.HasPrefix(lower, ".") && lower != "" {
+		lower = "." + lower
+	}
+	switch lower {
+	case ".png":
+		return ".png", "image/png", nil
+	case ".jpg", ".jpeg":
+		return ".jpg", "image/jpeg", nil
+	case ".webp":
+		return ".webp", "image/webp", nil
+	case ".gif":
+		return ".gif", "image/gif", nil
+	default:
+		return "", "", fmt.Errorf("unsupported image extension: %s", ext)
+	}
+}
+
+func saveFlashcardImageBytes(raw []byte, ext string) (string, error) {
+	if len(raw) == 0 {
+		return "", fmt.Errorf("empty image data")
+	}
+	if len(raw) > maxFlashcardImageBytes {
+		return "", fmt.Errorf("image exceeds 5 MB limit")
+	}
+	normExt, _, err := normalizeFlashcardImageExt(ext)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	filename := hex.EncodeToString(sum[:16]) + normExt
+	dir := flashcardsMediaDir()
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return "", err
+	}
+	dest := filepath.Join(dir, filename)
+	if _, statErr := os.Stat(dest); os.IsNotExist(statErr) {
+		if err := os.WriteFile(dest, raw, 0644); err != nil {
+			return "", err
+		}
+	}
+	return filename, nil
+}
+
+// SaveFlashcardImage validates and stores a base64-encoded image under %APPDATA%/FreeMatrix Studios/Vinta/flashcards-media.
+func (a *App) SaveFlashcardImage(dataBase64 string, ext string) (string, error) {
+	cleaned := strings.TrimSpace(dataBase64)
+	if idx := strings.Index(cleaned, ","); idx >= 0 && strings.HasPrefix(cleaned, "data:") {
+		cleaned = cleaned[idx+1:]
+	}
+	raw, err := base64.StdEncoding.DecodeString(cleaned)
+	if err != nil {
+		return "", err
+	}
+	return saveFlashcardImageBytes(raw, ext)
+}
+
+// GetFlashcardImageDataURL loads a flashcard image by sanitized filename and returns a data URL.
+func (a *App) GetFlashcardImageDataURL(filename string) (string, error) {
+	base := filepath.Base(strings.TrimSpace(filename))
+	if base == "" || base == "." || base == ".." {
+		return "", fmt.Errorf("invalid image filename")
+	}
+	_, mime, err := normalizeFlashcardImageExt(filepath.Ext(base))
+	if err != nil {
+		return "", err
+	}
+	data, err := os.ReadFile(filepath.Join(flashcardsMediaDir(), base)) // #nosec G304 -- basename sanitized
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("data:%s;base64,%s", mime, base64.StdEncoding.EncodeToString(data)), nil
+}
+
+// PickFlashcardImage opens a native image picker and stores the chosen file in flashcards-media.
+func (a *App) PickFlashcardImage() (string, error) {
+	app := application.Get()
+	if app == nil || app.Dialog == nil {
+		return "", fmt.Errorf("dialog service unavailable")
+	}
+	dialog := app.Dialog.OpenFile().
+		SetTitle("Choose Flashcard Image").
+		AddFilter("Images (*.png;*.jpg;*.jpeg;*.webp;*.gif)", "*.png;*.jpg;*.jpeg;*.webp;*.gif")
+	if lastDir := getLastDialogFolder(); lastDir != "" {
+		dialog.SetDirectory(lastDir)
+	}
+	selected, err := dialog.PromptForSingleSelection()
+	if err != nil || strings.TrimSpace(selected) == "" {
+		return "", err
+	}
+	cleanPath := filepath.Clean(selected)
+	setLastDialogFolder(cleanPath)
+	raw, err := os.ReadFile(cleanPath) // #nosec G304 -- user-selected local image
+	if err != nil {
+		return "", err
+	}
+	return saveFlashcardImageBytes(raw, filepath.Ext(cleanPath))
+}
+
+// DeleteFlashcardImage removes a stored flashcard image by sanitized filename.
+func (a *App) DeleteFlashcardImage(filename string) error {
+	base := filepath.Base(strings.TrimSpace(filename))
+	if base == "" || base == "." || base == ".." {
+		return fmt.Errorf("invalid image filename")
+	}
+	err := os.Remove(filepath.Join(flashcardsMediaDir(), base))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }
