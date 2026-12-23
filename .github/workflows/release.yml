@@ -111,11 +111,10 @@ jobs:
           choco install nsis -y --no-progress
           echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
 
-      - name: Install Wails v3 CLI & Task
+      - name: Install Wails v3 CLI
         run: |
           $version = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3).Trim()
           go install "github.com/wailsapp/wails/v3/cmd/wails3@$version"
-          go install github.com/go-task/task/v3/cmd/task@latest
 
       - name: Install Frontend Dependencies
         run: |
