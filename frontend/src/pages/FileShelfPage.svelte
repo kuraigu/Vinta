@@ -17,7 +17,6 @@
    * Windows Explorer or other apps, supporting batch removal and opening files in shell.
    */
 
-  import { onDestroy } from 'svelte'
   import { Events } from '$lib/events'
   import {
     CancelNativeFileDrag,
@@ -34,7 +33,6 @@
     X,
     Check,
     FileArchive,
-    ShieldCheck,
     Image,
     FileText,
     Music,
@@ -46,6 +44,8 @@
     Clipboard,
     ClipboardPaste
   } from 'lucide-svelte'
+  import ShelfToolbar from './fileshelf/ShelfToolbar.svelte'
+  import SnippetsTab from './fileshelf/SnippetsTab.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import HorizontalTabSelection, {
@@ -58,12 +58,11 @@
   import ScrollView from '../components/ScrollView.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { hideTooltip } from '../stores/tooltip'
-  import { activeOverlayStore, t, tStore } from '../store'
+  import { activeOverlayStore, tStore } from '../store'
   import { isEditableEventTarget } from '../utils/keyboardGuard'
   import {
     clipboardStackStore,
     addClipboardSnippet,
-    removeClipboardSnippet,
     clearClipboardSnippets
   } from '../stores/clipboardStackStore'
   import {
@@ -75,7 +74,6 @@
     dragFilesOut,
     copyShelfPaths,
     bundleShelfToZip,
-    stripShelfExif,
     revealShelfFileInExplorer,
     formatFileSize,
     type ShelfFileItem
@@ -88,10 +86,7 @@
   let ctxCoords = $state({ x: 0, y: 0 })
   let ctxItem = $state<ShelfFileItem | null>(null)
   let activeTab = $state<'files' | 'snippets'>('files')
-  let snippetDraft = $state('')
-  let copiedSnippetId = $state<string | null>(null)
   let copyFeedbackMsg = $state('')
-  let copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null
 
   let shelfTabs = $derived<TabItem<'files' | 'snippets'>[]>([
     {
@@ -114,24 +109,6 @@
     }
   ])
 
-  onDestroy(() => {
-    if (copyFeedbackTimer) {
-      clearTimeout(copyFeedbackTimer)
-      copyFeedbackTimer = null
-    }
-  })
-
-  function setSnippetCopyFeedback(message: string, snippetId: string | null) {
-    copiedSnippetId = snippetId
-    copyFeedbackMsg = message
-    if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer)
-    copyFeedbackTimer = setTimeout(() => {
-      copiedSnippetId = null
-      copyFeedbackMsg = ''
-      copyFeedbackTimer = null
-    }, 1800)
-  }
-
   async function handleSaveFromClipboard() {
     try {
       const text = await navigator.clipboard?.readText()
@@ -141,26 +118,6 @@
       }
     } catch {
       activeTab = 'snippets'
-    }
-  }
-
-  function handleAddSnippetDraft() {
-    if (!snippetDraft.trim()) return
-    addClipboardSnippet(snippetDraft)
-    snippetDraft = ''
-  }
-
-  async function handleCopySnippet(id: string, text: string) {
-    try {
-      await CopyShelfTextToClipboard(text)
-      setSnippetCopyFeedback(t('common.copied'), id)
-    } catch {
-      try {
-        await navigator.clipboard.writeText(text)
-        setSnippetCopyFeedback(t('common.copied'), id)
-      } catch {
-        setSnippetCopyFeedback(t('fileshelf.copy_failed_status'), null)
-      }
     }
   }
 
@@ -502,228 +459,27 @@
   </div>
 
   {#if activeTab === 'files' && $fileShelfStore.items.length > 0}
-    <div
-      class="shelf-inline-bar"
-      class:is-dragging-banner={$fileShelfStore.isDraggingOut}
-      class:is-cancel-hover={$fileShelfStore.isDraggingOut &&
-        $fileShelfStore.isOverShelf}
-    >
-      {#if $fileShelfStore.isDraggingOut}
-        <button
-          type="button"
-          class="dragging-banner-btn no-swipe no-drag"
-          class:is-cancel-hover={$fileShelfStore.isOverShelf}
-          onclick={cancelActiveDrag}
-          use:islandTooltip={$fileShelfStore.isOverShelf
-            ? 'Release mouse to cancel drag'
-            : 'Click or Esc to cancel drag'}
-        >
-          {#if $fileShelfStore.isOverShelf}
-            <span class="cancel-banner-icon">
-              <X size={12} strokeWidth={3} />
-            </span>
-            <span class="dragging-live-text cancel-text">
-              Release to cancel drag
-            </span>
-          {:else}
-            <span class="dragging-live-text">
-              Dragging {$fileShelfStore.draggingPaths.length === 1
-                ? '1 file'
-                : `${$fileShelfStore.draggingPaths.length} files`} · Drag back here
-              or Esc to cancel
-            </span>
-          {/if}
-        </button>
-      {:else}
-        <button
-          type="button"
-          class="select-toggle-pill no-swipe no-drag"
-          data-action="select-all"
-          class:has-selection={selectedPaths.length > 0}
-          onclick={toggleSelectAll}
-        >
-          <span class="select-check-dot">
-            {#if selectedPaths.length > 0}
-              <Check size={12} strokeWidth={3} />
-            {/if}
-          </span>
-          <span>
-            {selectedPaths.length > 0
-              ? `${selectedPaths.length} chosen`
-              : 'Select All'}
-          </span>
-        </button>
-
-        <div class="inline-actions-row">
-          {#if selectedPaths.length > 0}
-            <button
-              type="button"
-              class="inline-pill-btn"
-              disabled={$fileShelfStore.busyAction !== null}
-              onclick={() => void copyShelfPaths([...selectedPaths])}
-            >
-              <Copy size={12} />
-              <span>Copy</span>
-            </button>
-
-            {#if targetPaths.length > 0}
-              <button
-                type="button"
-                class="inline-icon-btn"
-                disabled={$fileShelfStore.busyAction !== null}
-                use:islandTooltip={'Reveal in Explorer'}
-                onclick={() => {
-                  if (targetPaths.length > 0) {
-                    void revealShelfFileInExplorer(targetPaths[0])
-                  }
-                }}
-              >
-                <FolderOpen size={12} />
-              </button>
-            {/if}
-
-            <button
-              type="button"
-              class="inline-icon-btn"
-              disabled={$fileShelfStore.busyAction !== null}
-              use:islandTooltip={'Bundle to ZIP'}
-              onclick={() => void bundleShelfToZip(targetPaths)}
-            >
-              <FileArchive size={12} />
-            </button>
-
-            {#if hasStrippableImages}
-              <button
-                type="button"
-                class="inline-icon-btn"
-                disabled={$fileShelfStore.busyAction !== null}
-                use:islandTooltip={'Strip EXIF metadata'}
-                onclick={() => void stripShelfExif(targetPaths)}
-              >
-                <ShieldCheck size={12} />
-              </button>
-            {/if}
-
-            <button
-              type="button"
-              class="inline-icon-btn danger-pill"
-              use:islandTooltip={'Remove selected'}
-              onclick={removeSelectedItems}
-            >
-              <X size={12} />
-            </button>
-          {:else}
-            <button
-              type="button"
-              class="inline-pill-btn"
-              disabled={$fileShelfStore.busyAction !== null}
-              onclick={() => void bundleShelfToZip(targetPaths)}
-            >
-              <FileArchive size={12} />
-              <span>
-                {$fileShelfStore.busyAction === 'zip'
-                  ? 'Bundling...'
-                  : 'Bundle ZIP'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              class="inline-icon-btn danger-pill"
-              use:islandTooltip={$tStore('fileshelf.clear_shelf')}
-              onclick={clearFileShelf}
-            >
-              <Trash2 size={12} />
-            </button>
-          {/if}
-        </div>
-      {/if}
-    </div>
+    <ShelfToolbar
+      {selectedPaths}
+      {targetPaths}
+      {hasStrippableImages}
+      onToggleSelectAll={toggleSelectAll}
+      onRemoveSelected={removeSelectedItems}
+      onCancelDrag={cancelActiveDrag}
+      onClearAll={() => {
+        rawSelectedPaths = []
+      }}
+    />
   {/if}
 
   <ScrollView class="shelf-scroll-area" enableSwipe={false}>
     {#if activeTab === 'snippets'}
-      <div class="snippets-stack-container no-swipe no-drag">
-        <div class="snippet-composer-row">
-          <input
-            type="text"
-            class="snippet-draft-input"
-            bind:value={snippetDraft}
-            placeholder={$tStore('fileshelf.snippet_placeholder')}
-            onkeydown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                handleAddSnippetDraft()
-              }
-            }}
-          />
-          <button
-            type="button"
-            class="snippet-action-btn"
-            onclick={handleAddSnippetDraft}
-            aria-label={$tStore('fileshelf.add_snippet')}
-            use:islandTooltip={$tStore('fileshelf.add_snippet')}
-          >
-            <Plus size={14} />
-          </button>
-          <button
-            type="button"
-            class="snippet-action-btn"
-            onclick={() => void handleSaveFromClipboard()}
-            aria-label={$tStore('fileshelf.save_clipboard')}
-            use:islandTooltip={$tStore('fileshelf.save_clipboard')}
-          >
-            <ClipboardPaste size={14} />
-          </button>
-        </div>
-
-        {#if $clipboardStackStore.length === 0}
-          <EmptyState
-            seamless={true}
-            icon={Clipboard}
-            title={$tStore('fileshelf.snippets_empty')}
-            actionLabel={$tStore('fileshelf.save_clipboard')}
-            onAction={() => void handleSaveFromClipboard()}
-          />
-        {:else}
-          <div class="snippets-list" role="list">
-            {#each $clipboardStackStore as snippet (snippet.id)}
-              {@const isCopied = copiedSnippetId === snippet.id}
-              <div class="snippet-row-card" role="listitem">
-                <span class="snippet-preview-text" title={snippet.text}>
-                  {snippet.text}
-                </span>
-                <button
-                  type="button"
-                  class="snippet-action-btn"
-                  class:is-copied={isCopied}
-                  onclick={() =>
-                    void handleCopySnippet(snippet.id, snippet.text)}
-                  aria-label={$tStore('fileshelf.copy_snippet')}
-                  use:islandTooltip={isCopied
-                    ? $tStore('common.copied')
-                    : $tStore('fileshelf.copy_snippet')}
-                >
-                  {#if isCopied}
-                    <Check size={14} />
-                  {:else}
-                    <Copy size={14} />
-                  {/if}
-                </button>
-                <button
-                  type="button"
-                  class="snippet-action-btn danger-btn"
-                  onclick={() => removeClipboardSnippet(snippet.id)}
-                  aria-label={$tStore('common.delete')}
-                  use:islandTooltip={$tStore('common.delete')}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </div>
+      <SnippetsTab
+        onSaveFromClipboard={handleSaveFromClipboard}
+        onCopyFeedback={(msg) => {
+          copyFeedbackMsg = msg
+        }}
+      />
     {:else}
       {#if $fileShelfStore.isDraggingOut && $fileShelfStore.isOverShelf}
         <div class="shelf-cancel-overlay" aria-live="polite">
