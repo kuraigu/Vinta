@@ -11,6 +11,7 @@ import enCatalog from '../locales/en.json'
 import enGbCatalog from '../locales/en-GB.json'
 import deCatalog from '../locales/de.json'
 import filCatalog from '../locales/fil.json'
+import ukCatalog from '../locales/uk.json'
 import {
   GetCustomLocales,
   OpenLocalesFolder
@@ -40,7 +41,8 @@ export const BUILTIN_LOCALES: LocaleOption[] = [
   { id: 'en', name: 'English (US)', flag: 'en' },
   { id: 'en-GB', name: 'English (UK)', flag: 'en-gb' },
   { id: 'fil', name: 'Filipino', flag: 'fil' },
-  { id: 'de', name: 'Deutsch', flag: 'de' }
+  { id: 'de', name: 'Deutsch', flag: 'de' },
+  { id: 'uk', name: 'Українська', flag: 'uk' }
 ]
 
 type TranslationCatalog = Record<string, any>
@@ -51,7 +53,8 @@ const embeddedCatalogs: Record<string, TranslationCatalog> = {
   'en-GB': enGbCatalog,
   fil: filCatalog,
   tl: filCatalog,
-  de: deCatalog
+  de: deCatalog,
+  uk: ukCatalog
 }
 
 /** Reactive store for custom drop-in translations loaded from disk */

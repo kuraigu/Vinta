@@ -230,10 +230,14 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
     let reason = ''
     let appName = ''
+    let exeName = ''
+    let exePath = ''
     if (payload && typeof payload === 'object') {
       const p = payload as Record<string, unknown>
       reason = String(p.reason || '')
       appName = String(p.appName || '')
+      exeName = String(p.exeName || '')
+      exePath = String(p.exePath || '')
     } else if (typeof payload === 'string') {
       reason = payload
     }
@@ -248,7 +252,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS
     ) {
       lastAutoHideNotifPerApp.set(targetAppName, now)
-      void notifyAutoHidden({ appName, reason })
+      void notifyAutoHidden({ appName, exeName, exePath, reason })
     }
   })
 
