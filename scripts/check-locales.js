@@ -15,6 +15,26 @@ const fs = require('fs')
 const path = require('path')
 const { hasFlag, printHelpIfRequested } = require('./lib/lint-utils')
 
+const NON_TRANSLATABLE_KEYS = new Set([
+  'common.ok',
+  'common.github',
+  'calendar.src_google',
+  'calendar.src_ical',
+  'calendar.feed_url_placeholder',
+  'quick_controls.wifi',
+  'quick_controls.bluetooth',
+  'action_center.wifi',
+  'action_center.bluetooth',
+  'spotlight.enohotel_title',
+  'settings.language_version',
+  'controls.wake_hotkey_hint',
+  'apps.pomodoro_name',
+  'weather.unit_kmh',
+  'about.dev',
+  'devhub.sub_prs',
+  'gamemode.mem_usage_label'
+])
+
 printHelpIfRequested(
   [
     'Usage: node scripts/check-locales.js [--all] [--help]',
@@ -171,6 +191,11 @@ function run() {
     const unchangedKeys = []
     const metaIssues = validateMetadata(file, localeData)
     const isEnglishVariant = file.startsWith('en-')
+    const reviewedSameAsEn = new Set(
+      Array.isArray(localeData[METADATA_KEY]?.sameAsEn)
+        ? localeData[METADATA_KEY].sameAsEn
+        : []
+    )
 
     for (const [key, baseVal] of baseMap) {
       if (!localeMap.has(key)) {
@@ -183,6 +208,8 @@ function run() {
           tokenMismatches.push(key)
         } else if (
           !isEnglishVariant &&
+          !NON_TRANSLATABLE_KEYS.has(key) &&
+          !reviewedSameAsEn.has(key) &&
           typeof val === 'string' &&
           val === baseVal &&
           /[a-zA-Z]{2,}/.test(baseVal)
@@ -213,14 +240,14 @@ function run() {
         const translatedPct = Math.round(
           ((localeMap.size - unchangedKeys.length) / Math.max(1, localeMap.size)) * 100
         )
-        console.log(`⚠ ${file} - in sync (${localeMap.size} keys, ${translatedPct}% translated, ${unchangedKeys.length} unchanged from en.json):`)
+        console.log(`⚠ ${file} - in sync (${localeMap.size} keys, ${translatedPct}% translated, ${unchangedKeys.length} untranslated):`)
         const list = showAll ? unchangedKeys : unchangedKeys.slice(0, 5)
         list.forEach((k) => console.log(`     ~ ${k}`))
         if (!showAll && unchangedKeys.length > 5) {
           console.log(`     ... and ${unchangedKeys.length - 5} more (pass --all to view all)`)
         }
       } else {
-        console.log(`✔ ${file} - 100% in sync (${localeMap.size} keys)`)
+        console.log(`✔ ${file} - 100% translated and in sync (${localeMap.size} keys)`)
       }
     } else {
       hasErrors = true

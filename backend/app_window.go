@@ -1509,9 +1509,12 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 						exitFullscreenHide()
 						a.updateWindowRegion()
 						enqueueVisibility(true)
+						exePath := strings.TrimSpace(getProcessFullPath(winPID(curFg)))
 						if app := application.Get(); app != nil && services.IsFrontendReady() {
 							app.Event.Emit("game-mode-relocate", map[string]interface{}{
 								"appName":         appName,
+								"exeName":         exeName,
+								"exePath":         exePath,
 								"targetMonitor":   m,
 								"targetOffset":    targetOffsetX,
 								"originalMonitor": vintaMon,
@@ -1542,9 +1545,13 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 					SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE|SWP_HIDEWINDOW|swpAsyncWindowPos,
 				)
 				enqueueVisibility(false)
+				exePath := strings.TrimSpace(getProcessFullPath(winPID(curFg)))
 				if app := application.Get(); app != nil && services.IsFrontendReady() {
 					app.Event.Emit("game-mode-enter", map[string]interface{}{
-						"reason": reason, "appName": appName,
+						"reason":  reason,
+						"appName": appName,
+						"exeName": exeName,
+						"exePath": exePath,
 					})
 				}
 			}

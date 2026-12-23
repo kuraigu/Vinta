@@ -111,8 +111,29 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
 /**
  * Sends an auto-hide notice and attaches the foreground app's cached icon as the avatar.
  */
+async function resolveAppAvatarIcon(params: {
+  exePath?: string
+  exeName?: string
+  appName?: string
+}): Promise<string> {
+  const candidates = [params.exePath, params.exeName, params.appName]
+  for (const raw of candidates) {
+    const candidate = raw?.trim()
+    if (!candidate) continue
+    try {
+      const uri = await getNativeAppIcon(candidate)
+      if (uri) return uri
+    } catch {
+      // Try next fallback candidate
+    }
+  }
+  return ''
+}
+
 export async function notifyAutoHidden(params: {
   appName?: string
+  exeName?: string
+  exePath?: string
   reason?: string
 }): Promise<void> {
   const appName = params.appName?.trim() || ''
@@ -139,7 +160,11 @@ export async function notifyAutoHidden(params: {
       : 'Hid Vinta while borderless fullscreen is active. You can change this in Settings > Behavior.'
   }
 
-  const avatarIcon = appName ? await getNativeAppIcon(appName) : ''
+  const avatarIcon = await resolveAppAvatarIcon({
+    exePath: params.exePath,
+    exeName: params.exeName,
+    appName
+  })
 
   sendVintaNotification({
     title: 'Auto-Hidden',
@@ -156,6 +181,8 @@ export async function notifyAutoHidden(params: {
 export async function notifyDisplayRelocated(params: {
   targetName: string
   appName?: string
+  exeName?: string
+  exePath?: string
   reason?: string
 }): Promise<void> {
   const targetName = params.targetName || 'Secondary Display'
@@ -187,7 +214,11 @@ export async function notifyDisplayRelocated(params: {
       : `Moved to ${targetName} while presentation mode is active.`
   }
 
-  const avatarIcon = appName ? await getNativeAppIcon(appName) : ''
+  const avatarIcon = await resolveAppAvatarIcon({
+    exePath: params.exePath,
+    exeName: params.exeName,
+    appName
+  })
 
   sendVintaNotification({
     title: `Moved to ${targetName}`,
