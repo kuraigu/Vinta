@@ -9,13 +9,12 @@ import type { Component } from 'svelte'
 import { get } from 'svelte/store'
 import { Events } from '$lib/events'
 import {
-  GetBatteryStatus,
-  GetWirelessStatus,
   CheckPostUpdateInstalled,
   RequestMediaUpdate,
-  IsPrivacySensitiveDisplayActive,
-  SetFollowWindowsDND
+  IsPrivacySensitiveDisplayActive
 } from '../../bindings/Vinta/backend/app.js'
+import { registerFullscreenEvents } from './islandEvents/fullscreenEvents'
+import { registerHardwareSync } from './islandEvents/hardwareSync'
 import HomePage from '../pages/HomePage.svelte'
 import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
 import Notification, {
@@ -38,14 +37,8 @@ import {
   notificationPermissionDenied,
   suppressExternalNotifications,
   notifSoundStore,
-  gamingStateStore,
-  gameModeEnabledStore,
-  gameModeDndStore,
-  dndStore,
-  notifVolumeStore,
-  followWindowsDndStore,
-  windowsDndActiveStore,
   effectiveDndStore,
+  notifVolumeStore,
   notifAutoWakeStore,
   notifSatelliteEnabledStore,
   autoPrivacyModeStore,
@@ -53,7 +46,6 @@ import {
   screenShareDetectedStore,
   activeOverlayStore,
   pageVisibilityStore,
-  homeWidgetsVisibilityStore,
   activeSettingsTabStore,
   updateInfoStore,
   updateLifecycleStatusStore,
@@ -62,25 +54,15 @@ import {
   triggerUpdateCheck,
   triggerDownload,
   autoCheckUpdatesStore,
-  batteryDataStore,
-  isSimulatingBatteryStore,
-  wirelessDataStore,
-  isSimulatingWirelessStore,
   type IslandConfig,
   type MediaData,
   type MediaSessionItem,
   type UpdateCheckResult,
   type DownloadProgress,
-  type BatteryData,
-  type WirelessData,
-  hiddenPillOffsetXStore,
-  displayLayoutStore,
   hasCompletedOnboardingStore
 } from '../store'
 import type { MonitorInfo } from '../../bindings/Vinta/backend/models.js'
 import {
-  notifyAutoHidden,
-  notifyDisplayRelocated,
   notifyUpdateAvailable,
   notifyPostUpdateInstalled
 } from './vintaNotification.js'
@@ -214,164 +196,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     void triggerRegionScreenshot()
   })
 
-  // Track last auto-hide notification timestamp per application to prevent spamming
-  const lastAutoHideNotifPerApp = new Map<string, number>()
-  const AUTO_HIDE_NOTIF_COOLDOWN_MS = 5 * 60 * 1000 // 5 minutes
-
-  // Fullscreen / Game Mode Handling
-  let wasHiddenBeforeGameMode = false
-  onEvent('game-mode-enter', (payload: unknown) => {
-    if (callbacks.getIsHidden()) {
-      wasHiddenBeforeGameMode = true
-    } else {
-      wasHiddenBeforeGameMode = false
-      callbacks.hideWidget()
-    }
-
-    let reason = ''
-    let appName = ''
-    let exeName = ''
-    let exePath = ''
-    if (payload && typeof payload === 'object') {
-      const p = payload as Record<string, unknown>
-      reason = String(p.reason || '')
-      appName = String(p.appName || '')
-      exeName = String(p.exeName || '')
-      exePath = String(p.exePath || '')
-    } else if (typeof payload === 'string') {
-      reason = payload
-    }
-
-    const targetAppName = appName || 'Vinta'
-    const now = Date.now()
-    const lastSent = lastAutoHideNotifPerApp.get(targetAppName) || 0
-
-    // Only dispatch notification if Vinta was visible and cooldown has elapsed for this application
-    if (
-      !wasHiddenBeforeGameMode &&
-      now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS
-    ) {
-      lastAutoHideNotifPerApp.set(targetAppName, now)
-      void notifyAutoHidden({ appName, exeName, exePath, reason })
-    }
-  })
-
-  onEvent('game-mode-exit', () => {
-    if (!wasHiddenBeforeGameMode && callbacks.getIsHidden()) {
-      callbacks.showWidget()
-    }
-  })
-
-  let lastRelocateTime = 0
-  onEvent('game-mode-relocate', (payload: unknown) => {
-    const p = payload as {
-      appName?: string
-      targetOffset?: number
-      targetMonitor?: MonitorInfo
-      originalMonitor?: MonitorInfo
-      reason?: string
-    }
-    const appName = p?.appName || ''
-    const targetName = p?.targetMonitor?.name || 'Secondary Display'
-    const targetOffset = p?.targetOffset ?? 0
-    const reason = p?.reason || ''
-
-    if (callbacks.onRelocateOffset) {
-      callbacks.onRelocateOffset(targetOffset)
-    } else {
-      hiddenPillOffsetXStore.set(targetOffset)
-    }
-
-    const now = Date.now()
-    if (now - lastRelocateTime > 5000) {
-      lastRelocateTime = now
-      notifyDisplayRelocated({ targetName, appName, reason })
-    }
-  })
-
-  onEvent('game-mode-exit-relocate', (payload: unknown) => {
-    const p = payload as {
-      restoreOffset?: number
-      restoredMonitor?: string
-    }
-
-    if (callbacks.onRelocateOffset) {
-      callbacks.onRelocateOffset(p?.restoreOffset ?? 0)
-    } else if (p?.restoreOffset !== undefined) {
-      hiddenPillOffsetXStore.set(p.restoreOffset)
-    }
-  })
-
-  let dndSavedBeforeGame: boolean | null = null
-
-  onEvent('vinta:gaming-state', (payload: unknown) => {
-    const p = payload as {
-      active?: boolean
-      appName?: string
-      exeName?: string
-      reason?: string
-      games?: Array<{ appName?: string; exeName?: string; reason?: string }>
-    }
-    const active = Boolean(p?.active)
-    const appName = String(p?.appName || '')
-    const exeName = String(p?.exeName || '')
-    const reason = String(p?.reason || '')
-    const rawGames = Array.isArray(p?.games) ? p.games : []
-    const games = rawGames
-      .map((g) => ({
-        appName: String(g?.appName || ''),
-        exeName: String(g?.exeName || ''),
-        reason: String(g?.reason || '')
-      }))
-      .filter((g) => g.appName || g.exeName)
-    if (active && games.length === 0 && (appName || exeName)) {
-      games.push({ appName, exeName, reason })
-    }
-    gamingStateStore.set({
-      active,
-      appName,
-      exeName,
-      reason,
-      games
-    })
-    if (get(gameModeEnabledStore) && get(gameModeDndStore)) {
-      if (active && dndSavedBeforeGame === null) {
-        dndSavedBeforeGame = get(dndStore)
-        if (!dndSavedBeforeGame) {
-          dndStore.set(true)
-        }
-      } else if (!active && dndSavedBeforeGame !== null) {
-        dndStore.set(dndSavedBeforeGame)
-        dndSavedBeforeGame = null
-      }
-    } else if (!active && dndSavedBeforeGame !== null) {
-      dndStore.set(dndSavedBeforeGame)
-      dndSavedBeforeGame = null
-    }
-  })
-
-  onEvent('active-monitor-follow', (payload: unknown) => {
-    const p = payload as {
-      targetOffset?: number
-      targetMonitor?: MonitorInfo
-    }
-    const targetOffset = p?.targetOffset ?? 0
-    if (callbacks.onRelocateOffset) {
-      callbacks.onRelocateOffset(targetOffset)
-    } else {
-      hiddenPillOffsetXStore.set(targetOffset)
-    }
-    if (p?.targetMonitor) {
-      displayLayoutStore.update((layout) => ({
-        ...layout,
-        currentMonitor: p.targetMonitor as MonitorInfo
-      }))
-    }
-  })
-
-  onEvent('display-layout-changed', () => {
-    callbacks.onRefreshDisplay?.()
-  })
+  registerFullscreenEvents(onEvent, callbacks)
 
   // Media Playback Updates
   let prevIsPlaying = false
@@ -803,113 +628,14 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     RequestMediaUpdate()
   }
 
-  // Hardware Status Sync: keep battery/wireless active when visible (even minimized),
-  // because WS_EX_NOACTIVATE windows rarely receive focus events and minimal Home renders WiFi/battery.
-  let batteryCapabilityDiscovered = false
-  const updateBattery = (forceDiscovery = false) => {
-    if (get(isSimulatingBatteryStore)) return
-    if (callbacks.getIsHidden() && !forceDiscovery) return
-    const hwVis = get(homeWidgetsVisibilityStore)
-    const pageVis = get(pageVisibilityStore)
-    if (
-      !forceDiscovery &&
-      batteryCapabilityDiscovered &&
-      !hwVis.battery &&
-      !hwVis.actionCenter &&
-      !pageVis.actioncenter
-    ) {
-      return
-    }
-    if (typeof GetBatteryStatus === 'function') {
-      GetBatteryStatus()
-        .then((status) => {
-          batteryCapabilityDiscovered = true
-          if (status && !get(isSimulatingBatteryStore)) {
-            batteryDataStore.set(status as BatteryData)
-          }
-        })
-        .catch(() => {})
-    }
-  }
-  updateBattery(true)
-
-  let cleanupBatteryEvents: (() => void) | undefined
-  const nav = navigator as Navigator & {
-    getBattery?: () => Promise<{
-      addEventListener: (type: string, listener: () => void) => void
-      removeEventListener: (type: string, listener: () => void) => void
-    }>
-  }
-  if (typeof nav.getBattery === 'function') {
-    nav
-      .getBattery()
-      .then((bat) => {
-        const onBatChange = () => updateBattery()
-        bat.addEventListener('levelchange', onBatChange)
-        bat.addEventListener('chargingchange', onBatChange)
-        cleanupBatteryEvents = () => {
-          bat.removeEventListener('levelchange', onBatChange)
-          bat.removeEventListener('chargingchange', onBatChange)
-        }
-      })
-      .catch(() => {})
-  }
-  onEvent<BatteryData>('battery-status', (status) => {
-    if (!status || get(isSimulatingBatteryStore)) return
-    batteryCapabilityDiscovered = true
-    batteryDataStore.set(status)
-  })
-
-  const updateWireless = () => {
-    if (callbacks.getIsHidden() || get(isSimulatingWirelessStore)) return
-    const hwVis = get(homeWidgetsVisibilityStore)
-    const pageVis = get(pageVisibilityStore)
-    if (!hwVis.wireless && !hwVis.actionCenter && !pageVis.actioncenter) return
-    if (typeof GetWirelessStatus === 'function') {
-      GetWirelessStatus()
-        .then((status) => {
-          if (status && !get(isSimulatingWirelessStore)) {
-            wirelessDataStore.set(status as unknown as WirelessData)
-          }
-        })
-        .catch(() => {})
-    }
-  }
-  updateWireless()
-
-  onEvent<WirelessData>('wireless-status', (status) => {
-    if (!status || get(isSimulatingWirelessStore)) return
-    wirelessDataStore.set(status)
-  })
-
-  const handleHardwareFocusOrResync = () => {
-    if (!callbacks.getIsHidden()) {
-      updateBattery()
-      updateWireless()
-    }
-  }
-  window.addEventListener('focus', handleHardwareFocusOrResync)
-
-  onEvent('windows-dnd-changed', (active: unknown) => {
-    windowsDndActiveStore.set(Boolean(active))
-  })
-  const unsubFollowWindowsDnd = followWindowsDndStore.subscribe((enabled) => {
-    if (!enabled) {
-      windowsDndActiveStore.set(false)
-    }
-    if (typeof SetFollowWindowsDND === 'function') {
-      SetFollowWindowsDND(Boolean(enabled))
-        .then((active) => {
-          windowsDndActiveStore.set(Boolean(active))
-        })
-        .catch(() => {})
-    }
-  })
-  unsubs.push(unsubFollowWindowsDnd)
+  const cleanupHardwareSync = registerHardwareSync(
+    onEvent,
+    unsubs,
+    callbacks.getIsHidden
+  )
 
   return () => {
-    cleanupBatteryEvents?.()
-    window.removeEventListener('focus', handleHardwareFocusOrResync)
+    cleanupHardwareSync()
     window.removeEventListener('focus', handleUpdateWakeCheck)
     document.removeEventListener('visibilitychange', handleUpdateWakeCheck)
     unsubs.forEach((unsub) => {
