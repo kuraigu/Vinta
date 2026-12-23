@@ -1,0 +1,178 @@
+:global {
+  /* ============================================================================
+   Focus Sessions Tab (Unboxed Clean Dial)
+   ============================================================================ */
+  .focus-cycle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto 2px;
+    padding: 0 4px;
+  }
+
+  .cycle-left-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cycle-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--vinta-text-muted);
+  }
+
+  .cycle-dots-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .cycle-right-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .focus-soundscape-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--vinta-radius-button);
+    border: 1px solid var(--vinta-border-light);
+    background: var(--vinta-item-bg);
+    color: var(--vinta-text-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      transform 0.16s ease,
+      opacity 0.16s ease;
+    user-select: none;
+  }
+
+  .focus-soundscape-chip svg {
+    color: inherit;
+    stroke: currentColor;
+  }
+
+  .focus-soundscape-chip:hover {
+    background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
+    border-color: var(--vinta-border);
+  }
+
+  .focus-soundscape-chip.is-active {
+    background: var(--vinta-surface-elevated);
+    border-color: var(--vinta-primary);
+    color: var(--vinta-primary);
+    font-weight: 600;
+  }
+
+  .focus-settings-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid var(--vinta-border);
+    background: var(--vinta-item-bg);
+    color: var(--vinta-text-secondary);
+    cursor: pointer;
+    padding: 0;
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  .focus-settings-trigger-btn:hover {
+    background: var(--vinta-hover);
+    color: var(--vinta-text-primary);
+    border-color: var(--vinta-border);
+  }
+
+  .focus-dial-stage {
+    margin: 0 auto;
+  }
+
+  .timer-top-placeholder {
+    visibility: hidden;
+    height: 16px;
+    margin: 0 auto 2px;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .phase-switch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto;
+  }
+
+  .phase-pill-toggle {
+    padding: 4px 11px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--vinta-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+    outline: none;
+  }
+
+  .phase-pill-toggle:hover {
+    background: var(--vinta-hover);
+    border-color: var(--vinta-border);
+    color: var(--vinta-text-primary);
+  }
+
+  .phase-pill-toggle.active.phase-focus {
+    background: color-mix(
+      in srgb,
+      var(--vinta-accent-primary) 15%,
+      transparent
+    );
+    color: var(--vinta-accent-primary);
+    border-color: color-mix(
+      in srgb,
+      var(--vinta-accent-primary) 30%,
+      transparent
+    );
+  }
+
+  .phase-pill-toggle.active.phase-shortBreak {
+    background: color-mix(
+      in srgb,
+      var(--vinta-accent-success) 15%,
+      transparent
+    );
+    color: var(--vinta-accent-success);
+    border-color: color-mix(
+      in srgb,
+      var(--vinta-accent-success) 30%,
+      transparent
+    );
+  }
+
+  .phase-pill-toggle.active.phase-longBreak {
+    background: color-mix(in srgb, var(--vinta-accent-purple) 15%, transparent);
+    color: var(--vinta-accent-purple);
+    border-color: color-mix(
+      in srgb,
+      var(--vinta-accent-purple) 30%,
+      transparent
+    );
+  }
+}

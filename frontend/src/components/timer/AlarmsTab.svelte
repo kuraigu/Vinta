@@ -131,3 +131,5 @@
     {/if}
   </div>
 </div>
+
+<style src="../styles/timer/AlarmsTab.css"></style>

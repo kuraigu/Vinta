@@ -23,221 +23,46 @@ import {
 import { devTestingStore } from './appState'
 
 // ============================================================================
-// Types
+// Types & Defaults (re-exported from ./settings/types)
 // ============================================================================
-export type AppTheme = string
-export type GlowIntensity = 'disabled' | 'subtle' | 'vibrant'
-export type AutoHideDisplayWidget = 'dash' | 'clock'
-export type HiddenPillPosition = 'center' | 'top-left' | 'top-right'
-export type TimeFormatOption = '12h' | '24h'
-export type { DateFormatOption } from '../utils/dateFormatter'
 import type { DateFormatOption } from '../utils/dateFormatter'
 import {
   inferDefaultTemperatureUnit,
   inferDefaultTimeFormat,
   inferDefaultDateFormat
 } from '../utils/localeInference'
+import {
+  defaultDockPinnedApps,
+  defaultHomeWidgetSizes,
+  defaultHomeWidgetsOrder,
+  defaultHomeWidgetsVisibility,
+  defaultPageVisibility,
+  type AutoHideDisplayWidget,
+  type DockPinnedApps,
+  type GlowIntensity,
+  type HiddenPillPosition,
+  type HomeLayoutPreset,
+  type HomeWidgetsVisibility,
+  type PageVisibility,
+  type TemperatureUnit,
+  type TimeFormatOption,
+  type WeatherLocation,
+  type WebAppSizePreset,
+  type WidgetSizePreset
+} from './settings/types'
 
-/** Standardized expanded island width tiers (px) to prevent horizontal jitter across navigation. */
-export const ISLAND_WIDTH_TIERS = {
-  compact: 340,
-  media: 400,
-  standard: 440,
-  wide: 600
-} as const
+export * from './settings/types'
+import {
+  CURRENT_SETTINGS_SCHEMA_VERSION,
+  isDeepEqual,
+  migrateSettings,
+  type MigrationResult
+} from './settings/migration'
 
-export type WebAppSizePreset = 'wide' | 'compact' | 'portrait' | 'cinema'
-
-const WEBAPP_CHROME_W = 22
-const WEBAPP_CHROME_H = 132
-
-export const WEBAPP_SIZE_PRESETS: Record<
-  WebAppSizePreset,
-  { w: number; h: number }
-> = {
-  wide: { w: 760 + WEBAPP_CHROME_W, h: 475 + WEBAPP_CHROME_H },
-  compact: { w: 440 + WEBAPP_CHROME_W, h: 440 + WEBAPP_CHROME_H },
-  portrait: { w: 380 + WEBAPP_CHROME_W, h: 608 + WEBAPP_CHROME_H },
-  cinema: { w: 924 + WEBAPP_CHROME_W, h: 396 + WEBAPP_CHROME_H }
-} as const
-
-export const OVERLAY_DIMENSIONS = {
-  w: ISLAND_WIDTH_TIERS.standard,
-  h: 480,
-  r: 28
-} as const
-
-export type IslandConfig = {
-  minimal: { w: number; h: number; r: number }
-  expanded: {
-    w: number
-    h: number
-    r: number
-    minH?: number
-    maxH?: number
-    minW?: number
-    maxW?: number
-  }
-  borderColor?: string
-  glowColor?: string
-}
-
-export type WeatherLocation = {
-  name: string
-  lat: number
-  lon: number
-}
-
-export type TemperatureUnit = 'celsius' | 'fahrenheit' | 'kelvin'
-
-export interface HomeWidgetsVisibility {
-  clock: boolean
-  calendar: boolean
-  weather: boolean
-  battery: boolean
-  wireless: boolean
-  actionCenter: boolean
-  media?: boolean
-  gaming?: boolean
-  systemStats?: boolean
-  spotlight?: boolean
-  announcements?: boolean
-  notifications?: boolean
-  flashcards?: boolean
-  habits?: boolean
-  pinnedNote?: boolean
-  devhub?: boolean
-}
-
-export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
-  clock: true,
-  calendar: true,
-  weather: true,
-  battery: true,
-  wireless: true,
-  actionCenter: true,
-  media: true,
-  gaming: false,
-  systemStats: false,
-  spotlight: true,
-  announcements: true,
-  notifications: true,
-  flashcards: true,
-  habits: true,
-  pinnedNote: true,
-  devhub: false
-}
-
-export type WidgetSizePreset = '1x1' | '1x2' | '2x1' | '2x2'
-export type HomeLayoutPreset = 'balanced' | 'dense'
-
-export const defaultHomeWidgetsOrder: string[] = [
-  'media',
-  'brief',
-  'actionCenter',
-  'flashcards',
-  'habits',
-  'pinnedNote',
-  'gaming',
-  'devhub'
-]
-
-export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
-  weather: '2x1',
-  media: '2x1',
-  announcements: '2x1',
-  notifications: '2x1',
-  calendar: '2x1',
-  actionCenter: '2x1',
-  flashcards: '1x1',
-  habits: '1x1',
-  pinnedNote: '2x1',
-  gaming: '2x1',
-  devhub: '2x1'
-}
-
-export interface PageVisibility {
-  notes: boolean
-  media: boolean
-  notifications: boolean
-  actioncenter: boolean
-  calculator: boolean
-  focus?: boolean
-  timer: boolean
-  calendar: boolean
-  weather: boolean
-  fileshelf: boolean
-  clipboard?: boolean
-  capture?: boolean
-  performance?: boolean
-  flashcards?: boolean
-  habits?: boolean
-  devhub?: boolean
-  webapps?: boolean
-  gamemode?: boolean
-  audiomixer?: boolean
-}
-
-export const defaultPageVisibility: PageVisibility = {
-  notes: true,
-  media: true,
-  notifications: true,
-  actioncenter: true,
-  calculator: true,
-  focus: true,
-  timer: true,
-  calendar: true,
-  weather: true,
-  fileshelf: true,
-  clipboard: true,
-  capture: true,
-  performance: true,
-  flashcards: true,
-  habits: true,
-  devhub: true,
-  webapps: true,
-  gamemode: true,
-  audiomixer: true
-}
-
-export interface DockPinnedApps {
-  calendar: boolean
-  notes: boolean
-  calculator: boolean
-  timer: boolean
-  weather: boolean
-  fileshelf: boolean
-  clipboard?: boolean
-  capture?: boolean
-  webapps?: boolean
-  actioncenter?: boolean
-  performance?: boolean
-  flashcards?: boolean
-  habits?: boolean
-  devhub?: boolean
-  gamemode?: boolean
-  audiomixer?: boolean
-  media?: boolean
-}
-
-export const defaultDockPinnedApps: DockPinnedApps = {
-  calendar: true,
-  notes: true,
-  calculator: true,
-  timer: false,
-  weather: false,
-  fileshelf: false,
-  clipboard: false,
-  capture: false,
-  webapps: true,
-  actioncenter: false,
-  performance: false,
-  flashcards: false,
-  habits: false,
-  devhub: false,
-  gamemode: false,
-  audiomixer: false,
-  media: false
+export {
+  CURRENT_SETTINGS_SCHEMA_VERSION,
+  migrateSettings,
+  type MigrationResult
 }
 
 // ============================================================================
@@ -246,40 +71,6 @@ export const defaultDockPinnedApps: DockPinnedApps = {
 const userOverridesCache: Record<string, unknown> = {}
 let saveSettingsTimeout: ReturnType<typeof setTimeout> | null = null
 let isInitialDiskLoadComplete = false
-
-/**
- * Performs a deep equality comparison between two arbitrary values.
- *
- * @param a - First value to compare.
- * @param b - Second value to compare.
- * @returns True if both structures are deeply identical.
- */
-function isDeepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (
-    typeof a !== 'object' ||
-    a === null ||
-    typeof b !== 'object' ||
-    b === null
-  ) {
-    return false
-  }
-  const keysA = Object.keys(a as Record<string, unknown>)
-  const keysB = Object.keys(b as Record<string, unknown>)
-  if (keysA.length !== keysB.length) return false
-  for (const k of keysA) {
-    if (!Object.prototype.hasOwnProperty.call(b, k)) return false
-    if (
-      !isDeepEqual(
-        (a as Record<string, unknown>)[k],
-        (b as Record<string, unknown>)[k]
-      )
-    ) {
-      return false
-    }
-  }
-  return true
-}
 
 /**
  * Flushes active user overrides to the disk settings.json file.
@@ -386,137 +177,6 @@ function persistentWritable<T>(key: string, initialValue: T) {
     ...store,
     defaultValue: initialValue,
     reset: () => store.set(initialValue)
-  }
-}
-
-export const CURRENT_SETTINGS_SCHEMA_VERSION = 2
-
-export interface MigrationResult {
-  migrated: Record<string, unknown>
-  changed: boolean
-  fromVersion: number
-  toVersion: number
-}
-
-// Known legacy defaults to prune during one-time sparse migration
-const legacyV1Defaults: Record<string, unknown> = {
-  vinta_autohide_display: 'dash',
-  vinta_theme: 'dark-gold',
-  vinta_user_name: 'User',
-  vinta_glow_intensity: 'subtle',
-  vinta_opacity_minimal: 1.0,
-  vinta_opacity_expanded: 1.0,
-  vinta_opacity_hidden: 1.0,
-  vinta_autohide: true,
-  vinta_home_autohide: true,
-  vinta_media_autohide: true,
-  vinta_autohide_delay: 10,
-  vinta_hidden_pill_position: 'center',
-  vinta_wakemethod: 'click',
-  vinta_allow_drag_position: true,
-  vinta_autohide_borderless: false,
-  vinta_dnd: false,
-  vinta_notif_autowake: true,
-  vinta_notif_satellite_enabled: true,
-  vinta_media_autowake: true,
-  vinta_notif_sound: true,
-  vinta_notif_volume: 0.8,
-  vinta_notif_minimal_style: 'banner',
-  vinta_privacy_mode: false,
-  vinta_auto_privacy_mode: true,
-  vinta_muted_notif_apps: [] as string[],
-  vinta_launcher_usage: {} as Record<string, { count: number; lastUsedAt: number }>,
-  vinta_launcher_pinned: [] as string[],
-  vinta_time_format: '12h',
-  vinta_date_format: 'default',
-  vinta_weather_unit: 'celsius',
-  vinta_weather_animations: true,
-  vinta_autostart: true,
-  vinta_hardware_accel: true,
-  vinta_low_spec_mode: false,
-  vinta_game_mode_enabled: false,
-  vinta_game_mode_low_spec: true,
-  vinta_game_mode_dnd: false,
-  vinta_gamemode_show_fps_minimal: false,
-  autoCheckUpdates: true,
-  vinta_anonymous_stats: true,
-  vinta_update_channel: 'stable',
-  vinta_custom_update_repo: '',
-  vinta_ui_scale: 1.0,
-  vinta_auto_discard_past_events: false,
-  vinta_locale: 'en'
-}
-
-type MigrationFn = (settings: Record<string, unknown>) => Record<string, unknown>
-
-const migrations: Record<number, MigrationFn> = {
-  1: (settings) => {
-    const updated = { ...settings }
-    if (!updated['_sparse_migrated']) {
-      for (const [k, legacyVal] of Object.entries(legacyV1Defaults)) {
-        if (k in updated && isDeepEqual(updated[k], legacyVal)) {
-          delete updated[k]
-        }
-      }
-      updated['_sparse_migrated'] = true
-    }
-    updated['_schema_version'] = 1
-    return updated
-  },
-  2: (settings) => {
-    const updated = { ...settings }
-    if (updated['vinta_home_widget_menu_enabled'] === false) {
-      delete updated['vinta_home_widget_menu_enabled']
-    }
-    updated['_schema_version'] = 2
-    return updated
-  }
-}
-
-/**
- * Executes pending schema migrations on a raw settings object up to CURRENT_SETTINGS_SCHEMA_VERSION.
- *
- * @param raw - Raw parsed settings configuration.
- * @param fallbackVersion - Optional version from an export envelope ($schemaVersion).
- * @returns Migration result containing the updated settings object and migration status.
- */
-export function migrateSettings(
-  raw: Record<string, unknown>,
-  fallbackVersion?: number
-): MigrationResult {
-  let current = { ...raw }
-  let fromVersion = 0
-
-  if (typeof current['_schema_version'] === 'number') {
-    fromVersion = current['_schema_version']
-  } else if (typeof fallbackVersion === 'number') {
-    fromVersion = fallbackVersion
-  } else if (current['_sparse_migrated']) {
-    fromVersion = 0
-  }
-
-  let changed = false
-  for (let v = fromVersion + 1; v <= CURRENT_SETTINGS_SCHEMA_VERSION; v++) {
-    if (migrations[v]) {
-      current = migrations[v](current)
-      changed = true
-    }
-  }
-
-  if (current['_schema_version'] !== CURRENT_SETTINGS_SCHEMA_VERSION) {
-    current['_schema_version'] = CURRENT_SETTINGS_SCHEMA_VERSION
-    changed = true
-  }
-  if (!current['_sparse_migrated']) {
-    current['_sparse_migrated'] = true
-    changed = true
-  }
-
-  return {
-    migrated: current,
-    changed,
-    fromVersion,
-    toVersion: CURRENT_SETTINGS_SCHEMA_VERSION
   }
 }
 

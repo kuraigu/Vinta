@@ -1,0 +1,89 @@
+:global(.fc-form-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px;
+  padding: 12px !important;
+}
+
+.fc-io-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-side-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+.fc-io-feedback {
+  font-size: 11px;
+  color: var(--vinta-accent-primary);
+}
+
+.fc-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-primary);
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  resize: none;
+}
+
+.fc-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.fc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 32px;
+  block-size: 32px;
+  padding: 0 12px;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.14s ease-out;
+}
+
+.fc-btn:active {
+  transform: scale(0.97);
+}
+
+.fc-btn.primary {
+  background: var(--vinta-accent-primary);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.fc-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fc-file-label {
+  position: relative;
+  overflow: hidden;
+}
+
+.fc-hidden-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

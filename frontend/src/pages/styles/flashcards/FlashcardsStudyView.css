@@ -1,0 +1,227 @@
+.fc-study-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 256px;
+}
+
+:global(.fc-study-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  min-height: 224px;
+  padding: 12px 16px !important;
+  gap: 12px;
+}
+
+.fc-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc-side-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+.fc-side-tag.is-answer {
+  color: var(--vinta-accent-primary);
+}
+
+.fc-reverse-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+}
+
+.fc-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc-queue-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-muted);
+}
+
+.fc-row-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vinta-text-muted);
+  cursor: pointer;
+}
+
+.fc-row-action-btn:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.fc-row-action-btn.danger:hover {
+  background: var(--vinta-accent-danger-hover-bg, transparent);
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
+}
+
+.fc-card-body {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fc-card-body-centered {
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 14px 12px !important;
+  min-height: 132px;
+}
+
+.fc-face-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--vinta-text-primary);
+  word-break: break-word;
+}
+
+.fc-face-text-lg {
+  font-size: 15.5px !important;
+  line-height: 1.52 !important;
+}
+
+.fc-card-footer {
+  display: flex;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--vinta-border-light, var(--vinta-border));
+}
+
+.fc-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.fc-rate-btn,
+.fc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 32px;
+  block-size: 32px;
+  padding: 0 12px;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.14s ease-out;
+}
+
+.fc-rate-btn:active,
+.fc-btn:active {
+  transform: scale(0.97);
+}
+
+.fc-show-btn {
+  width: 100%;
+}
+
+.fc-btn.primary {
+  background: var(--vinta-accent-primary);
+  border-color: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+}
+
+.fc-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fc-interval-hint {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.fc-rate-btn.again {
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
+}
+
+.fc-rate-btn.good {
+  color: var(--vinta-accent-primary);
+  border-color: var(--vinta-accent-primary);
+}
+
+.fc-rate-btn.easy {
+  color: var(--vinta-accent-success);
+  border-color: var(--vinta-accent-success);
+}
+
+:global(.fc-empty-card) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 14px !important;
+  gap: 12px;
+}
+
+.fc-empty-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fc-empty-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vinta-text-primary);
+}
+
+.fc-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+:global(.fc-empty-card) .fc-form-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+:global(.fc-empty-card) .fc-btn {
+  white-space: nowrap;
+}

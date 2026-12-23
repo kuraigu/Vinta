@@ -1,0 +1,184 @@
+/* Inline Action Bar (Top of shelf body, not in footer) */
+.shelf-inline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+  min-height: 26px;
+}
+
+.shelf-inline-bar.is-dragging-banner {
+  justify-content: center;
+  background: var(--vinta-icon-badge-bg);
+  border: 1px dashed var(--vinta-accent-primary);
+  border-radius: var(--vinta-radius-pill);
+  padding: 0 12px;
+}
+
+.shelf-inline-bar.is-dragging-banner.is-cancel-hover {
+  background: var(--vinta-accent-warning-hover-bg);
+  border-color: var(--vinta-accent-warning);
+}
+
+.dragging-banner-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  outline: none;
+  width: 100%;
+}
+
+.cancel-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vinta-accent-warning);
+  flex-shrink: 0;
+}
+
+.dragging-live-text {
+  font-family: var(--vinta-font-family);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-accent-primary);
+  white-space: nowrap;
+}
+
+.dragging-live-text.cancel-text {
+  color: var(--vinta-accent-warning);
+}
+
+.select-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--vinta-radius-pill);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--vinta-text-secondary);
+  font-family: var(--vinta-font-family);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.select-toggle-pill:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+}
+
+.select-toggle-pill.has-selection {
+  color: var(--vinta-accent-primary);
+  border-color: var(--vinta-icon-badge-border);
+  background: var(--vinta-icon-badge-bg);
+}
+
+.select-check-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  border: 1.5px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.inline-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.inline-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--vinta-radius-pill);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--vinta-text-secondary);
+  font-family: var(--vinta-font-family);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.inline-pill-btn:hover:not(:disabled) {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+  box-shadow: var(--vinta-contrast-border);
+}
+
+.inline-pill-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.inline-pill-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.inline-pill-btn.danger-pill:hover:not(:disabled) {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+  box-shadow: 0 0 0 1px var(--vinta-accent-danger);
+}
+
+.inline-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.inline-icon-btn:hover:not(:disabled) {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+  box-shadow: var(--vinta-contrast-border);
+}
+
+.inline-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.inline-icon-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.inline-icon-btn.danger-pill:hover:not(:disabled) {
+  background: var(--vinta-accent-danger-hover-bg);
+  color: var(--vinta-accent-danger-hover-text);
+  box-shadow: 0 0 0 1px var(--vinta-accent-danger);
+}

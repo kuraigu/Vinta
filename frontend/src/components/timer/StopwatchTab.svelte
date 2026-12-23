@@ -102,3 +102,5 @@
     </button>
   </div>
 </div>
+
+<style src="../styles/timer/StopwatchTab.css"></style>

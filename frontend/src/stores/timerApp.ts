@@ -26,92 +26,24 @@ import {
   alarmMaxRingSecondsStore
 } from './settings'
 
-export type TimerAppTab = 'timer' | 'stopwatch' | 'focus' | 'alarms'
+import type {
+  AlarmItem,
+  AlarmRepeat,
+  FocusPhase,
+  FocusTimerSettings,
+  LapRecord,
+  RingingAlarm,
+  SnoozedAlarm,
+  TimerAppState,
+  TimerAppTab
+} from './timer/types'
+import {
+  formatAlarmRepeatDescription,
+  formatTimeBySetting
+} from './timer/alarmHelpers'
 
-export type FocusPhase = 'focus' | 'shortBreak' | 'longBreak'
-
-export type AlarmRepeat = 'once' | 'daily' | 'weekdays' | 'custom'
-
-export interface AlarmItem {
-  id: string
-  time: string // HH:MM 24h
-  label: string
-  enabled: boolean
-  repeat: AlarmRepeat
-  days: number[] // 0 = Sun, 1 = Mon, ..., 6 = Sat
-  lastTriggeredDate?: string
-}
-
-export interface FocusTimerSettings {
-  focusDuration: number
-  shortBreakDuration: number
-  longBreakDuration: number
-  longBreakInterval: number
-  soundEnabled: boolean
-  autoStartBreaks: boolean
-  autoStartFocus: boolean
-}
-
-export interface LapRecord {
-  id: number
-  lapTimeMs: number
-  overallTimeMs: number
-}
-
-export interface RingingAlarm {
-  id: string
-  alarmId: string
-  time: string // Stored HH:MM 24h
-  label: string
-  repeat: AlarmRepeat
-  days: number[]
-  triggeredAt: number // epoch ms
-}
-
-export interface SnoozedAlarm {
-  id: string
-  alarmId: string
-  time: string
-  label: string
-  repeat: AlarmRepeat
-  days: number[]
-  snoozeUntil: number // epoch ms
-}
-
-export interface TimerAppState {
-  activeTab: TimerAppTab
-
-  // Timer countdown
-  timer: {
-    remainingSeconds: number
-    totalDurationSeconds: number
-    isRunning: boolean
-  }
-
-  // Stopwatch
-  stopwatch: {
-    elapsedMs: number
-    isRunning: boolean
-    laps: LapRecord[]
-  }
-
-  // Focus / Pomodoro
-  focus: {
-    phase: FocusPhase
-    isRunning: boolean
-    timeRemaining: number
-    totalDuration: number
-    currentCycle: number
-    completedSessions: number
-    settings: FocusTimerSettings
-  }
-
-  // Alarms / Reminders
-  alarms: AlarmItem[]
-  ringingAlarm: RingingAlarm | null
-  queuedRingingAlarms: RingingAlarm[]
-  snoozedAlarms: SnoozedAlarm[]
-}
+export * from './timer/types'
+export { formatAlarmRepeatDescription, formatTimeBySetting } from './timer/alarmHelpers'
 
 const DEFAULT_FOCUS_SETTINGS: FocusTimerSettings = {
   focusDuration: 25,
@@ -987,48 +919,6 @@ export function updateAlarm(
     persistAlarms(updated)
     return { ...s, alarms: updated }
   })
-}
-
-/**
- * Formats a 24-hour HH:MM time string according to user 12-hour or 24-hour preference.
- *
- * @param timeStr Stored HH:MM string.
- * @param use24H Whether 24-hour format is preferred.
- * @returns Formatted time string.
- */
-function formatTimeBySetting(timeStr: string, use24H: boolean): string {
-  if (!timeStr) return ''
-  const [hStr, mStr] = timeStr.split(':')
-  const h24 = parseInt(hStr, 10) || 0
-  const m = (mStr || '00').padStart(2, '0')
-
-  if (use24H) {
-    return `${h24.toString().padStart(2, '0')}:${m}`
-  }
-
-  const h12 = h24 % 12 || 12
-  const ampm = h24 >= 12 ? 'PM' : 'AM'
-  return `${h12}:${m} ${ampm}`
-}
-
-/**
- * Returns human-readable repetition description for an alarm reminder.
- *
- * @param repeat Recurrence rule.
- * @param days Active day numbers.
- * @returns Human-readable recurrence string.
- */
-function formatAlarmRepeatDescription(
-  repeat: AlarmRepeat,
-  days: number[] = []
-): string {
-  if (repeat === 'once') return 'One-time reminder'
-  if (repeat === 'daily') return 'Every day'
-  if (repeat === 'weekdays') return 'Mon - Fri'
-  if (!days || days.length === 0) return 'Custom days'
-  if (days.length === 7) return 'Every day'
-  const names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-  return days.map((d) => names[d]).join(', ')
 }
 
 /**
