@@ -1239,7 +1239,18 @@
   },
   "release_notes": {
     "title": "Release Notes",
-    "view_all_github": "View all releases on GitHub"
+    "view_all_github": "View all releases on GitHub",
+    "whats_new_title": "What's New in Vinta",
+    "unavailable": "Release notes are currently unavailable.",
+    "fallback_highlight_1": "Performance improvements and smoother island transitions",
+    "fallback_highlight_2": "Refined bento card surfaces and theme styling",
+    "fallback_highlight_3": "General stability and bug fixes",
+    "fallback_summary": "Discover the latest features, improvements, and fixes in this build.",
+    "current_badge": "Current",
+    "current_section": "Installed version",
+    "other_section": "Other releases",
+    "outdated_warning": "A newer version ({version}) is available.",
+    "open_updates": "Open Updates"
   },
   "update_alerts": {
     "available_title": "Vinta {version} is out",

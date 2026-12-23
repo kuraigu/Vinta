@@ -39,9 +39,9 @@
   function extractHighlights(raw: string): string[] {
     if (!raw) {
       return [
-        'Performance improvements and smoother island transitions',
-        'Refined bento card surfaces and theme styling',
-        'General stability and bug fixes'
+        $tStore('release_notes.fallback_highlight_1'),
+        $tStore('release_notes.fallback_highlight_2'),
+        $tStore('release_notes.fallback_highlight_3')
       ]
     }
 
@@ -96,7 +96,7 @@
 
     return plainParagraphs.length > 0
       ? plainParagraphs
-      : ['Discover the latest features, improvements, and fixes in this build.']
+      : [$tStore('release_notes.fallback_summary')]
   }
 
   let highlights = $derived(extractHighlights(rawNotes))
@@ -135,7 +135,7 @@
           <IconBadge icon={ScrollText} color="surface" size="sm" />
           <div class="glance-heading-col">
             <div class="glance-title-line">
-              <span class="glance-brand-name">What's New in Vinta</span>
+              <span class="glance-brand-name">{$tStore('release_notes.whats_new_title')}</span>
               <span class="glance-version-pill">
                 {formatVersion($appInfoStore?.version)}
               </span>

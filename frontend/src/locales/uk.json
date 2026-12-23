@@ -2,7 +2,7 @@
   "@metadata": {
     "version": 1,
     "authors": [
-      "Vinta Team"
+      "Vinta Contributors"
     ],
     "last-updated": "2026-12-23"
   },
@@ -1239,7 +1239,18 @@
   },
   "release_notes": {
     "title": "Примітки до випуску",
-    "view_all_github": "Усі релізи на GitHub"
+    "view_all_github": "Усі релізи на GitHub",
+    "whats_new_title": "Що нового у Vinta",
+    "unavailable": "Примітки до випуску наразі недоступні.",
+    "fallback_highlight_1": "Покращення продуктивності та плавніші переходи island",
+    "fallback_highlight_2": "Оновлені поверхні bento-карток та стилі тем",
+    "fallback_highlight_3": "Загальна стабільність і виправлення помилок",
+    "fallback_summary": "Ознайомтеся з новими можливостями, покращеннями та виправленнями у цій збірці.",
+    "current_badge": "Поточна",
+    "current_section": "Встановлена версія",
+    "other_section": "Інші релізи",
+    "outdated_warning": "Доступна новіша версія ({version}).",
+    "open_updates": "Відкрити оновлення"
   },
   "update_alerts": {
     "available_title": "Вийшла Vinta {version}",

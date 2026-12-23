@@ -47,6 +47,7 @@ export {
     PublicHoliday,
     RecordingState,
     ReleaseInfo,
+    ReleaseNoteEntry,
     SatelliteBounds,
     SettingsBackupInfo,
     ShelfFileItem,

@@ -9,9 +9,11 @@
 import { writable } from 'svelte/store'
 import {
   GetDeveloperAnnouncements,
+  GetRecentReleases,
   GetReleaseNotes,
   MarkAnnouncementsRead
 } from '../../bindings/Vinta/backend/app'
+import { t } from './i18n'
 
 /**
  * Announcement item representation.
@@ -36,8 +38,11 @@ export interface AnnouncementsPayload {
 }
 
 const ANNOUNCEMENTS_CACHE_KEY = 'vinta_announcements_cache_v1'
+const RECENT_RELEASES_CACHE_KEY = 'vinta_recent_releases_cache_v1'
 const ANNOUNCEMENTS_TTL_MS = 10 * 60 * 1000
+const DEFAULT_RECENT_RELEASES = 6
 let inMemoryAnnouncements: AnnouncementsPayload | null = null
+let inMemoryRecentReleases: ReleaseNotesEntry[] | null = null
 let lastAnnouncementsFetchMs = 0
 let inFlightAnnouncementsPromise: Promise<AnnouncementsPayload> | null = null
 
@@ -148,14 +153,39 @@ function saveCachedAnnouncements(payload: AnnouncementsPayload): void {
 export interface ReleaseNotesEntry {
   version: string
   body: string
+  publishedAt?: string
+  url?: string
 }
 
-function isBundledFallbackNotes(body: string): boolean {
-  const trimmed = body.trim()
-  return (
-    trimmed.startsWith("## What's New in v") &&
-    trimmed.includes('Thanks for trying out Vinta!')
-  )
+/**
+ * Synchronously returns cached recent release notes from memory or localStorage
+ * for immediate hydration when opening the Releases tab.
+ */
+export function getCachedRecentReleases(): ReleaseNotesEntry[] {
+  if (inMemoryRecentReleases) return inMemoryRecentReleases
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(RECENT_RELEASES_CACHE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as ReleaseNotesEntry[]
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      inMemoryRecentReleases = parsed
+      return parsed
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return []
+}
+
+function saveCachedRecentReleases(entries: ReleaseNotesEntry[]): void {
+  inMemoryRecentReleases = entries
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(RECENT_RELEASES_CACHE_KEY, JSON.stringify(entries))
+  } catch {
+    // Ignore storage write errors
+  }
 }
 
 /**
@@ -168,48 +198,45 @@ export async function getReleaseNotes(version: string): Promise<string> {
   } catch (err) {
     if (import.meta.env.DEV)
       console.error('Failed to retrieve release notes:', err)
-    return 'Release notes are currently unavailable.'
+    return t('release_notes.unavailable')
   }
 }
 
 /**
- * Fetches release notes for the current version and all earlier patch releases
- * in the same major.minor series (e.g. 0.8.1-beta -> 0.8.1-beta, 0.8.0-beta).
+ * Fetches the latest published releases across minor versions in a single request,
+ * falling back to cached entries or single-version notes when unavailable.
  */
 export async function getReleaseNotesSeries(
-  version: string
+  version: string,
+  limit: number = DEFAULT_RECENT_RELEASES
 ): Promise<ReleaseNotesEntry[]> {
-  const clean = version.trim().replace(/^v+/i, '')
-  const match = clean.match(/^(\d+)\.(\d+)\.(\d+)(.*)$/)
-  if (!match) {
-    const body = await getReleaseNotes(version)
-    return body ? [{ version: clean || '0.1.0', body }] : []
-  }
-
-  const major = Number(match[1])
-  const minor = Number(match[2])
-  const patch = Number(match[3])
-  const suffix = match[4] || ''
-  const minPatch = Math.max(0, patch - 9)
-
-  const versions: string[] = [clean]
-  for (let p = patch - 1; p >= minPatch; p -= 1) {
-    versions.push(`${major}.${minor}.${p}${suffix}`)
-  }
-
-  const bodies = await Promise.all(versions.map((ver) => getReleaseNotes(ver)))
-  const entries: ReleaseNotesEntry[] = []
-
-  for (let i = 0; i < versions.length; i += 1) {
-    const body = bodies[i]
-    if (!body) continue
-    if (i > 0 && isBundledFallbackNotes(body)) {
-      continue
+  try {
+    const res = await GetRecentReleases(limit)
+    if (Array.isArray(res) && res.length > 0) {
+      const entries: ReleaseNotesEntry[] = res
+        .filter((item) => item && item.version && item.body)
+        .map((item) => ({
+          version: String(item.version).trim().replace(/^v+/i, ''),
+          body: String(item.body),
+          publishedAt: item.publishedAt ? String(item.publishedAt) : undefined,
+          url: item.url ? String(item.url) : undefined
+        }))
+      if (entries.length > 0) {
+        saveCachedRecentReleases(entries)
+        return entries
+      }
     }
-    entries.push({ version: versions[i], body })
+  } catch (err) {
+    if (import.meta.env.DEV)
+      console.error('Failed to retrieve recent releases:', err)
   }
 
-  return entries
+  const cached = getCachedRecentReleases()
+  if (cached.length > 0) return cached
+
+  const clean = version.trim().replace(/^v+/i, '') || '0.1.0'
+  const body = await getReleaseNotes(version)
+  return body ? [{ version: clean, body }] : []
 }
 
 /**

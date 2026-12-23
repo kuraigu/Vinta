@@ -45,7 +45,23 @@ func resolveCacheDir() (string, error) {
 	return cacheDir, nil
 }
 
-// GetReleaseNotes retrieves release changelog markdown, prioritizing local disk cache.
+const (
+	releaseNotesCacheTTL  = 6 * time.Hour
+	recentReleasesTTL     = 1 * time.Hour
+	defaultRecentReleases = 6
+	maxRecentReleases     = 12
+)
+
+// ReleaseNoteEntry represents a single published GitHub release changelog.
+type ReleaseNoteEntry struct {
+	Version     string `json:"version"`
+	Body        string `json:"body"`
+	PublishedAt string `json:"publishedAt,omitempty"`
+	URL         string `json:"url,omitempty"`
+}
+
+// GetReleaseNotes retrieves release changelog markdown, prioritizing fresh local disk cache
+// and falling back to stale cache when offline.
 func (a *App) GetReleaseNotes(version string) (string, error) {
 	cleanVersion := strings.TrimSpace(version)
 	if cleanVersion == "" {
@@ -56,15 +72,21 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		cleanVersion = "0.1.0"
 	}
 
+	var staleBody string
+	var cacheFile string
 	cacheDir, err := resolveCacheDir()
 	if err == nil {
-		cacheFile := filepath.Join(cacheDir, fmt.Sprintf("release_%s.json", cleanVersion))
-		if data, err := os.ReadFile(cacheFile); err == nil && len(data) > 0 {
+		cacheFile = filepath.Join(cacheDir, fmt.Sprintf("release_%s.json", cleanVersion))
+		if data, readErr := os.ReadFile(cacheFile); readErr == nil && len(data) > 0 {
 			var cached struct {
-				Body string `json:"body"`
+				Body      string `json:"body"`
+				FetchedAt int64  `json:"fetchedAt"`
 			}
-			if err := json.Unmarshal(data, &cached); err == nil && cached.Body != "" {
-				return cached.Body, nil
+			if unmarshalErr := json.Unmarshal(data, &cached); unmarshalErr == nil && cached.Body != "" {
+				staleBody = cached.Body
+				if cached.FetchedAt > 0 && time.Since(time.Unix(cached.FetchedAt, 0)) < releaseNotesCacheTTL {
+					return cached.Body, nil
+				}
 			}
 		}
 	}
@@ -82,8 +104,8 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 
 	var bodyBytes []byte
 	for _, apiURL := range apiURLs {
-		req, err := http.NewRequest("GET", apiURL, nil)
-		if err != nil {
+		req, reqErr := http.NewRequest("GET", apiURL, nil)
+		if reqErr != nil {
 			continue
 		}
 		req.Header.Set("User-Agent", "Vinta-App")
@@ -94,8 +116,8 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 			}
 		}
 
-		resp, err := sharedAPIClient.Do(req)
-		if err != nil {
+		resp, doErr := sharedAPIClient.Do(req)
+		if doErr != nil {
 			continue
 		}
 		if resp.StatusCode != http.StatusOK {
@@ -110,6 +132,9 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		}
 	}
 	if len(bodyBytes) == 0 {
+		if staleBody != "" {
+			return staleBody, nil
+		}
 		return a.bundledReleaseNotes(cleanVersion), nil
 	}
 
@@ -117,16 +142,163 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		Body string `json:"body"`
 	}
 	if err := json.Unmarshal(bodyBytes, &ghRelease); err != nil || strings.TrimSpace(ghRelease.Body) == "" {
+		if staleBody != "" {
+			return staleBody, nil
+		}
 		return a.bundledReleaseNotes(cleanVersion), nil
 	}
 
-	if cacheDir != "" && ghRelease.Body != "" {
-		cacheFile := filepath.Join(cacheDir, fmt.Sprintf("release_%s.json", cleanVersion))
-		payload, _ := json.Marshal(map[string]string{"body": ghRelease.Body})
+	if cacheFile != "" && ghRelease.Body != "" {
+		payload, _ := json.Marshal(struct {
+			Body      string `json:"body"`
+			FetchedAt int64  `json:"fetchedAt"`
+		}{
+			Body:      ghRelease.Body,
+			FetchedAt: time.Now().Unix(),
+		})
 		_ = os.WriteFile(cacheFile, payload, 0600)
 	}
 
 	return ghRelease.Body, nil
+}
+
+// GetRecentReleases fetches the latest published non-draft releases in a single request,
+// caching them on disk with a TTL and falling back to stale cache when offline.
+func (a *App) GetRecentReleases(limit int) ([]ReleaseNoteEntry, error) {
+	if limit <= 0 {
+		limit = defaultRecentReleases
+	}
+	if limit > maxRecentReleases {
+		limit = maxRecentReleases
+	}
+
+	var staleItems []ReleaseNoteEntry
+	var cacheFile string
+	cacheDir, err := resolveCacheDir()
+	if err == nil {
+		cacheFile = filepath.Join(cacheDir, "recent_releases.json")
+		if data, readErr := os.ReadFile(cacheFile); readErr == nil && len(data) > 0 {
+			var cached struct {
+				Items     []ReleaseNoteEntry `json:"items"`
+				FetchedAt int64              `json:"fetchedAt"`
+			}
+			if unmarshalErr := json.Unmarshal(data, &cached); unmarshalErr == nil && len(cached.Items) > 0 {
+				staleItems = cached.Items
+				if cached.FetchedAt > 0 && time.Since(time.Unix(cached.FetchedAt, 0)) < recentReleasesTTL {
+					if len(cached.Items) > limit {
+						return cached.Items[:limit], nil
+					}
+					return cached.Items, nil
+				}
+			}
+		}
+	}
+
+	var apiURLs []string
+	if relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/"); relayURL != "" {
+		apiURLs = append(apiURLs, relayURL+"/v1/releases")
+	}
+	apiURLs = append(apiURLs, fmt.Sprintf("https://api.github.com/repos/kuraigu/Vinta/releases?per_page=%d", maxRecentReleases))
+
+	var bodyBytes []byte
+	for _, apiURL := range apiURLs {
+		req, reqErr := http.NewRequest("GET", apiURL, nil)
+		if reqErr != nil {
+			continue
+		}
+		req.Header.Set("User-Agent", "Vinta-App")
+		req.Header.Set("Accept", "application/vnd.github+json")
+		if strings.Contains(apiURL, "api.github.com") {
+			if token := resolveUpdaterToken(); token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+		}
+
+		resp, doErr := sharedAPIClient.Do(req)
+		if doErr != nil {
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			_ = resp.Body.Close()
+			continue
+		}
+		data, readErr := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if readErr == nil && len(data) > 0 {
+			bodyBytes = data
+			break
+		}
+	}
+
+	if len(bodyBytes) > 0 {
+		var rawReleases []struct {
+			TagName     string `json:"tag_name"`
+			Body        string `json:"body"`
+			PublishedAt string `json:"published_at"`
+			HTMLURL     string `json:"html_url"`
+			Draft       bool   `json:"draft"`
+		}
+		if err := json.Unmarshal(bodyBytes, &rawReleases); err == nil {
+			items := make([]ReleaseNoteEntry, 0, len(rawReleases))
+			for _, r := range rawReleases {
+				if r.Draft {
+					continue
+				}
+				body := strings.TrimSpace(r.Body)
+				if body == "" {
+					continue
+				}
+				ver := strings.TrimLeft(strings.TrimSpace(r.TagName), "vV")
+				if ver == "" {
+					continue
+				}
+				items = append(items, ReleaseNoteEntry{
+					Version:     ver,
+					Body:        body,
+					PublishedAt: formatPublishedDate(r.PublishedAt),
+					URL:         strings.TrimSpace(r.HTMLURL),
+				})
+				if len(items) >= maxRecentReleases {
+					break
+				}
+			}
+
+			if len(items) > 0 {
+				if cacheFile != "" {
+					payload, _ := json.Marshal(struct {
+						Items     []ReleaseNoteEntry `json:"items"`
+						FetchedAt int64              `json:"fetchedAt"`
+					}{
+						Items:     items,
+						FetchedAt: time.Now().Unix(),
+					})
+					_ = os.WriteFile(cacheFile, payload, 0600)
+				}
+				if len(items) > limit {
+					return items[:limit], nil
+				}
+				return items, nil
+			}
+		}
+	}
+
+	if len(staleItems) > 0 {
+		if len(staleItems) > limit {
+			return staleItems[:limit], nil
+		}
+		return staleItems, nil
+	}
+
+	fallbackVer := strings.TrimLeft(strings.TrimSpace(EffectiveAppVersion()), "vV")
+	if fallbackVer == "" {
+		fallbackVer = "0.1.0"
+	}
+	return []ReleaseNoteEntry{
+		{
+			Version: fallbackVer,
+			Body:    a.bundledReleaseNotes(fallbackVer),
+		},
+	}, nil
 }
 
 func (a *App) bundledReleaseNotes(version string) string {
@@ -568,7 +740,7 @@ func (a *App) starterAnnouncement() AnnouncementsPayload {
 		Title:        "Welcome to Vinta!",
 		Body:         "Thanks for installing Vinta. Official announcements, roadmap milestones, and community news will appear here once published.\n\nCheck out the documentation or join our GitHub Discussions to connect with the team.",
 		URL:          "https://github.com/kuraigu/Vinta/discussions",
-		PublishedAt:  time.Now().Format("Jan 02, 2006"),
+		PublishedAt:  time.Now().UTC().Format(time.RFC3339),
 		AuthorName:   "kuraigu",
 		AuthorAvatar: "https://github.com/kuraigu.png?size=64",
 		IsUnread:     false,
@@ -582,7 +754,7 @@ func (a *App) starterAnnouncement() AnnouncementsPayload {
 func formatPublishedDate(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if t, err := time.Parse(time.RFC3339, raw); err == nil {
-		return t.Format("Jan 02, 2006")
+		return t.UTC().Format(time.RFC3339)
 	}
 	return raw
 }
