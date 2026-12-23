@@ -1,5 +1,5 @@
 /**
- * @fileoverview Daily habits and micro-routine reminders store persisted in %APPDATA%/FreeMatrix Studios/Vinta/habits.json.
+ * @fileoverview Routines store persisted in %APPDATA%/FreeMatrix Studios/Vinta/habits.json for backwards compatibility.
  */
 
 import { writable, derived, get } from 'svelte/store'
@@ -10,20 +10,26 @@ import {
 import {
   ALL_WEEK_DAYS,
   VALID_HABIT_COLORS,
+  VALID_ROUTINE_CADENCES,
+  VALID_ROUTINE_TYPES,
   type HabitColor,
   type HabitItem,
   type HabitOptions,
-  type HabitsState
+  type HabitsState,
+  type RoutineCadence,
+  type RoutineType
 } from './habits/types'
 import {
   createStarterHabits,
-  getHabitTodayCount,
+  getPeriodKey,
+  getRoutineEntry,
   getTodayDateKey,
-  getYesterdayDateKey,
   isHabitScheduledOnDate,
+  isRoutineCompleteOnDate,
   normalizeActiveDays,
-  normalizeCompletedDates,
-  normalizeHabit
+  normalizeHabit,
+  normalizeSubtasks,
+  recomputeRoutineStreaks
 } from './habits/helpers'
 
 export * from './habits/types'
@@ -42,7 +48,7 @@ export const habitsProgress = derived(habitsStore, ($state) => {
   const today = getTodayDateKey(now)
   const scheduled = $state.habits.filter((h) => isHabitScheduledOnDate(h, now))
   const total = scheduled.length
-  const done = scheduled.filter((h) => h.lastCompletedDate === today).length
+  const done = scheduled.filter((h) => isRoutineCompleteOnDate(h, today)).length
   return { done, total }
 })
 
@@ -68,7 +74,7 @@ function persistHabits(state: HabitsState): void {
 }
 
 /**
- * Loads habits once from habits.json (with localStorage fallback).
+ * Loads routines once from habits.json (with localStorage fallback).
  */
 export async function initHabitsStore(): Promise<void> {
   if (get(habitsStore).initialized) return
@@ -121,7 +127,7 @@ export async function initHabitsStore(): Promise<void> {
 }
 
 /**
- * Enables or disables daily habit reminders globally.
+ * Enables or disables daily routine reminders globally.
  */
 export function setHabitsEnabled(enabled: boolean): void {
   const now = Date.now()
@@ -152,6 +158,14 @@ export function addHabit(
     typeof reminderOrOptions === 'number'
       ? { reminderMinutes: reminderOrOptions }
       : reminderOrOptions
+  const type: RoutineType =
+    opts.type && VALID_ROUTINE_TYPES.has(opts.type) ? opts.type : 'counter'
+  const cadence: RoutineCadence =
+    type === 'value'
+      ? 'daily'
+      : opts.cadence && VALID_ROUTINE_CADENCES.has(opts.cadence)
+        ? opts.cadence
+        : 'daily'
   const reminderMinutes =
     typeof opts.reminderMinutes === 'number' && opts.reminderMinutes > 0
       ? Math.round(opts.reminderMinutes)
@@ -168,6 +182,13 @@ export function addHabit(
   const activeDays = normalizeActiveDays(opts.activeDays)
   const color: HabitColor =
     opts.color && VALID_HABIT_COLORS.has(opts.color) ? opts.color : 'indigo'
+  const subtasks =
+    type === 'checklist' ? normalizeSubtasks(opts.subtasks) : undefined
+  const unit =
+    type === 'value' && opts.unit?.trim()
+      ? opts.unit.trim().slice(0, 16)
+      : undefined
+
   updateAndPersist((prev) => ({
     ...prev,
     habits: [
@@ -175,6 +196,11 @@ export function addHabit(
       {
         id: `habit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: trimmed,
+        type,
+        cadence,
+        subtasks,
+        unit,
+        entries: {},
         reminderMinutes: reminderTime ? 0 : reminderMinutes,
         reminderTime,
         targetCount,
@@ -193,7 +219,7 @@ export function addHabit(
 }
 
 /**
- * Updates an existing habit's title, schedule, target count, color, or reminder.
+ * Updates an existing routine's title, type, cadence, subtasks, unit, schedule, target count, color, or reminder.
  */
 export function updateHabit(
   id: string,
@@ -206,6 +232,26 @@ export function updateHabit(
       const nextTitle =
         typeof patch.title === 'string' ? patch.title.trim() : h.title
       if (!nextTitle) return h
+      const nextType: RoutineType =
+        patch.type && VALID_ROUTINE_TYPES.has(patch.type) ? patch.type : h.type
+      const nextCadence: RoutineCadence =
+        nextType === 'value'
+          ? 'daily'
+          : patch.cadence && VALID_ROUTINE_CADENCES.has(patch.cadence)
+            ? patch.cadence
+            : h.cadence
+      const nextSubtasks =
+        nextType === 'checklist'
+          ? patch.subtasks !== undefined
+            ? normalizeSubtasks(patch.subtasks)
+            : h.subtasks ?? []
+          : undefined
+      const nextUnit =
+        nextType === 'value'
+          ? patch.unit !== undefined
+            ? patch.unit.trim().slice(0, 16) || undefined
+            : h.unit
+          : undefined
       const nextTime =
         patch.reminderTime !== undefined
           ? /^\d{2}:\d{2}$/.test(patch.reminderTime || '')
@@ -232,9 +278,13 @@ export function updateHabit(
         patch.color && VALID_HABIT_COLORS.has(patch.color)
           ? patch.color
           : h.color
-      return {
+      return recomputeRoutineStreaks({
         ...h,
         title: nextTitle,
+        type: nextType,
+        cadence: nextCadence,
+        subtasks: nextSubtasks,
+        unit: nextUnit,
         reminderMinutes: nextReminder,
         reminderTime: nextTime,
         targetCount: nextTarget,
@@ -246,7 +296,7 @@ export function updateHabit(
             : h.lastRemindedAt,
         snoozedUntil:
           nextReminder <= 0 && !nextTime ? undefined : h.snoozedUntil
-      }
+      })
     })
   }))
 }
@@ -259,7 +309,7 @@ export function deleteHabit(id: string): void {
 }
 
 /**
- * Restores a previously deleted habit (used by the undo banner).
+ * Restores a previously deleted routine (used by the undo banner).
  */
 export function restoreHabit(habit: HabitItem, index = -1): void {
   updateAndPersist((prev) => {
@@ -276,7 +326,7 @@ export function restoreHabit(habit: HabitItem, index = -1): void {
 }
 
 /**
- * Snoozes a habit's reminder for the specified number of minutes (default 15m).
+ * Snoozes a routine's reminder for the specified number of minutes (default 15m).
  */
 export function snoozeHabitReminder(id: string, minutes = 15): void {
   const until = Date.now() + minutes * 60 * 1000
@@ -288,61 +338,152 @@ export function snoozeHabitReminder(id: string, minutes = 15): void {
   }))
 }
 
-export function toggleHabitToday(id: string): void {
-  const today = getTodayDateKey()
-  const yesterday = getYesterdayDateKey()
+/**
+ * Toggles a single checklist subtask for the given date (or active week if weekly cadence).
+ */
+export function toggleChecklistSubtask(
+  id: string,
+  subtaskId: string,
+  dateKey = getTodayDateKey()
+): void {
   updateAndPersist((prev) => ({
     ...prev,
     habits: prev.habits.map((h) => {
-      if (h.id !== id) return h
-      const target = Math.max(1, h.targetCount || 1)
-      const existingDates = normalizeCompletedDates(
-        h.completedDates,
-        h.lastCompletedDate
-      )
-      if (h.lastCompletedDate === today) {
-        const nextDates = existingDates.filter((d) => d !== today)
-        const prevDate =
-          nextDates.length > 0 ? nextDates[nextDates.length - 1] : ''
-        return {
-          ...h,
-          todayCount: 0,
-          lastCountDate: today,
-          completedDates: nextDates,
-          lastCompletedDate: prevDate,
-          streak: Math.max(0, h.streak - 1)
-        }
+      if (h.id !== id || h.type !== 'checklist') return h
+      const pKey = getPeriodKey(dateKey, h.cadence)
+      const existing = h.entries?.[pKey] ?? {}
+      const checkedSet = new Set(existing.checkedIds ?? [])
+      if (checkedSet.has(subtaskId)) {
+        checkedSet.delete(subtaskId)
+      } else {
+        checkedSet.add(subtaskId)
       }
-      const prevCount = getHabitTodayCount(h, today)
-      const nextCount = prevCount + 1
-      if (nextCount < target) {
-        return {
-          ...h,
-          todayCount: nextCount,
-          lastCountDate: today
-        }
+      const subs = h.subtasks ?? []
+      const checkedIds = Array.from(checkedSet)
+      const completed =
+        subs.length > 0 && subs.every((s) => checkedSet.has(s.id))
+      const nextEntries = {
+        ...h.entries,
+        [pKey]: { checkedIds, completed }
       }
-      const nextDates = normalizeCompletedDates([...existingDates, today], today)
-      const nextStreak =
-        h.lastCompletedDate === yesterday ? h.streak + 1 : 1
-      const nextBest = Math.max(h.bestStreak || 0, nextStreak)
-      return {
+      return recomputeRoutineStreaks({
         ...h,
-        todayCount: target,
-        lastCountDate: today,
-        completedDates: nextDates,
-        lastCompletedDate: today,
-        streak: nextStreak,
-        bestStreak: nextBest,
-        snoozedUntil: undefined
-      }
+        entries: nextEntries,
+        snoozedUntil: completed ? undefined : h.snoozedUntil
+      })
     })
   }))
 }
 
 /**
- * Checks due habit reminders piggybacking on the existing 60-second clock ticker.
- * Returns habit titles whose reminder interval or daily scheduled time has elapsed.
+ * Increments or decrements a counter routine for the given date (or active week if weekly cadence).
+ */
+export function stepCounterRoutine(
+  id: string,
+  delta: number,
+  dateKey = getTodayDateKey()
+): void {
+  updateAndPersist((prev) => ({
+    ...prev,
+    habits: prev.habits.map((h) => {
+      if (h.id !== id || h.type !== 'counter') return h
+      const pKey = getPeriodKey(dateKey, h.cadence)
+      const target = Math.max(1, h.targetCount || 1)
+      const prevCount = getRoutineEntry(h, dateKey).count ?? 0
+      const nextCount = Math.max(0, Math.min(999, prevCount + delta))
+      const completed = nextCount >= target
+      const nextEntries = { ...h.entries }
+      if (nextCount === 0) {
+        delete nextEntries[pKey]
+      } else {
+        nextEntries[pKey] = { count: nextCount, completed }
+      }
+      return recomputeRoutineStreaks({
+        ...h,
+        entries: nextEntries,
+        snoozedUntil: completed ? undefined : h.snoozedUntil
+      })
+    })
+  }))
+}
+
+/**
+ * Sets or clears a numeric value log entry for the given date.
+ */
+export function setValueLogEntry(
+  id: string,
+  value: number | null,
+  dateKey = getTodayDateKey()
+): void {
+  updateAndPersist((prev) => ({
+    ...prev,
+    habits: prev.habits.map((h) => {
+      if (h.id !== id || h.type !== 'value') return h
+      const pKey = getPeriodKey(dateKey, 'daily')
+      const nextEntries = { ...h.entries }
+      if (value === null || !Number.isFinite(value)) {
+        delete nextEntries[pKey]
+      } else {
+        nextEntries[pKey] = { value, completed: true }
+      }
+      return recomputeRoutineStreaks({
+        ...h,
+        entries: nextEntries,
+        snoozedUntil: value !== null ? undefined : h.snoozedUntil
+      })
+    })
+  }))
+}
+
+/**
+ * Toggles or advances a routine for the given date (defaults to today).
+ */
+export function toggleHabitToday(
+  id: string,
+  dateKey = getTodayDateKey()
+): void {
+  const item = get(habitsStore).habits.find((h) => h.id === id)
+  if (!item) return
+
+  if (item.type === 'value') return
+
+  if (item.type === 'checklist') {
+    const subs = item.subtasks ?? []
+    const pKey = getPeriodKey(dateKey, item.cadence)
+    const isDone = isRoutineCompleteOnDate(item, dateKey)
+    updateAndPersist((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) => {
+        if (h.id !== id) return h
+        const nextEntries = { ...h.entries }
+        if (isDone) {
+          delete nextEntries[pKey]
+        } else {
+          nextEntries[pKey] = {
+            checkedIds: subs.map((s) => s.id),
+            completed: true
+          }
+        }
+        return recomputeRoutineStreaks({
+          ...h,
+          entries: nextEntries,
+          snoozedUntil: !isDone ? undefined : h.snoozedUntil
+        })
+      })
+    }))
+    return
+  }
+
+  const isDone = isRoutineCompleteOnDate(item, dateKey)
+  if (isDone) {
+    stepCounterRoutine(id, -(getRoutineEntry(item, dateKey).count ?? 1), dateKey)
+  } else {
+    stepCounterRoutine(id, 1, dateKey)
+  }
+}
+
+/**
+ * Checks due routine reminders piggybacking on the existing 60-second clock ticker.
  */
 export function collectDueHabitReminders(now = Date.now()): HabitItem[] {
   const state = get(habitsStore)
@@ -356,7 +497,7 @@ export function collectDueHabitReminders(now = Date.now()): HabitItem[] {
 
   for (const h of state.habits) {
     if (!isHabitScheduledOnDate(h, nowDate)) continue
-    if (h.lastCompletedDate === today) continue
+    if (isRoutineCompleteOnDate(h, today)) continue
     if (h.snoozedUntil && now < h.snoozedUntil) continue
 
     if (h.reminderTime && /^\d{2}:\d{2}$/.test(h.reminderTime)) {

@@ -1,13 +1,16 @@
 <!--
   @component HabitEditorForm
-  @description Add/edit form card for a habit item (title, color, reminder, target count, active days).
+  @description Add/edit form card for a routine item (type, cadence, subtasks/target/unit, color, reminder, active days).
 -->
 <script module lang="ts">
   import {
     ALL_WEEK_DAYS,
+    type ChecklistSubtask,
     type HabitColor,
     type HabitItem,
-    type HabitOptions
+    type HabitOptions,
+    type RoutineCadence,
+    type RoutineType
   } from '../../stores/habitsStore'
 
   export const COLOR_OPTIONS: HabitColor[] = [
@@ -23,6 +26,10 @@
 
   export interface HabitDraft {
     title: string
+    type: RoutineType
+    cadence: RoutineCadence
+    subtasks: ChecklistSubtask[]
+    unit: string
     reminderMode: string
     customValue: number
     customUnit: 'min' | 'hr'
@@ -35,6 +42,10 @@
   export function createEmptyDraft(): HabitDraft {
     return {
       title: '',
+      type: 'counter',
+      cadence: 'daily',
+      subtasks: [],
+      unit: '',
       reminderMode: '0',
       customValue: 45,
       customUnit: 'min',
@@ -68,6 +79,10 @@
     }
     return {
       title: habit.title,
+      type: habit.type || 'counter',
+      cadence: habit.cadence || 'daily',
+      subtasks: (habit.subtasks ?? []).map((s) => ({ ...s })),
+      unit: habit.unit || '',
       reminderMode,
       customValue,
       customUnit,
@@ -92,7 +107,17 @@
     } else {
       reminderMinutes = Number(draft.reminderMode) || 0
     }
+    const cleanSubtasks =
+      draft.type === 'checklist'
+        ? draft.subtasks
+            .map((s) => ({ id: s.id, label: s.label.trim() }))
+            .filter((s) => s.label.length > 0)
+        : undefined
     return {
+      type: draft.type,
+      cadence: draft.type === 'value' ? 'daily' : draft.cadence,
+      subtasks: cleanSubtasks,
+      unit: draft.type === 'value' ? draft.unit.trim() : undefined,
       reminderMinutes,
       reminderTime,
       targetCount: Math.max(1, Math.round(draft.targetCount || 1)),
@@ -104,10 +129,11 @@
 </script>
 
 <script lang="ts">
-  import { Plus, Minus } from 'lucide-svelte'
+  import { Plus, Minus, X } from 'lucide-svelte'
   import BentoCard from '../../components/BentoCard.svelte'
   import CustomSelect from '../../components/CustomSelect.svelte'
   import CustomTimePicker from '../../components/CustomTimePicker.svelte'
+  import SegmentedControl from '../../components/SegmentedControl.svelte'
   import { tStore } from '../../store'
 
   interface Props {
@@ -117,6 +143,19 @@
   }
 
   let { draft = $bindable(), onSave, onCancel }: Props = $props()
+
+  let subtaskInput = $state('')
+
+  const typeOptions = $derived([
+    { value: 'checklist', label: $tStore('habits.type_checklist') },
+    { value: 'counter', label: $tStore('habits.type_counter') },
+    { value: 'value', label: $tStore('habits.type_value') }
+  ])
+
+  const cadenceOptions = $derived([
+    { value: 'daily', label: $tStore('habits.cadence_daily') },
+    { value: 'weekly', label: $tStore('habits.cadence_weekly') }
+  ])
 
   const reminderOptions = $derived([
     { value: '0', label: $tStore('habits.reminder_off') },
@@ -153,6 +192,23 @@
       draft.activeDays = [...draft.activeDays, day].sort((a, b) => a - b)
     }
   }
+
+  function addSubtask() {
+    const label = subtaskInput.trim()
+    if (!label) return
+    draft.subtasks = [
+      ...draft.subtasks,
+      {
+        id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label
+      }
+    ]
+    subtaskInput = ''
+  }
+
+  function removeSubtask(id: string) {
+    draft.subtasks = draft.subtasks.filter((s) => s.id !== id)
+  }
 </script>
 
 <BentoCard variant="bento" class="hb-form-card">
@@ -188,6 +244,121 @@
   </div>
 
   <div class="hb-form-row">
+    <SegmentedControl
+      options={typeOptions}
+      bind:value={draft.type}
+      size="sm"
+      fullWidth={true}
+    />
+  </div>
+
+  {#if draft.type === 'checklist'}
+    <div class="hb-subtasks-editor">
+      <div class="hb-subtask-add-row">
+        <input
+          type="text"
+          class="hb-input"
+          placeholder={$tStore('habits.subtask_placeholder')}
+          bind:value={subtaskInput}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              e.stopPropagation()
+              addSubtask()
+            }
+          }}
+        />
+        <button
+          type="button"
+          class="hb-btn secondary"
+          disabled={!subtaskInput.trim()}
+          onclick={(e) => {
+            e.stopPropagation()
+            addSubtask()
+          }}
+        >
+          <Plus size={12} />
+          <span>{$tStore('habits.add_subtask')}</span>
+        </button>
+      </div>
+      {#if draft.subtasks.length > 0}
+        <div class="hb-subtask-list">
+          {#each draft.subtasks as sub (sub.id)}
+            <div class="hb-subtask-chip">
+              <span class="hb-subtask-chip-label">{sub.label}</span>
+              <button
+                type="button"
+                class="hb-subtask-remove"
+                aria-label={$tStore('common.delete')}
+                onclick={(e) => {
+                  e.stopPropagation()
+                  removeSubtask(sub.id)
+                }}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {:else if draft.type === 'value'}
+    <div class="hb-form-row">
+      <span class="hb-field-label">{$tStore('habits.value_unit_label')}</span>
+      <input
+        type="text"
+        class="hb-input hb-unit-input"
+        maxlength="16"
+        placeholder={$tStore('habits.value_unit_placeholder')}
+        bind:value={draft.unit}
+      />
+    </div>
+  {/if}
+
+  <div class="hb-form-row">
+    {#if draft.type !== 'value'}
+      <div class="hb-cadence-wrap">
+        <SegmentedControl
+          options={cadenceOptions}
+          bind:value={draft.cadence}
+          size="sm"
+        />
+      </div>
+    {/if}
+
+    {#if draft.type === 'counter'}
+      <div class="hb-target-stepper">
+        <span class="hb-field-label">{$tStore('habits.daily_target')}</span>
+        <button
+          type="button"
+          class="hb-step-btn"
+          disabled={draft.targetCount <= 1}
+          aria-label={$tStore('common.reset')}
+          onclick={(e) => {
+            e.stopPropagation()
+            draft.targetCount = Math.max(1, draft.targetCount - 1)
+          }}
+        >
+          <Minus size={12} />
+        </button>
+        <span class="hb-target-val">{draft.targetCount}x</span>
+        <button
+          type="button"
+          class="hb-step-btn"
+          disabled={draft.targetCount >= 99}
+          aria-label={$tStore('common.add')}
+          onclick={(e) => {
+            e.stopPropagation()
+            draft.targetCount = Math.min(99, draft.targetCount + 1)
+          }}
+        >
+          <Plus size={12} />
+        </button>
+      </div>
+    {/if}
+  </div>
+
+  <div class="hb-form-row">
     <div class="hb-reminder-picker">
       <CustomSelect options={reminderOptions} bind:value={draft.reminderMode} />
       {#if draft.reminderMode === 'custom'}
@@ -206,57 +377,32 @@
         />
       {/if}
     </div>
-
-    <div class="hb-target-stepper">
-      <span class="hb-field-label">{$tStore('habits.daily_target')}</span>
-      <button
-        type="button"
-        class="hb-step-btn"
-        disabled={draft.targetCount <= 1}
-        aria-label={$tStore('common.reset')}
-        onclick={(e) => {
-          e.stopPropagation()
-          draft.targetCount = Math.max(1, draft.targetCount - 1)
-        }}
-      >
-        <Minus size={12} />
-      </button>
-      <span class="hb-target-val">{draft.targetCount}x</span>
-      <button
-        type="button"
-        class="hb-step-btn"
-        disabled={draft.targetCount >= 99}
-        aria-label={$tStore('common.add')}
-        onclick={(e) => {
-          e.stopPropagation()
-          draft.targetCount = Math.min(99, draft.targetCount + 1)
-        }}
-      >
-        <Plus size={12} />
-      </button>
-    </div>
   </div>
 
   <div class="hb-form-row">
-    <div
-      class="hb-days-row"
-      role="group"
-      aria-label={$tStore('habits.schedule_days')}
-    >
-      {#each ALL_WEEK_DAYS as dayIdx (dayIdx)}
-        <button
-          type="button"
-          class="hb-day-chip"
-          class:is-active={draft.activeDays.includes(dayIdx)}
-          onclick={(e) => {
-            e.stopPropagation()
-            toggleDraftDay(dayIdx)
-          }}
-        >
-          {weekdayShortLabels[dayIdx]}
-        </button>
-      {/each}
-    </div>
+    {#if draft.cadence === 'daily' || draft.type === 'value'}
+      <div
+        class="hb-days-row"
+        role="group"
+        aria-label={$tStore('habits.schedule_days')}
+      >
+        {#each ALL_WEEK_DAYS as dayIdx (dayIdx)}
+          <button
+            type="button"
+            class="hb-day-chip"
+            class:is-active={draft.activeDays.includes(dayIdx)}
+            onclick={(e) => {
+              e.stopPropagation()
+              toggleDraftDay(dayIdx)
+            }}
+          >
+            {weekdayShortLabels[dayIdx]}
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <span></span>
+    {/if}
 
     <div class="hb-form-actions">
       <button type="button" class="hb-btn secondary" onclick={onCancel}>

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Shared types and constants for the Habits/Routines store.
+ * @fileoverview Shared types and constants for the Routines store (persisted under habits.json for backwards compatibility).
  */
 
 export type HabitColor =
@@ -9,6 +9,56 @@ export type HabitColor =
   | 'purple'
   | 'amber'
   | 'rose'
+
+export type RoutineType = 'checklist' | 'counter' | 'value'
+
+export type RoutineCadence = 'daily' | 'weekly'
+
+export interface ChecklistSubtask {
+  id: string
+  label: string
+}
+
+export interface RoutineEntry {
+  checkedIds?: string[]
+  count?: number
+  value?: number
+  completed?: boolean
+}
+
+export type RoutineDayState =
+  | 'done'
+  | 'partial'
+  | 'missed'
+  | 'unscheduled'
+  | 'future'
+  | 'value'
+
+export interface RoutineMonthCell {
+  dateKey: string
+  day: number
+  state: RoutineDayState
+  value?: number
+  isToday: boolean
+}
+
+export interface RoutineValuePoint {
+  dateKey: string
+  value: number
+}
+
+export interface RoutineStats {
+  completionRate: number
+  currentStreak: number
+  bestStreak: number
+  total7d: number
+  total30d: number
+  latestValue: number | null
+  avgValue: number | null
+  minValue: number | null
+  maxValue: number | null
+  valueSeries: RoutineValuePoint[]
+}
 
 export const ALL_WEEK_DAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6]
 
@@ -21,9 +71,25 @@ export const VALID_HABIT_COLORS = new Set<HabitColor>([
   'rose'
 ])
 
+export const VALID_ROUTINE_TYPES = new Set<RoutineType>([
+  'checklist',
+  'counter',
+  'value'
+])
+
+export const VALID_ROUTINE_CADENCES = new Set<RoutineCadence>([
+  'daily',
+  'weekly'
+])
+
 export interface HabitItem {
   id: string
   title: string
+  type: RoutineType
+  cadence: RoutineCadence
+  subtasks?: ChecklistSubtask[]
+  unit?: string
+  entries: Record<string, RoutineEntry>
   reminderMinutes: number
   reminderTime?: string
   targetCount: number
@@ -40,6 +106,10 @@ export interface HabitItem {
 }
 
 export interface HabitOptions {
+  type?: RoutineType
+  cadence?: RoutineCadence
+  subtasks?: ChecklistSubtask[]
+  unit?: string
   reminderMinutes?: number
   reminderTime?: string
   targetCount?: number
