@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import wails from '@wailsio/runtime/plugins/vite'
 import path from 'path'
+import Icons from 'unplugin-icons/vite'
 
 /**
  * Converts a PascalCase icon identifier to kebab-case for direct file imports.
@@ -142,6 +143,7 @@ export default defineConfig({
   plugins: [
     optimizeLucideImports(),
     optimizeBackdropFilter(),
+    Icons({ compiler: 'svelte' }),
     svelte(),
     wails('./bindings')
   ],

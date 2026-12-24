@@ -2,41 +2,39 @@
  * @fileoverview Built-in island app and quick-command registry for AppsOverlayPage.
  */
 
-import {
-  House,
-  Bell,
-  Camera,
-  Music,
-  Settings,
-  Info,
-  FileText,
-  SlidersHorizontal,
-  ToggleRight,
-  Download,
-  Calculator,
-  Timer,
-  Calendar as CalendarIcon,
-  Clipboard,
-  CloudSun,
-  FolderDown,
-  Activity,
-  Megaphone,
-  ScrollText,
-  Terminal,
-  Cpu,
-  Shield,
-  BellOff,
-  Database,
-  EyeOff,
-  GraduationCap,
-  ListChecks,
-  Globe,
-  Gamepad2,
-  Flame,
-  AppWindow,
-  Gauge,
-  AlarmClock
-} from 'lucide-svelte'
+import House from '~icons/fluent/home-24-filled'
+import Bell from '~icons/fluent/alert-24-filled'
+import Camera from '~icons/fluent/camera-24-filled'
+import Music from '~icons/fluent/music-note-1-24-filled'
+import Settings from '~icons/fluent/settings-24-filled'
+import Info from '~icons/fluent/info-24-filled'
+import FileText from '~icons/fluent/document-text-24-filled'
+import SlidersHorizontal from '~icons/fluent/options-24-filled'
+import ToggleRight from '~icons/fluent/toggle-right-24-filled'
+import Download from '~icons/fluent/arrow-download-24-filled'
+import Calculator from '~icons/fluent/calculator-24-filled'
+import Timer from '~icons/fluent/timer-24-filled'
+import CalendarIcon from '~icons/fluent/calendar-24-filled'
+import Clipboard from '~icons/fluent/clipboard-24-filled'
+import CloudSun from '~icons/fluent/weather-partly-cloudy-day-24-filled'
+import FolderDown from '~icons/fluent/folder-24-filled'
+import Activity from '~icons/fluent/pulse-24-filled'
+import Megaphone from '~icons/fluent/megaphone-24-filled'
+import ScrollText from '~icons/fluent/news-24-filled'
+import Terminal from '~icons/fluent/code-24-filled'
+import Cpu from '~icons/fluent/developer-board-24-filled'
+import Shield from '~icons/fluent/shield-24-filled'
+import BellOff from '~icons/fluent/alert-off-24-filled'
+import Database from '~icons/fluent/database-24-filled'
+import EyeOff from '~icons/fluent/eye-off-24-filled'
+import GraduationCap from '~icons/fluent/hat-graduation-24-filled'
+import ListChecks from '~icons/fluent/task-list-square-ltr-24-filled'
+import Globe from '~icons/fluent/globe-24-filled'
+import Gamepad2 from '~icons/fluent/games-24-filled'
+import Flame from '~icons/fluent/fire-24-filled'
+import AppWindow from '~icons/fluent/window-apps-24-filled'
+import Gauge from '~icons/fluent/top-speed-24-filled'
+import AlarmClock from '~icons/fluent/clock-alarm-24-filled'
 import { Events } from '$lib/events'
 import HomePage, { config as homeConfig } from '../../HomePage.svelte'
 import MediaPage, { config as mediaConfig } from '../../MediaPage.svelte'

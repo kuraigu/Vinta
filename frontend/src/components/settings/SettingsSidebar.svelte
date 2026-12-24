@@ -4,26 +4,24 @@
   primitives and SidebarLayout navigation classes for zero CSS duplication.
 -->
 <script lang="ts">
-  import {
-    Palette,
-    Accessibility,
-    Layers,
-    Sliders,
-    Keyboard,
-    Bell,
-    AlarmClock,
-    Clock,
-    CloudSun,
-    Music,
-    Gamepad2,
-    Camera,
-    Languages,
-    Cpu,
-    Cloud,
-    Terminal,
-    Download,
-    Info
-  } from 'lucide-svelte'
+  import Palette from '~icons/fluent/color-16-filled'
+  import Accessibility from '~icons/fluent/accessibility-16-filled'
+  import Layers from '~icons/fluent/layer-diagonal-16-filled'
+  import Sliders from '~icons/fluent/options-16-filled'
+  import Keyboard from '~icons/fluent/keyboard-16-filled'
+  import Bell from '~icons/fluent/alert-16-filled'
+  import AlarmClock from '~icons/fluent/clock-alarm-16-filled'
+  import Clock from '~icons/fluent/clock-16-filled'
+  import CloudSun from '~icons/fluent/weather-partly-cloudy-day-16-filled'
+  import Music from '~icons/fluent/music-note-1-20-filled'
+  import Gamepad2 from '~icons/fluent/games-16-filled'
+  import Camera from '~icons/fluent/camera-16-filled'
+  import Languages from '~icons/fluent/translate-16-filled'
+  import Cpu from '~icons/fluent/developer-board-16-filled'
+  import Cloud from '~icons/fluent/cloud-16-filled'
+  import Terminal from '~icons/fluent/code-16-filled'
+  import Download from '~icons/fluent/arrow-download-16-filled'
+  import Info from '~icons/fluent/info-16-filled'
   import IconBadge, { type IconBadgeColor } from '../IconBadge.svelte'
   import { activeSettingsTabStore, tStore } from '../../store'
 
@@ -96,7 +94,7 @@
         class:active={isActive}
         onclick={() => ($activeSettingsTabStore = cat.id)}
       >
-        <IconBadge icon={cat.icon} color={cat.badge} size="sm" />
+        <IconBadge icon={cat.icon} color={cat.badge} size="sm" iconSize={16} />
         <span class="sidebar-nav-label">
           {$tStore('settings.tabs.' + cat.id)}
         </span>

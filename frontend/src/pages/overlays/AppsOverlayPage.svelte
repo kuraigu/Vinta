@@ -773,7 +773,7 @@
                 onclick={() => cmd.action()}
               >
                 <div class="omni-action-icon">
-                  <CmdIcon size={16} />
+                  <CmdIcon width={16} height={16} />
                 </div>
                 <div class="omni-action-copy">
                   <span class="omni-action-title">{cmd.title}</span>

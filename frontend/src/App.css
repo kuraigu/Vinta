@@ -102,8 +102,11 @@
   display: inline-flex;
   align-items: flex-start;
   justify-content: center;
-  zoom: var(--vinta-ui-scale, 1);
   contain: layout style;
+}
+
+.island-scale-box.is-scaled {
+  zoom: var(--vinta-ui-scale, 1);
 }
 
 :global(.island-scale-box > *) {

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /// <reference types="svelte" />
 /// <reference types="vite/client" />
+/// <reference types="unplugin-icons/types/svelte" />
 
 interface Window {
   go: any

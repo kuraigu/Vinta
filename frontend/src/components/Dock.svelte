@@ -8,24 +8,25 @@
   import {
     ArrowLeft,
     ArrowLeftRight,
-    Columns2,
-    Grid,
-    House,
-    Music,
-    Bell,
+    Bell as BellOutline,
     BellOff,
-    Settings,
-    PanelTop,
     EyeOff,
-    Play,
+    PanelTop,
     Pause,
+    Play,
     SlidersHorizontal,
     Trash2,
-    Gamepad2,
-    X,
-    Zap,
-    Search
+    X
   } from 'lucide-svelte'
+  import Bell from '~icons/fluent/alert-24-filled'
+  import Columns2 from '~icons/fluent/layout-column-two-24-filled'
+  import Gamepad2 from '~icons/fluent/games-24-filled'
+  import Grid from '~icons/fluent/grid-24-filled'
+  import House from '~icons/fluent/home-24-filled'
+  import Music from '~icons/fluent/music-note-1-24-filled'
+  import Search from '~icons/fluent/search-24-filled'
+  import Settings from '~icons/fluent/settings-24-filled'
+  import Zap from '~icons/fluent/flash-24-filled'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
   import { AppControls } from '../utils/AppControls.svelte'
@@ -457,7 +458,7 @@
         label: $effectiveDndStore
           ? $tStore('notification.dnd_on')
           : $tStore('notification.dnd_off'),
-        icon: $effectiveDndStore ? BellOff : Bell,
+        icon: $effectiveDndStore ? BellOff : BellOutline,
         action: () => dndStore.update((v) => !v)
       })
       if ($notifData.length > 0) {
@@ -602,7 +603,7 @@
             e
           )}
       >
-        <Grid size={16} />
+        <Grid width={24} height={24} />
       </DockButton>
 
       <DockButton
@@ -611,7 +612,7 @@
         active={activePage === HomePage}
         onclick={(e: MouseEvent) => AppControls.goHome(navigate, e)}
       >
-        <House size={16} />
+        <House width={24} height={24} />
       </DockButton>
     </div>
 
@@ -631,7 +632,7 @@
               active={isSplitActiveOnCurrentPage}
               onclick={restoreSplitGroup}
             >
-              <PrimaryIcon size={16} />
+              <PrimaryIcon width={24} height={24} />
             </DockButton>
             <div class="dock-split-group-divider" aria-hidden="true"></div>
             <DockButton
@@ -640,7 +641,7 @@
               active={isSplitActiveOnCurrentPage}
               onclick={restoreSplitGroup}
             >
-              <SecondaryIcon size={16} />
+              <SecondaryIcon width={24} height={24} />
             </DockButton>
           </div>
         {/if}
@@ -657,7 +658,7 @@
                 onclick={item.onclick}
                 oncontextmenu={(e) => handleDockItemContextMenu(e, item)}
               >
-                <Icon size={16} />
+                <Icon width={24} height={24} />
               </DockButton>
             {/each}
           </div>
@@ -679,7 +680,7 @@
                 onclick={item.onclick}
                 oncontextmenu={(e) => handleDockItemContextMenu(e, item)}
               >
-                <Icon size={16} />
+                <Icon width={24} height={24} />
               </DockButton>
             {/each}
           </div>
@@ -716,7 +717,7 @@
                     }}
                     oncontextmenu={(e) => handleDockItemContextMenu(e, item)}
                   >
-                    <Icon size={16} />
+                    <Icon width={24} height={24} />
                     <span class="dock-overflow-label">{item.tooltip}</span>
                     {#if item.badge && item.badge > 0}
                       <span class="dock-overflow-badge">
@@ -745,7 +746,7 @@
               splitMenuOpen = !splitMenuOpen
             }}
           >
-            <Columns2 size={16} />
+            <Columns2 width={24} height={24} />
           </DockButton>
           {#if splitMenuOpen}
             <div class="dock-overflow-popover" role="menu">
@@ -805,7 +806,7 @@
                         navigate(leftMeta.page, leftMeta.config, true)
                       }}
                     >
-                      <Columns2 size={14} />
+                      <Columns2 width={14} height={14} />
                       <span class="dock-overflow-label">
                         {$tStore(leftMeta.labelKey)} + {$tStore(rightMeta.labelKey)}
                       </span>
@@ -826,7 +827,7 @@
                     openSplit(choice.id, activePageId ?? undefined)
                   }}
                 >
-                  <ChoiceIcon size={16} />
+                  <ChoiceIcon width={24} height={24} />
                   <span class="dock-overflow-label">
                     {$tStore(choice.labelKey)}
                   </span>
@@ -844,7 +845,7 @@
           Events.Emit('vinta:toggle-omni-search')
         }}
       >
-        <Search size={16} />
+        <Search width={24} height={24} />
       </DockButton>
       <DockButton
         tooltip={$tStore('dock.settings')}
@@ -853,7 +854,7 @@
         badge={$updateInfoStore?.updateAvailable ? 1 : undefined}
         onclick={(e: MouseEvent) => AppControls.goSettings(navigate, e)}
       >
-        <Settings size={16} />
+        <Settings width={24} height={24} />
       </DockButton>
       {#if ($gameModeEnabledStore && $gamingStateStore.active) || $effectiveLowSpecStore}
         {@const gamingNow = $gameModeEnabledStore && $gamingStateStore.active}
@@ -886,9 +887,9 @@
             }}
           >
             {#if gamingNow}
-              <Gamepad2 size={16} />
+              <Gamepad2 width={24} height={24} />
             {:else}
-              <Zap size={16} />
+              <Zap width={24} height={24} />
             {/if}
           </DockButton>
         {/if}

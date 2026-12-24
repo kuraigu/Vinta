@@ -137,10 +137,14 @@ Use `BentoCard.svelte` instead of custom card backgrounds or shadows:
 
 ### Iconography
 
-- **Primary Library:** Use Lucide icons from `lucide-svelte`. Never use `Sparkle` or `Sparkles`; pick domain-specific icons instead.
-- **Icon Scale:** Use even pixel sizes `>= 12px` (`12`, `14`, `16`, `18`, `20`, `24`). Exempt micro-SVGs explicitly with `<!-- vinta-ignore icon-size -->`.
+- **Two-Tier Icon System:**
+  - **Microsoft Fluent UI (`~icons/fluent/*-{16,20,24}-filled` / `regular` via `unplugin-icons` + `@iconify-json/fluent`):** Use for focal, badge, dock, and active/selected surfaces (`Dock`, `IconBadge`, `SettingsSidebar`, `AppsOverlayPage` tiles, onboarding cards, spotlight, active toggle states, media transport, empty states). Compiled to static SVGs at build time. Always match the optical grid `1:1` to rendered size (`*-16-*` at `16px`, `*-20-*` at `20px`, `*-24-*` at `24px`) so edges stay pixel-aligned on `100%` DPI displays.
+  - **Lucide (`lucide-svelte`):** Use for utility and outline icons (default buttons, chevrons, close, search, inline row actions, form adornments, and technical icons missing from Fluent).
+  - **Consistency:** Keep one library within a single visual group (sidebar, dock, toolbar, or card header) unless the primary set lacks an equivalent.
+  - **Banned Icons:** Never use `Sparkle` or `Sparkles`; pick domain-specific icons instead.
+- **Icon Scale:** Use even pixel sizes `>= 12px` (`12`, `14`, `16`, `18`, `20`, `24`), preferring `16`, `20`, and `24` for `1:1` Fluent optical alignment. Exempt micro-SVGs explicitly with `<!-- vinta-ignore icon-size -->`.
 - **Accessibility & Contrast:** Mark decorative icons with `aria-hidden="true"` inside labeled controls, give icon-only buttons an `aria-label` (and `use:islandTooltip` when helpful), and keep icon contrast at least `3:1` against backgrounds.
-- **Custom & Brand SVGs:** Place custom SVGs in `frontend/src/assets/` using `currentColor` so they inherit theme colors. Use `BrandLogo.svelte` for third-party brand marks (Google, GitHub).
+- **Custom & Brand SVGs:** Consolidate reusable custom icons and brand marks in `frontend/src/components/icons/` (`BrandLogo.svelte`, `FlagIcon.svelte`) using `currentColor` where single-tone so they inherit theme colors. Keep data visualizations and progress rings inline in their owning component.
 - **Native App Icons:** Resolve system and application icons dynamically via `frontend/src/services/iconService.ts`.
 
 ### Illustrations

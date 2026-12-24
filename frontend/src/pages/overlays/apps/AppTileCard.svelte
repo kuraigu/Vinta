@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { AppWindow, Globe } from 'lucide-svelte'
+  import AppWindow from '~icons/fluent/window-apps-24-filled'
+  import Globe from '~icons/fluent/globe-24-filled'
   import { islandTooltip } from '../../../services/islandTooltip'
 
   interface Props {
@@ -54,7 +55,7 @@
     class:desktop-icon-box={variant === 'desktop' || variant === 'web'}
   >
     {#if variant === 'island' && IconComp}
-      <IconComp size={20} strokeWidth={2} class="tile-icon" />
+      <IconComp size={24} width={24} height={24} class="tile-icon" />
       {#if isEnabled && badgeCount > 0}
         <span class="tile-badge">{badgeCount > 9 ? '9+' : badgeCount}</span>
       {/if}
@@ -69,9 +70,9 @@
         decoding="async"
       />
     {:else if variant === 'web'}
-      <Globe size={18} class="desktop-app-fallback" />
+      <Globe width={24} height={24} class="desktop-app-fallback" />
     {:else}
-      <AppWindow size={18} class="desktop-app-fallback" />
+      <AppWindow width={24} height={24} class="desktop-app-fallback" />
     {/if}
     {#if isEnabled && hasUpdateDot && badgeCount === 0}
       <span class="tile-badge-dot"></span>
