@@ -134,7 +134,12 @@ function optimizeBackdropFilter(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: {
+    __VINTA_DEVTEST__: JSON.stringify(
+      process.env.VITE_ENABLE_DEVTEST === '1' || command === 'serve'
+    )
+  },
   server: {
     host: 'localhost',
     port: Number(process.env.WAILS_VITE_PORT) || 9245,
@@ -219,4 +224,4 @@ export default defineConfig({
       '@appicon-svg': path.resolve(import.meta.dirname, '../build/appicon.svg')
     }
   }
-})
+}))

@@ -172,6 +172,7 @@ if "%~1"=="showcase" (
     set "VINTA_NO_DEVTEST="
     set "VINTA_DEV_SESSION=1"
     set "VINTA_SKIP_NATIVE="
+    set "VITE_ENABLE_DEVTEST=1"
     wails3 dev -config ./build/config.yml -port 9245
     set "DEV_ERR=!ERRORLEVEL!"
     if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
@@ -597,6 +598,7 @@ if "!DO_HMR!"=="0" (
     start "" "build\bin\Vinta.exe"
     exit /b 0
 )
+set "VITE_ENABLE_DEVTEST=1"
 echo Dev server: http://localhost:9245
 wails3 dev -config ./build/config.yml -port 9245
 set "DEV_ERR=!ERRORLEVEL!"
@@ -655,6 +657,11 @@ exit /b !ERRORLEVEL!
 
 :do_build
 set "IS_DEV=%~1"
+if "!IS_DEV!"=="1" (
+    set "VITE_ENABLE_DEVTEST=1"
+) else (
+    set "VITE_ENABLE_DEVTEST=0"
+)
 for /f "usebackq delims=" %%T in (`powershell.exe -NoProfile -Command "[int64]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"`) do set "BUILD_START_MS=%%T"
 call :kill_app
 if "!VINTA_SKIP_NATIVE!"=="1" (

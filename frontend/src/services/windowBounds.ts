@@ -14,7 +14,7 @@ import { HitRect } from '../../bindings/Vinta/backend/models.js'
 import { Events } from '$lib/events'
 import { resyncAllSatellites } from '../stores/satellites'
 import { dismissAllTooltips } from './tooltipBounds'
-import { debugBoundsOverlay, debugHitRects } from '../devtest/debugConfig'
+import { debugBoundsOverlay, debugHitRects } from '../stores/debugFlags'
 import { measureWindowHitRects } from './windowBounds/hitRects'
 import { get } from 'svelte/store'
 

@@ -9,7 +9,8 @@ import { mount } from 'svelte'
 import './style.css'
 
 const urlParams = new URLSearchParams(window.location.search)
-const isDevTestWindow = urlParams.get('window') === 'devtest'
+const isDevTestWindow =
+  __VINTA_DEVTEST__ && urlParams.get('window') === 'devtest'
 
 if (isDevTestWindow && typeof document !== 'undefined') {
   document.documentElement.classList.add('devtest-window-root')
@@ -17,9 +18,10 @@ if (isDevTestWindow && typeof document !== 'undefined') {
 }
 
 async function bootstrap() {
-  const { default: RootComponent } = isDevTestWindow
-    ? await import('./devtest/DevTestWindow.svelte')
-    : await import('./App.svelte')
+  const { default: RootComponent } =
+    __VINTA_DEVTEST__ && isDevTestWindow
+      ? await import('./devtest/DevTestWindow.svelte')
+      : await import('./App.svelte')
   return mount(RootComponent, {
     target: document.getElementById('app')!
   })
