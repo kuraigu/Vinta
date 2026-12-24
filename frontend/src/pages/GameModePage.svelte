@@ -20,13 +20,15 @@
     EyeOff,
     Gamepad2,
     Gauge,
-    Layers,
     Settings,
-    ShieldCheck,
-    SlidersHorizontal,
     VolumeX,
     Zap
   } from 'lucide-svelte'
+  import GamesIcon from '~icons/fluent/games-16-filled'
+  import LibraryIcon from '~icons/fluent/layer-diagonal-16-filled'
+  import StabilizerIcon from '~icons/fluent/shield-checkmark-16-filled'
+  import MemoryIcon from '~icons/fluent/memory-16-filled'
+  import MinimalIcon from '~icons/fluent/options-16-filled'
   import GameLibraryCard from '../components/gaming/GameLibraryCard.svelte'
   import GameModeMinimalCard from '../components/gaming/GameModeMinimalCard.svelte'
   import IslandPage from '../components/IslandPage.svelte'
@@ -86,18 +88,18 @@
   let fpsPermStatus = $state<SettingButtonStatus>('idle')
 
   let sidebarItems = $derived<SidebarNavItem[]>([
-    { id: 'overview', label: $tStore('gamemode.tab_overview'), icon: Gamepad2 },
-    { id: 'library', label: $tStore('gamemode.tab_library'), icon: Layers },
+    { id: 'overview', label: $tStore('gamemode.tab_overview'), icon: GamesIcon },
+    { id: 'library', label: $tStore('gamemode.tab_library'), icon: LibraryIcon },
     {
       id: 'stabilizer',
       label: $tStore('gamemode.tab_stabilizer'),
-      icon: ShieldCheck
+      icon: StabilizerIcon
     },
-    { id: 'memory', label: $tStore('gamemode.tab_memory'), icon: Activity },
+    { id: 'memory', label: $tStore('gamemode.tab_memory'), icon: MemoryIcon },
     {
       id: 'minimal',
       label: $tStore('gamemode.tab_minimal'),
-      icon: SlidersHorizontal
+      icon: MinimalIcon
     }
   ])
 
