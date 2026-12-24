@@ -43,7 +43,7 @@ To keep people from accidentally doing the same work twice, we use a simple clai
 
 ### First-Time Setup
 
-Run the setup script to install dependencies, configure CMake, and grab the `task` CLI:
+Run the setup script to install dependencies and configure CMake (`task` is optional; `.\scripts.bat` works for every command):
 
 ```powershell
 .\scripts.bat setup
@@ -62,23 +62,26 @@ We recommend using **[go-task / Taskfile](https://taskfile.dev)**, though `.\scr
 
 | Task Command             | Batch Fallback                     | What it does                                                        |
 | :----------------------- | :--------------------------------- | :------------------------------------------------------------------ |
-| `task dev`               | `.\scripts.bat dev`                | Starts the live dev server with hot reload and the DevTest panel    |
-| `task dev:nobuild`       | `.\scripts.bat dev no_build`       | Starts the dev server without recompiling the native C++ DLL        |
+| `task dev`               | `.\scripts.bat dev`                | Starts island, DevTest panel, and Vite HMR                          |
+| `task test`              | `.\scripts.bat test`               | Alias for `task dev` (same island, DevTest, and HMR flow)           |
+| `task dev -- --no-hmr`   | `.\scripts.bat dev --no-hmr`       | Builds and runs DevTest binary directly without Vite HMR            |
+| `task dev -- --no-build` | `.\scripts.bat dev --no-build`     | Skips recompiling the native C++ DLL                                |
+| `task web`               | `.\scripts.bat web`                | Starts the standalone Vite frontend server on `127.0.0.1:9245`      |
+| `task showcase`          | `.\scripts.bat showcase`           | Starts dev mode with Showcase Studio enabled                        |
 | `task run`               | `.\scripts.bat run`                | Builds the release binary and runs `Vinta.exe` in production mode   |
-| `task run:debug`         | `.\scripts.bat run debug`          | Builds and runs `Vinta.exe` with debug hotkeys turned on            |
-| `task run:nobuild`       | `.\scripts.bat run no_build`       | Launches the existing `.exe` without rebuilding                     |
-| `task run:nobuild:debug` | `.\scripts.bat run no_build debug` | Launches the existing `.exe` with debug hotkeys turned on           |
+| `task run -- --debug`    | `.\scripts.bat run --debug`        | Builds and runs `Vinta.exe` with devtest/debug hotkeys enabled      |
+| `task run -- --no-build` | `.\scripts.bat run --no-build`     | Launches the existing `.exe` without rebuilding                     |
 | `task build`             | `.\scripts.bat build`              | Compiles the release binary to `build/bin/Vinta.exe`                |
 | `task package:installer` | `.\scripts.bat installer`          | Builds the release binary and bundles the Windows NSIS installer    |
-| `task test`              | `.\scripts.bat test`               | Builds and runs the test suite binary with the DevTest panel        |
 | `task lint`              | `.\scripts.bat lint`               | Runs Go formatters, `golangci-lint`, and frontend type/style checks |
+| `task check:themes`      | `.\scripts.bat check-themes`       | Audits theme presets and `--vinta-*` CSS token references           |
 | `task doctor`            | `.\scripts.bat doctor`             | Checks your local environment, runtimes, and Windows SDKs           |
 | `task setup`             | `.\scripts.bat setup`              | Installs dependencies and configures CMake                          |
 | `task help`              | `task --list`                      | Lists all available tasks                                           |
 
 ### Debug Hotkeys
 
-When running in `dev` mode or via `task run:debug`:
+When running in `dev` mode or via `task run -- --debug`:
 
 - **`Ctrl + Shift + D`** (or **`Ctrl + Alt + B`**): Highlights the physical Win32 window clipping region (`SetWindowRgn`) in real time so you can see where clicks register.
 - **`Ctrl + Shift + I`** (or **`Ctrl + Alt + I`**): Toggles the real-time **Class Name Inspector** overlay. Hovering over any element in the main island highlights its bounding box, displays its tag, semantic class names, and `data-vinta` selector in an inline HUD pill, and streams the full CSS selector to the DevTest window where it can be copied with one click.
@@ -94,7 +97,7 @@ Vinta is built with **Go + Wails v3 + Svelte 5+**. The Go backend handles native
 
 ### Native WinRT Bridge (`vintaservices.dll`)
 
-Located in `backend/services/` (`winrt_bridge.cpp` and `winrt_bridge.h`), this is a native C++/WinRT library compiled alongside the app and loaded directly into the Go process via Windows syscalls.
+Located in `backend/services/native/` (`winrt_bridge.cpp` and `winrt_bridge.h`), this is a native C++/WinRT library compiled alongside the app and loaded directly into the Go process via Windows syscalls.
 
 - **Why C++/WinRT?** Windows exposes system notifications (`Windows.UI.Notifications`), media controls (`Windows.Media.Control`), and real-time audio peaks (CoreAudio COM) through native APIs. Loading a C++ DLL in-process skips child processes and .NET runtimes entirely, giving us instant callbacks and a tiny memory footprint (~3MB).
 - **Direct Callbacks:** The bridge pushes media metadata, album art streams, toast notifications, and audio visualizer peaks straight to Go. Media commands (`seek`, `play_pause`, `next`, `prev`, `set_volume`) fire immediately on the active Windows session.
@@ -114,12 +117,12 @@ Satellites are floating utility panels and action buttons that sit around the ma
 
 ### Page Hierarchy & Minimizing
 
-To keep navigation consistent when closing or minimizing overlays, Vinta uses a priority stack managed by `AppControls.getFallbackPage()` in `frontend/src/utils/AppControls.svelte`:
+To keep navigation consistent when closing or minimizing overlays, Vinta uses a priority stack managed by `AppControls.getFallbackPage()` in `frontend/src/utils/navigation.ts`:
 
 1. **`HomePage`**: Default minimal pill when the system is idle.
 2. **`MediaPage`**: Default minimal pill whenever audio or video is playing.
 3. **`NotificationPage`**: Temporary popup when a notification comes in.
-4. **`AppsPage` / `SettingsPage`**: Full expanded views.
+4. **`AppsOverlayPage` / `SettingsPage`**: Full expanded views.
 
 **Rule for minimizing:** Never write manual `if/else` checks to decide whether to return to `HomePage` or `MediaPage`. Always call `AppControls.doMinimize(navigate, e)` or `AppControls.getFallbackPage()`. It automatically drops the user back to `MediaPage` if music is playing, or `HomePage` if not.
 
@@ -203,7 +206,7 @@ Every theme folder needs two files (grab the starter from [templates/theme/](tem
 
 ```json
 {
-	"$schema": "./schemas/vintatheme.schema.json",
+	"$schema": "../../schemas/vintatheme.schema.json",
 	"schemaVersion": 1,
 	"id": "my-custom-theme",
 	"name": "My Custom Theme",
