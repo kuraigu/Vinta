@@ -6,7 +6,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { EyeOff, Minimize2, Pin, Power } from 'lucide-svelte'
-  import { AppControls } from '../utils/AppControls.svelte'
+  import { AppControls } from '../utils/navigation'
   import DockButton from './DockButton.svelte'
   import {
     wakeMethodStore,

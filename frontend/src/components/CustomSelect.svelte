@@ -7,7 +7,7 @@
 <script lang="ts">
   import { Events } from '$lib/events'
   import { ChevronDown, Search } from 'lucide-svelte'
-  import FlagIcon from './FlagIcon.svelte'
+  import FlagIcon from './icons/FlagIcon.svelte'
   import ScrollView from './ScrollView.svelte'
   import { portal, getUiScale } from '../utils/portal'
   import { tStore } from '../store'
