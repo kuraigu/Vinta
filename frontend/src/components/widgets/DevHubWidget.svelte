@@ -14,7 +14,7 @@
   } from 'lucide-svelte'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
-  import BrandLogo from '../BrandLogo.svelte'
+  import BrandLogo from '../icons/BrandLogo.svelte'
   import DevHubPage, {
     config as devHubConfig
   } from '../../pages/DevHubPage.svelte'

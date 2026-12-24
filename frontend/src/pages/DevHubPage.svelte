@@ -48,7 +48,9 @@
   } from '../components/CustomContextMenu.svelte'
   import { islandTooltip } from '../services/islandTooltip'
   import { swipe } from '../utils/useSwipe'
-  import BrandLogo, { type BrandLogoName } from '../components/BrandLogo.svelte'
+  import BrandLogo, {
+    type BrandLogoName
+  } from '../components/icons/BrandLogo.svelte'
   import { activeSettingsTabStore, tStore } from '../store'
   import {
     githubStatusStore,
