@@ -57,6 +57,7 @@
     cleanShowcaseAlarms
   } from '../stores/timerApp'
   import { suppressExternalNotifications } from '../stores/system'
+  import RecordHud from './showcase/RecordHud.svelte'
   import { stopAlarmRingingChime } from '../services/audioService'
   import {
     ListNotes,
@@ -84,26 +85,14 @@
   }
 
   function loadInitialActSpeeds(): Record<number, number> {
-    const defaults: Record<number, number> = {
-      1: 1,
-      2: 1,
-      3: 1,
-      4: 1,
-      5: 1,
-      6: 1,
-      7: 1,
-      8: 1,
-      9: 1,
-      10: 1,
-      11: 1,
-      12: 1
-    }
+    const defaults: Record<number, number> = {}
+    for (let i = 1; i <= 18; i++) defaults[i] = 1
     try {
       const saved = localStorage.getItem(ACT_SPEEDS_STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
         if (parsed && typeof parsed === 'object') {
-          for (let i = 1; i <= 12; i++) {
+          for (let i = 1; i <= 18; i++) {
             if (
               typeof parsed[i] === 'number' &&
               !isNaN(parsed[i]) &&
@@ -183,7 +172,13 @@
     9: true,
     10: true,
     11: true,
-    12: true
+    12: true,
+    13: true,
+    14: true,
+    15: true,
+    16: true,
+    17: true,
+    18: true
   })
 
   let actSpeedMultipliers = $state<Record<number, number>>(
@@ -192,7 +187,7 @@
 
   $effect(function persistShowcaseSpeeds() {
     const actMap: Record<number, number> = {}
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 18; i++) {
       actMap[i] = actSpeedMultipliers[i]
     }
     try {
@@ -241,7 +236,7 @@
   }
 
   function resetAllActSpeeds() {
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 18; i++) {
       actSpeedMultipliers[i] = 1
     }
     try {
@@ -255,35 +250,47 @@
   }
 
   let enabledPrewarmModes = $state<Record<string, boolean>>({
-    home: true,
-    weather: true,
-    media: true,
-    notifications: true,
-    apps: true,
-    notes: true,
-    fileshelf: true,
-    calculator: true,
-    calendar: true,
-    timer: true
+    home: false,
+    weather: false,
+    media: false,
+    notifications: false,
+    apps: false,
+    notes: false,
+    flashcards: false,
+    habits: false,
+    fileshelf: false,
+    calculator: false,
+    calendar: false,
+    timer: false,
+    audiomixer: false,
+    gamemode: false,
+    capture: false,
+    devhub: false
   })
 
   const actLabels: Record<number, string> = {
     1: '1. Notification & Avatar',
     2: '2. Media Playback',
     3: '3. Apps Launcher',
-    4: '4. Notes Scratchpad',
-    5: '5. Multi-Source Shelf',
-    6: '6. Tactile Keypad',
-    7: '7. Home & Weather',
-    8: '8. Calendar Agenda',
-    9: '9. Background Alarm',
-    10: '10. Settings & Themes',
-    11: '11. Live Ringing Alarm',
-    12: '12. Outro Desktop Settle'
+    4: '4. Omni-Search',
+    5: '5. Notes Scratchpad',
+    6: '6. Flashcards',
+    7: '7. Routines & Habits',
+    8: '8. Multi-Source Shelf',
+    9: '9. Tactile Keypad',
+    10: '10. Home & Weather',
+    11: '11. Calendar Agenda',
+    12: '12. Background Alarm',
+    13: '13. Audio Mixer',
+    14: '14. Game Mode',
+    15: '15. Capture & Record',
+    16: '16. Settings & Themes',
+    17: '17. Live Ringing Alarm',
+    18: '18. Outro Desktop Settle'
   }
 
   function toggleAllActs(enable: boolean) {
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 18; i++) {
       enabledActs[i] = enable
     }
   }
@@ -398,7 +405,7 @@
         }
       }, timeoutMs)
 
-      unsub = Events.On('devtest-cursor-done', () => {
+      unsub = Events.OnGlobal('devtest-cursor-done', () => {
         if (!resolved) {
           resolved = true
           clearTimeout(timeout)
@@ -671,7 +678,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.floating-controls button:has(svg.lucide-minimize-2), .floating-controls .button-wrapper:first-child button, [data-satellite-host="controls"] button:first-child, .floating-controls button',
+        '.floating-controls [data-control="minimize"] button, .floating-controls button:has(svg.lucide-minimize-2)',
       duration: 0.4
     })
     await sleep(150)
@@ -854,7 +861,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.dock-btn:has(svg.lucide-grid), .core-group .dock-btn:first-child',
+        '.dock-btn[aria-label*="Apps" i], .core-group .dock-btn:first-child',
       duration: 0.38
     })
     await sleep(150)
@@ -1103,7 +1110,8 @@
     statusText = '[Act 6] Gliding directly to Calculator icon on Dock...'
     await runCursorAction({
       action: 'click',
-      selector: '.dock-btn:has(svg.lucide-calculator)',
+      selector:
+        '.dock-btn[aria-label*="Calculator" i], .dock-btn[data-tooltip*="Calculator" i], .dock-group.dynamic-group .dock-btn',
       duration: 0.38
     })
     await sleep(150)
@@ -1139,7 +1147,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.dock-btn:has(svg.lucide-house), .core-group .dock-btn:nth-child(2)',
+        '.dock-btn[aria-label*="Home" i], .core-group .dock-btn:nth-child(2)',
       duration: 0.4
     })
     await sleep(180)
@@ -1200,7 +1208,8 @@
     statusText = '[Act 8] Gliding directly to Calendar icon on Dock...'
     await runCursorAction({
       action: 'click',
-      selector: '.dock-btn:has(svg.lucide-calendar)',
+      selector:
+        '.dock-btn[aria-label*="Calendar" i], .dock-btn[data-tooltip*="Calendar" i], .dock-group.dynamic-group .dock-btn:first-child',
       duration: 0.38
     })
     await sleep(150)
@@ -1294,7 +1303,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.dock-btn:has(svg.lucide-grid), .core-group .dock-btn:first-child',
+        '.dock-btn[aria-label*="Apps" i], .core-group .dock-btn:first-child',
       duration: 0.38
     })
     await sleep(150)
@@ -1324,7 +1333,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.app-tile.app-timer, [data-tooltip*="Timer"], .apps-grid button.app-timer, .app-tile:has(svg.lucide-timer)',
+        '.app-tile.app-timer, [data-tooltip*="Timer"], .apps-grid button.app-timer',
       duration: 0.35
     })
     await sleep(200)
@@ -1336,7 +1345,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.tabs-nav button.tab-btn:has(svg.lucide-bell), .tabs-nav button.tab-btn:nth-child(4), button.tab-btn:has(svg.lucide-bell)',
+        '.tabs-nav button.tab-btn:nth-child(4), button.tab-btn[aria-label*="Alarm" i]',
       duration: 0.38
     })
     setActiveTimerTab('alarms')
@@ -1399,7 +1408,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.dock-group.settings-group .dock-btn, .dock-btn:has(svg.lucide-settings)',
+        '.dock-group.settings-group .dock-btn, .dock-btn[aria-label*="Settings" i]',
       duration: 0.38
     })
     await sleep(150)
@@ -1412,7 +1421,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.sidebar-nav button:nth-child(8), button.nav-item:has(svg.lucide-languages)',
+        '.sidebar-nav button[aria-label*="Language" i], .sidebar-nav button:nth-child(8)',
       duration: 0.35
     })
     $activeSettingsTabStore = 'language'
@@ -1483,7 +1492,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.sidebar-nav button:first-child, button.nav-item:has(svg.lucide-palette)',
+        '.sidebar-nav button:first-child, .sidebar-nav button[aria-label*="Appearance" i]',
       duration: 0.35
     })
     $activeSettingsTabStore = 'appearance'
@@ -1588,7 +1597,7 @@
     await runCursorAction({
       action: 'click',
       selector:
-        '.banner-action-btn.stop, .mini-btn.ringing-dismiss-btn, button:has(svg.lucide-x)',
+        '.banner-action-btn.stop, .mini-btn.ringing-dismiss-btn, button[aria-label*="Dismiss" i]',
       duration: 0.38
     })
     try {
@@ -1641,7 +1650,187 @@
   }
 
   /**
-   * MASTER: Runs the choreographed 12-Scene Sequence
+   * Navigates to any workspace like a real user by clicking Apps in the dock
+   * and selecting its tile, ensuring natural transitions regardless of which
+   * acts are enabled in the sequence.
+   */
+  async function openViaAppsLauncher(
+    label: string,
+    mode: string,
+    tileSelector: string
+  ) {
+    await runCursorAction({
+      action: 'click',
+      selector:
+        '.dock-btn[aria-label*="Apps" i], .core-group .dock-btn:first-child',
+      duration: 0.55
+    })
+    Events.Emit('devtest-navigate', { mode: 'apps', expand: true })
+    await sleep(650)
+
+    await runCursorAction({
+      action: 'click',
+      selector: `${tileSelector}, .app-tile.app-${mode}, [data-tooltip*="${label}" i]`,
+      duration: 0.58
+    })
+    await sleep(220)
+    Events.Emit('devtest-navigate', { mode, expand: true })
+    await sleep(950)
+  }
+
+  /**
+   * Act 4: Omni-Search (opens satellite, types query, hovers live result)
+   */
+  async function triggerActNewOmniSearch() {
+    activeActNumber = 4
+    statusText = '[Act 4] Opening Omni-Search and jumping to a setting...'
+    await sleep(350)
+    Events.Emit('vinta:toggle-omni-search')
+    await sleep(650)
+    await runCursorAction({
+      action: 'click',
+      selector: '.omni-search-input',
+      duration: 0.52
+    })
+    await runCursorAction({
+      action: 'type',
+      selector: '.omni-search-input',
+      text: 'Theme',
+      delay: 85
+    })
+    await sleep(1100)
+    await runCursorAction({
+      action: 'move',
+      selector: '.omni-search-item',
+      duration: 0.58
+    })
+    await sleep(1100)
+    Events.Emit('vinta:toggle-omni-search')
+    await sleep(500)
+  }
+
+  /**
+   * Act 6: Flashcards (Apps -> Flashcards -> Study -> Browse -> Stats -> Study)
+   */
+  async function triggerActNewFlashcards() {
+    activeActNumber = 6
+    statusText = '[Act 6] Exploring Flashcards (Study, Browse, Stats)...'
+    await openViaAppsLauncher('Flashcards', 'flashcards', '.app-tile.app-flashcards')
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="flashcards-page"] button[role="tab"]:nth-of-type(2)',
+      duration: 0.56
+    })
+    await sleep(1250)
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="flashcards-page"] button[role="tab"]:nth-of-type(3)',
+      duration: 0.56
+    })
+    await sleep(1250)
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="flashcards-page"] button[role="tab"]:nth-of-type(1)',
+      duration: 0.56
+    })
+    await sleep(900)
+  }
+
+  /**
+   * Act 7: Routines & Habits (Apps -> Routines -> Today -> History -> Stats -> Today)
+   */
+  async function triggerActNewRoutines() {
+    activeActNumber = 7
+    statusText = '[Act 7] Exploring Routines & Habits (Today, History, Stats)...'
+    await openViaAppsLauncher('Routines', 'habits', '.app-tile.app-habits')
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="habits-page"] button[role="tab"]:nth-of-type(2)',
+      duration: 0.56
+    })
+    await sleep(1250)
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="habits-page"] button[role="tab"]:nth-of-type(3)',
+      duration: 0.56
+    })
+    await sleep(1250)
+    await runCursorAction({
+      action: 'click',
+      selector: '[data-vinta="habits-page"] button[role="tab"]:nth-of-type(1)',
+      duration: 0.56
+    })
+    await sleep(900)
+  }
+
+  /**
+   * Act 13: Audio Mixer (Apps -> Audio Mixer -> hover slider -> scroll controls)
+   */
+  async function triggerActNewAudioMixer() {
+    activeActNumber = 13
+    statusText = '[Act 13] Showcasing Audio Mixer levels and controls...'
+    await openViaAppsLauncher('Audio Mixer', 'audiomixer', '.app-tile.app-audiomixer')
+    await runCursorAction({
+      action: 'move',
+      selector: '[data-vinta="audio-mixer-page"] input[type="range"]',
+      duration: 0.6
+    })
+    await sleep(1100)
+    await runCursorAction({
+      action: 'scroll',
+      selector: '[data-vinta="audio-mixer-page"]',
+      deltaY: 220,
+      duration: 0.7
+    })
+    await sleep(1200)
+  }
+
+  /**
+   * Act 14: Game Mode (Apps -> Game Mode -> cycle sidebar tabs)
+   */
+  async function triggerActNewGameMode() {
+    activeActNumber = 14
+    statusText = '[Act 14] Exploring Game Mode sidebar tabs...'
+    await openViaAppsLauncher('Game Mode', 'gamemode', '.app-tile.app-gamemode')
+    for (const nth of [2, 3, 4, 1]) {
+      await runCursorAction({
+        action: 'click',
+        selector: `.sidebar-nav button:nth-child(${nth})`,
+        duration: 0.55
+      })
+      await sleep(1150)
+    }
+  }
+
+  /**
+   * Act 15: Capture & Record (Apps -> Capture -> toolbar -> Settings -> Captures)
+   */
+  async function triggerActNewCapture() {
+    activeActNumber = 15
+    statusText = '[Act 15] Exploring Capture & Record...'
+    await openViaAppsLauncher('Capture', 'capture', '.app-tile.app-capture')
+    await runCursorAction({
+      action: 'move',
+      selector: '.capture-tool-btn',
+      duration: 0.56
+    })
+    await sleep(1050)
+    await runCursorAction({
+      action: 'click',
+      selector: '.capture-tabs-bar button[role="tab"]:nth-of-type(2)',
+      duration: 0.55
+    })
+    await sleep(1250)
+    await runCursorAction({
+      action: 'click',
+      selector: '.capture-tabs-bar button[role="tab"]:nth-of-type(1)',
+      duration: 0.55
+    })
+    await sleep(850)
+  }
+
+  /**
+   * MASTER: Runs the choreographed 18-Scene Sequence
    */
   async function runFullMasterSequence() {
     if (isSequenceRunning) return
@@ -1668,9 +1857,11 @@
         fileshelf: true
       }
 
-      // 3. Pre-warm all pages first so Svelte chunks, SVG icons & styles are primed
-      await runPrewarmer()
-      if (abortCtrl.abort) return
+      // 3. Pre-warm selected pages only when explicitly enabled
+      if (Object.values(enabledPrewarmModes).some(Boolean)) {
+        await runPrewarmer()
+        if (abortCtrl.abort) return
+      }
 
       isCursorVisible = true
       await runCursorAction({ action: 'show' })
@@ -1712,71 +1903,113 @@
       if (abortCtrl.abort) return
       if (enabledActs[4]) {
         activeStepIdx = 4
-        await triggerAct4Notes()
-        await sleep(300)
+        await triggerActNewOmniSearch()
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[5]) {
         activeStepIdx = 5
-        await triggerAct5FileShelf()
+        await triggerAct4Notes()
         await sleep(300)
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[6]) {
         activeStepIdx = 6
-        await triggerAct6Calculator()
-        await sleep(300)
+        await triggerActNewFlashcards()
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[7]) {
         activeStepIdx = 7
-        await triggerAct7HomeWeather()
-        await sleep(300)
+        await triggerActNewRoutines()
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[8]) {
         activeStepIdx = 8
-        await triggerAct8Calendar()
+        await triggerAct5FileShelf()
         await sleep(300)
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[9]) {
         activeStepIdx = 9
-        await triggerAct9TimerAlarm()
+        await triggerAct6Calculator()
         await sleep(300)
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[10]) {
         activeStepIdx = 10
-        await triggerAct10SettingsThemes()
+        await triggerAct7HomeWeather()
         await sleep(300)
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[11]) {
         activeStepIdx = 11
-        await triggerAct11AlarmRinging()
+        await triggerAct8Calendar()
         await sleep(300)
       }
 
       if (abortCtrl.abort) return
       if (enabledActs[12]) {
         activeStepIdx = 12
+        await triggerAct9TimerAlarm()
+        await sleep(300)
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[13]) {
+        activeStepIdx = 13
+        await triggerActNewAudioMixer()
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[14]) {
+        activeStepIdx = 14
+        await triggerActNewGameMode()
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[15]) {
+        activeStepIdx = 15
+        await triggerActNewCapture()
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[16]) {
+        activeStepIdx = 16
+        await triggerAct10SettingsThemes()
+        await sleep(300)
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[17]) {
+        activeStepIdx = 17
+        await triggerAct11AlarmRinging()
+        await sleep(300)
+      }
+
+      if (abortCtrl.abort) return
+      if (enabledActs[18]) {
+        activeStepIdx = 18
         await triggerAct12Outro()
       }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      statusText = `Showcase error: ${msg}`
+      console.error('[Showcase]', err)
     } finally {
       isSequenceRunning = false
       activeActNumber = 0
       suppressExternalNotifications.set(false)
       Events.Emit('devtest-suppress-notifications', { suppress: false })
       sequenceAbortController = null
-      statusText = 'Showcase sequence finished.'
+      if (!statusText.startsWith('Showcase error:')) {
+        statusText = 'Showcase sequence finished.'
+      }
     }
   }
 
@@ -1793,6 +2026,7 @@
 </script>
 
 <div class="showcase-controls">
+  <RecordHud />
   <!-- Status Header -->
   <div class="showcase-status-card" class:is-running={isSequenceRunning}>
     <div class="status-top-row">
@@ -1803,7 +2037,7 @@
         </span>
       </div>
       {#if isSequenceRunning}
-        <span class="step-counter">Act {activeStepIdx} / 12</span>
+        <span class="step-counter">Act {activeStepIdx} / 18</span>
       {/if}
     </div>
     <div class="status-message">{statusText}</div>
@@ -1814,7 +2048,7 @@
     {#if !isSequenceRunning}
       <button class="master-btn primary" onclick={runFullMasterSequence}>
         <Film size={15} />
-        <span>Start Full 12-Act Narrative Sequence</span>
+        <span>Start Full 18-Act Narrative Sequence</span>
       </button>
     {:else}
       <button class="master-btn danger" onclick={stopSequence}>
@@ -1945,7 +2179,7 @@
       </div>
     </div>
     <div class="acts-checklist">
-      {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as actNum (actNum)}
+      {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as actNum (actNum)}
         <div class="act-card-row" class:is-active={activeActNumber === actNum}>
           <div class="act-card-top">
             <label class="act-checkbox-row">
@@ -2104,10 +2338,37 @@
     <button
       class="step-btn"
       disabled={isSequenceRunning}
+      onclick={triggerActNewOmniSearch}
+    >
+      <Wind size={13} />
+      <span>4. Omni-Search</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
       onclick={triggerAct4Notes}
     >
       <FileText size={13} />
-      <span>4. Notes Scratchpad</span>
+      <span>5. Notes Scratchpad</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
+      onclick={triggerActNewFlashcards}
+    >
+      <FileText size={13} />
+      <span>6. Flashcards</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
+      onclick={triggerActNewRoutines}
+    >
+      <Calendar size={13} />
+      <span>7. Routines & Habits</span>
     </button>
 
     <button
@@ -2116,7 +2377,7 @@
       onclick={triggerAct5FileShelf}
     >
       <FolderDown size={13} />
-      <span>5. Multi-Source Shelf</span>
+      <span>8. Multi-Source Shelf</span>
     </button>
 
     <button
@@ -2125,7 +2386,7 @@
       onclick={triggerAct6Calculator}
     >
       <Calculator size={13} />
-      <span>6. Tactile Keypad</span>
+      <span>9. Tactile Keypad</span>
     </button>
 
     <button
@@ -2134,7 +2395,7 @@
       onclick={triggerAct7HomeWeather}
     >
       <CloudSun size={13} />
-      <span>7. Home & Weather</span>
+      <span>10. Home & Weather</span>
     </button>
 
     <button
@@ -2143,7 +2404,7 @@
       onclick={triggerAct8Calendar}
     >
       <Calendar size={13} />
-      <span>8. Calendar Agenda</span>
+      <span>11. Calendar Agenda</span>
     </button>
 
     <button
@@ -2152,7 +2413,34 @@
       onclick={triggerAct9TimerAlarm}
     >
       <Timer size={13} />
-      <span>9. Background Alarm</span>
+      <span>12. Background Alarm</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
+      onclick={triggerActNewAudioMixer}
+    >
+      <Play size={13} />
+      <span>13. Audio Mixer</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
+      onclick={triggerActNewGameMode}
+    >
+      <Zap size={13} />
+      <span>14. Game Mode</span>
+    </button>
+
+    <button
+      class="step-btn"
+      disabled={isSequenceRunning}
+      onclick={triggerActNewCapture}
+    >
+      <Monitor size={13} />
+      <span>15. Capture & Record</span>
     </button>
 
     <button
@@ -2161,7 +2449,7 @@
       onclick={triggerAct10SettingsThemes}
     >
       <Palette size={13} />
-      <span>10. Settings & Themes</span>
+      <span>16. Settings & Themes</span>
     </button>
 
     <button
@@ -2170,7 +2458,7 @@
       onclick={triggerAct11AlarmRinging}
     >
       <Bell size={13} />
-      <span>11. Live Ringing Alarm</span>
+      <span>17. Live Ringing Alarm</span>
     </button>
 
     <button
@@ -2179,7 +2467,7 @@
       onclick={triggerAct12Outro}
     >
       <Zap size={14} />
-      <span>12. Outro Desktop Settle</span>
+      <span>18. Outro Desktop Settle</span>
     </button>
   </div>
 </div>

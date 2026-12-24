@@ -5,6 +5,7 @@
   tactile button clicking sequences, and Promise-chained event synchronization.
 -->
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { fade, scale } from 'svelte/transition'
   import { Events } from '$lib/events'
   import {
@@ -86,10 +87,7 @@
   let {
     primaryCenter = typeof window !== 'undefined' ? window.innerWidth / 2 : 960,
     clampedOffsetX = 0,
-    monitorTop = 0,
-    monitorWidth: _monitorWidth = typeof window !== 'undefined'
-      ? window.innerWidth
-      : 1920
+    monitorTop = 0
   }: Props = $props()
 
   const CURSOR_VISIBLE_STORAGE_KEY = 'vinta_showcase_cursor_visible'
@@ -126,18 +124,56 @@
 
   let cursorContainer = $state<HTMLDivElement | null>(null)
   let cursorBody = $state<HTMLDivElement | null>(null)
+  let ghost1El = $state<HTMLDivElement | null>(null)
+  let ghost2El = $state<HTMLDivElement | null>(null)
+
+  let activeGlideRafId: number | null = null
+  let activeGlideResolve: (() => void) | null = null
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
+
+  function cancelActiveGlide() {
+    if (activeGlideRafId !== null) {
+      cancelAnimationFrame(activeGlideRafId)
+      activeGlideRafId = null
+    }
+    if (activeGlideResolve) {
+      const done = activeGlideResolve
+      activeGlideResolve = null
+      done()
+    }
+  }
+
+  function applyCursorTransform(x: number, y: number, tilt: number) {
+    const transform = `translate3d(${x}px, ${y}px, 0)`
+    if (cursorContainer) {
+      cursorContainer.style.transform = transform
+    }
+    if (cursorBody) {
+      cursorBody.style.transform = `rotate(${tilt}deg) scale(${isClicking ? 0.88 : 1})`
+    }
+  }
+
+  function applyGhostTransforms(x: number, y: number) {
+    const transform = `translate3d(${x}px, ${y}px, 0)`
+    if (ghost1El) ghost1El.style.transform = transform
+    if (ghost2El) ghost2El.style.transform = transform
+  }
 
   /**
    * Human Kinematic Flight Engine.
    * Interpolates the cursor along an organic Quadratic Bezier curve with natural arc curvature,
-   * Fitts's Law ease-out deceleration, and real-time directional wrist tilt.
+   * Fitts's Law ease-out deceleration, and real-time directional wrist tilt without per-frame
+   * Svelte reactive churn.
    */
   function glideCursor(
     targetX: number,
     targetY: number,
     durationMs: number
   ): Promise<void> {
+    cancelActiveGlide()
     return new Promise((resolve) => {
+      activeGlideResolve = resolve
       const startX = posX
       const startY = posY
       const dx = targetX - startX
@@ -148,15 +184,15 @@
         posX = targetX
         posY = targetY
         cursorTilt = 0
-        if (cursorContainer) {
-          cursorContainer.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`
-        }
-        if (cursorBody) {
-          cursorBody.style.transform = `rotate(0deg) scale(${isClicking ? 0.88 : 1})`
-        }
+        applyCursorTransform(targetX, targetY, 0)
+        applyGhostTransforms(targetX, targetY)
+        activeGlideResolve = null
         resolve()
         return
       }
+
+      // Sync CSS-transitioned ghost targets once at glide start instead of every frame.
+      applyGhostTransforms(targetX, targetY)
 
       // Calculate an organic human arc control point perpendicular to flight vector
       const perpX = -dy / dist
@@ -198,34 +234,22 @@
         const dampener = 1 - Math.pow(progress, 4)
         const tilt = Math.max(-6, Math.min(6, (derivX / 90) * 3.2 * dampener))
 
-        posX = curX
-        posY = curY
-        cursorTilt = tilt
-
-        if (cursorContainer) {
-          cursorContainer.style.transform = `translate3d(${curX}px, ${curY}px, 0)`
-        }
-        if (cursorBody) {
-          cursorBody.style.transform = `rotate(${tilt}deg) scale(${isClicking ? 0.88 : 1})`
-        }
+        applyCursorTransform(curX, curY, tilt)
 
         if (rawProgress < 1) {
-          requestAnimationFrame(step)
+          activeGlideRafId = requestAnimationFrame(step)
         } else {
+          activeGlideRafId = null
           posX = targetX
           posY = targetY
           cursorTilt = 0
-          if (cursorContainer) {
-            cursorContainer.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`
-          }
-          if (cursorBody) {
-            cursorBody.style.transform = `rotate(0deg) scale(${isClicking ? 0.88 : 1})`
-          }
+          applyCursorTransform(targetX, targetY, 0)
+          activeGlideResolve = null
           resolve()
         }
       }
 
-      requestAnimationFrame(step)
+      activeGlideRafId = requestAnimationFrame(step)
     })
   }
 
@@ -276,7 +300,13 @@
   }
 
   function sleep(ms: number): Promise<void> {
-    return new Promise((r) => setTimeout(r, ms))
+    return new Promise((r) => {
+      const id = setTimeout(() => {
+        pendingTimers.delete(id)
+        r()
+      }, ms)
+      pendingTimers.add(id)
+    })
   }
 
   /**
@@ -285,9 +315,11 @@
   function spawnRipple(x: number, y: number) {
     const id = nextRippleId++
     ripples = [...ripples, { id, x, y }]
-    setTimeout(() => {
+    const timerId = setTimeout(() => {
+      pendingTimers.delete(timerId)
       ripples = ripples.filter((r) => r.id !== id)
     }, 600)
+    pendingTimers.add(timerId)
   }
 
   /**
@@ -312,9 +344,12 @@
         candidates = []
       }
 
-      // Filter for elements that are actually laid out with nonzero dimensions
+      // Cache DOMRect once per candidate to avoid repeated layout reads.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const rectCache = new Map<HTMLElement, DOMRect>()
       const visibleCandidates = candidates.filter((c) => {
         const r = c.getBoundingClientRect()
+        rectCache.set(c, r)
         return r.width > 0 && r.height > 0
       })
       const list = visibleCandidates.length > 0 ? visibleCandidates : candidates
@@ -347,7 +382,7 @@
         )
       }
       if (targetEl) {
-        const rect = targetEl.getBoundingClientRect()
+        const rect = rectCache.get(targetEl) ?? targetEl.getBoundingClientRect()
         // Organic human landing offset: real humans don't strike dead geometric centers
         const hash =
           Math.sin(rect.left * 12.9898 + rect.top * 78.233) * 43758.5453
@@ -703,16 +738,27 @@
       destinationFileCount = 0
     }
     // Resync hit bounds so folder windows are immediately clickable by real mouse
-    setTimeout(() => {
+    const timerId = setTimeout(() => {
+      pendingTimers.delete(timerId)
       Events.Emit('vinta:resync-bounds')
     }, 30)
+    pendingTimers.add(timerId)
+  })
+
+  onDestroy(() => {
+    cancelActiveGlide()
+    for (const id of pendingTimers) {
+      clearTimeout(id)
+    }
+    pendingTimers.clear()
   })
 </script>
 
 {#if visible}
   {#if motionTrailEnabled}
-    <!-- Motion blur ghost trailing cursor 2 -->
+    <!-- Motion trail ghost cursor 2 -->
     <div
+      bind:this={ghost2El}
       class="virtual-cursor-container ghost ghost-2"
       style="
         transform: translate3d({posX}px, {posY}px, 0);
@@ -740,8 +786,9 @@
       </div>
     </div>
 
-    <!-- Motion blur ghost trailing cursor 1 -->
+    <!-- Motion trail ghost cursor 1 -->
     <div
+      bind:this={ghost1El}
       class="virtual-cursor-container ghost ghost-1"
       style="
         transform: translate3d({posX}px, {posY}px, 0);
@@ -1369,18 +1416,17 @@
   }
 
   .virtual-cursor-container.ghost.ghost-1 {
-    opacity: 0.38;
-    filter: blur(1px);
+    opacity: 0.34;
+    transform-origin: top left;
   }
 
   .virtual-cursor-container.ghost.ghost-2 {
-    opacity: 0.18;
-    filter: blur(2.5px);
+    opacity: 0.16;
+    transform-origin: top left;
   }
 
   .virtual-cursor-body {
     transform-origin: top left;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
     transition: transform 0.12s ease;
   }
 
@@ -1506,7 +1552,9 @@
       -apple-system,
       system-ui,
       sans-serif;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .desktop-folder-window.source-a {
@@ -1810,9 +1858,6 @@
     border-radius: 5px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.05);
-    transition:
-      background 0.15s ease,
-      border-color 0.15s ease;
   }
 
   .folder-file-item.is-primary {
