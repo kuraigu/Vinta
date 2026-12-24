@@ -25,6 +25,7 @@
     SETTINGS_DEEP_LINKS,
     navigateToTarget
   } from '../utils/deepLink'
+  import { SETTINGS_SEARCH_INDEX } from './settings/settingsSearchIndex'
   import {
     evaluateExpression,
     isCalculationError
@@ -329,6 +330,34 @@
     })
   )
 
+  const indexedSettingItems = $derived<IndexedEntry[]>(
+    SETTINGS_SEARCH_INDEX.map((entry) => {
+      const title = $tStore(entry.labelKey)
+      const subtitle = $tStore(`settings.tabs.${entry.tabId}`)
+      const id = `setting:${entry.tabId}:${entry.labelKey}`
+      return {
+        searchText: `${title} ${subtitle} ${entry.keywords}`.toLowerCase(),
+        item: {
+          id,
+          title,
+          subtitle,
+          badge: $tStore('omni_search.badge_settings'),
+          kind: 'settings',
+          brandId: 'settings',
+          icon: SlidersHorizontal,
+          run: () => {
+            recordOmniUsage(id)
+            navigateToTarget(`settings:${entry.tabId}`, {
+              openWorkspace,
+              openOverlay
+            })
+            closeAndReset()
+          }
+        }
+      }
+    })
+  )
+
   const indexedDesktopApps = $derived<IndexedEntry[]>(
     desktopApps.map((dApp) => ({
       searchText: dApp.name.toLowerCase(),
@@ -352,7 +381,13 @@
 
   const allIndexedById = $derived.by(() => {
     const map: Record<string, OmniResultItem> = {}
-    for (const grp of [indexedApps, indexedSettings, indexedCommands, indexedDesktopApps]) {
+    for (const grp of [
+      indexedApps,
+      indexedSettings,
+      indexedSettingItems,
+      indexedCommands,
+      indexedDesktopApps
+    ]) {
       for (const e of grp) map[e.item.id] = e.item
     }
     return map
@@ -437,7 +472,13 @@
     }
 
     const matches: { score: number; lastUsed: number; item: OmniResultItem }[] = []
-    const groups = [indexedApps, indexedSettings, indexedCommands, indexedDesktopApps]
+    const groups = [
+      indexedApps,
+      indexedSettings,
+      indexedSettingItems,
+      indexedCommands,
+      indexedDesktopApps
+    ]
     for (const group of groups) {
       for (const entry of group) {
         if (entry.searchText.includes(q)) {
