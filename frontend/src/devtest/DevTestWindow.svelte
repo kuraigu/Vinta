@@ -22,7 +22,6 @@
   import NotificationDevControls from './NotificationDevControls.svelte'
   import HomeDevControls from './HomeDevControls.svelte'
   import WeatherDevControls from './WeatherDevControls.svelte'
-  import ShowcaseDevControls from './ShowcaseDevControls.svelte'
   import {
     themeStore,
     devPinnedStore,
@@ -394,7 +393,9 @@
   <div class="window-body">
     {#if isShowcaseParam && activeTab === 'showcase'}
       <section class="control-section showcase-section">
-        <ShowcaseDevControls />
+        {#await import('./ShowcaseDevControls.svelte') then { default: ShowcaseDevControls }}
+          <ShowcaseDevControls />
+        {/await}
       </section>
     {:else}
       <section class="control-section">

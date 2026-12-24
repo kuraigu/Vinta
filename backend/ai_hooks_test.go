@@ -3,6 +3,7 @@ package backend
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -64,7 +65,7 @@ func TestAIHooksLifecycleAndPruning(t *testing.T) {
 		t.Fatalf("expected completed session with empty tool, got %+v", lastSnap.Sessions[0])
 	}
 
-	// 4. Stale pruning after 2+ hours
+	// 4. Completed sessions are retained up to aiHooksMaxRecent
 	_, err = mgr.applyEvent(AIAgentHookEvent{
 		SessionID: "sess-2",
 		Agent:     "Cursor",
@@ -73,8 +74,8 @@ func TestAIHooksLifecycleAndPruning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(lastSnap.Sessions) != 1 || lastSnap.Sessions[0].SessionID != "sess-2" {
-		t.Fatalf("expected stale sess-1 pruned and sess-2 remaining, got %+v", lastSnap.Sessions)
+	if len(lastSnap.Sessions) != 2 || lastSnap.Sessions[0].SessionID != "sess-2" || lastSnap.Sessions[1].SessionID != "sess-1" {
+		t.Fatalf("expected sess-2 active and completed sess-1 retained, got %+v", lastSnap.Sessions)
 	}
 
 	// 5. Completion without session_id ("default") completes same-agent active sessions
@@ -201,19 +202,14 @@ func TestAIHooksManagerCompletedAutoClear(t *testing.T) {
 	mgr := newAIHooksManager(nil)
 	base := time.Unix(1700000000, 0)
 
-	if _, err := mgr.applyEvent(AIAgentHookEvent{
-		SessionID: "done-old",
-		Agent:     "Antigravity",
-		Event:     "Stop",
-	}, base); err != nil {
-		t.Fatalf("Stop failed: %v", err)
-	}
-	if _, err := mgr.applyEvent(AIAgentHookEvent{
-		SessionID: "done-recent",
-		Agent:     "Antigravity",
-		Event:     "Stop",
-	}, base.Add(aiHooksCompletedTTL-10*time.Second)); err != nil {
-		t.Fatalf("Stop failed: %v", err)
+	for i := 0; i <= aiHooksMaxRecent; i++ {
+		if _, err := mgr.applyEvent(AIAgentHookEvent{
+			SessionID: fmt.Sprintf("done-%02d", i),
+			Agent:     "Antigravity",
+			Event:     "Stop",
+		}, base.Add(time.Duration(i)*time.Second)); err != nil {
+			t.Fatalf("Stop failed: %v", err)
+		}
 	}
 
 	mgr.mu.Lock()
@@ -221,10 +217,15 @@ func TestAIHooksManagerCompletedAutoClear(t *testing.T) {
 	snap := mgr.snapshotLocked(base.Add(aiHooksCompletedTTL + time.Second))
 	mgr.mu.Unlock()
 
-	if !changed {
-		t.Fatalf("expected pruneLocked to remove expired completed session")
+	if len(snap.Sessions) != aiHooksMaxRecent {
+		t.Fatalf("expected %d recent completed sessions retained, got %d (%+v)", aiHooksMaxRecent, len(snap.Sessions), snap.Sessions)
 	}
-	if len(snap.Sessions) != 1 || snap.Sessions[0].SessionID != "done-recent" {
-		t.Fatalf("expected only done-recent to remain, got %+v", snap.Sessions)
+	if changed {
+		t.Fatalf("expected applyEvent to have already pruned overflow completed sessions")
+	}
+	for _, s := range snap.Sessions {
+		if s.SessionID == "done-00" {
+			t.Fatalf("expected oldest completed session done-00 to be pruned")
+		}
 	}
 }

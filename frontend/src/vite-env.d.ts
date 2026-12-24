@@ -8,6 +8,8 @@ interface Window {
   runtime: any
 }
 
+declare const __VINTA_DEVTEST__: boolean
+
 declare module '@appicon' {
   const src: string
   export default src
