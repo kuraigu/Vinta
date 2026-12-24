@@ -30,7 +30,7 @@
   padding: 12px !important;
 }
 
-.fc-input {
+.flashcards-page :global(.fc-input) {
   width: 100%;
   height: 32px;
   box-sizing: border-box;
@@ -43,7 +43,7 @@
   font-family: inherit;
 }
 
-.fc-textarea {
+.flashcards-page :global(.fc-textarea) {
   width: 100%;
   box-sizing: border-box;
   border-radius: var(--vinta-radius-button, 10px);
@@ -56,13 +56,13 @@
   resize: none;
 }
 
-.fc-form-actions {
+.flashcards-page :global(.fc-form-actions) {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
 }
 
-.fc-btn {
+.flashcards-page :global(.fc-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -81,17 +81,17 @@
   transition: transform 0.14s ease-out;
 }
 
-.fc-btn:active {
+.flashcards-page :global(.fc-btn:active) {
   transform: scale(0.97);
 }
 
-.fc-btn.primary {
+.flashcards-page :global(.fc-btn.primary) {
   background: var(--vinta-accent-primary);
   border-color: var(--vinta-accent-primary);
   color: var(--vinta-text-on-accent);
 }
 
-.fc-btn:disabled {
+.flashcards-page :global(.fc-btn:disabled) {
   opacity: 0.45;
   cursor: default;
 }
