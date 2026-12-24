@@ -225,3 +225,147 @@
 :global(.fc-empty-card) .fc-btn {
   white-space: nowrap;
 }
+
+.fc-goal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fc-goal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.fc-goal-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-goal-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--vinta-contrast-hover);
+  overflow: hidden;
+}
+
+.fc-goal-fill {
+  height: 100%;
+  background: var(--vinta-accent-primary);
+  border-radius: 9999px;
+}
+
+.fc-goal-edit-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fc-goal-input {
+  width: 52px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--vinta-accent-primary);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-primary);
+  font-size: 11px;
+  text-align: center;
+}
+
+.fc-row-action-btn.is-active {
+  color: var(--vinta-accent-primary);
+  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+}
+
+.fc-face-image {
+  max-width: 100%;
+  max-height: 110px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.fc-card-body-centered {
+  flex-direction: column;
+}
+
+.fc-cloze-blank {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--vinta-accent-muted);
+  color: var(--vinta-accent-primary);
+  font-weight: 700;
+}
+
+.fc-cloze-reveal {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--vinta-accent-primary);
+  color: var(--vinta-text-on-accent);
+  font-weight: 700;
+}
+
+.fc-typing-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc-typing-row .fc-input {
+  flex: 1;
+  min-inline-size: 0;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: var(--vinta-radius-button, 10px);
+  border: 1px solid var(--vinta-border);
+  background: var(--vinta-bg);
+  color: var(--vinta-text-primary);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.fc-type-feedback {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vinta-border);
+}
+
+.fc-type-feedback.is-correct {
+  color: var(--vinta-accent-success, var(--vinta-accent-primary));
+  border-color: var(--vinta-accent-success, var(--vinta-accent-primary));
+}
+
+.fc-type-feedback.is-wrong {
+  color: var(--vinta-accent-danger);
+  border-color: var(--vinta-accent-danger);
+}
+
+.fc-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fc-summary-stats {
+  font-size: 11px;
+  color: var(--vinta-text-muted);
+  font-variant-numeric: tabular-nums;
+}
