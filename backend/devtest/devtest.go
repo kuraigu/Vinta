@@ -1,3 +1,5 @@
+//go:build devtest
+
 // Package devtest provides development tools for triggering mock notifications.
 package devtest
 

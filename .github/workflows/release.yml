@@ -206,8 +206,15 @@ jobs:
           node scripts/check-tokens.js
           if ($LASTEXITCODE -ne 0) { throw "Token check failed." }
 
+          $env:VITE_ENABLE_DEVTEST = "0"
           cmd.exe /c "cd frontend && npm run build"
           if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
+
+          $leakedDevtest = Get-ChildItem -Path "frontend/dist/assets" -Filter "devtest*" -ErrorAction SilentlyContinue
+          if ($leakedDevtest) {
+              $names = ($leakedDevtest | ForEach-Object { $_.Name }) -join ", "
+              throw "DevTest assets leaked into production bundle: $names"
+          }
 
           # 2. Generate syso resource
           wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso

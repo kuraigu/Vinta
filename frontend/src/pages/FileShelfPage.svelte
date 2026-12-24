@@ -228,10 +228,12 @@
 
   let selectedPaths = $derived.by(computeSelectedPaths)
 
-  Events.On('devtest-fileshelf-select-all', () => {
-    const items = $fileShelfStore?.items ?? []
-    rawSelectedPaths = items.map((i) => i.path)
-  })
+  if (__VINTA_DEVTEST__) {
+    Events.On('devtest-fileshelf-select-all', () => {
+      const items = $fileShelfStore?.items ?? []
+      rawSelectedPaths = items.map((i) => i.path)
+    })
+  }
 
   /**
    * Extracts target filesystem paths from currently selected shelf tiles.

@@ -688,10 +688,9 @@
       handleDocumentPointerLeave
     )
     window.addEventListener('blur', handleWindowBlur)
-    const unsubFileHold = Events.OnGlobal(
-      'devtest:file-hold',
-      handleDevFileHold
-    )
+    const unsubFileHold = __VINTA_DEVTEST__
+      ? Events.OnGlobal('devtest:file-hold', handleDevFileHold)
+      : () => {}
 
     return () => {
       stopFileHoldTimer()
