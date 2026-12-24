@@ -168,6 +168,7 @@ if "%~1"=="dev" (
 
 if "%~1"=="showcase" (
     call :kill_app
+    call :free_vite_port
     set "VINTA_SHOWCASE=1"
     set "VINTA_NO_DEVTEST="
     set "VINTA_DEV_SESSION=1"
@@ -576,6 +577,7 @@ if "!DO_FRONTEND!"=="1" (
 )
 
 call :kill_app
+if "!DO_HMR!"=="1" call :free_vite_port
 set "VINTA_SHOWCASE="
 set "VINTA_NO_DEVTEST="
 set "VINTA_DEV_SESSION=1"
@@ -605,8 +607,12 @@ set "DEV_ERR=!ERRORLEVEL!"
 if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
 exit /b !DEV_ERR!
 
+:free_vite_port
+powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort 9245 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }"
+exit /b 0
+
 :wait_for_vite
-powershell.exe -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('localhost', 9245); $c.Close(); exit 0 } catch { Start-Sleep -Milliseconds 250 } }; exit 0"
+powershell.exe -NoProfile -Command "for ($i=0; $i -lt 80; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 9245); $c.Close(); exit 0 } catch { Start-Sleep -Milliseconds 250 } }; Write-Host 'Warning: Vite dev server did not respond on 127.0.0.1:9245 within 20s.' -ForegroundColor Yellow; exit 0"
 exit /b 0
 
 :build_native
