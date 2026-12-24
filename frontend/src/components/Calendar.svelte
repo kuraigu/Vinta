@@ -321,7 +321,7 @@
     void syncPublicHolidays()
     void refreshGoogleCalendarStatus().then(() => {
       if ($googleCalendarStatusStore.connected) {
-        void syncGoogleCalendar()
+        maybeAutoSyncGoogleCalendar()
       }
     })
     window.addEventListener('focus', handleCalendarWindowFocus)
