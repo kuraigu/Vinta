@@ -1,5 +1,19 @@
-import { writable } from 'svelte/store'
 import { IsTestMode } from '../../bindings/Vinta/backend/app.js'
+import {
+  debugBoundsOverlay,
+  debugLogs,
+  debugClassInspector,
+  debugHitRects,
+  type DebugHitRect
+} from '../stores/debugFlags'
+
+export {
+  debugBoundsOverlay,
+  debugLogs,
+  debugClassInspector,
+  debugHitRects,
+  type DebugHitRect
+}
 
 function getInitialDebugFlag(key: string, defaultValue: boolean): boolean {
   if (typeof window === 'undefined') return defaultValue
@@ -11,8 +25,12 @@ function getInitialDebugFlag(key: string, defaultValue: boolean): boolean {
   }
 }
 
-function createDebugFlag(key: string, defaultValue: boolean) {
-  const store = writable<boolean>(getInitialDebugFlag(key, defaultValue))
+function bindDebugFlag(
+  store: typeof debugBoundsOverlay,
+  key: string,
+  defaultValue: boolean
+) {
+  store.set(getInitialDebugFlag(key, defaultValue))
   if (typeof window !== 'undefined') {
     store.subscribe((val) => {
       try {
@@ -22,27 +40,11 @@ function createDebugFlag(key: string, defaultValue: boolean) {
       }
     })
   }
-  return store
 }
 
-export const debugBoundsOverlay = createDebugFlag(
-  'vinta_debug_bounds_overlay',
-  false
-)
-export const debugLogs = createDebugFlag('vinta_debug_logs', false)
-export const debugClassInspector = createDebugFlag(
-  'vinta_debug_class_inspector',
-  false
-)
-
-export interface DebugHitRect {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-export const debugHitRects = writable<DebugHitRect[]>([])
+bindDebugFlag(debugBoundsOverlay, 'vinta_debug_bounds_overlay', false)
+bindDebugFlag(debugLogs, 'vinta_debug_logs', false)
+bindDebugFlag(debugClassInspector, 'vinta_debug_class_inspector', false)
 
 if (typeof window !== 'undefined') {
   const isViteDev = Boolean(import.meta.env?.DEV)

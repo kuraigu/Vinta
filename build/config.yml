@@ -30,9 +30,9 @@ dev_mode:
       - "*.go"
     git_ignore: true
   executes:
-    - cmd: task build DEV=true
+    - cmd: cmd.exe /c scripts.bat build --dev
       type: blocking
-    - cmd: task dev -- --frontend
+    - cmd: cmd.exe /c scripts.bat web
       type: background
-    - cmd: task run -- --no-build
+    - cmd: cmd.exe /c scripts.bat run --no-build
       type: primary

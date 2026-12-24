@@ -25,7 +25,7 @@ import {
   debugBoundsOverlay,
   debugLogs,
   debugClassInspector
-} from '../devtest/debugConfig'
+} from '../stores/debugFlags'
 import {
   activePageIdStore,
   alarmSoundPresetStore,

@@ -83,7 +83,7 @@
     debugBoundsOverlay,
     debugClassInspector,
     debugHitRects
-  } from './devtest/debugConfig'
+  } from './stores/debugFlags'
   import {
     themeStore,
     autoHideStore,
@@ -2424,12 +2424,15 @@
     }
   })
 
-  // DevTest Bridge
-  registerDevTestBridge({
-    navigateTo,
-    openOverlay,
-    getExpanded: () => expanded
-  })
+  // DevTest Bridge (compile-time excluded from production builds)
+  if (__VINTA_DEVTEST__) {
+    void import('./devtest/debugConfig')
+    registerDevTestBridge({
+      navigateTo,
+      openOverlay,
+      getExpanded: () => expanded
+    })
+  }
 
   let isTestMode = $state(false)
   let isOmniSearchOpen = $state(false)
@@ -2876,12 +2879,12 @@
     {/each}
   </div>
 {/if}
-{#if $debugClassInspector}
+{#if __VINTA_DEVTEST__ && $debugClassInspector}
   {#await import('./devtest/ClassInspectorOverlay.svelte') then { default: ClassInspectorOverlay }}
     <ClassInspectorOverlay />
   {/await}
 {/if}
-{#if isTestMode}
+{#if __VINTA_DEVTEST__ && isTestMode}
   {#await import('./devtest/VirtualCursor.svelte') then { default: VirtualCursor }}
     <VirtualCursor
       primaryCenter={displayLayout.primaryCenter}

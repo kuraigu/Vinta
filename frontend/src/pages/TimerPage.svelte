@@ -69,10 +69,12 @@
   let editingAlarmId = $state<string | null>(null)
   let defaultCreateTime = $state('16:00')
 
-  Events.On('devtest-open-new-alarm', (ev: any) => {
-    const payload = ev?.data?.[0] ?? ev?.data ?? ev
-    openCreateAlarm(payload?.time || '16:00')
-  })
+  if (__VINTA_DEVTEST__) {
+    Events.On('devtest-open-new-alarm', (ev: any) => {
+      const payload = ev?.data?.[0] ?? ev?.data ?? ev
+      openCreateAlarm(payload?.time || '16:00')
+    })
+  }
 
   /**
    * Checks whether user settings or locale use 24-hour time formatting.

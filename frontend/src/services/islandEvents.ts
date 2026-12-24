@@ -131,10 +131,12 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   }
 
   // Cross-window suppression of external notifications during showcase
-  onEvent('devtest-suppress-notifications', (data: any) => {
-    const suppress = typeof data?.suppress === 'boolean' ? data.suppress : true
-    suppressExternalNotifications.set(suppress)
-  })
+  if (__VINTA_DEVTEST__) {
+    onEvent('devtest-suppress-notifications', (data: any) => {
+      const suppress = typeof data?.suppress === 'boolean' ? data.suppress : true
+      suppressExternalNotifications.set(suppress)
+    })
+  }
 
   // System Tray & Theme toggles
   onEvent('toggle-theme', () => {

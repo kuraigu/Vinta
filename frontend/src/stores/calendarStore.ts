@@ -603,12 +603,7 @@ export async function syncAllCalendarFeeds() {
     }
 
     calendarStore.update((s) => {
-      const previouslyNotifiedIds = new Set(
-        s.events.filter((e) => e.notified).map((e) => e.id)
-      )
-      const mergedSynced = allSyncedEvents.map((evt) =>
-        previouslyNotifiedIds.has(evt.id) ? { ...evt, notified: true } : evt
-      )
+      const mergedSynced = preserveNotificationState(s.events, allSyncedEvents)
       return {
         ...s,
         feeds: updatedFeeds,
@@ -923,6 +918,37 @@ function mapGoogleDTOToEvent(ev: ExtendedGoogleEventDTO): CalendarEvent {
   }
 }
 
+/**
+ * Copies prior reminder delivery state onto freshly synced events so re-syncs
+ * never re-fire dismissed or already-delivered notifications.
+ */
+function preserveNotificationState(
+  existing: CalendarEvent[],
+  incoming: CalendarEvent[]
+): CalendarEvent[] {
+  const byId = new Map<string, CalendarEvent>()
+  for (const e of existing) {
+    byId.set(e.id, e)
+  }
+  return incoming.map((evt) => {
+    const prev = byId.get(evt.id)
+    if (!prev) return evt
+    if (
+      !prev.notified &&
+      (!prev.notifiedOccurrences || prev.notifiedOccurrences.length === 0)
+    ) {
+      return evt
+    }
+    return {
+      ...evt,
+      notified: Boolean(prev.notified),
+      notifiedOccurrences: prev.notifiedOccurrences
+        ? [...prev.notifiedOccurrences]
+        : evt.notifiedOccurrences
+    }
+  })
+}
+
 const GOOGLE_AUTO_SYNC_COOLDOWN_MS = 30_000
 let lastGoogleSyncAttemptMs = 0
 
@@ -946,7 +972,10 @@ export async function syncGoogleCalendar(daysAhead = 90): Promise<void> {
 
     calendarStore.update((s) => ({
       ...s,
-      events: [...s.events.filter((e) => e.source !== 'google'), ...googleEvents],
+      events: [
+        ...s.events.filter((e) => e.source !== 'google'),
+        ...preserveNotificationState(s.events, googleEvents)
+      ],
       isSyncing: false
     }))
     await refreshGoogleCalendarStatus()
@@ -1000,8 +1029,9 @@ export async function ensureGoogleRangeLoaded(
       .map(mapGoogleDTOToEvent)
 
     calendarStore.update((s) => {
+      const preserved = preserveNotificationState(s.events, mapped)
       const byId = new Map(s.events.map((e) => [e.id, e]))
-      for (const ev of mapped) byId.set(ev.id, ev)
+      for (const ev of preserved) byId.set(ev.id, ev)
       return { ...s, events: Array.from(byId.values()) }
     })
   } catch {
