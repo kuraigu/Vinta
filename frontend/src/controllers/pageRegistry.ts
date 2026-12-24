@@ -3,26 +3,24 @@
  */
 
 import type { Component } from 'svelte'
-import {
-  Bell,
-  Calculator,
-  Calendar,
-  Camera,
-  Clipboard,
-  CloudSun,
-  FileText,
-  FolderDown,
-  Gamepad2,
-  Globe,
-  GraduationCap,
-  ListChecks,
-  Music,
-  Settings,
-  SlidersHorizontal,
-  Terminal,
-  Timer,
-  ToggleRight
-} from 'lucide-svelte'
+import Bell from '~icons/fluent/alert-24-filled'
+import Calculator from '~icons/fluent/calculator-24-filled'
+import Calendar from '~icons/fluent/calendar-24-filled'
+import Camera from '~icons/fluent/camera-24-filled'
+import Clipboard from '~icons/fluent/clipboard-24-filled'
+import CloudSun from '~icons/fluent/weather-partly-cloudy-day-24-filled'
+import FileText from '~icons/fluent/document-text-24-filled'
+import FolderDown from '~icons/fluent/folder-24-filled'
+import Gamepad2 from '~icons/fluent/games-24-filled'
+import Globe from '~icons/fluent/globe-24-filled'
+import GraduationCap from '~icons/fluent/hat-graduation-24-filled'
+import ListChecks from '~icons/fluent/task-list-square-ltr-24-filled'
+import Music from '~icons/fluent/music-note-1-24-filled'
+import Settings from '~icons/fluent/settings-24-filled'
+import SlidersHorizontal from '~icons/fluent/options-24-filled'
+import Terminal from '~icons/fluent/code-24-filled'
+import Timer from '~icons/fluent/timer-24-filled'
+import ToggleRight from '~icons/fluent/toggle-right-24-filled'
 import type { DockPinnedApps, IslandConfig, PageVisibility } from '../store'
 import Notification, {
   config as notifConfig

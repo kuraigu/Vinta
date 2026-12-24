@@ -2631,13 +2631,22 @@
     }}
     style="
       pointer-events: {isQuitting ? 'none' : 'auto'};
-      transform: translate3d({clampedOffsetX}px, {clampedOffsetY}px, 0);
+      transform: {clampedOffsetX === 0 &&
+      clampedOffsetY === 0 &&
+      !gestures.isDragging &&
+      !gestures.isInertia
+        ? 'none'
+        : `translate3d(${Math.round(clampedOffsetX)}px, ${Math.round(clampedOffsetY)}px, 0)`};
       transition: {gestures.isDragging || gestures.isInertia
       ? 'none'
       : islandAnim};
     "
   >
-    <div class="island-scale-box" style="--vinta-ui-scale: {effectiveUiScale};">
+    <div
+      class="island-scale-box"
+      class:is-scaled={Math.abs(effectiveUiScale - 1) > 0.001}
+      style="--vinta-ui-scale: {effectiveUiScale};"
+    >
       <MainIsland
         bind:islandNode
         {activePage}

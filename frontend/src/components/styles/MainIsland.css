@@ -48,10 +48,6 @@
   color: var(--vinta-text-primary);
   pointer-events: auto;
 
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   isolation: isolate;
   transform-origin: top center;
   /* vinta-ignore: transition (intentional Adaptive Island shell morph) */

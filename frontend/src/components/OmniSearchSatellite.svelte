@@ -596,7 +596,7 @@
                   class="omni-item-native-icon"
                 />
               {:else if IconComponent}
-                <IconComponent size={18} strokeWidth={2} />
+                <IconComponent size={18} width={18} height={18} strokeWidth={2} />
               {:else}
                 <ArrowUpRight size={18} strokeWidth={2} />
               {/if}

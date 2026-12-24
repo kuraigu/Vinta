@@ -58,7 +58,12 @@
   style:color={customColor}
 >
   {#if IconComponent}
-    <IconComponent size={resolvedIconSize} {strokeWidth} />
+    <IconComponent
+      size={resolvedIconSize}
+      width={resolvedIconSize}
+      height={resolvedIconSize}
+      {strokeWidth}
+    />
   {:else if children}
     {@render children()}
   {/if}
