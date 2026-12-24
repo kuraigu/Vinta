@@ -30,7 +30,7 @@ if (-not (Get-Command "makensis" -ErrorAction SilentlyContinue)) {
 # --- Production binary ------------------------------------------------------
 if (-not (Test-Path (Join-Path $binDir "Vinta.exe"))) {
     Write-Host "Building Vinta production binary first..." -ForegroundColor Cyan
-    task build
+    & cmd.exe /c "`"$(Join-Path $repoRoot 'scripts.bat')`" build"
     if ($LASTEXITCODE -ne 0) { Write-Error "Failed to build Vinta production binary." }
 }
 

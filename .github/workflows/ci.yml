@@ -62,8 +62,14 @@ jobs:
           cd frontend
           npm ci
 
+      - name: Build Frontend (required for go:embed)
+        run: .\scripts.bat build-frontend
+
       - name: Run Full Lint Suite (Go, C++, Frontend, Themes, Locales)
         run: .\scripts.bat lint --ci
+
+      - name: Run Go Unit Tests
+        run: go test ./...
 
       - name: Build Application Verification
         run: .\scripts.bat build

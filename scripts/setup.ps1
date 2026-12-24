@@ -22,21 +22,7 @@ Write-Host "       Vinta Developer Setup            " -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. Ensure Taskfile CLI (task) is installed
-$taskCmd = Get-Command "task" -ErrorAction SilentlyContinue
-if (-not $taskCmd) {
-    $goPath = (go env GOPATH 2>$null)
-    if ($goPath -and (Test-Path (Join-Path $goPath "bin\task.exe"))) {
-        $taskCmd = (Join-Path $goPath "bin\task.exe")
-    }
-}
-
-if (-not $taskCmd) {
-    Write-Host "Installing Taskfile CLI (go-task)..." -ForegroundColor Cyan
-    go install github.com/go-task/task/v3/cmd/task@latest
-}
-
-# 2. Check & Install Required System Tools if requested
+# 1. Check & Install Required System Tools if requested
 if ($InstallTools) {
     Write-Host "Installing missing required system toolchains via winget..." -ForegroundColor Yellow
 
@@ -57,8 +43,22 @@ if ($InstallTools) {
         winget install Ninja-build.Ninja --accept-source-agreements --accept-package-agreements
     }
     if (-not (Get-Command "wails3" -ErrorAction SilentlyContinue)) {
-        Write-Host "Installing Wails v3 CLI..." -ForegroundColor Cyan
-        go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+        $wailsVersion = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3 2>$null).Trim()
+        if (-not $wailsVersion) { $wailsVersion = "latest" }
+        Write-Host "Installing Wails v3 CLI ($wailsVersion)..." -ForegroundColor Cyan
+        go install "github.com/wailsapp/wails/v3/cmd/wails3@$wailsVersion"
+    }
+
+    # Warn if MSVC C++ Build Tools are missing (required for native WinRT bridge).
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    $hasMsvc = [bool](Get-Command "cl.exe" -ErrorAction SilentlyContinue)
+    if (-not $hasMsvc -and (Test-Path $vswhere)) {
+        $vsPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null)
+        if ($vsPath -and (Test-Path $vsPath)) { $hasMsvc = $true }
+    }
+    if (-not $hasMsvc) {
+        Write-Warning "MSVC C++ Build Tools and Windows SDK were not detected. Install them manually before building native code:"
+        Write-Host "  winget install Microsoft.VisualStudio.2022.BuildTools --override `"--add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.Windows11SDK.22621 --passive`"" -ForegroundColor DarkGray
     }
 }
 
@@ -113,7 +113,11 @@ if ($LASTEXITCODE -ne 0) {
 
 # 5. Configure CMake Native Build Directory
 Write-Host "Configuring CMake native C++ build tree..." -ForegroundColor Cyan
-cmake -B build/native -S backend/services/native
+if (Get-Command "ninja" -ErrorAction SilentlyContinue) {
+    cmake -B build/native -S backend/services/native -G Ninja -DCMAKE_BUILD_TYPE=Release
+} else {
+    cmake -B build/native -S backend/services/native -A x64
+}
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] Failed to configure CMake." -ForegroundColor Red
     exit 1
