@@ -40,9 +40,14 @@ tasks:
     silent: true
 
   dev:
-    desc: Start live development server (supports --no-build, --profile, --frontend)
+    desc: Start dev session with island, DevTest panel, and Vite HMR (supports --no-build, --profile, --no-hmr)
     cmds:
       - cmd.exe /c "scripts.bat dev {{.CLI_ARGS}}"
+
+  web:
+    desc: Start standalone Vite frontend dev server on http://localhost:9245
+    cmds:
+      - cmd.exe /c "scripts.bat web"
 
   showcase:
     desc: Start live development server with in-app Showcase Studio enabled
@@ -76,7 +81,7 @@ tasks:
       - cmd.exe /c "scripts.bat run {{.CLI_ARGS}}"
 
   test:
-    desc: Build and launch test suite binary with DevTest panel (supports --no-build)
+    desc: Alias for dev (supports --no-build, --profile, --no-hmr)
     cmds:
       - cmd.exe /c "scripts.bat test {{.CLI_ARGS}}"
 

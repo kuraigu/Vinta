@@ -9,6 +9,10 @@ on:
     types: [created]
   workflow_dispatch:
 
+concurrency:
+  group: issue-triage
+  cancel-in-progress: false
+
 permissions:
   issues: write
   pull-requests: read

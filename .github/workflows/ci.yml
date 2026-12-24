@@ -65,5 +65,8 @@ jobs:
       - name: Run Full Lint Suite (Go, C++, Frontend, Themes, Locales)
         run: .\scripts.bat lint --ci
 
+      - name: Run Go Unit Tests
+        run: go test ./...
+
       - name: Build Application Verification
         run: .\scripts.bat build

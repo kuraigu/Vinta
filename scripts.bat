@@ -66,103 +66,112 @@ if "%~1"=="kill" (
 )
 
 if "%~1"=="icon" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat icon
+        echo Generates multi-resolution build\windows\icon.ico from build\appicon.png.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat icon
+        echo Generates multi-resolution build\windows\icon.ico from build\appicon.png.
+        exit /b 0
+    )
     call :generate_icon
     exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="bindings" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat bindings
+        echo Generates TypeScript bindings in frontend\bindings from Go backend services.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat bindings
+        echo Generates TypeScript bindings in frontend\bindings from Go backend services.
+        exit /b 0
+    )
     call :generate_bindings
     exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="syso" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat syso
+        echo Generates wails_windows_amd64.syso Windows resource file.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat syso
+        echo Generates wails_windows_amd64.syso Windows resource file.
+        exit /b 0
+    )
     call :generate_syso
     exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="build-native" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat build-native
+        echo Builds the native C++/WinRT bridge DLL using CMake.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat build-native
+        echo Builds the native C++/WinRT bridge DLL using CMake.
+        exit /b 0
+    )
     call :kill_app
     call :build_native
     exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="build-frontend" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat build-frontend
+        echo Regenerates bindings, checks tokens, and builds frontend\dist via Vite.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat build-frontend
+        echo Regenerates bindings, checks tokens, and builds frontend\dist via Vite.
+        exit /b 0
+    )
     call :generate_bindings
     if errorlevel 1 exit /b !ERRORLEVEL!
     call :build_frontend
     exit /b !ERRORLEVEL!
 )
 
+if "%~1"=="web" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat web
+        echo Starts the standalone Vite frontend dev server on http://localhost:9245.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat web
+        echo Starts the standalone Vite frontend dev server on http://localhost:9245.
+        exit /b 0
+    )
+    pushd "%~dp0frontend"
+    call npm run dev -- --port 9245 --strictPort
+    set "ERR=!ERRORLEVEL!"
+    popd
+    exit /b !ERR!
+)
+
 if "%~1"=="dev" (
-    if "%~2"=="frontend" (
-        pushd "%~dp0frontend"
-        call npm run dev -- --port 9245 --strictPort
-        set "ERR=!ERRORLEVEL!"
-        popd
-        exit /b !ERR!
-    )
-    if "%~2"=="--frontend" (
-        pushd "%~dp0frontend"
-        call npm run dev -- --port 9245 --strictPort
-        set "ERR=!ERRORLEVEL!"
-        popd
-        exit /b !ERR!
-    )
-
-    set "DO_BUILD_NATIVE=1"
-    set "DO_PROFILE=0"
-    for %%A in (%2 %3 %4) do (
-        if "%%~A"=="--help" (
-            echo Usage: scripts.bat dev [--no-build] [--profile] [--frontend]
-            exit /b 0
-        ) else if "%%~A"=="-h" (
-            echo Usage: scripts.bat dev [--no-build] [--profile] [--frontend]
-            exit /b 0
-        ) else if "%%~A"=="no_build" (
-            set "DO_BUILD_NATIVE=0"
-        ) else if "%%~A"=="--no-build" (
-            set "DO_BUILD_NATIVE=0"
-        ) else if "%%~A"=="profile" (
-            set "DO_PROFILE=1"
-        ) else if "%%~A"=="--profile" (
-            set "DO_PROFILE=1"
-        ) else (
-            echo Error: Unknown argument '%%~A' for 'dev'.
-            echo Allowed options for 'dev': [--no-build ^| --profile ^| --frontend]
-            exit /b 1
-        )
-    )
-
-    call :kill_app
-    if "!DO_BUILD_NATIVE!"=="1" (
-        call :build_native
-        if errorlevel 1 exit /b !ERRORLEVEL!
-    )
-    call :generate_syso
-    if errorlevel 1 exit /b !ERRORLEVEL!
-    set "VINTA_SHOWCASE="
-    set "VINTA_NO_DEVTEST="
-    if "!DO_PROFILE!"=="1" (
-        set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222"
-        echo Remote debugging enabled: edge://inspect ^(port 9222^)
-    ) else (
-        set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="
-    )
-    echo Dev server: http://localhost:9245
-    wails3 dev -config ./build/config.yml -port 9245
-    set "DEV_ERR=!ERRORLEVEL!"
-    if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
-    exit /b !DEV_ERR!
+    call :run_dev %2 %3 %4 %5
+    exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="showcase" (
     call :kill_app
-    call :build_native
-    if errorlevel 1 exit /b !ERRORLEVEL!
-    call :generate_syso
-    if errorlevel 1 exit /b !ERRORLEVEL!
     set "VINTA_SHOWCASE=1"
     set "VINTA_NO_DEVTEST="
+    set "VINTA_DEV_SESSION=1"
+    set "VINTA_SKIP_NATIVE="
     wails3 dev -config ./build/config.yml -port 9245
     set "DEV_ERR=!ERRORLEVEL!"
     if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
@@ -233,6 +242,10 @@ if "%~1"=="run" (
     ) else (
         if "!DO_BUILD!"=="0" (
             if defined FRONTEND_DEVSERVER_URL (
+                call :wait_for_vite
+                "build\bin\Vinta.exe"
+            ) else if defined VINTA_DEV_SESSION (
+                call :wait_for_vite
                 "build\bin\Vinta.exe"
             ) else (
                 set "VINTA_NO_DEVTEST=1"
@@ -247,31 +260,8 @@ if "%~1"=="run" (
 )
 
 if "%~1"=="test" (
-    set "DO_BUILD=1"
-    for %%A in (%2 %3) do (
-        if "%%~A"=="--help" (
-            echo Usage: scripts.bat test [--no-build]
-            exit /b 0
-        ) else if "%%~A"=="-h" (
-            echo Usage: scripts.bat test [--no-build]
-            exit /b 0
-        ) else if "%%~A"=="no_build" (
-            set "DO_BUILD=0"
-        ) else if "%%~A"=="--no-build" (
-            set "DO_BUILD=0"
-        ) else (
-            echo Error: Unknown argument '%%~A' for 'test'.
-            echo Allowed options for 'test': [--no-build]
-            exit /b 1
-        )
-    )
-    call :kill_app
-    if "!DO_BUILD!"=="1" (
-        call :do_build 1
-        if errorlevel 1 exit /b !ERRORLEVEL!
-    )
-    start "" "build\bin\Vinta.exe"
-    exit /b 0
+    call :run_dev %2 %3 %4 %5
+    exit /b !ERRORLEVEL!
 )
 
 if "%~1"=="lint" (
@@ -365,7 +355,17 @@ if "%~1"=="lint" (
 )
 
 if "%~1"=="check-themes" (
-    call :check_themes %2 %3
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat check-themes
+        echo Audits theme presets against dark-gold and validates --vinta-* CSS tokens.
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat check-themes
+        echo Audits theme presets against dark-gold and validates --vinta-* CSS tokens.
+        exit /b 0
+    )
+    call :check_themes
     exit /b !ERRORLEVEL!
 )
 
@@ -496,13 +496,14 @@ echo Commands:
 echo   doctor                   Checks development environment toolchains and dependencies
 echo   setup [--install-tools]  Sets up and configures the developer environment
 echo   kill                     Terminates any running Vinta.exe processes
-echo   dev [--no-build^|--profile^|--frontend]  Runs Vite / Wails live development server
+echo   dev [--no-build^|--profile^|--no-hmr]  Runs dev session (island + DevTest + Vite HMR)
+echo   test [--no-build^|--profile^|--no-hmr] Alias for dev (island + DevTest + Vite HMR)
+echo   web                      Runs standalone Vite frontend dev server on http://localhost:9245
 echo   showcase                 Runs live development server with Showcase Studio enabled
 echo   build [--dev]            Builds binary (production by default, or devtest with --dev)
 echo   build-native             Builds native C++/WinRT bridge DLL
 echo   build-frontend           Builds frontend production bundle using Vite
 echo   run [--no-build] [--debug]  Runs binary (optionally skip build, optionally enable debug mode)
-echo   test [--no-build]        Runs test suite with DevTest panel
 echo   icon                     Generates build\windows\icon.ico from build\appicon.png
 echo   bindings                 Generates TypeScript bindings for frontend from Go backend
 echo   syso                     Generates Windows syso resource file
@@ -530,10 +531,91 @@ exit /b 1
 taskkill /IM Vinta.exe /F /T >nul 2>&1
 exit /b 0
 
+:run_dev
+set "DO_BUILD_NATIVE=1"
+set "DO_PROFILE=0"
+set "DO_FRONTEND=0"
+set "DO_HMR=1"
+for %%A in (%*) do (
+    if "%%~A"=="--help" (
+        echo Usage: scripts.bat dev [--no-build] [--profile] [--no-hmr]
+        echo Starts dev mode ^(island + DevTest panel + Vite HMR^). Pass --no-hmr to skip Vite/wails3 watcher. Use 'scripts.bat web' for browser-only Vite.
+        exit /b 0
+    ) else if "%%~A"=="-h" (
+        echo Usage: scripts.bat dev [--no-build] [--profile] [--no-hmr]
+        echo Starts dev mode ^(island + DevTest panel + Vite HMR^). Pass --no-hmr to skip Vite/wails3 watcher. Use 'scripts.bat web' for browser-only Vite.
+        exit /b 0
+    ) else if "%%~A"=="frontend" (
+        set "DO_FRONTEND=1"
+    ) else if "%%~A"=="--frontend" (
+        set "DO_FRONTEND=1"
+    ) else if "%%~A"=="no_build" (
+        set "DO_BUILD_NATIVE=0"
+    ) else if "%%~A"=="--no-build" (
+        set "DO_BUILD_NATIVE=0"
+    ) else if "%%~A"=="profile" (
+        set "DO_PROFILE=1"
+    ) else if "%%~A"=="--profile" (
+        set "DO_PROFILE=1"
+    ) else if "%%~A"=="--no-hmr" (
+        set "DO_HMR=0"
+    ) else (
+        echo Error: Unknown argument '%%~A' for 'dev'.
+        echo Allowed options for 'dev': [--no-build ^| --profile ^| --no-hmr]
+        exit /b 1
+    )
+)
+
+if "!DO_FRONTEND!"=="1" (
+    pushd "%~dp0frontend"
+    call npm run dev -- --port 9245 --strictPort
+    set "ERR=!ERRORLEVEL!"
+    popd
+    exit /b !ERR!
+)
+
+call :kill_app
+set "VINTA_SHOWCASE="
+set "VINTA_NO_DEVTEST="
+set "VINTA_DEV_SESSION=1"
+if "!DO_BUILD_NATIVE!"=="0" (
+    set "VINTA_SKIP_NATIVE=1"
+) else (
+    set "VINTA_SKIP_NATIVE="
+)
+if "!DO_PROFILE!"=="1" (
+    set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222"
+    echo Remote debugging enabled: edge://inspect ^(port 9222^)
+) else (
+    set "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="
+)
+if "!DO_HMR!"=="0" (
+    if "!DO_BUILD_NATIVE!"=="1" (
+        call :do_build 1
+        if errorlevel 1 exit /b !ERRORLEVEL!
+    )
+    start "" "build\bin\Vinta.exe"
+    exit /b 0
+)
+echo Dev server: http://localhost:9245
+wails3 dev -config ./build/config.yml -port 9245
+set "DEV_ERR=!ERRORLEVEL!"
+if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
+exit /b !DEV_ERR!
+
+:wait_for_vite
+powershell.exe -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('localhost', 9245); $c.Close(); exit 0 } catch { Start-Sleep -Milliseconds 250 } }; exit 0"
+exit /b 0
+
 :build_native
 echo Building native C++/WinRT bridge via CMake...
 if not exist "build\native" (
-    cmake -B build\native -S backend\services\native -G "Visual Studio 18 2026" -A x64
+    where ninja >nul 2>&1
+    if not errorlevel 1 (
+        cmake -B build\native -S backend\services\native -G Ninja -DCMAKE_BUILD_TYPE=Release
+    ) else (
+        cmake -B build\native -S backend\services\native -A x64
+    )
     if errorlevel 1 exit /b !ERRORLEVEL!
 )
 cmake --build build\native --config Release
@@ -564,7 +646,7 @@ exit /b !ERR!
 :check_themes
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pack-theme.ps1" -CheckOnly
 if errorlevel 1 exit /b !ERRORLEVEL!
-node "%~dp0scripts\check-tokens.js" %1 %2
+node "%~dp0scripts\check-tokens.js"
 exit /b !ERRORLEVEL!
 
 :generate_syso
@@ -575,8 +657,12 @@ exit /b !ERRORLEVEL!
 set "IS_DEV=%~1"
 for /f "usebackq delims=" %%T in (`powershell.exe -NoProfile -Command "[int64]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"`) do set "BUILD_START_MS=%%T"
 call :kill_app
-call :build_native
-if errorlevel 1 exit /b !ERRORLEVEL!
+if "!VINTA_SKIP_NATIVE!"=="1" (
+    echo Skipping native C++/WinRT bridge build ^(--no-build^).
+) else (
+    call :build_native
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
 call :generate_icon
 if errorlevel 1 exit /b !ERRORLEVEL!
 call :generate_bindings
@@ -612,12 +698,15 @@ if not errorlevel 1 (
     set "CLANG_FMT=C:\Program Files\LLVM\bin\clang-format.exe"
 )
 if defined CLANG_FMT (
-    for %%f in (backend\services\native\*.cpp backend\services\native\*.h) do (
-        if "!IS_CI!"=="1" (
-            "!CLANG_FMT!" --dry-run --Werror "%%f"
-            if errorlevel 1 exit /b !ERRORLEVEL!
-        ) else (
-            "!CLANG_FMT!" -i "%%f"
+    for /r "backend\services\native" %%f in (*.cpp *.h) do (
+        echo %%f | findstr /i "\\build\\" >nul
+        if errorlevel 1 (
+            if "!IS_CI!"=="1" (
+                "!CLANG_FMT!" --dry-run --Werror "%%f"
+                if errorlevel 1 exit /b !ERRORLEVEL!
+            ) else (
+                "!CLANG_FMT!" -i "%%f"
+            )
         )
     )
 ) else (
