@@ -4,11 +4,11 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Check, Copy, Cpu, LogOut, Terminal } from 'lucide-svelte'
+  import { Check, Copy, Cpu, LogOut } from 'lucide-svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingItem from '../SettingItem.svelte'
   import BentoCard from '../../BentoCard.svelte'
-  import BrandLogo, { type BrandLogoName } from '../../BrandLogo.svelte'
+  import BrandLogo, { type BrandLogoName } from '../../icons/BrandLogo.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import { tStore } from '../../../store'
   import {
@@ -134,8 +134,10 @@
       <SettingItem
         label="@{$githubStatusStore.username}"
         description={$tStore('common.connected')}
-        icon={Terminal}
       >
+        {#snippet iconSlot()}
+          <BrandLogo name="github" size={16} />
+        {/snippet}
         <button
           type="button"
           class="account-ghost-btn danger"
@@ -149,9 +151,11 @@
       <SettingItem
         label={$tStore('account.github_title')}
         description={$tStore('account.github_desc')}
-        icon={Terminal}
         flexCol={true}
       >
+        {#snippet iconSlot()}
+          <BrandLogo name="github" size={16} />
+        {/snippet}
         <div class="account-gh-stack">
           <div class="account-gh-actions">
             <button

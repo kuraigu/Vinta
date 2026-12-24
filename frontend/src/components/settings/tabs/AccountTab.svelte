@@ -7,7 +7,6 @@
   import { onMount } from 'svelte'
   import {
     AlertTriangle,
-    Cloud,
     CloudDownload,
     CloudUpload,
     LogOut
@@ -15,7 +14,7 @@
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingItem from '../SettingItem.svelte'
   import BentoCard from '../../BentoCard.svelte'
-  import BrandLogo from '../../BrandLogo.svelte'
+  import BrandLogo from '../../icons/BrandLogo.svelte'
   import { tStore } from '../../../store'
   import {
     googleAccountStore,
@@ -88,8 +87,10 @@
         description="{$googleAccountStore.email} · {formatSyncTime(
           $googleAccountStore.lastCloudSyncAt
         )}"
-        icon={Cloud}
       >
+        {#snippet iconSlot()}
+          <BrandLogo name="google" size={16} />
+        {/snippet}
         <button
           type="button"
           class="account-ghost-btn danger"
@@ -132,9 +133,11 @@
       <SettingItem
         label={$tStore('account.google_title')}
         description={$tStore('account.google_desc')}
-        icon={Cloud}
         flexCol={true}
       >
+        {#snippet iconSlot()}
+          <BrandLogo name="google" size={16} />
+        {/snippet}
         <button
           type="button"
           class="oauth-brand-btn google"

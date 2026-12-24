@@ -19,6 +19,7 @@
     type SettingButtonStatus
   } from '../SettingActionButton.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
+  import { loadedLocaleVersionStore } from '../../../services/i18n'
   import {
     localeStore,
     availableLocalesStore,
@@ -45,9 +46,10 @@
     }))
   )
 
-  let activeLocaleMeta = $derived(
-    getLocaleMetadata($localeStore, $customCatalogsStore)
-  )
+  let activeLocaleMeta = $derived.by(() => {
+    void $loadedLocaleVersionStore
+    return getLocaleMetadata($localeStore, $customCatalogsStore)
+  })
 
   async function handleOpenLocalesFolder() {
     await openTranslationsFolder()

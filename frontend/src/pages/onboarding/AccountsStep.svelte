@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AlertTriangle, Cloud, Cpu, LogOut, Terminal } from 'lucide-svelte'
+  import { AlertTriangle, Cpu, LogOut } from 'lucide-svelte'
   import { tStore } from '../../store'
   import {
     aiAgentIntegrationsStore,
@@ -16,7 +16,7 @@
   import BentoCard from '../../components/BentoCard.svelte'
   import BrandLogo, {
     type BrandLogoName
-  } from '../../components/BrandLogo.svelte'
+  } from '../../components/icons/BrandLogo.svelte'
   import SettingItem from '../../components/settings/SettingItem.svelte'
 
   let isGoogleBusy = $state(false)
@@ -94,11 +94,13 @@
 <BentoCard variant="group">
   {#if $googleAccountStore.connected}
     <SettingItem
-      icon={Cloud}
-      badgeColor="blue"
+      badgeColor="surface"
       label={$googleAccountStore.name || $googleAccountStore.email}
       description={$googleAccountStore.email}
     >
+      {#snippet iconSlot()}
+        <BrandLogo name="google" size={16} />
+      {/snippet}
       <button
         type="button"
         class="onboarding-account-ghost-btn danger"
@@ -110,12 +112,14 @@
     </SettingItem>
   {:else}
     <SettingItem
-      icon={Cloud}
-      badgeColor="blue"
+      badgeColor="surface"
       label={$tStore('account.google_title')}
       description={$tStore('onboarding.accounts_google_desc')}
       flexCol={true}
     >
+      {#snippet iconSlot()}
+        <BrandLogo name="google" size={16} />
+      {/snippet}
       <button
         type="button"
         class="onboarding-oauth-btn google"
@@ -145,11 +149,13 @@
 <BentoCard variant="group">
   {#if $githubStatusStore.connected}
     <SettingItem
-      icon={Terminal}
-      badgeColor="purple"
+      badgeColor="surface"
       label={`@${$githubStatusStore.username}`}
       description={$tStore('common.connected')}
     >
+      {#snippet iconSlot()}
+        <BrandLogo name="github" size={16} />
+      {/snippet}
       <button
         type="button"
         class="onboarding-account-ghost-btn danger"
@@ -161,12 +167,14 @@
     </SettingItem>
   {:else}
     <SettingItem
-      icon={Terminal}
-      badgeColor="purple"
+      badgeColor="surface"
       label={$tStore('account.github_title')}
       description={$tStore('onboarding.accounts_github_desc')}
       flexCol={true}
     >
+      {#snippet iconSlot()}
+        <BrandLogo name="github" size={16} />
+      {/snippet}
       <button
         type="button"
         class="onboarding-oauth-btn github"

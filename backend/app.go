@@ -286,8 +286,15 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(_ *application.WindowEvent) {
 			if h := uintptr(win.NativeWindow()); h != 0 {
 				applyInit(h)
+				if a.IsTestMode() {
+					_, _, _ = procSetLayeredWindowAttrs.Call(h, 0, 255, 2)
+					_, _, _ = procShowWindow.Call(h, 4) // SW_SHOWNOACTIVATE
+				}
 			}
 			services.SetFrontendReady(true)
+			if a.IsTestMode() && a.window != nil {
+				a.window.Show()
+			}
 		})
 		win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
 			a.stopWindowsDND()
@@ -313,6 +320,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			a.initialShowOnce.Do(func() {
 				if h := a.getHwnd(); h != 0 {
 					_, _, _ = procSetLayeredWindowAttrs.Call(h, 0, 255, 2)
+					_, _, _ = procShowWindow.Call(h, 4) // SW_SHOWNOACTIVATE
 				}
 				if a.window != nil {
 					a.window.Show()

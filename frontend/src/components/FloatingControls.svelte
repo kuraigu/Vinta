@@ -6,7 +6,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { EyeOff, Minimize2, Pin, Power } from 'lucide-svelte'
-  import { AppControls } from '../utils/AppControls.svelte'
+  import { AppControls } from '../utils/navigation'
   import DockButton from './DockButton.svelte'
   import {
     wakeMethodStore,
@@ -48,7 +48,7 @@
   tabindex="-1"
 >
   {#if $clickOutsideMinimizeStore}
-    <div class="button-wrapper">
+    <div class="button-wrapper" data-control="pin">
       <DockButton
         shape="rounded"
         active={$overlayPinnedStore}
@@ -65,7 +65,7 @@
     </div>
   {/if}
 
-  <div class="button-wrapper">
+  <div class="button-wrapper" data-control="minimize">
     <DockButton
       shape="rounded"
       tooltip={$tStore('controls.minimize')}
@@ -78,7 +78,7 @@
   </div>
 
   {#if !$isUndockedStore}
-    <div class="button-wrapper">
+    <div class="button-wrapper" data-control="hide">
       <DockButton
         shape="rounded"
         tooltip={$tStore('common.hide')}
@@ -93,7 +93,7 @@
 
   <div class="controls-divider" aria-hidden="true"></div>
 
-  <div class="button-wrapper">
+  <div class="button-wrapper" data-control="quit">
     <DockButton
       shape="rounded"
       variant="danger"

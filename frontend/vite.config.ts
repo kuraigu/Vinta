@@ -141,7 +141,7 @@ export default defineConfig(({ command }) => ({
     )
   },
   server: {
-    host: 'localhost',
+    host: '127.0.0.1',
     port: Number(process.env.WAILS_VITE_PORT) || 9245,
     strictPort: true
   },
@@ -171,7 +171,12 @@ export default defineConfig(({ command }) => ({
             return 'vendor-wails'
           if (normalized.includes('node_modules/lucide-svelte'))
             return 'vendor-icons'
-          if (normalized.includes('src/locales/')) return 'locales'
+          if (normalized.includes('src/locales/en-GB.json'))
+            return 'locale-en-gb'
+          if (normalized.includes('src/locales/de.json')) return 'locale-de'
+          if (normalized.includes('src/locales/fil.json')) return 'locale-fil'
+          if (normalized.includes('src/locales/uk.json')) return 'locale-uk'
+          if (normalized.includes('src/locales/')) return 'locale-en'
           if (normalized.includes('src/devtest/ShowcaseDevControls'))
             return 'devtest-showcase'
           if (normalized.includes('src/devtest/VirtualCursor'))
@@ -205,9 +210,18 @@ export default defineConfig(({ command }) => ({
             normalized.includes('src/pages/MediaPage') ||
             normalized.includes('src/pages/PerformancePage') ||
             normalized.includes('src/pages/FileShelfPage') ||
-            normalized.includes('src/pages/CalculatorPage')
+            normalized.includes('src/pages/CalculatorPage') ||
+            normalized.includes('src/pages/AudioMixerPage') ||
+            normalized.includes('src/pages/GameModePage') ||
+            normalized.includes('src/pages/WebAppPage')
           ) {
             return 'page-utilities'
+          }
+          if (
+            normalized.includes('src/pages/OnboardingPage') ||
+            normalized.includes('src/pages/onboarding/')
+          ) {
+            return 'page-onboarding'
           }
         }
       }

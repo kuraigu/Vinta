@@ -8,10 +8,6 @@
 import { writable, derived, get } from 'svelte/store'
 import { localeStore } from '../stores/settings'
 import enCatalog from '../locales/en.json'
-import enGbCatalog from '../locales/en-GB.json'
-import deCatalog from '../locales/de.json'
-import filCatalog from '../locales/fil.json'
-import ukCatalog from '../locales/uk.json'
 import {
   GetCustomLocales,
   OpenLocalesFolder
@@ -48,14 +44,65 @@ export const BUILTIN_LOCALES: LocaleOption[] = [
 type TranslationCatalog = Record<string, any>
 
 const embeddedCatalogs: Record<string, TranslationCatalog> = {
-  en: enCatalog,
-  'en-gb': enGbCatalog,
-  'en-GB': enGbCatalog,
-  fil: filCatalog,
-  tl: filCatalog,
-  de: deCatalog,
-  uk: ukCatalog
+  en: enCatalog
 }
+
+const localeLoaders: Record<string, () => Promise<{ default: TranslationCatalog }>> = {
+  'en-gb': () => import('../locales/en-GB.json'),
+  fil: () => import('../locales/fil.json'),
+  tl: () => import('../locales/fil.json'),
+  de: () => import('../locales/de.json'),
+  uk: () => import('../locales/uk.json')
+}
+
+const inFlightLocaleLoads = new Map<string, Promise<void>>()
+export const loadedLocaleVersionStore = writable<number>(0)
+
+/**
+ * Ensures a built-in locale catalog is dynamically imported and cached.
+ */
+export function ensureLocaleLoaded(locale: string): Promise<void> {
+  const normalized = (locale || 'en').toLowerCase()
+  if (normalized === 'en' || embeddedCatalogs[normalized]) {
+    return Promise.resolve()
+  }
+  const loader =
+    localeLoaders[normalized] ||
+    (normalized.includes('-') ? localeLoaders[normalized.split('-')[0]] : undefined)
+  if (!loader) {
+    return Promise.resolve()
+  }
+  const existing = inFlightLocaleLoads.get(normalized)
+  if (existing) return existing
+
+  const task = loader()
+    .then((mod) => {
+      const data = mod.default
+      embeddedCatalogs[normalized] = data
+      embeddedCatalogs[locale] = data
+      if (normalized === 'fil' || normalized === 'tl') {
+        embeddedCatalogs.fil = data
+        embeddedCatalogs.tl = data
+      }
+      if (normalized === 'en-gb') {
+        embeddedCatalogs['en-GB'] = data
+      }
+      loadedLocaleVersionStore.update((v) => v + 1)
+    })
+    .catch(() => {})
+    .finally(() => {
+      inFlightLocaleLoads.delete(normalized)
+    })
+
+  inFlightLocaleLoads.set(normalized, task)
+  return task
+}
+
+localeStore.subscribe((locale) => {
+  if (locale && locale.toLowerCase() !== 'en') {
+    void ensureLocaleLoaded(locale)
+  }
+})
 
 /** Reactive store for custom drop-in translations loaded from disk */
 export const customCatalogsStore = writable<Record<string, TranslationCatalog>>(
@@ -189,7 +236,7 @@ export function t(
  * Re-evaluates automatically when the language is changed or custom translations reload.
  */
 export const tStore = derived(
-  [localeStore, customCatalogsStore],
+  [localeStore, customCatalogsStore, loadedLocaleVersionStore],
   ([$locale, $customCatalogs]) => {
     return (key: string, params?: Record<string, string | number>): string =>
       lookupTranslation($locale || 'en', $customCatalogs, key, params)

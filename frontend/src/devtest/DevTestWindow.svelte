@@ -67,11 +67,22 @@
     { value: 'media', label: 'Media Player' },
     { value: 'notifications', label: 'Notifications' },
     { value: 'notes', label: 'Scratchpad' },
+    { value: 'flashcards', label: 'Flashcards' },
+    { value: 'habits', label: 'Routines / Habits' },
+    { value: 'fileshelf', label: 'File Shelf' },
+    { value: 'clipboard', label: 'Clipboard' },
+    { value: 'capture', label: 'Capture & Record' },
+    { value: 'calculator', label: 'Calculator' },
+    { value: 'timer', label: 'Timer & Alarm' },
+    { value: 'audiomixer', label: 'Audio Mixer' },
+    { value: 'gamemode', label: 'Game Mode' },
+    { value: 'performance', label: 'Performance' },
+    { value: 'devhub', label: 'DevHub' },
+    { value: 'actioncenter', label: 'Action Center' },
+    { value: 'webapps', label: 'Web Apps' },
     { value: 'apps', label: 'App Launcher' },
     { value: 'settings', label: 'Settings' },
-    { value: 'fileshelf', label: 'File Shelf' },
-    { value: 'calculator', label: 'Calculator' },
-    { value: 'timer', label: 'Timer & Alarm' }
+    { value: 'onboarding', label: 'Onboarding' }
   ]
 
   function emitNavigate(mode: string, expand: boolean) {
@@ -89,11 +100,22 @@
       newMode === 'fileshelf' ||
       newMode === 'notes' ||
       newMode === 'apps' ||
-      newMode === 'settings'
+      newMode === 'settings' ||
+      newMode === 'flashcards' ||
+      newMode === 'habits' ||
+      newMode === 'audiomixer' ||
+      newMode === 'capture' ||
+      newMode === 'devhub' ||
+      newMode === 'gamemode' ||
+      newMode === 'onboarding'
     ) {
       isExpandedMode = true
     }
     emitNavigate(newMode, isExpandedMode)
+  }
+
+  function triggerOmniSearch() {
+    Events.Emit('vinta:toggle-omni-search')
   }
 
   function toggleExpandedMode() {
@@ -406,6 +428,43 @@
             bind:value={targetMode}
             onChange={handlePageSelect}
           />
+        </div>
+        <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
+          <button
+            type="button"
+            class="copy-selector-btn"
+            onclick={triggerOmniSearch}
+          >
+            Omni-Search
+          </button>
+          <button
+            type="button"
+            class="copy-selector-btn"
+            onclick={() => handlePageSelect('flashcards')}
+          >
+            Flashcards
+          </button>
+          <button
+            type="button"
+            class="copy-selector-btn"
+            onclick={() => handlePageSelect('habits')}
+          >
+            Routines
+          </button>
+          <button
+            type="button"
+            class="copy-selector-btn"
+            onclick={() => handlePageSelect('gamemode')}
+          >
+            Game Mode
+          </button>
+          <button
+            type="button"
+            class="copy-selector-btn"
+            onclick={() => handlePageSelect('audiomixer')}
+          >
+            Mixer
+          </button>
         </div>
       </section>
 

@@ -32,7 +32,7 @@ dev_mode:
   executes:
     - cmd: cmd.exe /c scripts.bat build --dev
       type: blocking
-    - cmd: cmd.exe /c scripts.bat web
+    - cmd: npm --prefix frontend run dev -- --port 9245 --strictPort
       type: background
     - cmd: cmd.exe /c scripts.bat run --no-build
       type: primary

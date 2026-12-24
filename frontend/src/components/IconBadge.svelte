@@ -20,11 +20,11 @@
 </script>
 
 <script lang="ts">
-  import type { ComponentType, Snippet } from 'svelte'
+  import type { Component, ComponentType, Snippet } from 'svelte'
 
   interface Props {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon?: ComponentType<any>
+    icon?: Component<any> | ComponentType<any>
     color?: IconBadgeColor
     size?: IconBadgeSize
     iconSize?: number

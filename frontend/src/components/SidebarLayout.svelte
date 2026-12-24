@@ -4,14 +4,14 @@
   featuring a BentoCard sidebar with ScrollView overflow indicators and a flexible content pane.
 -->
 <script lang="ts" module>
-  import type { ComponentType } from 'svelte'
+  import type { Component, ComponentType } from 'svelte'
   import type { IconBadgeColor } from './IconBadge.svelte'
 
   export interface SidebarNavItem {
     id: string
     label: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon: ComponentType<any>
+    icon: Component<any> | ComponentType<any>
     badge?: IconBadgeColor
   }
 </script>

@@ -29,7 +29,7 @@
   import Zap from '~icons/fluent/flash-24-filled'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
-  import { AppControls } from '../utils/AppControls.svelte'
+  import { AppControls } from '../utils/navigation'
   import DockButton from './DockButton.svelte'
   import CustomContextMenu, {
     type ContextMenuItem

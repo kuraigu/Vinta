@@ -5,7 +5,7 @@ This directory contains PowerShell and Node.js automation scripts used by `Taskf
 ## Script Catalog
 
 ### `setup.ps1`
-First-time environment setup script. Checks required developer toolchains (Go 1.26+, Node.js 20+, CMake, MSVC Build Tools, Wails v3 CLI, and optional NSIS / LLVM `clang-format`), installs Taskfile if missing, restores frontend npm packages, and configures CMake.
+First-time environment setup script. Checks required developer toolchains (Go 1.26+, Node.js LTS, CMake, MSVC Build Tools, Wails v3 CLI pinned to `go.mod`, and optional NSIS / LLVM `clang-format`), restores frontend npm packages, and configures CMake.
 - Invocation: `.\scripts.bat setup [--install-tools]` or `task setup -- --install-tools`
 
 ### `doctor.ps1`
@@ -41,8 +41,20 @@ Generates multi-resolution Windows icon assets (`build/windows/icon.ico`) from `
 - Invocation: `task icon`
 
 ### `increment_build.ps1`
-Automatically increments the build metadata counter in `build/windows/info.json` during release builds.
-- Invocation: Executed automatically during `task build`
+Increments the local build sequence counter stored in `%APPDATA%\FreeMatrix Studios\Vinta\build_seq`.
+- Invocation: Executed automatically during `scripts.bat build` and `scripts.bat installer`.
+
+### `new-ui-item.js`
+Scaffolds a new component, widget, page, or overlay from `templates/`.
+- Invocation: `task new:component -- <Name>` (or `new:widget`, `new:page`, `new:overlay`) or `.\scripts.bat new-ui <type> <Name>`
+
+### `sign.ps1`
+Signs Windows binaries and installers using the configured code signing certificate thumbprint during release builds.
+- Invocation: Called by `.github/workflows/release.yml`.
+
+### `add_contributor.ps1`
+Adds or updates a contributor entry with a custom display name.
+- Invocation: `task contributor -- <username> <roles> <name>` or `.\scripts.bat contributor <username> <roles> <name>`
 
 ### `package_installer.ps1`
 Packages the release executable and native dependencies into a standalone NSIS installer (`build/bin/Vinta-Setup-x64.exe`).
@@ -50,7 +62,7 @@ Packages the release executable and native dependencies into a standalone NSIS i
 
 ## Development Workflow
 
-For daily development tasks, use `Taskfile` (`task dev`, `task run`, `task lint`, `task build`). Pass flags to Taskfile tasks using `--` (for example, `task lint -- --all`).
+For daily development tasks, use `Taskfile` (`task dev`, `task test`, `task dev -- --no-hmr`, `task web`, `task run`, `task lint`, `task build`). Pass flags to Taskfile tasks using `--` (for example, `task lint -- --all`).
 
 To view help for an individual task (single source of truth in `scripts.bat`):
 - `task <task> -- --help` (forwards `--help` to `scripts.bat`)
