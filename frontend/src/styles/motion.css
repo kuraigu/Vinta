@@ -1,0 +1,240 @@
+/* ============================================================================
+   Vinta Motion & Pure-CSS Effects
+   Compositor-only (transform + opacity) where possible, driven by theme tokens.
+   Honors both prefers-reduced-motion and Vinta's Low Spec mode.
+   ============================================================================ */
+
+/* Tactile hover & press feedback for interactive controls */
+.vinta-interactive {
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.vinta-interactive:hover:not(:disabled) {
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.vinta-interactive:active:not(:disabled) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
+}
+
+/* Smooth compositor-only left-to-right hover fill sweep */
+.vinta-fill-hover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.vinta-fill-hover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--vinta-fill-hover-bg, var(--vinta-contrast-hover));
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--vinta-duration-normal, 220ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.vinta-fill-hover:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* Shared CSS collapse / expand reveal (grid-template-rows + opacity) */
+.vinta-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  /* vinta-ignore: transition (intentional CSS grid-row collapse/expand morph) */
+  transition:
+    grid-template-rows var(--vinta-duration-normal, 220ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
+}
+
+.vinta-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.vinta-collapse > .vinta-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Panel, modal & view entry */
+@keyframes vinta-panel-in {
+  from {
+    opacity: 0;
+    transform: var(--vinta-panel-enter-transform, translateY(6px) scale(0.985));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vinta-panel-enter {
+  animation: vinta-panel-in var(--vinta-duration-normal, 220ms)
+    var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+/* One-shot subtle counter/streak pop */
+@keyframes vinta-num-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.fx-num-pop {
+  display: inline-block;
+  animation: vinta-num-pop var(--vinta-duration-normal, 220ms)
+    var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+/* One-shot subtle text reveal for hero/milestone headings */
+@keyframes vinta-text-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fx-text-reveal {
+  animation: vinta-text-reveal var(--vinta-duration-slow, 320ms)
+    var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+/* Theme-token-driven Emberglow text effect for single focal hero labels (e.g. Game Mode) */
+@keyframes fx-ember {
+  0% {
+    text-shadow:
+      0 -2px 6px color-mix(in srgb, var(--vinta-accent-warning) 85%, transparent),
+      0 -6px 14px
+        color-mix(in srgb, var(--vinta-accent-primary) 75%, transparent),
+      0 -12px 28px
+        color-mix(in srgb, var(--vinta-accent-danger) 55%, transparent);
+  }
+  100% {
+    text-shadow:
+      0 -3px 8px color-mix(in srgb, var(--vinta-accent-warning) 100%, transparent),
+      0 -9px 20px
+        color-mix(in srgb, var(--vinta-accent-primary) 90%, transparent),
+      0 -18px 36px
+        color-mix(in srgb, var(--vinta-accent-danger) 75%, transparent);
+  }
+}
+
+.fx-ember {
+  color: color-mix(in srgb, var(--vinta-accent-warning) 45%, var(--vinta-text-primary));
+  letter-spacing: 0.04em;
+  animation: fx-ember 1.7s ease-in-out infinite alternate;
+}
+
+/* Gentle active glow for single alert titles (e.g. alarm ringing / focus complete) */
+@keyframes fx-pulse-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 8px
+      color-mix(in srgb, var(--vinta-accent-primary) 35%, transparent);
+  }
+  50% {
+    text-shadow: 0 0 18px
+      color-mix(in srgb, var(--vinta-accent-primary) 75%, transparent);
+  }
+}
+
+.fx-pulse-glow {
+  animation: fx-pulse-glow 1.8s ease-in-out infinite;
+}
+
+/* One-shot pure-CSS celebration burst (zero JS/RAF loop) */
+@keyframes vinta-burst-particle {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle, 0deg)) translateY(0)
+      scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle, 0deg))
+      translateY(calc(-1 * var(--dist, 28px))) scale(0.4);
+  }
+}
+
+.vinta-burst {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vinta-burst-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--dot-color, var(--vinta-accent-primary));
+  pointer-events: none;
+  animation: vinta-burst-particle 520ms
+    var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+/* Global reduced-motion & Low Spec guardrails */
+@media (prefers-reduced-motion: reduce) {
+  .vinta-interactive,
+  .vinta-panel-enter,
+  .vinta-collapse,
+  .fx-num-pop,
+  .fx-text-reveal,
+  .fx-ember,
+  .fx-pulse-glow,
+  .vinta-burst-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vinta-interactive:hover:not(:disabled),
+  .vinta-interactive:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+html[data-low-spec='true'] .vinta-interactive,
+html[data-low-spec='true'] .vinta-panel-enter,
+html[data-low-spec='true'] .vinta-collapse,
+html[data-low-spec='true'] .fx-num-pop,
+html[data-low-spec='true'] .fx-text-reveal,
+html[data-low-spec='true'] .fx-ember,
+html[data-low-spec='true'] .fx-pulse-glow,
+html[data-low-spec='true'] .vinta-burst-dot {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-low-spec='true'] .vinta-interactive:hover:not(:disabled),
+html[data-low-spec='true'] .vinta-interactive:active:not(:disabled) {
+  transform: none !important;
+}

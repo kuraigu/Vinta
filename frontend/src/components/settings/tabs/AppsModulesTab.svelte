@@ -400,28 +400,30 @@
       />
     </button>
 
-    {#if dockPinnedExpanded}
-      <div class="dock-pin-chips-grid">
-        {#each PINNABLE_DOCK_CHIPS as def (def.id)}
-          {@const pinKey = def.id}
-          {@const IconComp = def.icon}
-          {@const isChecked =
-            pinKey === 'webapps'
-              ? $dockPinnedAppsStore.webapps !== false
-              : Boolean($dockPinnedAppsStore[pinKey])}
-          <button
-            type="button"
-            class="dock-pin-chip"
-            class:is-pinned={isChecked}
-            aria-pressed={isChecked}
-            onclick={() => toggleDockPinned(pinKey)}
-          >
-            <IconComp size={14} aria-hidden="true" />
-            <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
-          </button>
-        {/each}
+    <div class="vinta-collapse" class:is-open={dockPinnedExpanded}>
+      <div class="vinta-collapse-inner">
+        <div class="dock-pin-chips-grid">
+          {#each PINNABLE_DOCK_CHIPS as def (def.id)}
+            {@const pinKey = def.id}
+            {@const IconComp = def.icon}
+            {@const isChecked =
+              pinKey === 'webapps'
+                ? $dockPinnedAppsStore.webapps !== false
+                : Boolean($dockPinnedAppsStore[pinKey])}
+            <button
+              type="button"
+              class="dock-pin-chip"
+              class:is-pinned={isChecked}
+              aria-pressed={isChecked}
+              onclick={() => toggleDockPinned(pinKey)}
+            >
+              <IconComp size={14} aria-hidden="true" />
+              <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
+            </button>
+          {/each}
+        </div>
       </div>
-    {/if}
+    </div>
   </BentoCard>
 
   <SettingSectionHeader title={$tStore('settings.modules_clipboard')} />

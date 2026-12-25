@@ -50,7 +50,7 @@
   }
 </script>
 
-{#if decks.length > 0}
+{#if decks.length > 1}
   <div class="fc-deck-bar-row">
     <div
       bind:this={deckBarEl}

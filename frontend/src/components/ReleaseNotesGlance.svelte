@@ -159,16 +159,18 @@
       </button>
     </div>
 
-    {#if isExpanded}
-      <ul class="glance-highlights-list">
-        {#each highlights as bullet, idx (idx)}
-          <li class="glance-highlight-item">
-            <span class="highlight-dot"></span>
-            <span class="highlight-text">{bullet}</span>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+    <div class="vinta-collapse" class:is-open={isExpanded}>
+      <div class="vinta-collapse-inner">
+        <ul class="glance-highlights-list">
+          {#each highlights as bullet, idx (idx)}
+            <li class="glance-highlight-item">
+              <span class="highlight-dot"></span>
+              <span class="highlight-text">{bullet}</span>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    </div>
   </BentoCard>
 </div>
 

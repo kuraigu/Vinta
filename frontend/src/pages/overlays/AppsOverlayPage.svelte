@@ -682,7 +682,9 @@
       bind:this={searchInputRef}
       bind:value={searchQuery}
       placeholder={$tStore('apps.search_placeholder')}
-      maxWidth="148px"
+      collapsible={true}
+      shortcutHint="Ctrl+F"
+      maxWidth="180px"
     />
     {#if $appsOverlayTabStore === 'desktop'}
       <button

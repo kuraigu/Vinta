@@ -23,7 +23,8 @@
   border: 1px solid var(--vinta-border);
   border-radius: var(--vinta-radius-card);
   box-shadow: var(--vinta-dock-popover-shadow);
-  animation: vintaDrawerFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vintaDrawerFadeIn var(--vinta-duration-normal, 220ms)
+    var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* Overlay Variant (fullscreen sliding sheet inside an application page like Timer/Alarms) */
@@ -35,28 +36,29 @@
   justify-content: space-between;
   z-index: 50;
   border-radius: inherit;
-  animation: vintaDrawerSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vintaDrawerSlideUp var(--vinta-duration-normal, 220ms)
+    var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes vintaDrawerFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: var(--vinta-panel-enter-transform, translateY(6px) scale(0.985));
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 @keyframes vintaDrawerSlideUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

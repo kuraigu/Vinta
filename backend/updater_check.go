@@ -232,6 +232,19 @@ func (a *App) CheckForUpdates(force bool) (*UpdateCheckResult, error) {
 
 	// Block update checking on non-official builds unless explicitly configured for a custom repository
 	isOfficial := BuildType == "Official" || BuildType == "Release"
+	if !isOfficial {
+		if fake := strings.ToLower(strings.TrimSpace(GetEnvConfig("VINTA_DEV_FAKE_UPDATE"))); fake == "available" || fake == "ready" {
+			return &UpdateCheckResult{
+				Status:          fake,
+				UpdateAvailable: true,
+				CurrentVersion:  EffectiveAppVersion(),
+				LatestVersion:   "9.9.9-dev",
+				CheckedAt:       now,
+				Message:         "Simulated update state for local development.",
+				IsPortable:      isPortable,
+			}, nil
+		}
+	}
 	if !isOfficial && !isCustom {
 		return &UpdateCheckResult{
 			Status:          "dev-mode",

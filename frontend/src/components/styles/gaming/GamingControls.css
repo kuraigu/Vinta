@@ -139,16 +139,26 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity 0.15s ease;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .gaming-preset-chip:hover {
   color: var(--vinta-text-primary);
   border-color: var(--vinta-text-muted);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.gaming-preset-chip:active {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .gaming-preset-chip.is-active {
-  border-color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+  border-color: transparent;
   color: var(--vinta-accent-primary);
 }
 

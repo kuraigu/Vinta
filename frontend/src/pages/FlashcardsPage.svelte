@@ -515,20 +515,22 @@
       <PageHeader title={$tStore('flashcards.title')}>
         {#snippet actions()}
           {#if activeDeck}
-            <HeaderActionButton
-              variant="ghost"
-              tooltip={{
-                text: $tStore('flashcards.reverse_mode'),
-                position: 'bottom'
-              }}
-              ariaLabel={$tStore('flashcards.reverse_mode')}
-              onclick={() => {
-                reverseCards = !reverseCards
-                flipped = false
-              }}
-            >
-              <ArrowLeftRight size={16} />
-            </HeaderActionButton>
+            {#if activeTab === 'study'}
+              <HeaderActionButton
+                variant="ghost"
+                tooltip={{
+                  text: $tStore('flashcards.reverse_mode'),
+                  position: 'bottom'
+                }}
+                ariaLabel={$tStore('flashcards.reverse_mode')}
+                onclick={() => {
+                  reverseCards = !reverseCards
+                  flipped = false
+                }}
+              >
+                <ArrowLeftRight size={16} />
+              </HeaderActionButton>
+            {/if}
             <HeaderActionButton
               variant="ghost"
               tooltip={{

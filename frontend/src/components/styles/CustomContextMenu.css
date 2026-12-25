@@ -13,6 +13,9 @@
 }
 
 .ctx-item {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -29,19 +32,54 @@
   cursor: pointer;
   border-radius: 7px;
   pointer-events: auto;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.ctx-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--vinta-hover);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.ctx-item:hover::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .ctx-item:hover {
-  background: var(--vinta-hover);
   color: var(--vinta-text-primary);
+  transform: translateX(2px);
+}
+
+.ctx-item:active {
+  transform: translateX(1px) scale(0.98);
 }
 
 .ctx-item.danger {
   color: var(--vinta-accent-danger);
 }
 
-.ctx-item.danger:hover {
+.ctx-item.danger::before {
   background: var(--vinta-accent-danger-hover-bg);
+}
+
+.ctx-item.danger:hover {
   color: var(--vinta-accent-danger-hover-text);
 }
 
@@ -90,12 +128,28 @@
   }
 }
 
-:global(html[data-low-spec='true']) .ctx-menu {
+:global(html[data-low-spec='true']) .ctx-menu,
+:global(html[data-low-spec='true']) .ctx-item,
+:global(html[data-low-spec='true']) .ctx-item::before {
   animation: none !important;
+  transition: none !important;
+}
+
+:global(html[data-low-spec='true']) .ctx-item:hover,
+:global(html[data-low-spec='true']) .ctx-item:active {
+  transform: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ctx-menu {
+  .ctx-menu,
+  .ctx-item,
+  .ctx-item::before {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .ctx-item:hover,
+  .ctx-item:active {
+    transform: none !important;
   }
 }

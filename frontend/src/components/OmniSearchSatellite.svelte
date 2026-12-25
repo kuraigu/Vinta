@@ -16,6 +16,7 @@
     ArrowUpRight
   } from 'lucide-svelte'
   import SatelliteHost from './SatelliteHost.svelte'
+  import Keycaps from './Keycaps.svelte'
   import {
     createBuiltInApps,
     createQuickCommands,
@@ -578,9 +579,7 @@
         onkeydown={handleKeydown}
       />
       {#if !query}
-        <kbd class="omni-search-hotkey-badge" aria-hidden="true">
-          {$omniSearchHotkeyStore || 'Alt+Shift+P'}
-        </kbd>
+        <Keycaps shortcut={$omniSearchHotkeyStore || 'Alt+Shift+P'} />
       {/if}
       <button
         type="button"

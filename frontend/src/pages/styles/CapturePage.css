@@ -57,15 +57,19 @@
   text-overflow: ellipsis;
   min-inline-size: 0;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
 }
 
 .capture-tool-btn:hover {
   background: var(--vinta-hover);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
 }
 
 .capture-tool-btn:active {
-  transform: scale(0.97);
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .capture-tool-btn.is-recording {
@@ -141,15 +145,25 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--vinta-radius-card);
-  background: var(--vinta-surface-card);
-  border: 1px solid var(--vinta-border-light);
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
+}
+
+.capture-history-card:hover {
+  background: var(--vinta-contrast-hover);
 }
 
 .capture-history-thumb {
-  width: 84px;
-  height: 52px;
+  width: 96px;
+  height: 54px;
   border-radius: 6px;
-  object-fit: cover;
+  object-fit: contain;
+  background: var(--vinta-bg);
+  border: 1px solid var(--vinta-border-light);
   flex-shrink: 0;
 }
 
@@ -186,22 +200,27 @@
   background: transparent;
   color: var(--vinta-text-secondary);
   cursor: pointer;
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
 }
 
 .capture-mini-btn:hover {
   background: var(--vinta-contrast-hover);
   border-color: var(--vinta-border);
   color: var(--vinta-text-primary);
+  transform: scale(1.06);
 }
 
 .capture-mini-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
 }
 
 .capture-mini-btn.is-confirmed {
   color: var(--vinta-accent-success);
-  border-color: var(--vinta-accent-success);
+  background: color-mix(in srgb, var(--vinta-accent-success) 12%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-success) 32%, transparent);
 }
 
 .capture-mini-btn.is-stop,

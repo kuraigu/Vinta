@@ -1,4 +1,5 @@
 .vinta-segmented-control {
+  position: relative;
   display: inline-flex;
   align-items: stretch;
   flex-wrap: nowrap;
@@ -10,6 +11,30 @@
   padding: 2px;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.vinta-segment-indicator {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 1px;
+  height: calc(100% - 4px);
+  transform-origin: left center;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: var(--vinta-accent-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    transform var(--vinta-duration-normal, 220ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
+  will-change: transform, opacity;
+}
+
+.vinta-segment-indicator.visible {
+  opacity: 1;
 }
 
 .vinta-segmented-control.full-width {
@@ -26,6 +51,8 @@
 }
 
 .vinta-segment-btn {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
@@ -44,6 +71,14 @@
   white-space: nowrap;
   text-align: center;
   line-height: 1;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
+}
+
+.vinta-segment-btn:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .vinta-segment-label {
@@ -70,12 +105,22 @@
 }
 
 .vinta-segment-btn.active {
-  background: var(--vinta-accent-primary);
   color: var(--vinta-text-on-accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
 .vinta-segment-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinta-segment-indicator,
+  .vinta-segment-btn {
+    transition: none !important;
+  }
+}
+
+:global(html[data-low-spec='true']) .vinta-segment-indicator,
+:global(html[data-low-spec='true']) .vinta-segment-btn {
+  transition: none !important;
 }

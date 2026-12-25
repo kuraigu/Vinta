@@ -84,7 +84,7 @@
 .dock-overflow-pill.active {
   background: var(--vinta-contrast-hover);
   color: var(--vinta-text-primary);
-  border-color: var(--vinta-accent-primary);
+  border-color: var(--vinta-border-accent);
 }
 
 .dock-overflow-pill:active {
@@ -240,4 +240,54 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--vinta-text-muted);
+}
+
+/* Subtle downward kinetic wave across adjacent dock buttons */
+.dock-group :global(.dock-btn:not(:disabled):hover),
+.dock-middle > :global(.dock-btn:not(:disabled):hover) {
+  transform: translateY(2px) scale(1.14);
+  z-index: 2;
+}
+
+.dock-group :global(.dock-btn:not(:disabled):has(+ .dock-btn:not(:disabled):hover)),
+.dock-group :global(.dock-btn:not(:disabled):hover + .dock-btn:not(:disabled)),
+.dock-middle > :global(.dock-btn:not(:disabled):has(+ .dock-btn:not(:disabled):hover)),
+.dock-middle > :global(.dock-btn:not(:disabled):hover + .dock-btn:not(:disabled)) {
+  transform: translateY(1px) scale(1.05);
+  z-index: 1;
+}
+
+.dock-group :global(.dock-btn:not(:disabled):active),
+.dock-middle > :global(.dock-btn:not(:disabled):active) {
+  transform: translateY(1px) scale(1.02);
+}
+
+.dock-split-group :global(.dock-btn:hover),
+.dock-split-group :global(.dock-btn:active) {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-group :global(.dock-btn),
+  .dock-middle > :global(.dock-btn) {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+:global(html[data-low-spec='true']) .dock-group :global(.dock-btn),
+:global(html[data-low-spec='true']) .dock-middle > :global(.dock-btn) {
+  transition: none !important;
+  transform: none !important;
+}
+
+.dock-update-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vinta-accent-primary);
+}
+
+.dock-update-icon.is-ready {
+  color: var(--vinta-accent-success);
 }

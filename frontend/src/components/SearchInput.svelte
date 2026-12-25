@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { Search, X } from 'lucide-svelte'
+  import Keycaps from './Keycaps.svelte'
   import CustomContextMenu, {
     type ContextMenuItem
   } from './CustomContextMenu.svelte'
@@ -18,6 +19,8 @@
     size?: 'sm' | 'md'
     maxWidth?: string
     enableShortcut?: boolean
+    collapsible?: boolean
+    shortcutHint?: string
     class?: string
   }
 
@@ -28,6 +31,8 @@
     size = 'md',
     maxWidth,
     enableShortcut = true,
+    collapsible = false,
+    shortcutHint,
     class: className = ''
   }: Props = $props()
 
@@ -83,10 +88,10 @@
     ctxCoords = { x: e.clientX, y: e.clientY }
   }
   function handleWindowKeyDown(e: KeyboardEvent) {
-    if (!enableShortcut) return
+    if (!enableShortcut || !inputEl || inputEl.offsetParent === null) return
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault()
-      inputEl?.focus()
+      inputEl.focus()
       return
     }
     if (e.key === '/') {
@@ -96,15 +101,17 @@
         return
       }
       e.preventDefault()
-      inputEl?.focus()
+      inputEl.focus()
     }
   }
 </script>
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<div
+<label
   class="vinta-search-input variant-{variant} size-{size} {className}"
+  class:is-collapsible={collapsible}
+  class:has-value={value.trim().length > 0}
   style:max-width={maxWidth}
 >
   <Search size={14} class="vinta-search-icon" />
@@ -126,8 +133,10 @@
     >
       <X size={12} />
     </button>
+  {:else if shortcutHint}
+    <Keycaps shortcut={shortcutHint} class="vinta-search-keycaps" />
   {/if}
-</div>
+</label>
 
 {#if ctxCoords}
   <CustomContextMenu

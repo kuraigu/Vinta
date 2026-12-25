@@ -91,6 +91,7 @@
       <SearchInput
         bind:value={searchQuery}
         placeholder={$tStore('settings.search_placeholder')}
+        shortcutHint="Ctrl+F"
       />
     </div>
 

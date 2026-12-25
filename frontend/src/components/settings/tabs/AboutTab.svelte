@@ -392,11 +392,13 @@
         <ArrowUpRight size={12} />
       </a>
     </div>
-    {#if maintainersOpen}
-      <div class="about-collapsible-panel">
-        {@render creditList(maintainers)}
+    <div class="vinta-collapse" class:is-open={maintainersOpen}>
+      <div class="vinta-collapse-inner">
+        <div class="about-collapsible-panel">
+          {@render creditList(maintainers)}
+        </div>
       </div>
-    {/if}
+    </div>
   {/if}
 
   {#if generalContributors.length > 0}
@@ -426,11 +428,13 @@
         </a>
       {/if}
     </div>
-    {#if contributorsOpen}
-      <div class="about-collapsible-panel">
-        {@render creditList(generalContributors)}
+    <div class="vinta-collapse" class:is-open={contributorsOpen}>
+      <div class="vinta-collapse-inner">
+        <div class="about-collapsible-panel">
+          {@render creditList(generalContributors)}
+        </div>
       </div>
-    {/if}
+    </div>
   {/if}
 
   {#if testers.length > 0}
@@ -460,11 +464,13 @@
         </a>
       {/if}
     </div>
-    {#if testersOpen}
-      <div class="about-collapsible-panel">
-        {@render testerGrid(testerRows)}
+    <div class="vinta-collapse" class:is-open={testersOpen}>
+      <div class="vinta-collapse-inner">
+        <div class="about-collapsible-panel">
+          {@render testerGrid(testerRows)}
+        </div>
       </div>
-    {/if}
+    </div>
   {/if}
 </div>
 

@@ -35,16 +35,32 @@
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .fc-deck-all-btn:hover,
 .fc-deck-all-btn.is-active {
   background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  border-color: transparent;
   color: var(--vinta-accent-primary);
 }
 
+.fc-deck-all-btn:hover {
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.fc-deck-all-btn:active {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
+}
+
 .fc-deck-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -59,16 +75,48 @@
   white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.fc-deck-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--vinta-contrast-hover);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--vinta-duration-normal, 220ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.fc-deck-pill:hover:not(.is-active)::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .fc-deck-pill:hover {
-  background: var(--vinta-contrast-hover);
   color: var(--vinta-text-primary);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.fc-deck-pill:active {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .fc-deck-pill.is-active {
   background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  border-color: transparent;
   color: var(--vinta-accent-primary);
 }
 
