@@ -1940,6 +1940,36 @@ export class SystemDiagnostics {
 }
 
 /**
+ * ThemeFontFace describes an optional font file bundled with a theme package.
+ */
+export class ThemeFontFace {
+    "family": string;
+    "file": string;
+    "weight"?: string;
+    "style"?: string;
+
+    /** Creates a new ThemeFontFace instance. */
+    constructor($$source: Partial<ThemeFontFace> = {}) {
+        if (!("family" in $$source)) {
+            this["family"] = "";
+        }
+        if (!("file" in $$source)) {
+            this["file"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ThemeFontFace instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ThemeFontFace {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ThemeFontFace($$parsedSource as Partial<ThemeFontFace>);
+    }
+}
+
+/**
  * ThemeInfo encapsulates manifest data and filesystem origin for frontend consumers.
  */
 export class ThemeInfo {
@@ -2102,6 +2132,7 @@ export class VintaThemeManifest {
     "description"?: string;
     "entry": string;
     "extraStyles"?: string[];
+    "fonts"?: ThemeFontFace[];
     "preview"?: string;
     "accentColor"?: string;
     "mode"?: string;
@@ -2136,13 +2167,17 @@ export class VintaThemeManifest {
      */
     static createFrom($$source: any = {}): VintaThemeManifest {
         const $$createField7_0 = $$createType4;
-        const $$createField11_0 = $$createType13;
+        const $$createField8_0 = $$createType14;
+        const $$createField12_0 = $$createType15;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("extraStyles" in $$parsedSource) {
             $$parsedSource["extraStyles"] = $$createField7_0($$parsedSource["extraStyles"]);
         }
+        if ("fonts" in $$parsedSource) {
+            $$parsedSource["fonts"] = $$createField8_0($$parsedSource["fonts"]);
+        }
         if ("meta" in $$parsedSource) {
-            $$parsedSource["meta"] = $$createField11_0($$parsedSource["meta"]);
+            $$parsedSource["meta"] = $$createField12_0($$parsedSource["meta"]);
         }
         return new VintaThemeManifest($$parsedSource as Partial<VintaThemeManifest>);
     }
@@ -2247,4 +2282,6 @@ const $$createType9 = GitHubItem.createFrom;
 const $$createType10 = $Create.Array($$createType9);
 const $$createType11 = VintaThemeManifest.createFrom;
 const $$createType12 = ReleaseInfo.createFrom;
-const $$createType13 = $Create.Map($Create.Any, $Create.Any);
+const $$createType13 = ThemeFontFace.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = $Create.Map($Create.Any, $Create.Any);

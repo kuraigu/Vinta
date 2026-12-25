@@ -1,4 +1,4 @@
-@layer vinta.base, vinta.components, vinta.theme;
+@layer vinta.base, vinta.components, vinta.pages, vinta.theme;
 
 @import './assets/fonts/fonts.css' layer(vinta.base);
 @import './themes/presets/dark-gold/style.css' layer(vinta.base);
@@ -21,15 +21,20 @@ body {
   width: 100%;
   height: 100%;
   color: var(--vinta-text-primary);
-  font-family:
-    'Inter',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
+  font-family: var(
+    --vinta-font-sans,
+    var(
+      --vinta-font-family,
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      Helvetica,
+      Arial,
+      sans-serif
+    )
+  );
   overflow: hidden; /* Prevent scrollbars */
   pointer-events: none;
 }
