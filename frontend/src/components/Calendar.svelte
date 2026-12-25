@@ -49,6 +49,7 @@
     disconnectGoogleCalendar,
     syncGoogleCalendar,
     maybeAutoSyncGoogleCalendar,
+    acquireGoogleCalendarSync,
     ensureGoogleRangeLoaded,
     createGoogleCalendarEvent,
     updateGoogleCalendarEvent,
@@ -298,8 +299,7 @@
     )
   }
 
-  const GOOGLE_POLL_INTERVAL_MS = 120_000
-  let googleSyncInterval: ReturnType<typeof setInterval> | null = null
+  let releaseGoogleSync: (() => void) | null = null
 
   let agendaFiltersOpen = $state(false)
 
@@ -314,16 +314,6 @@
     agendaViewMode = agendaViewMode === 'grid' ? 'list' : 'grid'
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('vinta.calendarAgendaViewMode', agendaViewMode)
-    }
-  }
-
-  function handleCalendarWindowFocus() {
-    maybeAutoSyncGoogleCalendar()
-  }
-
-  function handleCalendarVisibilityChange() {
-    if (document.visibilityState === 'visible') {
-      maybeAutoSyncGoogleCalendar()
     }
   }
 
@@ -342,13 +332,7 @@
         maybeAutoSyncGoogleCalendar()
       }
     })
-    window.addEventListener('focus', handleCalendarWindowFocus)
-    document.addEventListener('visibilitychange', handleCalendarVisibilityChange)
-    googleSyncInterval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        maybeAutoSyncGoogleCalendar(90_000)
-      }
-    }, GOOGLE_POLL_INTERVAL_MS)
+    releaseGoogleSync = acquireGoogleCalendarSync()
     scheduleMidnightRollover()
   })
 
@@ -382,9 +366,10 @@
 
   onDestroy(() => {
     if (midnightTimeout) clearTimeout(midnightTimeout)
-    if (googleSyncInterval) clearInterval(googleSyncInterval)
-    window.removeEventListener('focus', handleCalendarWindowFocus)
-    document.removeEventListener('visibilitychange', handleCalendarVisibilityChange)
+    if (releaseGoogleSync) {
+      releaseGoogleSync()
+      releaseGoogleSync = null
+    }
   })
 
   /**

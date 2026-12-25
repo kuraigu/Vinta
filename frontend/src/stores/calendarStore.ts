@@ -1415,6 +1415,64 @@ export function startCalendarReminderWatcher(): void {
   syncReminderWatcherState()
 }
 
+const GOOGLE_SYNC_INTERVAL_MS = 120_000
+let googleSyncRefCount = 0
+let googleSyncInterval: ReturnType<typeof setInterval> | null = null
+
+function handleGoogleSyncWindowFocus(): void {
+  maybeAutoSyncGoogleCalendar()
+}
+
+function handleGoogleSyncVisibilityChange(): void {
+  if (document.visibilityState === 'visible') {
+    maybeAutoSyncGoogleCalendar()
+  }
+}
+
+/**
+ * Acquires a shared, ref-counted Google Calendar sync scheduler.
+ *
+ * Returns a release function that clears the interval and detaches listeners
+ * once the last active consumer unmounts.
+ */
+export function acquireGoogleCalendarSync(): () => void {
+  if (typeof window === 'undefined') {
+    return () => {}
+  }
+
+  googleSyncRefCount += 1
+  if (googleSyncRefCount === 1) {
+    window.addEventListener('focus', handleGoogleSyncWindowFocus)
+    document.addEventListener(
+      'visibilitychange',
+      handleGoogleSyncVisibilityChange
+    )
+    googleSyncInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        maybeAutoSyncGoogleCalendar(90_000)
+      }
+    }, GOOGLE_SYNC_INTERVAL_MS)
+  }
+
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    googleSyncRefCount = Math.max(0, googleSyncRefCount - 1)
+    if (googleSyncRefCount === 0) {
+      if (googleSyncInterval) {
+        clearInterval(googleSyncInterval)
+        googleSyncInterval = null
+      }
+      window.removeEventListener('focus', handleGoogleSyncWindowFocus)
+      document.removeEventListener(
+        'visibilitychange',
+        handleGoogleSyncVisibilityChange
+      )
+    }
+  }
+}
+
 if (typeof window !== 'undefined') {
   calendarStore.subscribe(syncReminderWatcherState)
   habitsStore.subscribe(syncReminderWatcherState)
