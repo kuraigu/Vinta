@@ -6,25 +6,7 @@
  */
 
 import type { ThemeCompatibilityReport, ThemeInfo } from './types.js'
-import darkGoldManifest from './presets/dark-gold/manifest.json'
 import darkGoldCss from './presets/dark-gold/style.css?raw'
-import nordFrostManifest from './presets/nord-frost/manifest.json'
-import nordFrostCss from './presets/nord-frost/style.css?raw'
-import colorblindSafeManifest from './presets/colorblind-safe/manifest.json'
-import colorblindSafeCss from './presets/colorblind-safe/style.css?raw'
-import paperDarkManifest from './presets/paper-dark/manifest.json'
-import paperDarkCss from './presets/paper-dark/style.css?raw'
-
-const paperDarkPageModules = import.meta.glob(
-  './presets/paper-dark/pages/*.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-) as Record<string, string>
-
-const paperDarkPagesCss = Object.values(paperDarkPageModules).join('\n\n')
 import {
   ListThemes as listThemesFromBackend,
   GetThemeCSS as getThemeCssFromBackend,
@@ -35,31 +17,65 @@ import {
 const STYLE_TAG_ID = 'vinta-active-theme'
 export const CURRENT_THEME_TOKEN_REVISION = 1
 
+const builtinManifestModules = import.meta.glob<ThemeInfo['manifest']>(
+  './presets/*/manifest.json',
+  { eager: true, import: 'default' }
+)
+
+const builtinStyleModules = import.meta.glob<string>(
+  ['./presets/*/style.css', '!./presets/dark-gold/style.css'],
+  { query: '?raw', import: 'default' }
+)
+
+const builtinPageModules = import.meta.glob<string>(
+  './presets/*/pages/*.css',
+  { query: '?raw', import: 'default' }
+)
+
+const builtinStyleLoaders = new Map<string, () => Promise<string>>()
+const builtinPageLoaders = new Map<string, Array<() => Promise<string>>>()
+const builtinCssCache = new Map<string, string>([['dark-gold', darkGoldCss]])
+
+for (const [filePath, loader] of Object.entries(builtinStyleModules)) {
+  const match = filePath.match(/^\.\/presets\/([^/]+)\/style\.css$/)
+  if (match) {
+    builtinStyleLoaders.set(match[1], loader)
+  }
+}
+
+for (const [filePath, loader] of Object.entries(builtinPageModules)) {
+  const match = filePath.match(/^\.\/presets\/([^/]+)\/pages\/[^/]+\.css$/)
+  if (!match) continue
+  const list = builtinPageLoaders.get(match[1]) ?? []
+  list.push(loader)
+  builtinPageLoaders.set(match[1], list)
+}
+
+const BUILTIN_ORDER = ['dark-gold', 'nord-frost', 'colorblind-safe', 'paper-dark']
+
 /**
  * Built-in themes packaged directly with the frontend distribution.
  */
-export const BUILTIN_THEMES: ThemeInfo[] = [
-  {
-    manifest: darkGoldManifest as ThemeInfo['manifest'],
-    isBuiltIn: true,
-    path: 'frontend/src/themes/presets/dark-gold'
-  },
-  {
-    manifest: nordFrostManifest as ThemeInfo['manifest'],
-    isBuiltIn: true,
-    path: 'frontend/src/themes/presets/nord-frost'
-  },
-  {
-    manifest: colorblindSafeManifest as ThemeInfo['manifest'],
-    isBuiltIn: true,
-    path: 'frontend/src/themes/presets/colorblind-safe'
-  },
-  {
-    manifest: paperDarkManifest as ThemeInfo['manifest'],
-    isBuiltIn: true,
-    path: 'frontend/src/themes/presets/paper-dark'
-  }
-]
+export const BUILTIN_THEMES: ThemeInfo[] = Object.entries(
+  builtinManifestModules
+)
+  .map(([filePath, manifest]) => {
+    const match = filePath.match(/^\.\/presets\/([^/]+)\/manifest\.json$/)
+    const folder = match ? match[1] : manifest.id
+    return {
+      manifest,
+      isBuiltIn: true,
+      path: `frontend/src/themes/presets/${folder}`
+    }
+  })
+  .sort((a, b) => {
+    const ai = BUILTIN_ORDER.indexOf(a.manifest.id)
+    const bi = BUILTIN_ORDER.indexOf(b.manifest.id)
+    if (ai !== -1 || bi !== -1) {
+      return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi)
+    }
+    return a.manifest.name.localeCompare(b.manifest.name)
+  })
 
 /**
  * Retrieves built-in presets combined with custom themes installed on disk.
@@ -96,18 +112,24 @@ export async function openThemesFolder(): Promise<void> {
  * Retrieves the entry CSS stylesheet content for a specific theme ID.
  */
 export async function getThemeCss(id: string): Promise<string> {
-  if (id === 'dark-gold') {
-    return darkGoldCss
+  const cached = builtinCssCache.get(id)
+  if (cached !== undefined) {
+    return cached
   }
-  if (id === 'nord-frost') {
-    return nordFrostCss
+
+  const styleLoader = builtinStyleLoaders.get(id)
+  if (styleLoader) {
+    const baseCss = await styleLoader()
+    const pageLoaders = builtinPageLoaders.get(id) ?? []
+    const pagesCss =
+      pageLoaders.length > 0
+        ? (await Promise.all(pageLoaders.map((load) => load()))).join('\n\n')
+        : ''
+    const combined = pagesCss ? `${baseCss}\n\n${pagesCss}` : baseCss
+    builtinCssCache.set(id, combined)
+    return combined
   }
-  if (id === 'colorblind-safe') {
-    return colorblindSafeCss
-  }
-  if (id === 'paper-dark') {
-    return `${paperDarkCss}\n\n${paperDarkPagesCss}`
-  }
+
   return await getThemeCssFromBackend(id)
 }
 
@@ -231,25 +253,6 @@ export async function applyThemeToDOM(themeId: string): Promise<void> {
 
   if (normalizedId === 'dark-gold') {
     styleTag.textContent = `@layer vinta.theme {\n${darkGoldCss}\n}`
-    return
-  }
-
-  if (normalizedId === 'nord-frost') {
-    auditThemeTokensInDev(normalizedId, nordFrostCss)
-    styleTag.textContent = `@layer vinta.theme {\n${nordFrostCss}\n}`
-    return
-  }
-
-  if (normalizedId === 'colorblind-safe') {
-    auditThemeTokensInDev(normalizedId, colorblindSafeCss)
-    styleTag.textContent = `@layer vinta.theme {\n${colorblindSafeCss}\n}`
-    return
-  }
-
-  if (normalizedId === 'paper-dark') {
-    const combinedCss = `${paperDarkCss}\n\n${paperDarkPagesCss}`
-    auditThemeTokensInDev(normalizedId, combinedCss)
-    styleTag.textContent = `@layer vinta.theme {\n${combinedCss}\n}`
     return
   }
 
