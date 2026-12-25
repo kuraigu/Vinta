@@ -130,7 +130,9 @@ export async function triggerUpdateCheck(
       const res = await CheckForUpdates(force)
       if (res) {
         updateInfoStore.set(res as UpdateCheckResult)
-        if (res.updateAvailable) {
+        if (res.status === 'ready') {
+          updateLifecycleStatusStore.set('ready')
+        } else if (res.updateAvailable) {
           updateLifecycleStatusStore.set('available')
         } else {
           updateLifecycleStatusStore.set('idle')

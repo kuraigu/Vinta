@@ -38,6 +38,7 @@
   } from 'lucide-svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
+  import BentoCard from '../components/BentoCard.svelte'
   import SearchInput from '../components/SearchInput.svelte'
   import EmptyState from '../components/EmptyState.svelte'
   import ScrollView from '../components/ScrollView.svelte'
@@ -225,8 +226,9 @@
         title={$tStore('clipboard.no_match')}
       />
     {:else}
-      <div class="clipboard-list no-swipe no-drag" role="list">
-        {#each filteredItems as item (item.id)}
+      <BentoCard variant="group" class="clipboard-group-card">
+        <div class="clipboard-list no-swipe no-drag" role="list">
+          {#each filteredItems as item (item.id)}
           {@const isCopied = copiedId === item.id}
           {@const isExpanded = expandedIds.has(item.id)}
           {@const imgSrc = item.thumbData || item.imageData}
@@ -351,7 +353,8 @@
             </div>
           </div>
         {/each}
-      </div>
+        </div>
+      </BentoCard>
     {/if}
   </ScrollView>
 

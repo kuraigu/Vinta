@@ -524,6 +524,70 @@
   gap: 6px;
 }
 
+.agenda-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agenda-group-items.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.agenda-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  border: 1px solid var(--vinta-border);
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform var(--vinta-duration-fast, 140ms)
+    var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+.agenda-view-toggle-btn:hover {
+  background: var(--vinta-contrast-hover);
+  color: var(--vinta-text-primary);
+  transform: scale(1.06);
+}
+
+.agenda-view-toggle-btn:active {
+  transform: scale(0.92);
+}
+
+.agenda-view-toggle-btn.is-active {
+  background: var(--vinta-accent-muted);
+  border-color: transparent;
+  color: var(--vinta-accent-primary);
+}
+
+.agenda-primary-add-btn.is-icon {
+  justify-content: center;
+  gap: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  flex-shrink: 0;
+}
+
+.agenda-secondary-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
 .agenda-month-header {
   position: sticky;
   top: 0;
@@ -600,7 +664,7 @@
 
 .agenda-source-pill.active {
   background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  border-color: transparent;
   color: var(--vinta-accent-primary);
 }
 

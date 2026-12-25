@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-svelte'
+  import {
+    CalendarDays,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    Plus,
+    Repeat
+  } from 'lucide-svelte'
   import { tStore } from '../../store'
   import type { CalendarEvent } from '../../stores/calendarStore'
   import type { CalendarOccurrence } from './recurrenceEngine'
@@ -165,7 +172,37 @@
             role="button"
             tabindex="0"
           >
-            <span class="day-num">{day}</span>
+            <div class="day-cell-top-row">
+              <div class="day-cell-hover-actions">
+                <button
+                  type="button"
+                  class="day-cell-action-btn"
+                  aria-label={$tStore('calendar.add_event')}
+                  use:islandTooltip={$tStore('calendar.add_event')}
+                  onclick={(e) => {
+                    e.stopPropagation()
+                    onSelectDate(day)
+                    onAddEvent(dayKey)
+                  }}
+                >
+                  <Plus size={12} />
+                </button>
+                <button
+                  type="button"
+                  class="day-cell-action-btn"
+                  aria-label={$tStore('calendar.view_in_agenda')}
+                  use:islandTooltip={$tStore('calendar.view_in_agenda')}
+                  onclick={(e) => {
+                    e.stopPropagation()
+                    onSelectDate(day)
+                    onViewAgenda()
+                  }}
+                >
+                  <CalendarDays size={12} />
+                </button>
+              </div>
+              <span class="day-num">{day}</span>
+            </div>
             {#if dayOccs.length > 0}
               <div class="day-chip-stack">
                 {#each dayOccs.slice(0, 2) as occ (occ.occurrenceId)}
@@ -211,23 +248,25 @@
       {/each}
     </div>
 
-    <CalendarAgendaTray
-      {selectedDate}
-      {selectedDateLabel}
-      events={selectedDateEvents}
-      {variant}
-      {onViewAgenda}
-      {onAddEvent}
-      onInspectEvent={(event) =>
-        onInspectEvent?.({
-          event,
-          date: event.date,
-          occurrenceId: `${event.id}::${event.date}`,
-          isRecurring: Boolean(event.recurrence || event.recurringEventId)
-        })}
-      {onEditEvent}
-      {onDeleteEvent}
-    />
+    {#if variant !== 'page'}
+      <CalendarAgendaTray
+        {selectedDate}
+        {selectedDateLabel}
+        events={selectedDateEvents}
+        {variant}
+        {onViewAgenda}
+        {onAddEvent}
+        onInspectEvent={(event) =>
+          onInspectEvent?.({
+            event,
+            date: event.date,
+            occurrenceId: `${event.id}::${event.date}`,
+            isRecurring: Boolean(event.recurrence || event.recurringEventId)
+          })}
+        {onEditEvent}
+        {onDeleteEvent}
+      />
+    {/if}
   {:else if viewMode === 'year'}
     <div class="months-grid">
       {#each monthNames as mName, idx (mName)}

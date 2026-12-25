@@ -38,9 +38,7 @@
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import BentoCard from '../components/BentoCard.svelte'
-  import HorizontalTabSelection, {
-    type TabItem
-  } from '../components/HorizontalTabSelection.svelte'
+  import DrawerPanel from '../components/DrawerPanel.svelte'
   import EmptyState from '../components/EmptyState.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import SettingItem from '../components/settings/SettingItem.svelte'
@@ -56,7 +54,6 @@
     SaveCapturedScreenshot
   } from '../../bindings/Vinta/backend/app'
   import {
-    captureActiveTabStore,
     captureHistoryStore,
     recordingStateStore,
     chooseCaptureSaveFolder,
@@ -85,25 +82,9 @@
 
   let copiedId = $state<string | null>(null)
   let feedbackTimer: ReturnType<typeof setTimeout> | null = null
+  let settingsOpen = $state(false)
 
   let recording = $derived($recordingStateStore)
-
-  let captureTabs = $derived<TabItem<'captures' | 'settings'>[]>([
-    {
-      id: 'captures',
-      label: $tStore('capture.tab_captures'),
-      icon: Camera,
-      badge:
-        $captureHistoryStore.length > 0
-          ? $captureHistoryStore.length
-          : undefined
-    },
-    {
-      id: 'settings',
-      label: $tStore('capture.tab_settings'),
-      icon: Settings
-    }
-  ])
 
   onDestroy(() => {
     if (feedbackTimer) {
@@ -172,16 +153,7 @@
   role="region"
   aria-label={$tStore('capture.title')}
 >
-  <div class="capture-tabs-bar no-swipe no-drag">
-    <HorizontalTabSelection
-      tabs={captureTabs}
-      bind:value={$captureActiveTabStore}
-      ariaLabel={$tStore('capture.title')}
-    />
-  </div>
-
-  {#if $captureActiveTabStore === 'captures'}
-    <BentoCard variant="group">
+  <BentoCard variant="group">
       <div class="capture-toolbar no-swipe no-drag">
         <button
           type="button"
@@ -273,93 +245,9 @@
       </div>
     </div>
   {/if}
-  {/if}
 
   <ScrollView class="capture-scroll-area" enableSwipe={false}>
-    {#if $captureActiveTabStore === 'settings'}
-      <div class="capture-inline-settings no-swipe no-drag">
-        <SettingSectionHeader
-          title={$tStore('settings.capture_section_screenshots')}
-        />
-        <SettingItem
-          label={$tStore('settings.capture_save_dir_label')}
-          description={$captureSaveDirStore ||
-            $tStore('settings.capture_save_dir_default')}
-          icon={FolderOpen}
-          isDefault={$captureSaveDirStore === captureSaveDirStore.defaultValue}
-          onReset={() => captureSaveDirStore.reset()}
-        >
-          <SettingActionButton onclick={() => void chooseCaptureSaveFolder()}>
-            <FolderOpen size={12} strokeWidth={2.2} />
-            <span>{$tStore('settings.capture_choose_folder')}</span>
-          </SettingActionButton>
-        </SettingItem>
-
-        <SettingItem
-          label={$tStore('settings.modules_capture_autocopy_label')}
-          description={$tStore('settings.modules_capture_autocopy_desc')}
-          icon={Copy}
-        >
-          <ToggleSwitch
-            bind:checked={$captureAutoCopyStore}
-            ariaLabel={$tStore('settings.modules_capture_autocopy_label')}
-          />
-        </SettingItem>
-
-        <SettingItem
-          label={$tStore('settings.modules_capture_autosave_label')}
-          description={$tStore('settings.modules_capture_autosave_desc')}
-          icon={Save}
-        >
-          <ToggleSwitch
-            bind:checked={$captureAutoSaveStore}
-            ariaLabel={$tStore('settings.modules_capture_autosave_label')}
-          />
-        </SettingItem>
-
-        <SettingItem
-          label={$tStore('settings.modules_capture_duration_label')}
-          description={$tStore('settings.modules_capture_duration_desc')}
-          flexCol={true}
-        >
-          <SegmentedControl
-            fullWidth={true}
-            options={[
-              { label: '5s', value: '5' },
-              { label: '8s', value: '8' },
-              { label: '12s', value: '12' }
-            ]}
-            value={String($capturePreviewSecondsStore)}
-            onchange={(val) => ($capturePreviewSecondsStore = Number(val))}
-          />
-        </SettingItem>
-
-        <SettingSectionHeader
-          title={$tStore('settings.capture_section_recording')}
-        />
-        <SettingItem
-          label={$tStore('settings.capture_rec_mute_default_label')}
-          description={$tStore('settings.capture_rec_mute_default_desc')}
-          icon={MicOff}
-        >
-          <ToggleSwitch
-            bind:checked={$captureRecordingMuteDefaultStore}
-            ariaLabel={$tStore('settings.capture_rec_mute_default_label')}
-          />
-        </SettingItem>
-
-        <SettingItem
-          label={$tStore('settings.capture_rec_show_pill_label')}
-          description={$tStore('settings.capture_rec_show_pill_desc')}
-          icon={Video}
-        >
-          <ToggleSwitch
-            bind:checked={$captureRecordingShowPillStore}
-            ariaLabel={$tStore('settings.capture_rec_show_pill_label')}
-          />
-        </SettingItem>
-      </div>
-    {:else if $captureHistoryStore.length === 0}
+    {#if $captureHistoryStore.length === 0}
       <EmptyState
         seamless={true}
         icon={Camera}
@@ -468,8 +356,110 @@
           <Trash2 size={14} />
         </HeaderActionButton>
       {/if}
+
+      <HeaderActionButton
+        variant="ghost"
+        tooltip={$tStore('capture.tab_settings')}
+        onclick={() => (settingsOpen = true)}
+        ariaLabel={$tStore('capture.tab_settings')}
+      >
+        <Settings size={14} />
+      </HeaderActionButton>
     {/snippet}
   </PageHeader>
+
+  {#if settingsOpen}
+    <DrawerPanel
+      variant="overlay"
+      title={$tStore('capture.tab_settings')}
+      onClose={() => (settingsOpen = false)}
+    >
+      <ScrollView class="capture-scroll-area" enableSwipe={false}>
+        <div class="capture-inline-settings no-swipe no-drag">
+          <SettingSectionHeader
+            title={$tStore('settings.capture_section_screenshots')}
+          />
+          <SettingItem
+            label={$tStore('settings.capture_save_dir_label')}
+            description={$captureSaveDirStore ||
+              $tStore('settings.capture_save_dir_default')}
+            icon={FolderOpen}
+            isDefault={$captureSaveDirStore === captureSaveDirStore.defaultValue}
+            onReset={() => captureSaveDirStore.reset()}
+          >
+            <SettingActionButton onclick={() => void chooseCaptureSaveFolder()}>
+              <FolderOpen size={12} strokeWidth={2.2} />
+              <span>{$tStore('settings.capture_choose_folder')}</span>
+            </SettingActionButton>
+          </SettingItem>
+
+          <SettingItem
+            label={$tStore('settings.modules_capture_autocopy_label')}
+            description={$tStore('settings.modules_capture_autocopy_desc')}
+            icon={Copy}
+          >
+            <ToggleSwitch
+              bind:checked={$captureAutoCopyStore}
+              ariaLabel={$tStore('settings.modules_capture_autocopy_label')}
+            />
+          </SettingItem>
+
+          <SettingItem
+            label={$tStore('settings.modules_capture_autosave_label')}
+            description={$tStore('settings.modules_capture_autosave_desc')}
+            icon={Save}
+          >
+            <ToggleSwitch
+              bind:checked={$captureAutoSaveStore}
+              ariaLabel={$tStore('settings.modules_capture_autosave_label')}
+            />
+          </SettingItem>
+
+          <SettingItem
+            label={$tStore('settings.modules_capture_duration_label')}
+            description={$tStore('settings.modules_capture_duration_desc')}
+            flexCol={true}
+          >
+            <SegmentedControl
+              fullWidth={true}
+              options={[
+                { label: '5s', value: '5' },
+                { label: '8s', value: '8' },
+                { label: '12s', value: '12' }
+              ]}
+              value={String($capturePreviewSecondsStore)}
+              onchange={(val) => ($capturePreviewSecondsStore = Number(val))}
+            />
+          </SettingItem>
+
+          <SettingSectionHeader
+            title={$tStore('settings.capture_section_recording')}
+          />
+          <SettingItem
+            label={$tStore('settings.capture_rec_mute_default_label')}
+            description={$tStore('settings.capture_rec_mute_default_desc')}
+            icon={MicOff}
+          >
+            <ToggleSwitch
+              bind:checked={$captureRecordingMuteDefaultStore}
+              ariaLabel={$tStore('settings.capture_rec_mute_default_label')}
+            />
+          </SettingItem>
+
+          <SettingItem
+            label={$tStore('settings.capture_rec_show_pill_label')}
+            description={$tStore('settings.capture_rec_show_pill_desc')}
+            icon={Video}
+          >
+            <ToggleSwitch
+              bind:checked={$captureRecordingShowPillStore}
+              ariaLabel={$tStore('settings.capture_rec_show_pill_label')}
+            />
+          </SettingItem>
+        </div>
+      </ScrollView>
+    </DrawerPanel>
+  {/if}
 </div>
 
 <style src="./styles/CapturePage.css"></style>

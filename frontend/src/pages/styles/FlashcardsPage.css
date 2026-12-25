@@ -78,11 +78,19 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.14s ease-out;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-.flashcards-page :global(.fc-btn:active) {
-  transform: scale(0.97);
+.flashcards-page :global(.fc-btn:hover:not(:disabled)) {
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.flashcards-page :global(.fc-btn:active:not(:disabled)) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .flashcards-page :global(.fc-btn.primary) {
@@ -132,7 +140,7 @@
 }
 
 .fc-deck-list-row.is-active {
-  border-color: var(--vinta-accent-primary);
+  border-color: var(--vinta-border-accent);
   background: var(--vinta-accent-muted);
   color: var(--vinta-accent-primary);
 }

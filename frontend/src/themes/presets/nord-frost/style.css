@@ -42,6 +42,17 @@
   --vinta-hover: rgba(236, 239, 244, 0.08);
   --vinta-item-bg: rgba(59, 66, 82, 0.7);
 
+  /* MOTION & ANIMATIONS */
+  --vinta-duration-fast: 150ms;
+  --vinta-duration-normal: 240ms;
+  --vinta-duration-slow: 340ms;
+  --vinta-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --vinta-ease-spring: cubic-bezier(0.25, 1.25, 0.5, 1);
+  --vinta-btn-hover-transform: translateY(-1px) scale(1.012);
+  --vinta-btn-active-transform: translateY(0) scale(0.97);
+  --vinta-hover-scale: 1.015;
+  --vinta-panel-enter-transform: translateY(5px) scale(0.99);
+
   /* TYPOGRAPHY */
   --vinta-text-primary: #eceff4;
   --vinta-text-secondary: #d8dee9;

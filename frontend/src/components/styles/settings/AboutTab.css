@@ -100,7 +100,7 @@
 .about-pill-badge.version {
   background: var(--vinta-accent-muted);
   color: var(--vinta-accent-primary);
-  border-color: var(--vinta-border-accent, var(--vinta-border));
+  border-color: transparent;
 }
 
 .about-pill-badge.channel.official {

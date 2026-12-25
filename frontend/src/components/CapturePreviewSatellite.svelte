@@ -215,9 +215,6 @@
             alt={$tStore('capture.preview_alt')}
             class="capture-thumb-img"
           />
-          <span class="capture-dims-badge">
-            {preview.width}x{preview.height}
-          </span>
         </div>
 
         <div class="capture-actions-col">
@@ -227,7 +224,6 @@
               class="capture-action-pill"
               class:is-confirmed={copiedState}
               onclick={() => void handleCopy()}
-              use:islandTooltip={$tStore('common.copy')}
             >
               {#if copiedState}
                 <Check size={12} />
@@ -242,7 +238,6 @@
               class="capture-action-pill"
               class:is-confirmed={savedState || Boolean(preview.savedPath)}
               onclick={() => void handleSave()}
-              use:islandTooltip={$tStore('common.save')}
             >
               {#if savedState || preview.savedPath}
                 <Check size={12} />
@@ -256,7 +251,6 @@
               type="button"
               class="capture-action-pill"
               onclick={() => void pinActiveCapture()}
-              use:islandTooltip={$tStore('capture.pin')}
             >
               <Pin size={12} />
               <span>{$tStore('capture.pin')}</span>
@@ -266,22 +260,26 @@
               type="button"
               class="capture-action-pill"
               onclick={() => void openActiveCapture()}
-              use:islandTooltip={$tStore('common.open')}
             >
               <ExternalLink size={12} />
               <span>{$tStore('common.open')}</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            class="capture-dismiss-btn"
-            onclick={dismissCapturePreview}
-            aria-label={$tStore('common.close')}
-            use:islandTooltip={$tStore('common.close')}
-          >
-            <X size={12} />
-          </button>
+          <div class="capture-footer-row">
+            <span class="capture-dims-meta">
+              {preview.width} × {preview.height}
+            </span>
+            <button
+              type="button"
+              class="capture-dismiss-btn"
+              onclick={dismissCapturePreview}
+              aria-label={$tStore('common.close')}
+              use:islandTooltip={$tStore('common.close')}
+            >
+              <X size={12} />
+            </button>
+          </div>
         </div>
       </div>
     {/if}

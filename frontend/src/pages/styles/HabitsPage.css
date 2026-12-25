@@ -74,6 +74,19 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.hb-btn:hover:not(:disabled) {
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.hb-btn:active:not(:disabled) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .hb-btn.primary {
@@ -185,7 +198,7 @@
 }
 
 .hb-day-dot.is-today {
-  border-color: var(--vinta-accent-primary);
+  border-color: var(--vinta-border-accent);
 }
 
 .hb-day-dot.is-complete {
@@ -200,17 +213,51 @@
   flex-shrink: 0;
 }
 
+.hb-row-actions .hb-action-btn,
+.hb-row-actions .hb-delete-btn {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--vinta-duration-fast, 140ms) ease,
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+:global(.hb-bento-row:hover) .hb-row-actions .hb-action-btn,
+:global(.hb-bento-row:focus-within) .hb-row-actions .hb-action-btn,
+:global(.hb-bento-row:hover) .hb-row-actions .hb-delete-btn,
+:global(.hb-bento-row:focus-within) .hb-row-actions .hb-delete-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .hb-step-mini {
+  order: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid var(--vinta-border);
-  background: var(--vinta-contrast-hover);
-  color: var(--vinta-text-primary);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vinta-text-secondary);
   cursor: pointer;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
+}
+
+.hb-step-mini:hover:not(:disabled) {
+  background: var(--vinta-contrast-hover);
+  border-color: var(--vinta-border);
+  color: var(--vinta-text-primary);
+  transform: scale(1.08);
+}
+
+.hb-step-mini:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .hb-step-mini:disabled {

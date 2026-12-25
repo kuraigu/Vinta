@@ -121,7 +121,11 @@
     </BentoCard>
 
     <div class="content-pane">
-      {@render (content || children)?.()}
+      {#key activeId}
+        <div class="content-pane-inner vinta-panel-enter">
+          {@render (content || children)?.()}
+        </div>
+      {/key}
     </div>
   </div>
 </div>

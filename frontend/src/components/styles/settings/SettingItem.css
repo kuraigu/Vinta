@@ -79,7 +79,7 @@
   border-radius: 9999px;
   background: var(--vinta-accent-muted);
   color: var(--vinta-accent-primary);
-  border: 1px solid var(--vinta-border-accent);
+  border: none;
   white-space: nowrap;
   flex-shrink: 0;
 }

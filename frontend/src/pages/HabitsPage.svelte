@@ -264,15 +264,16 @@
               </span>
             {/if}
             <HeaderActionButton
-              variant="pill"
+              variant="ghost"
+              tooltip={$tStore('habits.add_habit')}
+              ariaLabel={$tStore('habits.add_habit')}
               onclick={() => {
                 editingId = null
                 activeTab = 'today'
                 showAddForm = !showAddForm
               }}
             >
-              <Plus size={14} />
-              <span>{$tStore('habits.add_habit')}</span>
+              <Plus size={16} />
             </HeaderActionButton>
           {/snippet}
         </PageHeader>

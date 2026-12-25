@@ -21,9 +21,6 @@
     FlipHorizontal2,
     Headphones,
     Mic,
-    MicOff,
-    Pause,
-    Play,
     Radio,
     RefreshCw,
     SlidersHorizontal,
@@ -33,9 +30,17 @@
     VolumeX,
     Waves
   } from 'lucide-svelte'
+  import FluentSpeaker2 from '~icons/fluent/speaker-2-20-filled'
+  import FluentSpeaker1 from '~icons/fluent/speaker-1-20-filled'
+  import FluentSpeakerMute from '~icons/fluent/speaker-mute-20-filled'
+  import FluentMic from '~icons/fluent/mic-20-filled'
+  import FluentMicOff from '~icons/fluent/mic-off-20-filled'
+  import FluentPlay from '~icons/fluent/play-16-filled'
+  import FluentPause from '~icons/fluent/pause-16-filled'
   import IslandPage from '../components/IslandPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
+  import HorizontalTabSelection from '../components/HorizontalTabSelection.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import BentoCard from '../components/BentoCard.svelte'
   import CustomSelect from '../components/CustomSelect.svelte'
@@ -556,22 +561,13 @@
           <PageHeader title={$tStore('mixer.title')} />
 
           <div class="mixer-tabs-row">
-            <div class="mixer-page-tabs" role="tablist">
-              {#each tabItems as tab (tab.id)}
-                {@const TabIcon = tab.icon}
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
-                  class="mixer-tab-pill"
-                  class:is-active={activeTab === tab.id}
-                  onclick={() => handleTabChange(tab.id)}
-                >
-                  <TabIcon size={12} />
-                  <span class="mixer-tab-label">{tab.label}</span>
-                </button>
-              {/each}
-            </div>
+            <HorizontalTabSelection
+              tabs={tabItems}
+              value={activeTab}
+              colorVariant="subtle"
+              onchange={(id) => handleTabChange(id as AudioMixerTab)}
+              ariaLabel={$tStore('mixer.title')}
+            />
 
             <HeaderActionButton
               variant="ghost"
@@ -604,11 +600,11 @@
                         : $tStore('mixer.mute_master')}
                     >
                       {#if masterMuted || masterVol === 0}
-                        <VolumeX size={18} />
+                        <FluentSpeakerMute width={20} height={20} />
                       {:else if masterVol > 50}
-                        <Volume2 size={18} />
+                        <FluentSpeaker2 width={20} height={20} />
                       {:else}
-                        <Volume1 size={18} />
+                        <FluentSpeaker1 width={20} height={20} />
                       {/if}
                     </button>
 
@@ -687,10 +683,8 @@
                     </button>
                   </div>
                 </div>
-              </BentoCard>
 
-              <!-- Input Card -->
-              <BentoCard variant="group">
+                <!-- Input Row -->
                 <div class="mixer-io-card">
                   <div class="mixer-io-top-row">
                     <button
@@ -709,9 +703,9 @@
                         : $tStore('mixer.mute_mic')}
                     >
                       {#if micMuted}
-                        <MicOff size={18} />
+                        <FluentMicOff width={20} height={20} />
                       {:else}
-                        <Mic size={18} />
+                        <FluentMic width={20} height={20} />
                       {/if}
                     </button>
 
@@ -803,46 +797,30 @@
               <!-- Ambience Card -->
               <BentoCard variant="group">
                 <div class="mixer-soundscape-panel">
-                  <div class="mixer-preset-grid">
-                    <button
-                      type="button"
-                      class="mixer-preset-btn"
-                      class:is-active={soundscape.preset === 'brown'}
-                      onclick={() => handleSelectPreset('brown')}
-                      use:islandTooltip={{
-                        text: $tStore('mixer.preset_brown_desc')
-                      }}
-                    >
-                      <Waves size={14} />
-                      <span>{$tStore('mixer.preset_brown')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      class="mixer-preset-btn"
-                      class:is-active={soundscape.preset === 'rain'}
-                      onclick={() => handleSelectPreset('rain')}
-                      use:islandTooltip={{
-                        text: $tStore('mixer.preset_rain_desc')
-                      }}
-                    >
-                      <CloudRain size={14} />
-                      <span>{$tStore('mixer.preset_rain')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      class="mixer-preset-btn"
-                      class:is-active={soundscape.preset === 'static'}
-                      onclick={() => handleSelectPreset('static')}
-                      use:islandTooltip={{
-                        text: $tStore('mixer.preset_static_desc')
-                      }}
-                    >
-                      <Radio size={14} />
-                      <span>{$tStore('mixer.preset_static')}</span>
-                    </button>
-                  </div>
+                  <HorizontalTabSelection
+                    tabs={[
+                      {
+                        id: 'brown',
+                        label: $tStore('mixer.preset_brown'),
+                        icon: Waves
+                      },
+                      {
+                        id: 'rain',
+                        label: $tStore('mixer.preset_rain'),
+                        icon: CloudRain
+                      },
+                      {
+                        id: 'static',
+                        label: $tStore('mixer.preset_static'),
+                        icon: Radio
+                      }
+                    ]}
+                    value={soundscape.preset}
+                    colorVariant="subtle"
+                    onchange={(id) =>
+                      handleSelectPreset(id as 'brown' | 'rain' | 'static')}
+                    ariaLabel={$tStore('mixer.tab_ambience')}
+                  />
 
                   <div class="mixer-soundscape-row">
                     <button
@@ -859,9 +837,9 @@
                         : $tStore('mixer.play_ambience')}
                     >
                       {#if soundscape.isPlaying}
-                        <Pause size={14} />
+                        <FluentPause width={16} height={16} />
                       {:else}
-                        <Play size={14} />
+                        <FluentPlay width={16} height={16} />
                       {/if}
                     </button>
 

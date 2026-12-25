@@ -183,6 +183,23 @@ Native HTML `<select>`, `<input type="date">`, and `<input type="time">` popups 
 - Multiply CSS and Svelte transition durations by `--vinta-anim-scale` (`animScaleStore`) so transitions scale down to `0` in Low Spec Mode, and respect `@media (prefers-reduced-motion: reduce)` or `@media (prefers-reduced-motion: no-preference)`.
 - Never apply `animation-duration: 0.01ms` globally (which causes infinite animations to spin rapidly); disable decorative loops explicitly and ensure elements always settle in their final visible state.
 
+### Recommended Kinetics Guide
+
+These are suggested defaults rather than strict lint rules. Prefer them where practical so interactions feel consistent across Vinta using theme tokens (`--vinta-duration-*`, `--vinta-ease-*`, `--vinta-btn-*-transform`, `--vinta-panel-enter-transform`) and `frontend/src/styles/motion.css`:
+
+| UI Element | Suggested Kinetic | Notes |
+| --- | --- | --- |
+| Primary / pill / card buttons | Hover lift/scale (`<= 2px`) + spring `:active` press | `.vinta-interactive` keeps controls anchored under the cursor |
+| Ghost / pill / sidebar / menu / deck chips | Compositor-only `::before` fill sweep (`scaleX` or radial `scale`) + `opacity` | `.vinta-fill-hover`; avoid animating `width` or `background` |
+| Top Dock icon strip | Subtle downward `:has()` neighbor wave | `translateY(2px) scale(1.14)` hovered, `translateY(1px) scale(1.05)` neighbors; exclude `.dock-split-group` |
+| Toggles (`ToggleSwitch`) | Spring thumb slide + slight `:active` squash (`scale(0.88)`) | Driven by `--vinta-ease-spring` |
+| Tab / panel / drawer / modal entry | Fade + small transform slide/scale | `.vinta-panel-enter` keyed on active tab when switching views |
+| Counters, streaks, daily goals | One-shot pop on value increment | `.fx-num-pop` |
+| Milestone / completion moments | One-shot CSS-only radial burst | `.vinta-burst`; unmount after completion for 0% idle CPU |
+| Single focal hero status / active alert | Subtle CSS text glow / reveal | `.fx-ember`, `.fx-pulse-glow`, `.fx-text-reveal`; avoid on lists or dense text |
+
+All suggestions should collapse cleanly under `@media (prefers-reduced-motion: reduce)` and `html[data-low-spec='true']`.
+
 ### Floating Satellites
 
 Satellites are floating toolbars and docks outside the main island.

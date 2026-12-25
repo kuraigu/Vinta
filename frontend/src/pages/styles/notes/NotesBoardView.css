@@ -106,33 +106,49 @@
   box-sizing: border-box;
 }
 
+.notes-cards-grid.is-list {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
 .note-card {
   display: flex;
   flex-direction: column;
   background: var(--vinta-note-card-bg, var(--vinta-surface-card));
   border: 1px solid var(--vinta-note-card-border, var(--vinta-border));
   border-radius: var(--vinta-radius-card, 12px);
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   min-height: 110px;
   max-height: 160px;
   text-align: left;
   transition:
-    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.15s ease;
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms) ease;
   position: relative;
 }
 
+.notes-cards-grid.is-list .note-card {
+  flex-direction: row;
+  align-items: center;
+  min-height: 52px;
+  max-height: 60px;
+}
+
 .note-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.015);
   background: var(--vinta-note-card-hover-bg, var(--vinta-hover));
-  border-color: var(--vinta-note-band, var(--vinta-border-accent));
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--vinta-scrim) 35%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--vinta-scrim) 34%, transparent);
+}
+
+.note-card:active {
+  transform: translateY(0) scale(0.985);
 }
 
 .note-card.is-selected {
-  border-color: var(--vinta-accent-primary);
-  box-shadow: inset 0 0 0 1px var(--vinta-accent-primary);
+  border-color: var(--vinta-border-accent);
+  box-shadow: inset 0 0 0 1px var(--vinta-border-accent);
   background: var(--vinta-note-card-hover-bg, var(--vinta-hover));
 }
 
@@ -146,10 +162,18 @@
 }
 
 .note-card-band {
-  height: 8px;
+  height: 6px;
   width: 100%;
+  border-radius: var(--vinta-radius-card, 12px) var(--vinta-radius-card, 12px) 0 0;
   background: var(--vinta-note-band, var(--vinta-note-yellow));
   flex-shrink: 0;
+}
+
+.notes-cards-grid.is-list .note-card-band {
+  width: 5px;
+  height: 100%;
+  align-self: stretch;
+  border-radius: var(--vinta-radius-card, 12px) 0 0 var(--vinta-radius-card, 12px);
 }
 
 .note-card-pin-btn {
@@ -175,15 +199,87 @@
 
 .note-card-pin-btn.is-pinned {
   opacity: 1;
-  right: 8px;
-  color: var(--vinta-note-band, var(--vinta-primary));
+  color: var(--vinta-note-band, var(--vinta-accent-primary));
   background: transparent;
   border-color: transparent;
 }
 
-.note-card:hover .note-card-pin-btn.is-pinned,
-.note-card:focus-within .note-card-pin-btn.is-pinned {
-  transform: translateX(-32px);
+.notes-cards-grid.is-list .note-card-pin-btn,
+.notes-cards-grid.is-list .note-card-delete-btn {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.note-card-pin-btn :global(.note-heart-icon) {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.note-card-pin-btn.pop :global(.note-heart-icon) {
+  transform: scale(1.35);
+}
+
+.note-card-pin-btn.is-settling :global(.note-heart-icon) {
+  transform: scale(0.88);
+}
+
+.note-card-pin-btn.is-pinned :global(.note-heart-icon) {
+  fill: var(--vinta-note-band, var(--vinta-accent-primary));
+  stroke: var(--vinta-note-band, var(--vinta-accent-primary));
+}
+
+.note-heart-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.note-heart-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--vinta-note-band, var(--vinta-accent-primary));
+  box-shadow: 0 0 4px var(--vinta-note-band, var(--vinta-accent-primary));
+  animation: vinta-fav-fly 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes vinta-fav-fly {
+  to {
+    transform: translate(var(--tx), var(--ty)) scale(0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-card-pin-btn :global(.note-heart-icon),
+  .note-heart-particle {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .note-card-pin-btn.pop :global(.note-heart-icon),
+  .note-card-pin-btn.is-settling :global(.note-heart-icon) {
+    transform: none !important;
+  }
+}
+
+:global(html[data-low-spec='true']) .note-card-pin-btn :global(.note-heart-icon),
+:global(html[data-low-spec='true']) .note-heart-particle {
+  animation: none !important;
+  transition: none !important;
+}
+
+:global(html[data-low-spec='true'])
+  .note-card-pin-btn.pop
+  :global(.note-heart-icon),
+:global(html[data-low-spec='true'])
+  .note-card-pin-btn.is-settling
+  :global(.note-heart-icon) {
+  transform: none !important;
 }
 
 .note-card:hover .note-card-pin-btn,
@@ -225,17 +321,34 @@
 .note-card-delete-btn:hover {
   background: var(--vinta-accent-danger-hover-bg);
   color: var(--vinta-accent-danger-hover-text);
-  border-color: var(--vinta-accent-danger);
+  border-color: color-mix(in srgb, var(--vinta-accent-danger) 32%, transparent);
 }
 
 .note-card-body {
   padding: 12px 12px 6px 12px;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.notes-cards-grid.is-list .note-card-body {
+  padding: 8px 72px 8px 12px;
+}
+
+.notes-cards-grid.is-list .note-card-footer {
+  flex-shrink: 0;
+  padding: 0 12px 0 0;
+  border-top: none;
+  transition: opacity var(--vinta-duration-fast, 140ms) ease;
+}
+
+.notes-cards-grid.is-list .note-card:hover .note-card-footer,
+.notes-cards-grid.is-list .note-card:focus-within .note-card-footer {
+  opacity: 0;
 }
 
 .note-card-title {
@@ -327,11 +440,16 @@
   background: var(--vinta-note-band, var(--vinta-note-yellow));
   padding: 0;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform var(--vinta-duration-fast, 140ms)
+    var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 
 .bulk-color-dot:hover {
-  transform: scale(1.18);
+  transform: scale(1.24);
+}
+
+.bulk-color-dot:active {
+  transform: scale(0.9);
 }
 
 .bulk-actions {

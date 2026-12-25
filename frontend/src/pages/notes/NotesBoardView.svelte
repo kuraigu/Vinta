@@ -3,8 +3,10 @@
     Plus,
     FolderOpen,
     Trash2,
-    Pin,
+    Heart,
     Home,
+    LayoutGrid,
+    List,
     X,
     Image as ImageIcon
   } from 'lucide-svelte'
@@ -72,6 +74,60 @@
     onBulkTogglePin,
     onBulkDelete
   }: Props = $props()
+
+  let viewMode = $state<'grid' | 'list'>(
+    typeof localStorage !== 'undefined' &&
+      localStorage.getItem('vinta.notesViewMode') === 'list'
+      ? 'list'
+      : 'grid'
+  )
+
+  function toggleViewMode() {
+    viewMode = viewMode === 'grid' ? 'list' : 'grid'
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('vinta.notesViewMode', viewMode)
+    }
+  }
+
+  let burstNoteKey = $state<string | null>(null)
+  let burstCounter = $state(0)
+  let settleNoteKey = $state<string | null>(null)
+  let burstTimer: ReturnType<typeof setTimeout> | null = null
+  let settleTimer: ReturnType<typeof setTimeout> | null = null
+
+  const HEART_BURST_VECTORS = [
+    { tx: '0px', ty: '-22px' },
+    { tx: '16px', ty: '-16px' },
+    { tx: '22px', ty: '0px' },
+    { tx: '16px', ty: '16px' },
+    { tx: '0px', ty: '22px' },
+    { tx: '-16px', ty: '16px' },
+    { tx: '-22px', ty: '0px' },
+    { tx: '-16px', ty: '-16px' }
+  ]
+
+  function handleFavoriteClick(
+    e: MouseEvent,
+    targetIndex: number,
+    noteKey: string,
+    wasPinned: boolean
+  ) {
+    if (!wasPinned) {
+      burstCounter++
+      burstNoteKey = noteKey
+      if (burstTimer) clearTimeout(burstTimer)
+      burstTimer = setTimeout(() => {
+        if (burstNoteKey === noteKey) burstNoteKey = null
+      }, 620)
+    } else {
+      settleNoteKey = noteKey
+      if (settleTimer) clearTimeout(settleTimer)
+      settleTimer = setTimeout(() => {
+        if (settleNoteKey === noteKey) settleNoteKey = null
+      }, 220)
+    }
+    onTogglePin(e, targetIndex)
+  }
 </script>
 
 <!-- Main Notes Screen (Displays all note cards) -->
@@ -105,7 +161,7 @@
           {/if}
         </div>
       {:else}
-        <div class="notes-cards-grid">
+        <div class="notes-cards-grid" class:is-list={viewMode === 'list'}>
           {#each filteredNotes as n, idx (n.id)}
             {@const realIndex = notes.findIndex((item) => item.id === n.id)}
             {@const targetIndex = realIndex >= 0 ? realIndex : idx}
@@ -140,12 +196,36 @@
                 type="button"
                 class="note-card-pin-btn"
                 class:is-pinned={n.pinned}
+                class:pop={burstNoteKey === (n.fileName || String(targetIndex))}
+                class:is-settling={settleNoteKey ===
+                  (n.fileName || String(targetIndex))}
                 use:islandTooltip={n.pinned
                   ? $tStore('notes.unpin')
                   : $tStore('notes.pin')}
-                onclick={(e) => onTogglePin(e, targetIndex)}
+                aria-label={n.pinned
+                  ? $tStore('notes.unpin')
+                  : $tStore('notes.pin')}
+                onclick={(e) =>
+                  handleFavoriteClick(
+                    e,
+                    targetIndex,
+                    n.fileName || String(targetIndex),
+                    Boolean(n.pinned)
+                  )}
               >
-                <Pin size={14} />
+                <Heart size={14} class="note-heart-icon" />
+                {#if burstNoteKey === (n.fileName || String(targetIndex))}
+                  {#key burstCounter}
+                    <span class="note-heart-burst" aria-hidden="true">
+                      {#each HEART_BURST_VECTORS as vec, i (i)}
+                        <span
+                          class="note-heart-particle"
+                          style="--tx: {vec.tx}; --ty: {vec.ty};"
+                        ></span>
+                      {/each}
+                    </span>
+                  {/key}
+                {/if}
               </button>
               <button
                 type="button"
@@ -228,7 +308,7 @@
             ? $tStore('notes.unpin')
             : $tStore('notes.pin')}
         >
-          <Pin size={14} />
+          <Heart size={14} class="note-heart-icon" />
         </button>
         <button
           type="button"
@@ -266,13 +346,35 @@
       {/if}
     </div>
 
-    <SearchInput
-      bind:value={searchQuery}
-      placeholder={$tStore('notes.search_placeholder')}
-      maxWidth="220px"
-    />
-
     <div class="board-header-right">
+      <SearchInput
+        bind:value={searchQuery}
+        placeholder={$tStore('notes.search_placeholder')}
+        collapsible={true}
+        shortcutHint="Ctrl+F"
+        maxWidth="210px"
+      />
+      <button
+        type="button"
+        class="board-action-btn"
+        onclick={toggleViewMode}
+        aria-label={viewMode === 'grid'
+          ? $tStore('common.list_view')
+          : $tStore('common.grid_view')}
+        use:islandTooltip={{
+          text:
+            viewMode === 'grid'
+              ? $tStore('common.list_view')
+              : $tStore('common.grid_view'),
+          position: 'top'
+        }}
+      >
+        {#if viewMode === 'grid'}
+          <List size={16} />
+        {:else}
+          <LayoutGrid size={16} />
+        {/if}
+      </button>
       <button
         class="board-action-btn"
         use:islandTooltip={{

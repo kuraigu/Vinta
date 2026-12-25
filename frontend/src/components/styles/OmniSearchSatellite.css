@@ -231,16 +231,3 @@
   background: var(--vinta-contrast-hover);
   color: var(--vinta-text-primary);
 }
-
-.omni-search-hotkey-badge {
-  flex-shrink: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.62rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--vinta-border);
-  background: var(--vinta-contrast-bg);
-  color: var(--vinta-text-muted);
-  white-space: nowrap;
-}

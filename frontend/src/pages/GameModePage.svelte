@@ -68,6 +68,7 @@
     gameModeShowFpsMinimalStore,
     gameModeSuppressTimersStore,
     gamingStateStore,
+    isIslandHiddenStore,
     lowSpecModeStore,
     tStore,
     type DetectedGameEntry
@@ -345,7 +346,12 @@
                         </div>
                       </div>
                       <div class="gamemode-cell-copy">
-                        <span class="gamemode-cell-title">
+                        <span
+                          class="gamemode-cell-title"
+                          class:fx-ember={isGameModeRunning &&
+                            expanded &&
+                            !$isIslandHiddenStore}
+                        >
                           {#if isGameModeRunning && detectedGames.length > 1}
                             {$tStore('gamemode.status_gaming_multi', {
                               count: detectedGames.length

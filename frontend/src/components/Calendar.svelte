@@ -20,7 +20,9 @@
     SlidersHorizontal,
     Flag,
     Clock,
-    Columns3
+    Columns3,
+    LayoutGrid,
+    List
   } from 'lucide-svelte'
   import {
     calendarStore,
@@ -298,6 +300,22 @@
 
   const GOOGLE_POLL_INTERVAL_MS = 120_000
   let googleSyncInterval: ReturnType<typeof setInterval> | null = null
+
+  let agendaFiltersOpen = $state(false)
+
+  let agendaViewMode = $state<'grid' | 'list'>(
+    typeof localStorage !== 'undefined' &&
+      localStorage.getItem('vinta.calendarAgendaViewMode') === 'list'
+      ? 'list'
+      : 'grid'
+  )
+
+  function toggleAgendaViewMode() {
+    agendaViewMode = agendaViewMode === 'grid' ? 'list' : 'grid'
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('vinta.calendarAgendaViewMode', agendaViewMode)
+    }
+  }
 
   function handleCalendarWindowFocus() {
     maybeAutoSyncGoogleCalendar()
@@ -1267,6 +1285,63 @@
                   />
 
                   <div class="agenda-toolbar-actions">
+                    <SearchInput
+                      bind:value={agendaSearch}
+                      placeholder={$tStore('calendar.search_events')}
+                      size="sm"
+                      collapsible={true}
+                      shortcutHint="Ctrl+F"
+                      maxWidth="170px"
+                    />
+
+                    {#if availableSourceFilters.length > 0 || pastEventsCount > 0}
+                      <button
+                        type="button"
+                        class="agenda-view-toggle-btn"
+                        class:is-active={agendaFiltersOpen ||
+                          sourceFilter !== 'all'}
+                        onclick={() =>
+                          (agendaFiltersOpen = !agendaFiltersOpen)}
+                        aria-expanded={agendaFiltersOpen}
+                        aria-label={$tStore('calendar.sources_title')}
+                        use:islandTooltip={$tStore('calendar.sources_title')}
+                      >
+                        <ListFilter size={14} />
+                      </button>
+                    {/if}
+
+                    <button
+                      type="button"
+                      class="agenda-view-toggle-btn"
+                      onclick={toggleAgendaViewMode}
+                      aria-label={agendaViewMode === 'grid'
+                        ? $tStore('common.list_view')
+                        : $tStore('common.grid_view')}
+                      use:islandTooltip={agendaViewMode === 'grid'
+                        ? $tStore('common.list_view')
+                        : $tStore('common.grid_view')}
+                    >
+                      {#if agendaViewMode === 'grid'}
+                        <List size={14} />
+                      {:else}
+                        <LayoutGrid size={14} />
+                      {/if}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="agenda-primary-add-btn is-icon"
+                      onclick={() => handleOpenAddModal()}
+                      aria-label={$tStore('calendar.add_event')}
+                      use:islandTooltip={$tStore('calendar.add_event')}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {#if agendaFiltersOpen && (availableSourceFilters.length > 0 || pastEventsCount > 0)}
+                  <div class="agenda-secondary-filters">
                     {#if availableSourceFilters.length > 0}
                       <div class="agenda-source-pills">
                         {#each availableSourceFilters as src (src)}
@@ -1304,24 +1379,8 @@
                         </span>
                       </button>
                     {/if}
-
-                    <button
-                      type="button"
-                      class="agenda-primary-add-btn"
-                      onclick={() => handleOpenAddModal()}
-                    >
-                      <Plus size={14} />
-                      <span>{$tStore('calendar.add_event')}</span>
-                    </button>
                   </div>
-                </div>
-
-                <div class="agenda-search-row">
-                  <SearchInput
-                    bind:value={agendaSearch}
-                    placeholder={$tStore('calendar.search_events')}
-                  />
-                </div>
+                {/if}
 
                 <ScrollView class="calendar-agenda-scroll-view">
                   {#if groupedAgendaEvents.length === 0}
@@ -1339,20 +1398,25 @@
                               {group.items.length}
                             </span>
                           </div>
-                          {#each group.items as event, idx (`${event.id}-${event.date}-${idx}`)}
-                            <div
-                              class="agenda-item-wrap"
-                              class:is-past={isCalendarEventPast(event)}
-                            >
-                              <AgendaEventCard
-                                {event}
-                                variant="detailed"
-                                onInspect={handleInspectEvent}
-                                onEdit={handleOpenEditModal}
-                                onDelete={deleteCalendarEvent}
-                              />
-                            </div>
-                          {/each}
+                          <div
+                            class="agenda-group-items"
+                            class:is-grid={agendaViewMode === 'grid'}
+                          >
+                            {#each group.items as event, idx (`${event.id}-${event.date}-${idx}`)}
+                              <div
+                                class="agenda-item-wrap"
+                                class:is-past={isCalendarEventPast(event)}
+                              >
+                                <AgendaEventCard
+                                  {event}
+                                  variant="detailed"
+                                  onInspect={handleInspectEvent}
+                                  onEdit={handleOpenEditModal}
+                                  onDelete={deleteCalendarEvent}
+                                />
+                              </div>
+                            {/each}
+                          </div>
                         </div>
                       {/each}
                     </div>
@@ -1370,19 +1434,37 @@
                     ariaLabel={$tStore('calendar.holidays_tab')}
                   />
                   <div class="holidays-tab-meta">
+                    <SearchInput
+                      bind:value={holidaySearch}
+                      placeholder={$tStore('calendar.search_holidays')}
+                      size="sm"
+                      collapsible={true}
+                      shortcutHint="Ctrl+F"
+                      maxWidth="170px"
+                    />
+                    <button
+                      type="button"
+                      class="agenda-view-toggle-btn"
+                      onclick={toggleAgendaViewMode}
+                      aria-label={agendaViewMode === 'grid'
+                        ? $tStore('common.list_view')
+                        : $tStore('common.grid_view')}
+                      use:islandTooltip={agendaViewMode === 'grid'
+                        ? $tStore('common.list_view')
+                        : $tStore('common.grid_view')}
+                    >
+                      {#if agendaViewMode === 'grid'}
+                        <List size={14} />
+                      {:else}
+                        <LayoutGrid size={14} />
+                      {/if}
+                    </button>
                     <Flag size={14} />
                     <span>{$holidayCountryStore}</span>
                     <span class="holidays-count-pill">
                       {filteredHolidayEvents.length}
                     </span>
                   </div>
-                </div>
-
-                <div class="agenda-search-row">
-                  <SearchInput
-                    bind:value={holidaySearch}
-                    placeholder={$tStore('calendar.search_holidays')}
-                  />
                 </div>
 
                 <ScrollView class="calendar-agenda-scroll-view">
@@ -1401,19 +1483,24 @@
                               {group.items.length}
                             </span>
                           </div>
-                          {#each group.items as event (event.id)}
-                            <div
-                              class="agenda-item-wrap"
-                              class:is-past={event.date <
-                                formatDateKey(realToday)}
-                            >
-                              <AgendaEventCard
-                                {event}
-                                variant="detailed"
-                                onInspect={handleInspectEvent}
-                              />
-                            </div>
-                          {/each}
+                          <div
+                            class="agenda-group-items"
+                            class:is-grid={agendaViewMode === 'grid'}
+                          >
+                            {#each group.items as event (event.id)}
+                              <div
+                                class="agenda-item-wrap"
+                                class:is-past={event.date <
+                                  formatDateKey(realToday)}
+                              >
+                                <AgendaEventCard
+                                  {event}
+                                  variant="detailed"
+                                  onInspect={handleInspectEvent}
+                                />
+                              </div>
+                            {/each}
+                          </div>
                         </div>
                       {/each}
                     </div>

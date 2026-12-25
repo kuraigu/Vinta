@@ -36,11 +36,22 @@
   /* BORDERS */
   --vinta-border: rgba(255, 255, 255, 0.08);
   --vinta-border-light: rgba(255, 255, 255, 0.04);
-  --vinta-border-accent: #ff8f40;
+  --vinta-border-accent: rgba(255, 143, 64, 0.32);
 
   /* INTERACTIONS */
   --vinta-hover: rgba(255, 255, 255, 0.06);
   --vinta-item-bg: rgba(255, 255, 255, 0.045);
+
+  /* MOTION & ANIMATIONS */
+  --vinta-duration-fast: 140ms;
+  --vinta-duration-normal: 220ms;
+  --vinta-duration-slow: 320ms;
+  --vinta-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --vinta-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --vinta-btn-hover-transform: translateY(-1px) scale(1.015);
+  --vinta-btn-active-transform: translateY(0) scale(0.96);
+  --vinta-hover-scale: 1.02;
+  --vinta-panel-enter-transform: translateY(6px) scale(0.985);
 
   /* TYPOGRAPHY */
   --vinta-text-primary: #ffffff;

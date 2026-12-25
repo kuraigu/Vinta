@@ -136,13 +136,13 @@
 .rh-cell.state-done,
 .rh-cell.state-value {
   background: var(--vinta-accent-primary);
-  border-color: var(--vinta-accent-primary);
+  border-color: transparent;
   color: var(--vinta-text-on-accent);
 }
 
 .rh-cell.state-partial {
   background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  border-color: transparent;
   color: var(--vinta-accent-primary);
 }
 

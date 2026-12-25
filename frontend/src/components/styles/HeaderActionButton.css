@@ -4,6 +4,9 @@
    ============================================================================ */
 
 .vinta-header-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18,8 +21,10 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .vinta-header-btn :global(span) {
@@ -29,8 +34,12 @@
   text-overflow: ellipsis;
 }
 
+.vinta-header-btn:hover:not(:disabled) {
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
 .vinta-header-btn:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .vinta-header-btn:disabled {
@@ -47,8 +56,31 @@
   color: var(--vinta-text-secondary);
 }
 
-.vinta-header-btn.variant-ghost:hover:not(:disabled) {
+.vinta-header-btn.variant-ghost::before,
+.vinta-header-btn.variant-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: var(--vinta-contrast-hover);
+  opacity: 0;
+  transform: scale(0.55);
+  transition:
+    transform var(--vinta-duration-normal, 220ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.vinta-header-btn.variant-ghost:hover:not(:disabled)::before,
+.vinta-header-btn.variant-pill:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.vinta-header-btn.variant-ghost:hover:not(:disabled) {
   border-color: var(--vinta-border);
   color: var(--vinta-text-primary);
 }
@@ -60,10 +92,6 @@
   background: transparent;
   border: 1px solid var(--vinta-border);
   color: var(--vinta-text-primary);
-}
-
-.vinta-header-btn.variant-pill:hover:not(:disabled) {
-  background: var(--vinta-contrast-hover);
 }
 
 /* Tier 3: Hero (32px primary accent CTA) */
@@ -83,7 +111,7 @@
 /* Semantic State Modifiers */
 .vinta-header-btn.state-active {
   background: var(--vinta-accent-muted);
-  border-color: var(--vinta-accent-primary);
+  border-color: var(--vinta-border-accent);
   color: var(--vinta-accent-primary);
 }
 

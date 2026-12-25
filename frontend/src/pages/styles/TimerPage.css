@@ -847,7 +847,7 @@
   .inline-ampm-btn.active {
     background: color-mix(in srgb, var(--vinta-primary) 16%, transparent);
     color: var(--vinta-primary);
-    border-color: color-mix(in srgb, var(--vinta-primary) 35%, transparent);
+    border-color: transparent;
   }
 
   .drawer-row {

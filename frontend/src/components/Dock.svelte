@@ -26,6 +26,8 @@
   import Music from '~icons/fluent/music-note-1-24-filled'
   import Search from '~icons/fluent/search-24-filled'
   import Settings from '~icons/fluent/settings-24-filled'
+  import ArrowSync from '~icons/fluent/arrow-sync-24-filled'
+  import ArrowDownload from '~icons/fluent/arrow-download-24-filled'
   import Zap from '~icons/fluent/flash-24-filled'
   import { Events } from '$lib/events'
   import { SendMediaControl } from '../../bindings/Vinta/backend/app.js'
@@ -65,6 +67,9 @@
     globalMediaStore,
     timerAppStore,
     updateInfoStore,
+    updateLifecycleStatusStore,
+    triggerApplyUpdate,
+    activeSettingsTabStore,
     effectiveLowSpecStore,
     gameModeEnabledStore,
     gamingStateStore,
@@ -847,11 +852,36 @@
       >
         <Search width={24} height={24} />
       </DockButton>
+      {#if $updateLifecycleStatusStore === 'ready' || $updateInfoStore?.updateAvailable}
+        {@const isUpdateReady = $updateLifecycleStatusStore === 'ready'}
+        <DockButton
+          tooltip={isUpdateReady
+            ? $tStore('update_alerts.card_ready_title')
+            : $tStore('update_alerts.card_available_sub')}
+          tooltipPosition="bottom"
+          onclick={(e: MouseEvent) => {
+            e.stopPropagation()
+            if (isUpdateReady) {
+              void triggerApplyUpdate()
+            } else {
+              $activeSettingsTabStore = 'updates'
+              AppControls.goSettings(navigate, e)
+            }
+          }}
+        >
+          <span class="dock-update-icon" class:is-ready={isUpdateReady}>
+            {#if isUpdateReady}
+              <ArrowSync width={20} height={20} />
+            {:else}
+              <ArrowDownload width={20} height={20} />
+            {/if}
+          </span>
+        </DockButton>
+      {/if}
       <DockButton
         tooltip={$tStore('dock.settings')}
         tooltipPosition="bottom"
         active={activePage === SettingsPage}
-        badge={$updateInfoStore?.updateAvailable ? 1 : undefined}
         onclick={(e: MouseEvent) => AppControls.goSettings(navigate, e)}
       >
         <Settings width={24} height={24} />
