@@ -8,13 +8,12 @@
     Crosshair,
     Inspect,
     ScrollText,
-    Sun,
-    Moon,
     RefreshCw,
     Copy,
     Check,
     Eye,
-    Terminal
+    Terminal,
+    Gauge
   } from 'lucide-svelte'
   import CustomSelect from '../components/CustomSelect.svelte'
   import CustomTooltip from '../components/CustomTooltip.svelte'
@@ -24,11 +23,18 @@
   import WeatherDevControls from './WeatherDevControls.svelte'
   import {
     themeStore,
+    localeStore,
+    lowSpecModeStore,
     devPinnedStore,
     addCalendarEvent,
     syncAllCalendarFeeds
   } from '../store'
-  import { applyThemeToDOM, refreshStylesheetsAndTheme } from '../themes/engine'
+  import {
+    BUILTIN_THEMES,
+    listThemes,
+    applyThemeToDOM,
+    refreshStylesheetsAndTheme
+  } from '../themes/engine'
   import {
     debugBoundsOverlay,
     debugLogs,
@@ -40,6 +46,20 @@
   let targetMode = $state('home')
   let inspectedElement = $state<InspectorHoverPayload | null>(null)
   let copiedSelector = $state(false)
+  let themeOptions = $state(
+    BUILTIN_THEMES.map((t) => ({
+      value: t.manifest.id,
+      label: t.manifest.name
+    }))
+  )
+
+  const localeOptions = [
+    { value: 'en', label: 'English (US)' },
+    { value: 'en-GB', label: 'English (UK)' },
+    { value: 'de', label: 'Deutsch (de)' },
+    { value: 'fil', label: 'Filipino (fil)' },
+    { value: 'uk', label: 'Українська (uk)' }
+  ]
 
   const urlParams =
     typeof window !== 'undefined'
@@ -73,6 +93,7 @@
     { value: 'clipboard', label: 'Clipboard' },
     { value: 'capture', label: 'Capture & Record' },
     { value: 'calculator', label: 'Calculator' },
+    { value: 'colorpicker', label: 'Color Picker' },
     { value: 'timer', label: 'Timer & Alarm' },
     { value: 'audiomixer', label: 'Audio Mixer' },
     { value: 'gamemode', label: 'Game Mode' },
@@ -81,6 +102,7 @@
     { value: 'actioncenter', label: 'Action Center' },
     { value: 'webapps', label: 'Web Apps' },
     { value: 'apps', label: 'App Launcher' },
+    { value: 'feedback', label: 'Feedback Overlay' },
     { value: 'settings', label: 'Settings' },
     { value: 'onboarding', label: 'Onboarding' }
   ]
@@ -105,6 +127,8 @@
       newMode === 'habits' ||
       newMode === 'audiomixer' ||
       newMode === 'capture' ||
+      newMode === 'colorpicker' ||
+      newMode === 'feedback' ||
       newMode === 'devhub' ||
       newMode === 'gamemode' ||
       newMode === 'onboarding'
@@ -203,11 +227,19 @@
     }
   }
 
-  function toggleTheme() {
-    $themeStore = $themeStore === 'dark-gold' ? 'nord-frost' : 'dark-gold'
+  function handleThemeSelect(nextTheme: string) {
+    $themeStore = nextTheme
     try {
-      Events.Emit('devtest-theme', { theme: $themeStore })
+      Events.Emit('devtest-theme', { theme: nextTheme })
     } catch {}
+  }
+
+  function handleLocaleSelect(nextLocale: string) {
+    $localeStore = nextLocale
+  }
+
+  function toggleLowSpecMode() {
+    $lowSpecModeStore = !$lowSpecModeStore
   }
 
   Events.On('devtest-sync-page', (ev: { data: unknown }) => {
@@ -244,6 +276,15 @@
 
     // Emit initial navigation on mount so the main island spawns and syncs with devtest window
     emitNavigate(targetMode, isExpandedMode)
+
+    void listThemes().then((themes) => {
+      if (themes.length > 0) {
+        themeOptions = themes.map((t) => ({
+          value: t.manifest.id,
+          label: t.isBuiltIn ? t.manifest.name : `${t.manifest.name} (Custom)`
+        }))
+      }
+    })
   })
 
   $effect(function handleDevTestThemeChange() {
@@ -352,19 +393,19 @@
       </button>
 
       <button
-        class="action-btn"
-        onclick={toggleTheme}
+        type="button"
+        class="action-btn {$lowSpecModeStore ? 'active' : ''}"
+        onclick={toggleLowSpecMode}
+        aria-pressed={$lowSpecModeStore}
         use:islandTooltip={{
-          text: 'Toggle Theme',
+          text: $lowSpecModeStore
+            ? 'Disable Low Spec Mode'
+            : 'Enable Low Spec Mode',
           position: 'bottom',
           align: 'right'
         }}
       >
-        {#if $themeStore === 'dark-gold'}
-          <Sun size={14} strokeWidth={2.2} />
-        {:else}
-          <Moon size={14} strokeWidth={2.2} />
-        {/if}
+        <Gauge size={14} strokeWidth={2.2} />
       </button>
 
       <button
@@ -464,6 +505,44 @@
             onclick={() => handlePageSelect('audiomixer')}
           >
             Mixer
+          </button>
+        </div>
+      </section>
+
+      <section class="control-section">
+        <span class="section-label">Theme, Locale &amp; Graphics</span>
+        <div class="env-controls-grid">
+          <div class="env-control-field">
+            <span class="env-field-label">Theme</span>
+            <CustomSelect
+              options={themeOptions}
+              value={$themeStore || 'dark-gold'}
+              onChange={handleThemeSelect}
+              fullWidth={true}
+            />
+          </div>
+          <div class="env-control-field">
+            <span class="env-field-label">Locale</span>
+            <CustomSelect
+              options={localeOptions}
+              value={$localeStore || 'en'}
+              onChange={handleLocaleSelect}
+              fullWidth={true}
+            />
+          </div>
+        </div>
+        <div class="env-toggle-row">
+          <button
+            type="button"
+            class="env-toggle-btn"
+            class:active={$lowSpecModeStore}
+            aria-pressed={$lowSpecModeStore}
+            onclick={toggleLowSpecMode}
+          >
+            <Gauge size={14} />
+            <span>
+              Low Spec Mode: {$lowSpecModeStore ? 'On' : 'Off'}
+            </span>
           </button>
         </div>
       </section>
@@ -935,5 +1014,58 @@
     background: rgba(0, 0, 0, 0.2);
     border-radius: 6px;
     text-align: center;
+  }
+
+  .env-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .env-control-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  .env-field-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--vinta-text-secondary);
+  }
+
+  .env-toggle-row {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+  }
+
+  .env-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: var(--vinta-contrast-bg);
+    border: 1px solid var(--vinta-border);
+    color: var(--vinta-text-secondary);
+    cursor: pointer;
+    transition:
+      transform var(--vinta-duration-fast) var(--vinta-ease-out),
+      opacity var(--vinta-duration-fast) var(--vinta-ease-out);
+  }
+
+  .env-toggle-btn:hover {
+    background: var(--vinta-contrast-hover);
+    color: var(--vinta-text-primary);
+  }
+
+  .env-toggle-btn.active {
+    background: var(--vinta-accent-muted);
+    border-color: var(--vinta-border-accent);
+    color: var(--vinta-accent-primary);
   }
 </style>

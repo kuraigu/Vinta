@@ -19,6 +19,7 @@
   import PageHeader from '../../frontend/src/components/PageHeader.svelte'
   import ScrollView from '../../frontend/src/components/ScrollView.svelte'
   import BentoCard from '../../frontend/src/components/BentoCard.svelte'
+  import { tStore } from '../../frontend/src/store'
 
   interface Props {
     expanded?: boolean
@@ -30,19 +31,17 @@
 <IslandPage {expanded}>
   {#snippet minimal()}
     <div class="example-minimal">
-      <span>Example</span>
+      <span class="example-minimal-label">{$tStore('example.minimal')}</span>
     </div>
   {/snippet}
 
   {#snippet expandedContent()}
     <div class="example-page" data-vinta="example-page">
-      <PageHeader title="Example Page" />
+      <PageHeader title={$tStore('example.title')} />
 
       <ScrollView class="example-scroll-area">
         <BentoCard variant="bento">
-          <p class="example-body">
-            Page content here. ScrollView leaves 56px bottom clearance for the dock.
-          </p>
+          <p class="example-body">{$tStore('example.body')}</p>
         </BentoCard>
       </ScrollView>
     </div>
@@ -54,9 +53,16 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-inline-size: 0;
     font-size: 12px;
     font-weight: 600;
     color: var(--vinta-text-primary);
+  }
+
+  .example-minimal-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .example-page {

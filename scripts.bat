@@ -400,16 +400,21 @@ if "%~1"=="lint" (
 
 if "%~1"=="check-themes" (
     if "%~2"=="--help" (
-        echo Usage: scripts.bat check-themes
-        echo Audits theme presets against dark-gold and validates --vinta-* CSS tokens.
+        echo Usage: scripts.bat check-themes [path]
+        echo Audits theme presets ^(or a specific theme directory^) against dark-gold and validates --vinta-* CSS tokens.
         exit /b 0
     )
     if "%~2"=="-h" (
-        echo Usage: scripts.bat check-themes
-        echo Audits theme presets against dark-gold and validates --vinta-* CSS tokens.
+        echo Usage: scripts.bat check-themes [path]
+        echo Audits theme presets ^(or a specific theme directory^) against dark-gold and validates --vinta-* CSS tokens.
         exit /b 0
     )
-    call :check_themes
+    call :check_themes "%~2"
+    exit /b !ERRORLEVEL!
+)
+
+if "%~1"=="sync-themes" (
+    node "%~dp0scripts\sync-themes.js" %2 %3
     exit /b !ERRORLEVEL!
 )
 
@@ -555,6 +560,7 @@ echo   syso                     Generates Windows syso resource file
 echo   installer                Builds standalone production binary and Windows NSIS installer
 echo   pack-theme ^<path^>        Packages a theme directory into a .vintatheme bundle
 echo   check-themes [path]      Audits theme presets against dark-gold and validates --vinta-* tokens
+echo   sync-themes [--dry-run]  Mirrors missing --vinta-* tokens from dark-gold into presets and template
 echo   check-locales [--all]    Validates key parity, registration, and schema across all locale catalogs
 echo   check-settings [default] Validates setting keys, defaults, and localStorage usage
 echo   check-transitions [--all] [--strict]  Audits CSS transitions and reduced-motion coverage
@@ -696,7 +702,11 @@ popd
 exit /b !ERR!
 
 :check_themes
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pack-theme.ps1" -CheckOnly
+if "%~1"=="" (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pack-theme.ps1" -CheckOnly
+) else (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pack-theme.ps1" -CheckOnly -ThemePath "%~1"
+)
 if errorlevel 1 exit /b !ERRORLEVEL!
 if "!VINTA_SKIP_TOKENS!"=="1" (
     echo Skipping CSS token check ^(VINTA_SKIP_TOKENS=1^).

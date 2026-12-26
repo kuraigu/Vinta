@@ -48,12 +48,12 @@ function Test-ThemeTokens {
     $cssFile = Join-Path $TargetDir $entryRel
     if (-not (Test-Path $cssFile -PathType Leaf)) {
         Write-Warning "[Theme Audit] Entry stylesheet '$entryRel' not found in $TargetDir"
-        return
+        return 1
     }
 
     if ((Resolve-Path $cssFile).Path -ieq (Resolve-Path $baseThemeCssPath).Path) {
         Write-Host "[Theme Audit] '$themeName' is the canonical base theme ($($BaseTokens.Count) tokens)." -ForegroundColor DarkGray
-        return
+        return 0
     }
 
     $implementedTokens = Get-DeclaredVintaTokens -CssFilePath $cssFile
@@ -64,31 +64,38 @@ function Test-ThemeTokens {
         foreach ($t in $missingTokens) {
             Write-Host "  - $t" -ForegroundColor Yellow
         }
+        return $missingTokens.Count
     } else {
         Write-Host "[Theme Audit] '$themeName' implements all $($BaseTokens.Count) tokens declared in dark-gold/style.css." -ForegroundColor DarkGray
+        return 0
     }
 }
 
 $baseTokens = Get-DeclaredVintaTokens -CssFilePath $baseThemeCssPath
 
 if ($CheckOnly) {
+    $totalMissing = 0
     if ($ThemePath) {
         if (-not (Test-Path $ThemePath -PathType Container)) {
-            Write-Warning "Theme directory not found: $ThemePath"
-            exit 0
+            Write-Error "Theme directory not found: $ThemePath"
+            exit 1
         }
-        Test-ThemeTokens -TargetDir (Resolve-Path $ThemePath).Path -BaseTokens $baseTokens
+        $totalMissing += (Test-ThemeTokens -TargetDir (Resolve-Path $ThemePath).Path -BaseTokens $baseTokens)
     } else {
         $presetsDir = Join-Path $repoRoot "frontend\src\themes\presets"
         if (Test-Path $presetsDir -PathType Container) {
             Get-ChildItem -Path $presetsDir -Directory | ForEach-Object {
-                Test-ThemeTokens -TargetDir $_.FullName -BaseTokens $baseTokens
+                $totalMissing += (Test-ThemeTokens -TargetDir $_.FullName -BaseTokens $baseTokens)
             }
         }
         $templateDir = Join-Path $repoRoot "templates\theme"
         if (Test-Path $templateDir -PathType Container) {
-            Test-ThemeTokens -TargetDir $templateDir -BaseTokens $baseTokens
+            $totalMissing += (Test-ThemeTokens -TargetDir $templateDir -BaseTokens $baseTokens)
         }
+    }
+    if ($totalMissing -gt 0) {
+        Write-Host "Theme token audit failed with $totalMissing missing token(s). Run 'scripts.bat sync-themes' or 'task sync:themes' to mirror missing tokens." -ForegroundColor Red
+        exit 1
     }
     exit 0
 }
@@ -137,7 +144,7 @@ if (-not (Test-Path $entryFile -PathType Leaf)) {
 
 # Audit declared tokens against the canonical dark-gold base theme (non-blocking warning)
 if ($baseTokens.Count -gt 0) {
-    Test-ThemeTokens -TargetDir $resolvedThemePath -BaseTokens $baseTokens
+    $null = Test-ThemeTokens -TargetDir $resolvedThemePath -BaseTokens $baseTokens
 }
 
 # Determine destination path

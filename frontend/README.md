@@ -16,11 +16,13 @@ frontend/
 │   ├── pages/              # Top-level island views (Home, Media, Calendar, Flashcards, Habits, DevHub, etc.)
 │   │   ├── overlays/       # Overlay views (Apps/Launcher, Notifications, Feedback)
 │   │   └── styles/         # Extracted stylesheets for pages
+│   ├── devtest/            # DevTest window, fixtures, and preview harness gated behind __VINTA_DEVTEST__
+│   ├── lib/                # Event bus (events.ts) and shared frontend helpers
 │   ├── stores/             # Svelte reactive state stores (settings, calendar, companion, dev integrations)
 │   ├── services/           # Window bounds, gestures, i18n, tooltips, and weather services
 │   ├── locales/            # Base en.json and community translation JSON catalogs
 │   ├── illustrations/      # Volumetric vector artwork for weather, mascot, and onboarding diagrams
-│   ├── themes/             # Theme engine and presets (dark-gold canonical base, nord-frost, colorblind-safe)
+│   ├── themes/             # Theme engine and presets (dark-gold canonical base, nord-frost, paper-dark, colorblind-safe)
 │   └── utils/              # Gesture math, portal bounds, date formatting, and application helpers
 ├── bindings/               # Generated Wails v3 Go to TypeScript bindings
 └── index.html              # HTML shell configured for transparent webviews
@@ -40,7 +42,7 @@ All components use Svelte 5 runes (`$state`, `$derived`, `$props`, `$effect`):
 - Strict compliance with `docs/DESIGN.md` is mandatory.
 - Use standard `--vinta-*` semantic CSS variables (such as `var(--vinta-accent-primary)` and `var(--vinta-item-bg)`).
 - Layer hierarchy uses CSS Cascade Layers (`@layer vinta.base, vinta.components, vinta.theme;`).
-- Use `lucide-svelte` for standard iconography.
+- Use Fluent UI (`~icons/fluent/*-{16,20,24}-filled` via `unplugin-icons`, matched 1:1 to `16px`/`20px`/`24px`) for `Dock`, `IconBadge`, focal, and active/selected surfaces, and `lucide-svelte` for utility/outline icons and missing technical glyphs. Keep one library per visual group and never use `Sparkle` or `Sparkles`.
 
 ### 3. Stylesheet Organization
 

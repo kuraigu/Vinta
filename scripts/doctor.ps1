@@ -6,6 +6,10 @@ Write-Host ""
 # Refresh PATH from Machine + User registry so newly installed tools are detected immediately
 $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$goModPath = Join-Path $repoRoot "go.mod"
+$goModContent = if (Test-Path $goModPath -PathType Leaf) { Get-Content -Raw -Path $goModPath -Encoding UTF8 } else { "" }
+
 $allPassed = $true
 
 function Test-Tool {
@@ -69,6 +73,7 @@ Test-Tool -Name "Go Toolchain" -Command "go" -VersionArg "version" -InstallHint 
 Test-Tool -Name "Node.js Runtimes" -Command "node" -VersionArg "-v" -InstallHint "winget install OpenJS.NodeJS.LTS"
 Test-Tool -Name "NPM Package Manager" -Command "npm" -VersionArg "-v" -InstallHint "Included with Node.js"
 Test-Tool -Name "Wails v3 CLI" -Command "wails3" -VersionArg "version" -InstallHint "scripts.bat setup --install-tools (pins to go.mod version)"
+Test-Tool -Name "golangci-lint" -Command "golangci-lint" -VersionArg "--version" -InstallHint "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2" -Optional
 Test-Tool -Name "CMake" -Command "cmake" -VersionArg "--version" -InstallHint "winget install Kitware.CMake"
 Test-Tool -Name "Ninja Build" -Command "ninja" -VersionArg "--version" -InstallHint "winget install Ninja-build.Ninja"
 Test-Tool -Name "NSIS Installer Compiler" -Command "makensis" -VersionArg "/VERSION" -FallbackPaths @("C:\Program Files (x86)\NSIS\makensis.exe", "C:\Program Files\NSIS\makensis.exe") -InstallHint "winget install NSIS.NSIS" -Optional
@@ -100,6 +105,77 @@ if (-not $msvcFound) {
         Write-Host "    Install hint: winget install Microsoft.VisualStudio.2022.BuildTools --override `"--add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.Windows11SDK.22621 --passive`"" -ForegroundColor DarkGray
         $allPassed = $false
     }
+}
+
+Write-Host ""
+
+# Check Go version parity against go.mod
+if ($goModContent -match '(?m)^go\s+(\d+\.\d+(?:\.\d+)?)') {
+    $requiredGo = $Matches[1]
+    if (Get-Command "go" -ErrorAction SilentlyContinue) {
+        $goVerOut = (& go version 2>&1 | Out-String)
+        if ($goVerOut -match 'go(\d+\.\d+(?:\.\d+)?)') {
+            $installedGo = $Matches[1]
+            $reqVer = [version]($(if ($requiredGo.Split('.').Count -eq 2) { "$requiredGo.0" } else { $requiredGo }))
+            $instVer = [version]($(if ($installedGo.Split('.').Count -eq 2) { "$installedGo.0" } else { $installedGo }))
+            if ($instVer -ge $reqVer) {
+                Write-Host " [OK] " -ForegroundColor Green -NoNewline
+                Write-Host "Go Version Parity: " -ForegroundColor White -NoNewline
+                Write-Host "$installedGo (>= go.mod $requiredGo)" -ForegroundColor Gray
+            } else {
+                Write-Host " [WARN] " -ForegroundColor Yellow -NoNewline
+                Write-Host "Go Version Parity: installed $installedGo is older than go.mod $requiredGo" -ForegroundColor Yellow
+                Write-Host "    Hint: Upgrade Go to $requiredGo or newer (winget upgrade GoLang.Go)" -ForegroundColor DarkGray
+                $allPassed = $false
+            }
+        }
+    }
+}
+
+# Check Wails v3 CLI version parity against go.mod
+if ($goModContent -match 'github\.com/wailsapp/wails/v3\s+(\S+)') {
+    $expectedWails = $Matches[1]
+    if (Get-Command "wails3" -ErrorAction SilentlyContinue) {
+        $wailsVerOut = (& wails3 version 2>&1 | Out-String).Trim()
+        if ($wailsVerOut -match '(v\d+\.\d+\.\d+[^\s]*)') {
+            $installedWails = $Matches[1]
+            if ($installedWails -eq $expectedWails) {
+                Write-Host " [OK] " -ForegroundColor Green -NoNewline
+                Write-Host "Wails CLI Parity: " -ForegroundColor White -NoNewline
+                Write-Host "$installedWails (matches go.mod)" -ForegroundColor Gray
+            } else {
+                Write-Host " [WARN] " -ForegroundColor Yellow -NoNewline
+                Write-Host "Wails CLI Parity: installed $installedWails, go.mod pins $expectedWails" -ForegroundColor Yellow
+                Write-Host "    Hint: go install github.com/wailsapp/wails/v3/cmd/wails3@$expectedWails" -ForegroundColor DarkGray
+            }
+        }
+    }
+}
+
+# Check frontend/node_modules state
+$nodeModulesPath = Join-Path $repoRoot "frontend\node_modules"
+if (Test-Path $nodeModulesPath -PathType Container) {
+    Write-Host " [OK] " -ForegroundColor Green -NoNewline
+    Write-Host "Frontend Dependencies: " -ForegroundColor White -NoNewline
+    Write-Host "frontend/node_modules installed" -ForegroundColor Gray
+} else {
+    Write-Host " [WARN] " -ForegroundColor Yellow -NoNewline
+    Write-Host "Frontend Dependencies: frontend/node_modules missing" -ForegroundColor Yellow
+    Write-Host "    Hint: Run '.\scripts.bat setup' or 'npm --prefix frontend install'" -ForegroundColor DarkGray
+}
+
+# Check build/native CMake configuration state
+$cmakeCachePath = Join-Path $repoRoot "build\native\CMakeCache.txt"
+if (Test-Path $cmakeCachePath -PathType Leaf) {
+    $cmakeCache = Get-Content -Raw -Path $cmakeCachePath -Encoding UTF8
+    $generator = if ($cmakeCache -match '(?m)^CMAKE_GENERATOR:INTERNAL=(.+)$') { $Matches[1].Trim() } else { "configured" }
+    Write-Host " [OK] " -ForegroundColor Green -NoNewline
+    Write-Host "Native CMake Build Tree: " -ForegroundColor White -NoNewline
+    Write-Host "build/native ($generator)" -ForegroundColor Gray
+} else {
+    Write-Host " [WARN] " -ForegroundColor Yellow -NoNewline
+    Write-Host "Native CMake Build Tree: build/native not configured" -ForegroundColor Yellow
+    Write-Host "    Hint: Run '.\scripts.bat setup' or '.\scripts.bat build-native'" -ForegroundColor DarkGray
 }
 
 Write-Host ""
