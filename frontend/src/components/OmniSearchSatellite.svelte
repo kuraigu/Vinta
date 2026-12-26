@@ -135,6 +135,17 @@
     onClose()
   }
 
+  function handleClearOrClose() {
+    if (query.length > 0) {
+      query = ''
+      selectedIndex = 0
+      copiedMath = false
+      inputEl?.focus()
+      return
+    }
+    closeAndReset()
+  }
+
   function handleFocusAndLoad() {
     if (!isOpen) {
       query = ''
@@ -496,6 +507,28 @@
       items.push(m.item)
     }
 
+    if (items.length === 0 && trimmedQuery) {
+      items.push({
+        id: 'omni-web-search-fallback',
+        title: $tStore('omni_search.web_search_fallback', {
+          query: trimmedQuery
+        }),
+        subtitle: $tStore('omni_search.web_search_hint'),
+        badge: $tStore('omni_search.badge_web'),
+        kind: 'web',
+        brandId: 'webapps',
+        icon: Globe,
+        run: () => {
+          window.open(
+            `https://www.google.com/search?q=${encodeURIComponent(trimmedQuery)}`,
+            '_blank',
+            'noopener,noreferrer'
+          )
+          closeAndReset()
+        }
+      })
+    }
+
     return items
   })
 
@@ -584,8 +617,10 @@
       <button
         type="button"
         class="omni-search-clear"
-        onclick={closeAndReset}
-        aria-label={$tStore('omni_search.close_label')}
+        onclick={handleClearOrClose}
+        aria-label={query.length > 0
+          ? $tStore('common.clear_search')
+          : $tStore('omni_search.close_label')}
       >
         <X size={14} strokeWidth={2} />
       </button>
@@ -654,6 +689,10 @@
     {:else if trimmedQuery}
       <div class="omni-search-empty">
         {$tStore('omni_search.no_results')}
+      </div>
+    {:else if isShowingRecents}
+      <div class="omni-search-empty">
+        {$tStore('omni_search.mode_hints')}
       </div>
     {/if}
   </div>

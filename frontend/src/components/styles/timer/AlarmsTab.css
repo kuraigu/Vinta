@@ -429,4 +429,15 @@
     background: color-mix(in srgb, var(--vinta-accent-danger) 15%, transparent);
     color: var(--vinta-accent-danger);
   }
+
+  .alarm-label-input:focus-visible,
+  .repeat-pill:focus-visible,
+  .day-toggle-btn:focus-visible,
+  .card-act-btn:focus-visible,
+  .add-first-alarm-btn:focus-visible,
+  .alarm-action-btn:focus-visible,
+  .alarm-delete-btn:focus-visible {
+    outline: 2px solid var(--vinta-accent-primary);
+    outline-offset: 2px;
+  }
 }

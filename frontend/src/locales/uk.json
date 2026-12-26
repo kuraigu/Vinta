@@ -1133,6 +1133,13 @@
     "day_thu": "Четвер",
     "day_fri": "П'ятниця",
     "day_sat": "Субота",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "Зберегти зміни",
     "create_alarm": "Створити будильник",
     "custom_duration": "Власна тривалість",
@@ -1814,7 +1821,9 @@
     "badge_web": "Веб",
     "settings_subtitle": "Відкрити розділ параметрів",
     "desktop_subtitle": "Запустити програму",
-    "web_search_hint": "Шукати в інтернеті у браузері за замовчуванням"
+    "web_search_hint": "Шукати в інтернеті у браузері за замовчуванням",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Захоплення екрана",

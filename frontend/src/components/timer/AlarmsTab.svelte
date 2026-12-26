@@ -25,7 +25,15 @@
 
   let { is24H, onStartEdit, onOpenCreate }: Props = $props()
 
-  const DAY_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  const DAY_SHORT_KEYS = [
+    'timer.day_sun_short',
+    'timer.day_mon_short',
+    'timer.day_tue_short',
+    'timer.day_wed_short',
+    'timer.day_thu_short',
+    'timer.day_fri_short',
+    'timer.day_sat_short'
+  ] as const
 
   function formatAlarmDisplayTime(timeStr: string, use24H: boolean): string {
     if (!timeStr) return ''
@@ -78,13 +86,17 @@
                 {:else if alarm.repeat === 'weekdays'}
                   <div class="alarm-days-circles">
                     {#each [1, 2, 3, 4, 5] as d (d)}
-                      <span class="alarm-day-circle">{DAY_SHORT[d]}</span>
+                      <span class="alarm-day-circle">
+                        {$tStore(DAY_SHORT_KEYS[d])}
+                      </span>
                     {/each}
                   </div>
                 {:else if alarm.repeat === 'custom' && alarm.days && alarm.days.length > 0}
                   <div class="alarm-days-circles">
                     {#each [...alarm.days].sort((a, b) => a - b) as d (d)}
-                      <span class="alarm-day-circle">{DAY_SHORT[d]}</span>
+                      <span class="alarm-day-circle">
+                        {$tStore(DAY_SHORT_KEYS[d])}
+                      </span>
                     {/each}
                   </div>
                 {:else}

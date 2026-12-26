@@ -591,7 +591,8 @@
                 <button
                   type="button"
                   class="tile-remove-badge no-swipe no-drag"
-                  use:islandTooltip={'Remove from shelf'}
+                  aria-label={$tStore('fileshelf.remove_from_shelf')}
+                  use:islandTooltip={$tStore('fileshelf.remove_from_shelf')}
                   onpointerdown={(e) => e.stopPropagation()}
                   onclick={(e) => {
                     e.stopPropagation()

@@ -1397,6 +1397,13 @@
     "day_thu": "Huwebes",
     "day_fri": "Biyernes",
     "day_sat": "Sabado",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "I-save ang Changes",
     "create_alarm": "Gumawa ng Alarm",
     "custom_duration": "Custom na Oras",
@@ -2078,7 +2085,9 @@
     "badge_web": "Web",
     "settings_subtitle": "Buksan ang seksyon ng Settings",
     "desktop_subtitle": "Buksan ang desktop app",
-    "web_search_hint": "Maghanap sa web gamit ang default browser mo"
+    "web_search_hint": "Maghanap sa web gamit ang default browser mo",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Screen Capture",

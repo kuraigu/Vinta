@@ -52,6 +52,11 @@
   border-color: var(--vinta-border-accent);
 }
 
+.select-trigger:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
+}
+
 .trigger-content {
   display: inline-flex;
   align-items: center;
@@ -119,6 +124,11 @@
   color: var(--vinta-text-primary);
   font-size: 0.78rem;
   width: 100%;
+}
+
+:global(.search-input-box:has(.search-field:focus-visible)) {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
 }
 
 :global(.options-scroll-container) {

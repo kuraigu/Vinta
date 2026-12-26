@@ -1133,6 +1133,13 @@
     "day_thu": "Thursday",
     "day_fri": "Friday",
     "day_sat": "Saturday",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "Save Changes",
     "create_alarm": "Create Alarm",
     "custom_duration": "Custom Duration",
@@ -1814,7 +1821,9 @@
     "badge_web": "Web",
     "settings_subtitle": "Open Settings section",
     "desktop_subtitle": "Launch desktop application",
-    "web_search_hint": "Search the web in your default browser"
+    "web_search_hint": "Search the web in your default browser",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Screen Capture",

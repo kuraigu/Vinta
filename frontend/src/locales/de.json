@@ -1178,6 +1178,13 @@
     "day_thu": "Donnerstag",
     "day_fri": "Freitag",
     "day_sat": "Samstag",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "Änderungen speichern",
     "create_alarm": "Wecker erstellen",
     "custom_duration": "Eigene Dauer",
@@ -1859,7 +1866,9 @@
     "badge_web": "Web",
     "settings_subtitle": "Einstellungsbereich öffnen",
     "desktop_subtitle": "Desktop-App starten",
-    "web_search_hint": "Im Standardbrowser im Web suchen"
+    "web_search_hint": "Im Standardbrowser im Web suchen",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Bildschirmaufnahme",

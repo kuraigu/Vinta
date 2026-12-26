@@ -53,7 +53,9 @@
    * @param e - Keyboard event from the input element.
    */
   function handleKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && value.length > 0) {
+      e.preventDefault()
+      e.stopPropagation()
       value = ''
     }
   }
@@ -66,6 +68,7 @@
   function handleClear(e: MouseEvent) {
     e.stopPropagation()
     value = ''
+    inputEl?.focus()
   }
 
   function handleContextMenu(e: MouseEvent) {
