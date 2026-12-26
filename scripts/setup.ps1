@@ -22,6 +22,12 @@ Write-Host "       Vinta Developer Setup            " -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$goModPath = Join-Path $repoRoot "go.mod"
+$goModContent = if (Test-Path $goModPath -PathType Leaf) { Get-Content -Raw -Path $goModPath -Encoding UTF8 } else { "" }
+$expectedWailsVersion = if ($goModContent -match 'github\.com/wailsapp/wails/v3\s+(\S+)') { $Matches[1] } else { "" }
+$requiredGoVersion = if ($goModContent -match '(?m)^go\s+(\d+\.\d+(?:\.\d+)?)') { $Matches[1] } else { "" }
+
 # 1. Check & Install Required System Tools if requested
 if ($InstallTools) {
     Write-Host "Installing missing required system toolchains via winget..." -ForegroundColor Yellow
@@ -42,9 +48,16 @@ if ($InstallTools) {
         Write-Host "Installing Ninja..." -ForegroundColor Cyan
         winget install Ninja-build.Ninja --accept-source-agreements --accept-package-agreements
     }
-    if (-not (Get-Command "wails3" -ErrorAction SilentlyContinue)) {
-        $wailsVersion = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3 2>$null).Trim()
-        if (-not $wailsVersion) { $wailsVersion = "latest" }
+    $needsWailsInstall = -not (Get-Command "wails3" -ErrorAction SilentlyContinue)
+    if (-not $needsWailsInstall -and $expectedWailsVersion) {
+        $wailsVerOut = (& wails3 version 2>&1 | Out-String).Trim()
+        if ($wailsVerOut -match '(v\d+\.\d+\.\d+[^\s]*)' -and $Matches[1] -ne $expectedWailsVersion) {
+            Write-Host "Wails v3 CLI ($($Matches[1])) differs from go.mod ($expectedWailsVersion). Updating..." -ForegroundColor Yellow
+            $needsWailsInstall = $true
+        }
+    }
+    if ($needsWailsInstall) {
+        $wailsVersion = if ($expectedWailsVersion) { $expectedWailsVersion } else { "latest" }
         Write-Host "Installing Wails v3 CLI ($wailsVersion)..." -ForegroundColor Cyan
         go install "github.com/wailsapp/wails/v3/cmd/wails3@$wailsVersion"
     }
@@ -92,6 +105,38 @@ if (-not $SkipTools) {
             Write-Host "Installing LLVM (clang-format)..." -ForegroundColor Cyan
             winget install LLVM.LLVM --accept-source-agreements --accept-package-agreements
         }
+    }
+
+    $hasGolangciLint = [bool](Get-Command "golangci-lint" -ErrorAction SilentlyContinue)
+    if (-not $hasGolangciLint -and (Get-Command "go" -ErrorAction SilentlyContinue)) {
+        $installLint = $InstallTools -or $Yes
+        if (-not $installLint -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+            $reply = Read-Host "Optional tool 'golangci-lint' (Go linting) is missing. Install via go install? [y/N]"
+            $installLint = $reply -match '^(y|yes)$'
+        }
+        if ($installLint) {
+            Write-Host "Installing golangci-lint v2.12.2..." -ForegroundColor Cyan
+            go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
+        }
+    }
+}
+
+# Verify Go & Wails version parity against go.mod
+if ($requiredGoVersion -and (Get-Command "go" -ErrorAction SilentlyContinue)) {
+    $goVerOut = (& go version 2>&1 | Out-String)
+    if ($goVerOut -match 'go(\d+\.\d+(?:\.\d+)?)') {
+        $installedGo = $Matches[1]
+        $reqVer = [version]($(if ($requiredGoVersion.Split('.').Count -eq 2) { "$requiredGoVersion.0" } else { $requiredGoVersion }))
+        $instVer = [version]($(if ($installedGo.Split('.').Count -eq 2) { "$installedGo.0" } else { $installedGo }))
+        if ($instVer -lt $reqVer) {
+            Write-Warning "Installed Go ($installedGo) is older than go.mod ($requiredGoVersion). Upgrade Go before building."
+        }
+    }
+}
+if ($expectedWailsVersion -and (Get-Command "wails3" -ErrorAction SilentlyContinue)) {
+    $wailsVerOut = (& wails3 version 2>&1 | Out-String).Trim()
+    if ($wailsVerOut -match '(v\d+\.\d+\.\d+[^\s]*)' -and $Matches[1] -ne $expectedWailsVersion) {
+        Write-Warning "Installed Wails v3 CLI ($($Matches[1])) does not match go.mod ($expectedWailsVersion). Run '.\scripts.bat setup --install-tools' or 'go install github.com/wailsapp/wails/v3/cmd/wails3@$expectedWailsVersion'."
     }
 }
 

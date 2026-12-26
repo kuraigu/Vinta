@@ -157,7 +157,7 @@ When looking up a translation key, Vinta resolves catalogs in this order:
 Partial custom drop-in files only need to include overridden keys; omitted keys inherit automatically from the bundled locale before falling back to English.
 
 ### Synchronizing New Keys
-When new keys are added to `en.json`, propagate them to all other catalogs (preserving existing translations and `@metadata`) by running:
+When new keys are added to `en.json`, propagate them to all other catalogs (preserving existing translations and `@metadata`) using `scripts/sync-locales.js`:
 
 ```cmd
 task sync:locales
@@ -168,7 +168,7 @@ scripts.bat sync-locales
 Pass `--prune` to remove obsolete keys that no longer exist in `en.json`, or `--dry-run` to preview changes without writing files (for example: `task sync:locales -- --prune`).
 
 ### Validating Your Catalog
-To verify that a translation file has zero missing keys, extra keys, placeholder mismatches, or registration issues, run the locale checker:
+To verify that a translation file has zero missing keys, extra keys, placeholder mismatches, or registration issues, run `scripts/check-locales.js`:
 
 ```cmd
 task check:locales
@@ -178,7 +178,7 @@ scripts.bat check-locales
 
 *(Aliases `task check-locales` and `task check-locals` are also supported. Pass `--all` to print every untranslated or mismatched key without truncation.)*
 
-This validates `en.json` and all target JSON files, confirms every catalog in `frontend/src/locales/` is registered in `frontend/src/services/i18n.ts`, and reports per-locale translation coverage.
+This validates `en.json` and all target JSON files, confirms every catalog in `frontend/src/locales/` is registered in `frontend/src/services/i18n.ts`, and reports per-locale translation coverage. `scripts.bat lint` also runs `check-locales.js` automatically in CI.
 
 ### Adding a New Flag
 If your language code does not have a built-in flag yet, Vinta displays a clean globe icon (Globe) by default.

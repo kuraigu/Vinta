@@ -5,16 +5,16 @@ This directory contains PowerShell and Node.js automation scripts used by `Taskf
 ## Script Catalog
 
 ### `setup.ps1`
-First-time environment setup script. Checks required developer toolchains (Go 1.26+, Node.js LTS, CMake, MSVC Build Tools, Wails v3 CLI pinned to `go.mod`, and optional NSIS / LLVM `clang-format`), restores frontend npm packages, and configures CMake.
+First-time environment setup script. Checks required developer toolchains (Go 1.26+, Node.js LTS, CMake, MSVC Build Tools, Wails v3 CLI pinned to `go.mod`, and optional NSIS / LLVM `clang-format` / `golangci-lint`), verifies Go and Wails version parity against `go.mod`, restores frontend npm packages, and configures CMake.
 - Invocation: `.\scripts.bat setup [--install-tools]` or `task setup -- --install-tools`
 
 ### `doctor.ps1`
-Environment diagnostic script. Validates installed dependencies, version constraints, PATH availability, and CMake generator state.
+Environment diagnostic script. Validates installed dependencies (including optional `golangci-lint`), Go and Wails CLI version parity against `go.mod`, PATH availability, `frontend/node_modules`, and `build/native` CMake generator state.
 - Invocation: `task doctor` or `.\scripts.bat doctor`
 
-### `check-tokens.js` & `pack-theme.ps1`
-Validates all `var(--vinta-*)` references across `frontend/src/` against the canonical base theme (`frontend/src/themes/presets/dark-gold/style.css`), audits secondary presets and `templates/theme` for missing tokens, and packages custom themes into `.vintatheme` archives.
-- Invocation: `task check:themes` (`.\scripts.bat check-themes`) and `task theme:pack -- <path>` (`.\scripts.bat pack-theme <path>`)
+### `check-tokens.js`, `pack-theme.ps1` & `sync-themes.js`
+Validates all `var(--vinta-*)` references across `frontend/src/` against the canonical base theme (`frontend/src/themes/presets/dark-gold/style.css`), audits secondary presets and `templates/theme` for missing tokens (exiting non-zero when tokens are missing), packages custom themes into `.vintatheme` archives, and mirrors missing canonical tokens via `sync-themes.js`.
+- Invocation: `task check:themes -- [path]` (`.\scripts.bat check-themes [path]`), `task sync:themes -- [--dry-run]` (`.\scripts.bat sync-themes [--dry-run]`), and `task theme:pack -- <path>` (`.\scripts.bat pack-theme <path>`)
 
 ### `check-locales.js` & `sync-locales.js`
 Validates translation key parity, placeholder tokens, `@metadata` schema, and `i18n.ts` registration across `frontend/src/locales/*.json`, reporting per-locale coverage. `sync-locales.js` propagates new keys from `en.json` to all secondary catalogs.
@@ -62,7 +62,7 @@ Packages the release executable and native dependencies into a standalone NSIS i
 
 ## Development Workflow
 
-For daily development tasks, use `Taskfile` (`task dev`, `task test`, `task dev -- --no-hmr`, `task web`, `task run`, `task lint`, `task build`). Pass flags to Taskfile tasks using `--` (for example, `task lint -- --all`).
+For daily development tasks, use `Taskfile` (`task dev`, `task test`, `task test:unit`, `task dev -- --no-hmr`, `task web`, `task run`, `task lint`, `task build`). Pass flags to Taskfile tasks using `--` (for example, `task lint -- --all`).
 
 To view help for an individual task (single source of truth in `scripts.bat`):
 - `task <task> -- --help` (forwards `--help` to `scripts.bat`)

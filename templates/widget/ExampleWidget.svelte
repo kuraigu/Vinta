@@ -4,11 +4,12 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { LayoutGrid, ChevronRight } from 'lucide-svelte'
+  import GridIcon from '~icons/fluent/grid-16-filled'
+  import { ChevronRight } from 'lucide-svelte'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import type { IslandConfig, WidgetSizePreset } from '../../store'
+  import { tStore, type IslandConfig, type WidgetSizePreset } from '../../store'
 
   interface Props {
     size?: WidgetSizePreset
@@ -39,15 +40,15 @@
   <BentoCard variant="bento" class="example-widget-card" onclick={handleOpen}>
     <div class="glance-header">
       <div class="glance-title-group">
-        <IconBadge icon={LayoutGrid} color="surface" size="sm" />
-        <span class="glance-title-text">Example Widget</span>
+        <IconBadge icon={GridIcon} color="surface" size="sm" />
+        <span class="glance-title-text">{$tStore('example.widgetTitle')}</span>
       </div>
       <ChevronRight size={14} class="glance-nav-chevron" />
     </div>
 
     <div class="example-widget-body">
-      <span class="example-widget-value">Ready</span>
-      <span class="example-widget-sub">Compact {size} widget</span>
+      <span class="example-widget-value">{$tStore('example.widgetReady')}</span>
+      <span class="example-widget-sub">{$tStore('example.widgetSubtitle')} ({size})</span>
     </div>
   </BentoCard>
 </WidgetFrame>

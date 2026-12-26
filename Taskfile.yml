@@ -143,6 +143,12 @@ tasks:
     cmds:
       - cmd.exe /c "scripts.bat check-themes {{.CLI_ARGS}}"
 
+  sync:themes:
+    desc: Mirror missing canonical --vinta-* tokens from dark-gold to secondary presets and templates/theme (supports --dry-run)
+    aliases: [sync-themes]
+    cmds:
+      - cmd.exe /c "scripts.bat sync-themes {{.CLI_ARGS}}"
+
   check:locales:
     desc: Check translation key parity, registration, and schema across all locale catalogs (supports --all)
     aliases: [check-locales, check-locals]
