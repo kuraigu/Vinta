@@ -39,11 +39,26 @@ namespace winrt_notif_mgmt = winrt::Windows::UI::Notifications::Management;
 static std::atomic<NativeNotificationCallback> g_notifCb{nullptr};
 static std::atomic<bool> g_notifRunning{false};
 static std::atomic<int> g_activeEnrichTasks{0};
+struct EnrichTaskGuard {
+    bool active = true;
+    EnrichTaskGuard() { g_activeEnrichTasks.fetch_add(1, std::memory_order_acq_rel); }
+    EnrichTaskGuard(EnrichTaskGuard&& other) noexcept : active(other.active) { other.active = false; }
+    EnrichTaskGuard(const EnrichTaskGuard&) = delete;
+    EnrichTaskGuard& operator=(const EnrichTaskGuard&) = delete;
+    EnrichTaskGuard& operator=(EnrichTaskGuard&&) = delete;
+    ~EnrichTaskGuard() {
+        if (active) {
+            g_activeEnrichTasks.fetch_sub(1, std::memory_order_acq_rel);
+        }
+    }
+};
 static constexpr int kMaxConcurrentEnrichTasks = 4;
 static std::mutex g_appIconCacheMutex;
 static std::unordered_map<std::string, std::string> g_appIconDataCache;
 static std::mutex g_processedImageCacheMutex;
 static std::unordered_map<std::string, ProcessedImage> g_processedImageCache;
+static size_t g_processedImageCacheBytes = 0;
+static constexpr size_t kMaxProcessedImageCacheBytes = 8 * 1024 * 1024;
 static HANDLE g_stopEvent = nullptr;
 static HANDLE g_wakeEvent = nullptr;
 static std::thread g_notifThread;
@@ -514,11 +529,21 @@ static ProcessedImage GetCachedProcessedImage(const std::string& src, const std:
     }
     ProcessedImage img = ProcessImageSource(Utf8ToUtf16(src), pfn);
     if (!img.dataUri.empty()) {
-        std::lock_guard<std::mutex> lock(g_processedImageCacheMutex);
-        if (g_processedImageCache.size() >= 128) {
-            g_processedImageCache.clear();
+        const size_t entryBytes = cacheKey.size() + img.dataUri.size();
+        if (entryBytes <= kMaxProcessedImageCacheBytes) {
+            std::lock_guard<std::mutex> lock(g_processedImageCacheMutex);
+            if (auto it = g_processedImageCache.find(cacheKey); it != g_processedImageCache.end()) {
+                g_processedImageCacheBytes -= (it->first.size() + it->second.dataUri.size());
+                g_processedImageCache.erase(it);
+            }
+            if (g_processedImageCache.size() >= 128 ||
+                g_processedImageCacheBytes + entryBytes > kMaxProcessedImageCacheBytes) {
+                g_processedImageCache.clear();
+                g_processedImageCacheBytes = 0;
+            }
+            g_processedImageCache[cacheKey] = img;
+            g_processedImageCacheBytes += entryBytes;
         }
-        g_processedImageCache[cacheKey] = img;
     }
     return img;
 }
@@ -630,14 +655,15 @@ static void NotificationWorker() {
 
             if (!isBurst && (appLogo.empty() || appName == "Notification") &&
                 g_activeEnrichTasks.load(std::memory_order_acquire) < kMaxConcurrentEnrichTasks) {
-                g_activeEnrichTasks.fetch_add(1, std::memory_order_acq_rel);
-                std::thread([id, aumid, appName, title, message, pfn, icon, appLogo, heroImage]() mutable {
+                EnrichTaskGuard taskGuard;
+                std::thread([guard = std::move(taskGuard), id, aumid, appName, title, message, pfn, icon, appLogo,
+                             heroImage]() mutable {
+                    (void)guard;
                     ApartmentScope threadApt;
                     std::string resolvedName = appName, finalLogo = appLogo;
                     for (int attempt = 0; attempt < 2; ++attempt) {
                         if (WaitForSingleObject(g_stopEvent, 200 * (attempt + 1)) == WAIT_OBJECT_0 ||
                             !g_notifRunning.load()) {
-                            g_activeEnrichTasks.fetch_sub(1, std::memory_order_acq_rel);
                             return;
                         }
                         try {
@@ -684,7 +710,6 @@ static void NotificationWorker() {
                         EmitToastJson("notification_update", id, resolvedName, aumid, finalIcon, finalLogo, title,
                                       message, finalHero);
                     }
-                    g_activeEnrichTasks.fetch_sub(1, std::memory_order_acq_rel);
                 }).detach();
             }
         };
@@ -861,6 +886,15 @@ void StopNotificationService() {
         g_notifThread.join();
     while (g_activeEnrichTasks.load(std::memory_order_acquire) > 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_appIconCacheMutex);
+        g_appIconDataCache.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_processedImageCacheMutex);
+        g_processedImageCache.clear();
+        g_processedImageCacheBytes = 0;
     }
     if (g_stopEvent) {
         CloseHandle(g_stopEvent);

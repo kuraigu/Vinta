@@ -57,7 +57,7 @@ struct ComInitScope {
     HRESULT hr;
     ComInitScope() { hr = CoInitializeEx(NULL, COINIT_MULTITHREADED); }
     ~ComInitScope() {
-        if (hr == S_OK) {
+        if (SUCCEEDED(hr)) {
             CoUninitialize();
         }
     }
@@ -69,6 +69,7 @@ static const std::string base64_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 inline std::string Base64Encode(const unsigned char* bytes_to_encode, size_t in_len) {
     std::string ret;
+    ret.reserve(((in_len + 2) / 3) * 4);
     int i = 0;
     int j = 0;
     unsigned char char_array_3[3];
@@ -218,6 +219,8 @@ inline bool GetImageDimensions(const unsigned char* data, size_t len, int& outWi
             if (pos + 2 > len)
                 break;
             size_t segLen = (data[pos] << 8) | data[pos + 1];
+            if (segLen < 2)
+                break;
             if ((marker >= 0xC0 && marker <= 0xC3) || (marker >= 0xC5 && marker <= 0xC7) ||
                 (marker >= 0xC9 && marker <= 0xCB) || (marker >= 0xCD && marker <= 0xCF)) {
                 if (pos + 7 < len) {
