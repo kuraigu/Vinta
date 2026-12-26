@@ -310,6 +310,7 @@
     "mute_app": "{app} stummschalten",
     "muted_toast": "{app} stummgeschaltet",
     "privacy_hidden_preview": "Im Datenschutzmodus ausgeblendet",
+    "burst_new_messages": "{count} new messages",
     "archived_title": "Archived",
     "view_archived": "View Archived",
     "view_active": "Back to Notifications",
