@@ -30,6 +30,7 @@ function optimizeLucideImports(): Plugin {
     name: 'optimize-lucide-imports',
     enforce: 'pre',
     transform(code, id) {
+      if (id.includes('node_modules')) return null
       if (!id.endsWith('.svelte') && !id.endsWith('.ts') && !id.endsWith('.js'))
         return null
 
@@ -171,12 +172,12 @@ export default defineConfig(({ command }) => ({
             return 'vendor-wails'
           if (normalized.includes('node_modules/lucide-svelte'))
             return 'vendor-icons'
-          if (normalized.includes('src/locales/en-GB.json'))
-            return 'locale-en-gb'
-          if (normalized.includes('src/locales/de.json')) return 'locale-de'
-          if (normalized.includes('src/locales/fil.json')) return 'locale-fil'
-          if (normalized.includes('src/locales/uk.json')) return 'locale-uk'
-          if (normalized.includes('src/locales/')) return 'locale-en'
+          const localeMatch = normalized.match(/src\/locales\/([^/]+)\.json$/)
+          if (localeMatch) {
+            const localeName = localeMatch[1].toLowerCase()
+            if (localeName === 'en') return undefined
+            return `locale-${localeName}`
+          }
           if (normalized.includes('src/devtest/ShowcaseDevControls'))
             return 'devtest-showcase'
           if (normalized.includes('src/devtest/VirtualCursor'))

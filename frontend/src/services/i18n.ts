@@ -47,12 +47,25 @@ const embeddedCatalogs: Record<string, TranslationCatalog> = {
   en: enCatalog
 }
 
-const localeLoaders: Record<string, () => Promise<{ default: TranslationCatalog }>> = {
-  'en-gb': () => import('../locales/en-GB.json'),
-  fil: () => import('../locales/fil.json'),
-  tl: () => import('../locales/fil.json'),
-  de: () => import('../locales/de.json'),
-  uk: () => import('../locales/uk.json')
+const localeModules = import.meta.glob<{ default: TranslationCatalog }>([
+  '../locales/*.json',
+  '!../locales/en.json'
+])
+
+const localeLoaders: Record<
+  string,
+  () => Promise<{ default: TranslationCatalog }>
+> = {}
+
+for (const [filePath, loader] of Object.entries(localeModules)) {
+  const match = filePath.match(/\/([^/]+)\.json$/)
+  if (!match) continue
+  const id = match[1]
+  localeLoaders[id.toLowerCase()] = loader
+}
+
+if (localeLoaders.fil) {
+  localeLoaders.tl = localeLoaders.fil
 }
 
 const inFlightLocaleLoads = new Map<string, Promise<void>>()
