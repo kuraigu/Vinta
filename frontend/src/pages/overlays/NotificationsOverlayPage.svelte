@@ -6,6 +6,7 @@
   import { onMount, getContext, tick } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import {
+    Archive,
     Bell,
     ChevronDown,
     Megaphone,
@@ -45,6 +46,8 @@
   } from '../../services/announcementsService'
   import {
     notifData,
+    archivedNotifData,
+    clearArchivedNotifications,
     dndStore,
     appInfoStore,
     updateInfoStore,
@@ -130,9 +133,14 @@
   const getNotifAppKey = (n: { aumid?: string; appName?: string }) =>
     (n.aumid || n.appName || 'other').trim().toLowerCase()
 
+  let showArchived = $state(false)
+  const sourceNotifications = $derived(
+    showArchived ? $archivedNotifData : $notifData
+  )
+
   const appFilterEntries = $derived.by(() => {
     const map: Record<string, { key: string; label: string; icon: string }> = {}
-    for (const n of $notifData) {
+    for (const n of sourceNotifications) {
       const key = getNotifAppKey(n)
       if (!map[key]) {
         const parsed = n.aumid ? parseAumid(n.aumid) : null
@@ -225,8 +233,10 @@
 
   const filteredNotifications = $derived(
     selectedAppFilter
-      ? $notifData.filter((n) => getNotifAppKey(n) === selectedAppFilter)
-      : $notifData
+      ? sourceNotifications.filter(
+          (n) => getNotifAppKey(n) === selectedAppFilter
+        )
+      : sourceNotifications
   )
 
   $effect(function resetEmptyAppFilter() {
@@ -239,10 +249,14 @@
   })
 
   function handleClearAll() {
-    if ($notifData.length <= 2 || isConfirmingClear) {
+    if (sourceNotifications.length <= 2 || isConfirmingClear) {
       if (clearConfirmTimeout) clearTimeout(clearConfirmTimeout)
       isConfirmingClear = false
-      notifData.set([])
+      if (showArchived) {
+        clearArchivedNotifications()
+      } else {
+        notifData.set([])
+      }
     } else {
       isConfirmingClear = true
       if (clearConfirmTimeout) clearTimeout(clearConfirmTimeout)
@@ -255,7 +269,7 @@
   function syncClearConfirmState() {
     if (
       $notificationsOverlayTabStore !== 'notifications' ||
-      $notifData.length === 0
+      sourceNotifications.length === 0
     ) {
       if (clearConfirmTimeout) clearTimeout(clearConfirmTimeout)
       isConfirmingClear = false
@@ -469,6 +483,28 @@
       <button
         type="button"
         class="overlay-action-btn overlay-dnd-btn"
+        class:dnd-active={showArchived}
+        aria-pressed={showArchived}
+        onclick={() => {
+          showArchived = !showArchived
+          selectedAppFilter = null
+          isConfirmingClear = false
+        }}
+        use:islandTooltip={{
+          text: showArchived
+            ? $tStore('notification.view_active')
+            : $tStore('notification.view_archived'),
+          position: 'bottom'
+        }}
+        aria-label={showArchived
+          ? $tStore('notification.view_active')
+          : $tStore('notification.view_archived')}
+      >
+        <Archive size={16} />
+      </button>
+      <button
+        type="button"
+        class="overlay-action-btn overlay-dnd-btn"
         class:dnd-active={$dndStore}
         onclick={() => dndStore.update((v) => !v)}
         use:islandTooltip={{
@@ -488,7 +524,7 @@
           <Bell size={16} />
         {/if}
       </button>
-      {#if $notifData.length > 0}
+      {#if sourceNotifications.length > 0}
         <button
           type="button"
           class="overlay-action-btn overlay-clear-btn"
@@ -588,6 +624,7 @@
           <Notification
             expanded={true}
             inOverlay={true}
+            isArchived={showArchived}
             notifications={filteredNotifications}
           />
         {:else if $notificationsOverlayTabStore === 'announcements'}

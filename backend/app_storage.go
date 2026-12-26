@@ -164,6 +164,22 @@ func (a *App) SaveNotifications(notificationsJSON string) error {
 	return writeDPAPIFile(filePath, dpapiNotificationHeader, []byte(notificationsJSON))
 }
 
+// GetArchivedNotifications reads notifications_archive.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.
+func (a *App) GetArchivedNotifications() (string, error) {
+	filePath := filepath.Join(GetAppDataDir(), "notifications_archive.json")
+	data, err := readDPAPIFile(filePath, dpapiNotificationHeader)
+	if err != nil || len(data) == 0 {
+		return "[]", nil
+	}
+	return string(data), nil
+}
+
+// SaveArchivedNotifications encrypts and writes notifications_archive.json to %APPDATA%/FreeMatrix Studios/Vinta using Windows DPAPI.
+func (a *App) SaveArchivedNotifications(archiveJSON string) error {
+	filePath := filepath.Join(GetAppDataDir(), "notifications_archive.json")
+	return writeDPAPIFile(filePath, dpapiNotificationHeader, []byte(archiveJSON))
+}
+
 func lyricsCachePath(key string) string {
 	normalized := strings.ToLower(strings.TrimSpace(key))
 	sum := sha256.Sum256([]byte(normalized))

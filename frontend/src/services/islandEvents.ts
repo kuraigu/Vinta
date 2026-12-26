@@ -37,7 +37,7 @@ import {
   globalMediaStore,
   audioPeakStore,
   notifData,
-  MAX_NOTIFICATIONS,
+  commitNotifications,
   notificationPermissionDenied,
   suppressExternalNotifications,
   notifSoundStore,
@@ -385,7 +385,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         appName.toLowerCase().startsWith('vinta')
 
       let isDuplicate = false
-      notifData.update((items) => {
+      commitNotifications((items) => {
         if (payload.id) {
           const idx = items.findIndex((item) => item.nativeId === payload.id)
           if (idx !== -1) {
@@ -408,7 +408,7 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
             return items
           }
         }
-        return [newNotif, ...items].slice(0, MAX_NOTIFICATIONS)
+        return [newNotif, ...items]
       })
 
       if (isDuplicate) {

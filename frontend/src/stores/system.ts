@@ -5,10 +5,12 @@
  * battery charge status, Wi-Fi and Bluetooth state, and display monitor layouts.
  */
 
-import { writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
 import type { DisplayLayout } from '../../bindings/Vinta/backend/models.js'
 import {
+  GetArchivedNotifications,
   GetNotifications,
+  SaveArchivedNotifications,
   SaveNotifications
 } from '../../bindings/Vinta/backend/app.js'
 
@@ -30,9 +32,13 @@ export type AppNotification = {
   isUpdate?: boolean
 }
 
-export const MAX_NOTIFICATIONS = 999
+export const MAX_NOTIFICATIONS = 300
+export const MAX_ARCHIVED_NOTIFICATIONS = 500
+export const NOTIFICATION_ARCHIVE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+const BURST_SOURCE_SOFT_LIMIT = 25
 
 export const notifData = writable<AppNotification[]>([])
+export const archivedNotifData = writable<AppNotification[]>([])
 export const notificationPermissionDenied = writable<boolean>(false)
 export const suppressExternalNotifications = writable<boolean>(false)
 export const screenShareDetectedStore = writable<boolean>(false)
@@ -45,6 +51,123 @@ export const windowsDndActiveStore = writable<boolean>(false)
 export const simulatedClockStore = writable<Date | null>(null)
 
 let saveNotificationsTimeout: ReturnType<typeof setTimeout> | null = null
+let saveArchivedNotificationsTimeout: ReturnType<typeof setTimeout> | null =
+  null
+
+function getNotificationSourceKey(item: AppNotification): string {
+  return (item.aumid || item.appName || 'unknown').trim().toLowerCase()
+}
+
+function pruneExpiredNotifications(
+  items: AppNotification[],
+  now: number
+): AppNotification[] {
+  const cutoff = now - NOTIFICATION_ARCHIVE_RETENTION_MS
+  return items.filter(
+    (item) => typeof item.timestamp !== 'number' || item.timestamp >= cutoff
+  )
+}
+
+function mergeArchivedNotifications(
+  overflow: AppNotification[],
+  existingArchive: AppNotification[],
+  now: number
+): AppNotification[] {
+  const seen = new Set<number>()
+  const merged: AppNotification[] = []
+  for (const item of [...overflow, ...existingArchive]) {
+    if (seen.has(item.id)) continue
+    seen.add(item.id)
+    merged.push(item)
+  }
+  const fresh = pruneExpiredNotifications(merged, now)
+  fresh.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+  return fresh.slice(0, MAX_ARCHIVED_NOTIFICATIONS)
+}
+
+/**
+ * Enforces the active notification cap (300) and moves overflow items into the
+ * 30-day bounded archive while protecting important alerts from noisy app bursts.
+ */
+export function enforceNotificationLimits(
+  active: AppNotification[],
+  existingArchive: AppNotification[],
+  now = Date.now()
+): { active: AppNotification[]; archived: AppNotification[] } {
+  const prunedArchive = pruneExpiredNotifications(existingArchive, now)
+  const freshActive = pruneExpiredNotifications(active, now)
+  if (freshActive.length <= MAX_NOTIFICATIONS) {
+    return {
+      active: freshActive,
+      archived: prunedArchive.slice(0, MAX_ARCHIVED_NOTIFICATIONS)
+    }
+  }
+
+  const kept = [...freshActive]
+  const overflow: AppNotification[] = []
+
+  // Pass 1: evict oldest non-update items from noisy sources exceeding the burst soft limit
+  if (kept.length > MAX_NOTIFICATIONS) {
+    const sourceCounts = new Map<string, number>()
+    for (const item of kept) {
+      const key = getNotificationSourceKey(item)
+      sourceCounts.set(key, (sourceCounts.get(key) || 0) + 1)
+    }
+
+    for (let i = kept.length - 1; i >= 0 && kept.length > MAX_NOTIFICATIONS; i--) {
+      const item = kept[i]
+      if (item.isUpdate) continue
+      const key = getNotificationSourceKey(item)
+      const count = sourceCounts.get(key) || 0
+      if (count > BURST_SOURCE_SOFT_LIMIT) {
+        overflow.push(item)
+        kept.splice(i, 1)
+        sourceCounts.set(key, count - 1)
+      }
+    }
+  }
+
+  // Pass 2: evict oldest non-update items if still above MAX_NOTIFICATIONS
+  for (let i = kept.length - 1; i >= 0 && kept.length > MAX_NOTIFICATIONS; i--) {
+    if (kept[i].isUpdate) continue
+    overflow.push(kept[i])
+    kept.splice(i, 1)
+  }
+
+  // Pass 3: hard cap fallback if even update alerts exceed MAX_NOTIFICATIONS
+  while (kept.length > MAX_NOTIFICATIONS) {
+    const popped = kept.pop()
+    if (popped) overflow.push(popped)
+  }
+
+  return {
+    active: kept,
+    archived: mergeArchivedNotifications(overflow, prunedArchive, now)
+  }
+}
+
+/**
+ * Updates active notifications while archiving overflow and pruning stale archive entries.
+ */
+export function commitNotifications(
+  updater: (items: AppNotification[]) => AppNotification[]
+): void {
+  const nextRaw = updater(get(notifData))
+  const { active, archived } = enforceNotificationLimits(
+    nextRaw,
+    get(archivedNotifData)
+  )
+  notifData.set(active)
+  archivedNotifData.set(archived)
+}
+
+export function dismissArchivedNotification(id: number): void {
+  archivedNotifData.update((items) => items.filter((item) => item.id !== id))
+}
+
+export function clearArchivedNotifications(): void {
+  archivedNotifData.set([])
+}
 
 function syncNotificationsToDisk(items: AppNotification[]) {
   if (typeof SaveNotifications === 'function') {
@@ -57,10 +180,28 @@ function syncNotificationsToDisk(items: AppNotification[]) {
   }
 }
 
-// Hydrate persisted notifications from DPAPI-encrypted backend storage on application launch
+function syncArchivedNotificationsToDisk(items: AppNotification[]) {
+  if (typeof SaveArchivedNotifications === 'function') {
+    if (saveArchivedNotificationsTimeout) {
+      clearTimeout(saveArchivedNotificationsTimeout)
+    }
+    saveArchivedNotificationsTimeout = setTimeout(() => {
+      SaveArchivedNotifications(
+        JSON.stringify(items.slice(0, MAX_ARCHIVED_NOTIFICATIONS))
+      ).catch(() => {})
+    }, 400)
+  }
+}
+
+// Hydrate persisted active and archived notifications from DPAPI-encrypted backend storage on launch
 if (typeof GetNotifications === 'function') {
-  GetNotifications()
-    .then((jsonStr) => {
+  Promise.all([
+    GetNotifications().catch(() => '[]'),
+    typeof GetArchivedNotifications === 'function'
+      ? GetArchivedNotifications().catch(() => '[]')
+      : Promise.resolve('[]')
+  ])
+    .then(([activeStr, archiveStr]) => {
       // Purge legacy plaintext notifications from localStorage if present
       try {
         localStorage.removeItem('vinta_notifications')
@@ -68,25 +209,54 @@ if (typeof GetNotifications === 'function') {
         // Ignore storage removal errors
       }
 
-      if (jsonStr && jsonStr !== '[]') {
+      let parsedActive: AppNotification[] = []
+      let parsedArchive: AppNotification[] = []
+
+      if (activeStr && activeStr !== '[]') {
         try {
-          const parsed = JSON.parse(jsonStr)
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            notifData.set(parsed.slice(0, MAX_NOTIFICATIONS))
-          }
+          const parsed = JSON.parse(activeStr)
+          if (Array.isArray(parsed)) parsedActive = parsed
         } catch {
           // Ignore parse errors from corrupted storage
         }
+      }
+
+      if (archiveStr && archiveStr !== '[]') {
+        try {
+          const parsed = JSON.parse(archiveStr)
+          if (Array.isArray(parsed)) parsedArchive = parsed
+        } catch {
+          // Ignore parse errors from corrupted storage
+        }
+      }
+
+      const { active, archived } = enforceNotificationLimits(
+        parsedActive,
+        parsedArchive
+      )
+      if (active.length > 0) {
+        notifData.set(active)
+      }
+      if (archived.length > 0) {
+        archivedNotifData.set(archived)
       }
     })
     .catch(() => {})
 }
 
-// Subscribe to persist notification list changes capped at 999 items
+// Subscribe to persist active notification list changes capped at MAX_NOTIFICATIONS
 notifData.subscribe((items) => {
   if (Array.isArray(items)) {
     const capped = items.slice(0, MAX_NOTIFICATIONS)
     syncNotificationsToDisk(capped)
+  }
+})
+
+// Subscribe to persist archived notification list changes capped at MAX_ARCHIVED_NOTIFICATIONS
+archivedNotifData.subscribe((items) => {
+  if (Array.isArray(items)) {
+    const capped = items.slice(0, MAX_ARCHIVED_NOTIFICATIONS)
+    syncArchivedNotificationsToDisk(capped)
   }
 })
 
