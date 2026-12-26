@@ -7,7 +7,9 @@ import { Events } from '$lib/events'
 import {
   SetClipboardSnippetAutoCapture,
   SaveClipboardImageFile,
-  DeleteClipboardImageFile
+  DeleteClipboardImageFile,
+  GetClipboardHistory,
+  SaveClipboardHistory
 } from '../../bindings/Vinta/backend/app'
 import { activePageIdStore } from '../store'
 import { showClipboardSatellite } from './notificationSatellite'
@@ -33,11 +35,9 @@ const MAX_IMAGES = 4
 const MAX_TOTAL_IMAGE_BYTES = 4 * 1024 * 1024
 const MAX_TEXT_CHARS = 8192
 
-function loadInitialSnippets(): ClipboardSnippet[] {
-  if (typeof localStorage === 'undefined') return []
+function parseSnippetArray(raw: string): ClipboardSnippet[] {
+  if (!raw || raw === '[]') return []
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
     return parsed
@@ -54,6 +54,25 @@ function loadInitialSnippets(): ClipboardSnippet[] {
   }
 }
 
+function readLegacyLocalStorageSnippets(): ClipboardSnippet[] {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? parseSnippetArray(raw) : []
+  } catch {
+    return []
+  }
+}
+
+function purgeLegacyLocalStorageSnippets(): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // ignore storage removal errors
+  }
+}
+
 function loadAutoCaptureEnabled(): boolean {
   if (typeof localStorage === 'undefined') return false
   try {
@@ -63,13 +82,14 @@ function loadAutoCaptureEnabled(): boolean {
   }
 }
 
+let saveClipboardTimeout: ReturnType<typeof setTimeout> | null = null
+
 function persistSnippets(items: ClipboardSnippet[]): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
-  } catch {
-    // ignore storage quota errors
-  }
+  if (typeof SaveClipboardHistory !== 'function') return
+  if (saveClipboardTimeout) clearTimeout(saveClipboardTimeout)
+  saveClipboardTimeout = setTimeout(() => {
+    void SaveClipboardHistory(JSON.stringify(items)).catch(() => {})
+  }, 250)
 }
 
 function deleteOrphanedImageFiles(
@@ -122,9 +142,34 @@ function applyCapacity(items: ClipboardSnippet[]): ClipboardSnippet[] {
   return result
 }
 
-export const clipboardStackStore = writable<ClipboardSnippet[]>(
-  loadInitialSnippets()
-)
+export const clipboardStackStore = writable<ClipboardSnippet[]>([])
+
+// Hydrate clipboard snippets from DPAPI-encrypted backend storage and migrate any legacy plaintext localStorage data
+if (typeof GetClipboardHistory === 'function') {
+  GetClipboardHistory()
+    .then((jsonStr) => {
+      const fromDisk = parseSnippetArray(jsonStr)
+      const fromLegacy =
+        fromDisk.length === 0 ? readLegacyLocalStorageSnippets() : []
+      purgeLegacyLocalStorageSnippets()
+
+      const hydrated = fromDisk.length > 0 ? fromDisk : fromLegacy
+      if (hydrated.length === 0) return
+
+      const existing = get(clipboardStackStore)
+      const seen = new Set(existing.map((i) => i.id))
+      const merged = applyCapacity([
+        ...existing,
+        ...hydrated.filter((i) => !seen.has(i.id))
+      ])
+      clipboardStackStore.set(merged)
+
+      if (fromLegacy.length > 0 && typeof SaveClipboardHistory === 'function') {
+        void SaveClipboardHistory(JSON.stringify(merged)).catch(() => {})
+      }
+    })
+    .catch(() => {})
+}
 
 export const clipboardAutoCaptureStore = writable<boolean>(
   loadAutoCaptureEnabled()
