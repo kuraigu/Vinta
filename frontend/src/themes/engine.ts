@@ -5,7 +5,12 @@
  * during development, and injects theme styles into the DOM.
  */
 
-import type { ThemeCompatibilityReport, ThemeInfo } from './types.js'
+import type {
+  ThemeCompatibilityReport,
+  ThemeFontFace,
+  ThemeInfo
+} from './types.js'
+import darkGoldManifest from './presets/dark-gold/manifest.json'
 import darkGoldCss from './presets/dark-gold/style.css?raw'
 import {
   ListThemes as listThemesFromBackend,
@@ -231,6 +236,49 @@ export async function refreshStylesheetsAndTheme(
   await applyThemeToDOM(themeId)
 }
 
+const activeThemeFontFaces: FontFace[] = []
+
+function clearActiveThemeFonts(): void {
+  if (typeof document === 'undefined' || activeThemeFontFaces.length === 0) {
+    return
+  }
+  for (const face of activeThemeFontFaces) {
+    document.fonts.delete(face)
+  }
+  activeThemeFontFaces.length = 0
+}
+
+/**
+ * Loads optional FontFace entries declared by a theme manifest and tracks them
+ * so they can be removed when switching to another theme.
+ */
+export async function loadThemeFonts(fonts?: ThemeFontFace[]): Promise<void> {
+  if (typeof document === 'undefined') {
+    return
+  }
+  clearActiveThemeFonts()
+  if (!fonts || fonts.length === 0) {
+    return
+  }
+  for (const font of fonts) {
+    if (!font.family || !font.file) continue
+    if (font.file.includes('..') || /^[a-z]+:/i.test(font.file)) continue
+    try {
+      const descriptors: FontFaceDescriptors = {}
+      if (font.weight) descriptors.weight = font.weight
+      if (font.style) descriptors.style = font.style
+      const face = new FontFace(font.family, `url("${font.file}")`, descriptors)
+      const loaded = await face.load()
+      document.fonts.add(loaded)
+      activeThemeFontFaces.push(loaded)
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn(`Failed to load theme font "${font.family}":`, err)
+      }
+    }
+  }
+}
+
 /**
  * Applies a theme to the current DOM document by injecting CSS into the vinta.theme cascade layer.
  */
@@ -238,6 +286,8 @@ export async function applyThemeToDOM(themeId: string): Promise<void> {
   if (typeof document === 'undefined') {
     return
   }
+
+  clearActiveThemeFonts()
 
   let styleTag = document.getElementById(
     STYLE_TAG_ID

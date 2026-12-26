@@ -5,6 +5,16 @@
  */
 
 /**
+ * ThemeFontFace describes an optional font file bundled with a theme package.
+ */
+export interface ThemeFontFace {
+  family: string
+  file: string
+  weight?: string
+  style?: 'normal' | 'italic' | 'oblique'
+}
+
+/**
  * VintaThemeManifest represents the schema definition of a .vintatheme manifest.json.
  */
 export interface VintaThemeManifest {
@@ -16,6 +26,7 @@ export interface VintaThemeManifest {
   description?: string
   entry: string
   extraStyles?: string[]
+  fonts?: ThemeFontFace[]
   preview?: string
   accentColor?: string
   mode?: 'dark' | 'light' | 'oled' | 'custom'
