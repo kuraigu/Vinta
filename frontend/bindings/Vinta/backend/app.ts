@@ -272,7 +272,7 @@ export function CopyClipboardImage(dataURL: string): $CancellablePromise<void> {
 }
 
 /**
- * CopyClipboardImageFile reads a persisted clipboard PNG from disk and places it on the Windows clipboard.
+ * CopyClipboardImageFile reads a persisted clipboard PNG from disk (decrypting DPAPI if encrypted) and places it on the Windows clipboard.
  */
 export function CopyClipboardImageFile(filePath: string): $CancellablePromise<void> {
     return $Call.ByID(2791104467, filePath);
@@ -598,6 +598,13 @@ export function GetCachedLyrics(key: string): $CancellablePromise<string> {
  */
 export function GetCalendarData(): $CancellablePromise<string> {
     return $Call.ByID(3290502299);
+}
+
+/**
+ * GetClipboardHistory reads clipboard.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.
+ */
+export function GetClipboardHistory(): $CancellablePromise<string> {
+    return $Call.ByID(3229610623);
 }
 
 /**
@@ -1348,6 +1355,13 @@ export function SaveCalendarData(calendarJSON: string): $CancellablePromise<void
  */
 export function SaveCapturedScreenshot(dataURL: string, customDir: string): $CancellablePromise<string> {
     return $Call.ByID(1664776320, dataURL, customDir);
+}
+
+/**
+ * SaveClipboardHistory encrypts and writes clipboard.json to %APPDATA%/FreeMatrix Studios/Vinta using Windows DPAPI.
+ */
+export function SaveClipboardHistory(clipboardJSON: string): $CancellablePromise<void> {
+    return $Call.ByID(2283966612, clipboardJSON);
 }
 
 /**

@@ -19,6 +19,8 @@ const (
 	clipboardThumbMaxDim     = 240
 )
 
+var dpapiClipboardImageHeader = []byte("VNCI")
+
 // ClipboardImageSaveResult describes a captured clipboard PNG persisted to disk.
 type ClipboardImageSaveResult struct {
 	FilePath  string `json:"filePath"`
@@ -116,7 +118,7 @@ func (a *App) SaveClipboardImageFile(dataURL string) (*ClipboardImageSaveResult,
 	}
 	filePath := filepath.Join(dir, fileName)
 	if _, statErr := os.Stat(filePath); os.IsNotExist(statErr) {
-		if writeErr := os.WriteFile(filePath, rawPng, 0644); writeErr != nil {
+		if writeErr := writeDPAPIFile(filePath, dpapiClipboardImageHeader, rawPng); writeErr != nil {
 			return nil, writeErr
 		}
 	}
@@ -130,13 +132,13 @@ func (a *App) SaveClipboardImageFile(dataURL string) (*ClipboardImageSaveResult,
 	}, nil
 }
 
-// CopyClipboardImageFile reads a persisted clipboard PNG from disk and places it on the Windows clipboard.
+// CopyClipboardImageFile reads a persisted clipboard PNG from disk (decrypting DPAPI if encrypted) and places it on the Windows clipboard.
 func (a *App) CopyClipboardImageFile(filePath string) error {
 	cleanPath, ok := isInsideClipboardDir(filePath)
 	if !ok {
 		return fmt.Errorf("invalid clipboard image path")
 	}
-	rawPng, err := os.ReadFile(cleanPath)
+	rawPng, err := readDPAPIFile(cleanPath, dpapiClipboardImageHeader)
 	if err != nil {
 		return err
 	}

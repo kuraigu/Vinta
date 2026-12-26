@@ -73,7 +73,10 @@ func (a *App) SaveHabitsData(habitsJSON string) error {
 	return writeAppDataJSON("habits.json", habitsJSON)
 }
 
-var dpapiNotificationHeader = []byte("VNDP")
+var (
+	dpapiNotificationHeader = []byte("VNDP")
+	dpapiClipboardHeader    = []byte("VNCP")
+)
 
 // encryptDPAPI encrypts plaintext bytes using the Windows Data Protection API.
 func encryptDPAPI(plaintext []byte) ([]byte, error) {
@@ -178,6 +181,22 @@ func (a *App) GetArchivedNotifications() (string, error) {
 func (a *App) SaveArchivedNotifications(archiveJSON string) error {
 	filePath := filepath.Join(GetAppDataDir(), "notifications_archive.json")
 	return writeDPAPIFile(filePath, dpapiNotificationHeader, []byte(archiveJSON))
+}
+
+// GetClipboardHistory reads clipboard.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.
+func (a *App) GetClipboardHistory() (string, error) {
+	filePath := filepath.Join(GetAppDataDir(), "clipboard.json")
+	data, err := readDPAPIFile(filePath, dpapiClipboardHeader)
+	if err != nil || len(data) == 0 {
+		return "[]", nil
+	}
+	return string(data), nil
+}
+
+// SaveClipboardHistory encrypts and writes clipboard.json to %APPDATA%/FreeMatrix Studios/Vinta using Windows DPAPI.
+func (a *App) SaveClipboardHistory(clipboardJSON string) error {
+	filePath := filepath.Join(GetAppDataDir(), "clipboard.json")
+	return writeDPAPIFile(filePath, dpapiClipboardHeader, []byte(clipboardJSON))
 }
 
 func lyricsCachePath(key string) string {
