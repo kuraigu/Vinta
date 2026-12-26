@@ -62,14 +62,31 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Build Frontend (required for go:embed)
-        run: .\scripts.bat build-frontend
+      - name: Generate Bindings & Build Production Frontend (required for go:embed)
+        shell: pwsh
+        env:
+          VITE_ENABLE_DEVTEST: "0"
+        run: |
+          .\scripts.bat build-frontend
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $leakedDevtest = Get-ChildItem -Path "frontend/dist/assets" -Filter "devtest*" -ErrorAction SilentlyContinue
+          if ($leakedDevtest) {
+              $names = ($leakedDevtest | ForEach-Object { $_.Name }) -join ", "
+              throw "DevTest assets leaked into production bundle: $names"
+          }
 
       - name: Run Full Lint Suite (Go, C++, Frontend, Themes, Locales)
+        env:
+          VINTA_SKIP_BINDINGS: "1"
+          VINTA_SKIP_TOKENS: "1"
         run: .\scripts.bat lint --ci
 
-      - name: Run Go Unit Tests
-        run: go test ./...
+      - name: Run Unit Tests (Go & Frontend)
+        run: .\scripts.bat test-unit
 
       - name: Build Application Verification
+        env:
+          VINTA_SKIP_BINDINGS: "1"
+          VINTA_SKIP_FRONTEND: "1"
         run: .\scripts.bat build

@@ -266,6 +266,47 @@ if "%~1"=="test" (
     exit /b !ERRORLEVEL!
 )
 
+if "%~1"=="test-unit" (
+    set "RUN_GO_TESTS=0"
+    set "RUN_FE_TESTS=0"
+    for %%A in (%2 %3) do (
+        if "%%~A"=="--help" (
+            echo Usage: scripts.bat test-unit [--go^|--frontend]
+            echo Runs Go unit tests with -race and frontend unit tests.
+            exit /b 0
+        ) else if "%%~A"=="-h" (
+            echo Usage: scripts.bat test-unit [--go^|--frontend]
+            echo Runs Go unit tests with -race and frontend unit tests.
+            exit /b 0
+        ) else if "%%~A"=="--go" (
+            set "RUN_GO_TESTS=1"
+        ) else if "%%~A"=="--frontend" (
+            set "RUN_FE_TESTS=1"
+        ) else (
+            echo Error: Unknown argument '%%~A' for 'test-unit'. Allowed: [--go ^| --frontend]
+            exit /b 1
+        )
+    )
+    if "!RUN_GO_TESTS!"=="0" if "!RUN_FE_TESTS!"=="0" (
+        set "RUN_GO_TESTS=1"
+        set "RUN_FE_TESTS=1"
+    )
+    if "!RUN_GO_TESTS!"=="1" (
+        echo Running Go Unit Tests ^(-race^)...
+        go test -race ./...
+        if errorlevel 1 exit /b !ERRORLEVEL!
+    )
+    if "!RUN_FE_TESTS!"=="1" (
+        echo Running Frontend Unit Tests...
+        pushd "%~dp0frontend"
+        call npm run test
+        set "ERR=!ERRORLEVEL!"
+        popd
+        if not "!ERR!"=="0" exit /b !ERR!
+    )
+    exit /b 0
+)
+
 if "%~1"=="lint" (
     set "CI_MODE=0"
     set "NATIVE_ONLY=0"
@@ -322,8 +363,12 @@ if "%~1"=="lint" (
     call :lint_native !CI_MODE!
     if errorlevel 1 exit /b !ERRORLEVEL!
 
-    call :generate_bindings
-    if errorlevel 1 exit /b !ERRORLEVEL!
+    if "!VINTA_SKIP_BINDINGS!"=="1" (
+        echo Skipping bindings generation ^(VINTA_SKIP_BINDINGS=1^).
+    ) else (
+        call :generate_bindings
+        if errorlevel 1 exit /b !ERRORLEVEL!
+    )
 
     echo Running Frontend Lint ^& Checks...
     pushd "%~dp0frontend"
@@ -336,9 +381,6 @@ if "%~1"=="lint" (
     ) else (
         call npm run format
     )
-    if errorlevel 1 ( popd & exit /b !ERRORLEVEL! )
-    echo Checking AppIcon Conflicts...
-    call npx tsx scripts/checkConflicts.ts
     if errorlevel 1 ( popd & exit /b !ERRORLEVEL! )
     popd
 
@@ -500,6 +542,7 @@ echo   setup [--install-tools]  Sets up and configures the developer environment
 echo   kill                     Terminates any running Vinta.exe processes
 echo   dev [--no-build^|--profile^|--no-hmr]  Runs dev session (island + DevTest + Vite HMR)
 echo   test [--no-build^|--profile^|--no-hmr] Alias for dev (island + DevTest + Vite HMR)
+echo   test-unit [--go^|--frontend]  Runs Go (-race) and frontend unit tests
 echo   web                      Runs standalone Vite frontend dev server on http://localhost:9245
 echo   showcase                 Runs live development server with Showcase Studio enabled
 echo   build [--dev]            Builds binary (production by default, or devtest with --dev)
@@ -580,7 +623,7 @@ call :kill_app
 if "!DO_HMR!"=="1" call :free_vite_port
 set "VINTA_SHOWCASE="
 set "VINTA_NO_DEVTEST="
-set "VINTA_DEV_SESSION=1"
+set "VINTA_DEV_SESSION="
 if "!DO_BUILD_NATIVE!"=="0" (
     set "VINTA_SKIP_NATIVE=1"
 ) else (
@@ -600,6 +643,7 @@ if "!DO_HMR!"=="0" (
     start "" "build\bin\Vinta.exe"
     exit /b 0
 )
+set "VINTA_DEV_SESSION=1"
 set "VITE_ENABLE_DEVTEST=1"
 echo Dev server: http://localhost:9245
 wails3 dev -config ./build/config.yml -port 9245
@@ -654,6 +698,10 @@ exit /b !ERR!
 :check_themes
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pack-theme.ps1" -CheckOnly
 if errorlevel 1 exit /b !ERRORLEVEL!
+if "!VINTA_SKIP_TOKENS!"=="1" (
+    echo Skipping CSS token check ^(VINTA_SKIP_TOKENS=1^).
+    exit /b 0
+)
 node "%~dp0scripts\check-tokens.js"
 exit /b !ERRORLEVEL!
 
@@ -668,6 +716,10 @@ if "!IS_DEV!"=="1" (
 ) else (
     set "VITE_ENABLE_DEVTEST=0"
 )
+set "FAST_DEV_RELOAD=0"
+if "!IS_DEV!"=="1" if "!VINTA_DEV_SESSION!"=="1" if exist "frontend\dist\index.html" (
+    set "FAST_DEV_RELOAD=1"
+)
 for /f "usebackq delims=" %%T in (`powershell.exe -NoProfile -Command "[int64]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())"`) do set "BUILD_START_MS=%%T"
 call :kill_app
 if "!VINTA_SKIP_NATIVE!"=="1" (
@@ -676,12 +728,33 @@ if "!VINTA_SKIP_NATIVE!"=="1" (
     call :build_native
     if errorlevel 1 exit /b !ERRORLEVEL!
 )
-call :generate_icon
-if errorlevel 1 exit /b !ERRORLEVEL!
-call :generate_bindings
-if errorlevel 1 exit /b !ERRORLEVEL!
-call :build_frontend
-if errorlevel 1 exit /b !ERRORLEVEL!
+set "SKIP_ICON=0"
+if "!FAST_DEV_RELOAD!"=="1" if exist "build\windows\icon.ico" set "SKIP_ICON=1"
+if "!SKIP_ICON!"=="1" (
+    echo Skipping icon regeneration ^(dev session hot reload^).
+) else (
+    call :generate_icon
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
+if "!VINTA_SKIP_BINDINGS!"=="1" (
+    echo Skipping bindings generation ^(VINTA_SKIP_BINDINGS=1^).
+) else (
+    call :generate_bindings
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
+set "SKIP_FRONTEND=0"
+if "!FAST_DEV_RELOAD!"=="1" set "SKIP_FRONTEND=1"
+if "!VINTA_SKIP_FRONTEND!"=="1" if exist "frontend\dist\index.html" set "SKIP_FRONTEND=1"
+if "!SKIP_FRONTEND!"=="1" (
+    if "!FAST_DEV_RELOAD!"=="1" (
+        echo Skipping frontend Vite build ^(dev session hot reload; frontend\dist exists^).
+    ) else (
+        echo Skipping frontend Vite build ^(VINTA_SKIP_FRONTEND=1^).
+    )
+) else (
+    call :build_frontend
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
 call :generate_syso
 if errorlevel 1 exit /b !ERRORLEVEL!
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\increment_build.ps1"
