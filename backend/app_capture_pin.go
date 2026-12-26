@@ -10,6 +10,8 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type pinnedCaptureData struct {
@@ -18,11 +20,80 @@ type pinnedCaptureData struct {
 	height   int32
 }
 
+const (
+	pinCloseBtnSize   int32 = 24
+	pinCloseBtnMargin int32 = 8
+)
+
+func pinCloseBtnRect(clientW int32) capRect {
+	right := clientW - pinCloseBtnMargin
+	left := right - pinCloseBtnSize
+	if left < 4 {
+		left = 4
+		right = left + pinCloseBtnSize
+	}
+	return capRect{
+		Left:   left,
+		Top:    pinCloseBtnMargin,
+		Right:  right,
+		Bottom: pinCloseBtnMargin + pinCloseBtnSize,
+	}
+}
+
+func pointInCapRect(x, y int32, r capRect) bool {
+	return x >= r.Left && x < r.Right && y >= r.Top && y < r.Bottom
+}
+
+func drawPinCloseButton(hdc uintptr, clientW int32) {
+	r := pinCloseBtnRect(clientW)
+	bgBrush, _, _ := capProcCreateSolidBrush.Call(0x001E1E1E)
+	if bgBrush != 0 {
+		_, _, _ = capProcFillRect.Call(hdc, uintptr(unsafe.Pointer(&r)), bgBrush)
+		_, _, _ = procDeleteObject.Call(bgBrush)
+	}
+	borderBrush, _, _ := capProcCreateSolidBrush.Call(0x00666666)
+	if borderBrush != 0 {
+		_, _, _ = capProcFrameRect.Call(hdc, uintptr(unsafe.Pointer(&r)), borderBrush)
+		_, _, _ = procDeleteObject.Call(borderBrush)
+	}
+	pen, _, _ := capProcCreatePen.Call(0, 2, 0x00FFFFFF)
+	if pen != 0 {
+		oldPen, _, _ := procSelectObject.Call(hdc, pen)
+		pad := int32(7)
+		_, _, _ = capProcMoveToEx.Call(hdc, uintptr(r.Left+pad), uintptr(r.Top+pad), 0)
+		_, _, _ = capProcLineTo.Call(hdc, uintptr(r.Right-pad), uintptr(r.Bottom-pad))
+		_, _, _ = capProcMoveToEx.Call(hdc, uintptr(r.Right-pad), uintptr(r.Top+pad), 0)
+		_, _, _ = capProcLineTo.Call(hdc, uintptr(r.Left+pad), uintptr(r.Bottom-pad))
+		_, _, _ = procSelectObject.Call(hdc, oldPen)
+		_, _, _ = procDeleteObject.Call(pen)
+	}
+}
+
 func pinCaptureWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case capWmNcHitTest:
+		var clientRect capRect
+		_, _, _ = capProcGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&clientRect)))
+		pt := struct{ x, y int32 }{
+			x: int32(int16(lParam & 0xFFFF)),
+			y: int32(int16((lParam >> 16) & 0xFFFF)),
+		}
+		_, _, _ = procScreenToClient.Call(hwnd, uintptr(unsafe.Pointer(&pt)))
+		if pointInCapRect(pt.x, pt.y, pinCloseBtnRect(clientRect.Right-clientRect.Left)) {
+			return capHtClient
+		}
 		return capHtCaption
-	case wmCloseMsg, capWmRButtonUp, capWmLButtonDblClk:
+	case capWmLButtonUp:
+		var clientRect capRect
+		_, _, _ = capProcGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&clientRect)))
+		x := int32(int16(lParam & 0xFFFF))
+		y := int32(int16((lParam >> 16) & 0xFFFF))
+		if pointInCapRect(x, y, pinCloseBtnRect(clientRect.Right-clientRect.Left)) {
+			_, _, _ = procDestroyWindow.Call(hwnd)
+			return 0
+		}
+		return 0
+	case wmCloseMsg, capWmRButtonUp, capWmNcRButtonUp, capWmLButtonDblClk, capWmNcLButtonDblClk:
 		_, _, _ = procDestroyWindow.Call(hwnd)
 		return 0
 	case capWmKeyDown:
@@ -33,7 +104,19 @@ func pinCaptureWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case wmDestroyMsg:
 		pinWinMu.Lock()
 		delete(pinWindows, hwnd)
+		captureID := pinIDByHwnd[hwnd]
+		if captureID != "" {
+			delete(pinIDByHwnd, hwnd)
+			if pinWindowsByID[captureID] == hwnd {
+				delete(pinWindowsByID, captureID)
+			}
+		}
 		pinWinMu.Unlock()
+		if captureID != "" {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("capture:pin-closed", map[string]string{"id": captureID})
+			}
+		}
 		_, _, _ = procPostQuitMessage.Call(0)
 		return 0
 	case capWmPaint:
@@ -67,6 +150,7 @@ func pinCaptureWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 				capDibRGBColors,
 				capSrcCopy,
 			)
+			drawPinCloseButton(hdc, dstW)
 		}
 		_, _, _ = capProcEndPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
 		return 0
@@ -76,7 +160,17 @@ func pinCaptureWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 }
 
 // PinCapturedScreenshot opens an always-on-top draggable reference window for the captured image.
-func (a *App) PinCapturedScreenshot(dataURL string) error {
+func (a *App) PinCapturedScreenshot(id string, dataURL string) error {
+	captureID := strings.TrimSpace(id)
+	if captureID != "" {
+		pinWinMu.Lock()
+		_, alreadyPinned := pinWindowsByID[captureID]
+		pinWinMu.Unlock()
+		if alreadyPinned {
+			return nil
+		}
+	}
+
 	const prefix = "data:image/png;base64,"
 	if !strings.HasPrefix(dataURL, prefix) {
 		return fmt.Errorf("unsupported screenshot format")
@@ -122,6 +216,8 @@ func (a *App) PinCapturedScreenshot(dataURL string) error {
 		}
 	}
 
+	createdCh := make(chan error, 1)
+
 	go func() {
 		goruntime.LockOSThread()
 		defer goruntime.UnlockOSThread()
@@ -163,6 +259,7 @@ func (a *App) PinCapturedScreenshot(dataURL string) error {
 			0, 0, hInst, 0,
 		)
 		if hwnd == 0 {
+			createdCh <- fmt.Errorf("failed to create pinned capture window")
 			return
 		}
 
@@ -172,7 +269,12 @@ func (a *App) PinCapturedScreenshot(dataURL string) error {
 			width:    int32(w),
 			height:   int32(h),
 		}
+		if captureID != "" {
+			pinWindowsByID[captureID] = hwnd
+			pinIDByHwnd[hwnd] = captureID
+		}
 		pinWinMu.Unlock()
+		createdCh <- nil
 
 		_, _, _ = capProcInvalidateRect.Call(hwnd, 0, 1)
 
@@ -195,5 +297,33 @@ func (a *App) PinCapturedScreenshot(dataURL string) error {
 		}
 	}()
 
+	return <-createdCh
+}
+
+// UnpinCapturedScreenshot closes the always-on-top reference window tracked for the given capture ID.
+func (a *App) UnpinCapturedScreenshot(id string) error {
+	captureID := strings.TrimSpace(id)
+	if captureID == "" {
+		return nil
+	}
+	pinWinMu.Lock()
+	hwnd, ok := pinWindowsByID[captureID]
+	pinWinMu.Unlock()
+	if !ok || hwnd == 0 {
+		return nil
+	}
+	_, _, _ = procPostMessageW.Call(hwnd, wmCloseMsg, 0, 0)
 	return nil
+}
+
+// IsCapturePinned reports whether a capture ID currently has an open pinned reference window.
+func (a *App) IsCapturePinned(id string) bool {
+	captureID := strings.TrimSpace(id)
+	if captureID == "" {
+		return false
+	}
+	pinWinMu.Lock()
+	_, ok := pinWindowsByID[captureID]
+	pinWinMu.Unlock()
+	return ok
 }

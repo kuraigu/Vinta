@@ -939,6 +939,13 @@ export function InspectShelfFiles(paths: string[]): $CancellablePromise<$models.
 }
 
 /**
+ * IsCapturePinned reports whether a capture ID currently has an open pinned reference window.
+ */
+export function IsCapturePinned(id: string): $CancellablePromise<boolean> {
+    return $Call.ByID(776907125, id);
+}
+
+/**
  * IsOutboundDragging reports whether Vinta is actively performing an outbound OLE file drag.
  */
 export function IsOutboundDragging(): $CancellablePromise<boolean> {
@@ -1133,8 +1140,8 @@ export function PickFlashcardImage(): $CancellablePromise<string> {
 /**
  * PinCapturedScreenshot opens an always-on-top draggable reference window for the captured image.
  */
-export function PinCapturedScreenshot(dataURL: string): $CancellablePromise<void> {
-    return $Call.ByID(3810487604, dataURL);
+export function PinCapturedScreenshot(id: string, dataURL: string): $CancellablePromise<void> {
+    return $Call.ByID(3810487604, id, dataURL);
 }
 
 /**
@@ -1963,6 +1970,13 @@ export function TriggerTestAIAgentHook(eventName: string, agentName: string): $C
  */
 export function TrimMemory(): $CancellablePromise<void> {
     return $Call.ByID(1258805264);
+}
+
+/**
+ * UnpinCapturedScreenshot closes the always-on-top reference window tracked for the given capture ID.
+ */
+export function UnpinCapturedScreenshot(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1745061805, id);
 }
 
 /**
