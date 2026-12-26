@@ -1,7 +1,6 @@
 package services
 
 import (
-	"encoding/json"
 	"sync"
 	"time"
 
@@ -67,41 +66,55 @@ func RequestAudioMixerRefresh() {
 	}
 }
 
+func audioSessionsEqual(a, b []AppAudioSession) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // runAudioMixerWatch samples active sessions and microphone state, emitting an event only on change.
 func runAudioMixerWatch(cancel <-chan struct{}, refresh <-chan struct{}) {
 	ticker := time.NewTicker(1200 * time.Millisecond)
 	defer ticker.Stop()
 
-	var lastSessions string
-	var lastMic string
+	var lastSessions []AppAudioSession
+	var hasLastSessions bool
+	var lastMic MicState
+	var hasLastMic bool
 
 	sample := func() {
 		if IsAppHidden() {
 			return
 		}
 
-		payload := make(map[string]interface{})
-		changed := false
+		var payload map[string]interface{}
 
 		if sessions, err := GetNativeAudioSessions(); err == nil {
-			encoded, _ := json.Marshal(sessions)
-			key := string(encoded)
-			if key != lastSessions {
-				lastSessions = key
-				payload["sessions"] = sessions
-				changed = true
+			if !hasLastSessions || !audioSessionsEqual(lastSessions, sessions) {
+				lastSessions = sessions
+				hasLastSessions = true
+				payload = map[string]interface{}{"sessions": sessions}
 			}
 		}
 
 		mic := GetNativeMicState()
-		encodedMic, _ := json.Marshal(mic)
-		if string(encodedMic) != lastMic {
-			lastMic = string(encodedMic)
-			payload["mic"] = mic
-			changed = true
+		if !hasLastMic || mic != lastMic {
+			lastMic = mic
+			hasLastMic = true
+			if payload == nil {
+				payload = map[string]interface{}{"mic": mic}
+			} else {
+				payload["mic"] = mic
+			}
 		}
 
-		if changed {
+		if payload != nil {
 			emitFrontendEvent("audio-mixer-update", payload)
 		}
 	}

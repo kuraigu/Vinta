@@ -172,11 +172,18 @@ export default defineConfig(({ command }) => ({
             return 'vendor-wails'
           if (normalized.includes('node_modules/lucide-svelte'))
             return 'vendor-icons'
+          if (normalized.includes('node_modules/')) return 'vendor-misc'
           const localeMatch = normalized.match(/src\/locales\/([^/]+)\.json$/)
           if (localeMatch) {
             const localeName = localeMatch[1].toLowerCase()
             if (localeName === 'en') return undefined
             return `locale-${localeName}`
+          }
+          if (
+            normalized.includes('src/stores/') ||
+            normalized.includes('src/services/')
+          ) {
+            return 'core-state'
           }
           if (normalized.includes('src/devtest/ShowcaseDevControls'))
             return 'devtest-showcase'
@@ -192,6 +199,7 @@ export default defineConfig(({ command }) => ({
           if (
             normalized.includes('src/pages/CalendarPage') ||
             normalized.includes('src/components/Calendar') ||
+            normalized.includes('src/components/calendar/') ||
             normalized.includes('src/components/AgendaEventCard')
           ) {
             return 'page-calendar'

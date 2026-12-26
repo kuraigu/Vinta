@@ -25,27 +25,13 @@
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
   } from './notification/VintaNotifIconBadge.svelte'
+  import { getSenderAvatar } from '../stores/senderAvatarCache'
   import appIcon from '@appicon'
 
   const navigate =
     getContext<
       (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
     >('navigate')
-
-  const SENDER_AVATAR_STORAGE_KEY = 'vinta_sender_avatars'
-
-  /**
-   * Retrieves persistent contact/sender profile pictures from local storage.
-   */
-  function loadSenderAvatars(): Record<string, string> {
-    try {
-      const raw = localStorage.getItem(SENDER_AVATAR_STORAGE_KEY)
-      if (raw) return JSON.parse(raw)
-    } catch {
-      // Storage unavailable or unparseable
-    }
-    return {}
-  }
 
   let notifications = $derived(
     $notifData.filter(
@@ -165,9 +151,9 @@
 
     const sKey = getSenderKey(notif)
     if (sKey) {
-      const savedAvatars = loadSenderAvatars()
-      if (savedAvatars[sKey]) {
-        return savedAvatars[sKey]
+      const cached = getSenderAvatar(sKey)
+      if (cached) {
+        return cached
       }
     }
 
