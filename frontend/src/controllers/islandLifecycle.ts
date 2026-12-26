@@ -452,7 +452,9 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
       ctx.bounds.startLiveTracking(node, 400)
     },
     onNotificationWake: () => {
-      ctx.setWasHiddenBeforeNotif(ctx.getIsHidden())
+      if (ctx.getIsHidden()) {
+        ctx.setWasHiddenBeforeNotif(true)
+      }
     },
     onHotkeyToggle: handleHotkeyToggle,
     onQuickNotesHotkey: handleQuickNotesHotkey,

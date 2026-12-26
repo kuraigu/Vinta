@@ -76,6 +76,11 @@ import {
   notifyPostUpdateInstalled
 } from './vintaNotification.js'
 import { showSatelliteNotification } from '../stores/notificationSatellite'
+import {
+  createNotificationBurstShield,
+  notifBurstSummaryStore,
+  clearNotifBurstSummary
+} from './notificationBurstShield'
 import { getDeveloperAnnouncements } from './announcementsService'
 import {
   triggerFullScreenshot,
@@ -325,22 +330,95 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
     }
   })
 
-  // System Notifications
-  onEvent(
-    'notification',
-    (payload: {
-      id?: number
-      appName?: string
-      aumid?: string
+  // System Notifications (with in-place burst summary & alert cooldown)
+  const NOTIF_CHIME_COOLDOWN_MS = 1500
+  const NOTIF_GLOW_COOLDOWN_MS = 1500
+  const PRIVACY_CHECK_COOLDOWN_MS = 3000
+  const BURST_BATCH_FLUSH_MS = 250
+  const BURST_SUMMARY_RESET_MS = 10000
+  const burstShield = createNotificationBurstShield()
+  let lastChimeAt = 0
+  let lastGlowAt = 0
+  let lastPrivacyCheckAt = 0
+  let burstSummaryResetTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingBurstNotifs: Array<{
+    notif: {
+      id: number
+      nativeId?: number
+      appName: string
+      aumid: string
       icon?: string
-      appLogo?: string
-      title?: string
-      message?: string
+      appLogo: string
+      title: string
+      message: string
       heroImage?: string
-      isShowcase?: boolean
-    }) => {
-      const p = (Array.isArray(payload) ? payload[0] : payload) || {}
-      if (get(suppressExternalNotifications) && !p.isShowcase) {
+      timestamp: number
+    }
+    isVintaSelf: boolean
+  }> = []
+  let pendingBurstSummary: {
+    appKey: string
+    appName: string
+    count: number
+  } | null = null
+  let burstFlushTimer: ReturnType<typeof setTimeout> | null = null
+
+  function flushPendingBurstNotifications(): void {
+    burstFlushTimer = null
+    if (pendingBurstNotifs.length > 0) {
+      const batch = pendingBurstNotifs
+      pendingBurstNotifs = []
+      commitNotifications((items) => {
+        const next = [...items]
+        for (const { notif, isVintaSelf } of batch) {
+          if (notif.nativeId) {
+            if (next.some((item) => item.nativeId === notif.nativeId)) continue
+          }
+          if (isVintaSelf) {
+            const idx = next.findIndex(
+              (item) =>
+                item.title === notif.title &&
+                item.appName.toLowerCase().startsWith('vinta')
+            )
+            if (idx !== -1) {
+              if (notif.nativeId && !next[idx].nativeId) {
+                next[idx] = { ...next[idx], nativeId: notif.nativeId }
+              }
+              continue
+            }
+          }
+          next.unshift(notif)
+        }
+        return next
+      })
+    }
+    if (pendingBurstSummary) {
+      notifBurstSummaryStore.set(pendingBurstSummary)
+      pendingBurstSummary = null
+    }
+  }
+
+  unsubs.push(() => {
+    if (burstFlushTimer) clearTimeout(burstFlushTimer)
+    if (burstSummaryResetTimer) clearTimeout(burstSummaryResetTimer)
+  })
+
+  const recentAppLogos = new Map<string, string>()
+
+  type IncomingNotifPayload = {
+    id?: number
+    appName?: string
+    aumid?: string
+    icon?: string
+    appLogo?: string
+    title?: string
+    message?: string
+    heroImage?: string
+    isShowcase?: boolean
+  }
+
+  function handleIncomingNotification(p: IncomingNotifPayload): void {
+      if (!p || (get(suppressExternalNotifications) && !p.isShowcase)) {
         return
       }
 
@@ -362,7 +440,71 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         return
       }
 
-      if (get(autoPrivacyModeStore)) {
+      let resolvedAppLogo = p.appLogo || ''
+      if (appKey) {
+        if (resolvedAppLogo) {
+          if (recentAppLogos.size >= 64 && !recentAppLogos.has(appKey)) {
+            const oldest = recentAppLogos.keys().next().value
+            if (oldest !== undefined) recentAppLogos.delete(oldest)
+          }
+          recentAppLogos.set(appKey, resolvedAppLogo)
+        } else {
+          resolvedAppLogo = recentAppLogos.get(appKey) || ''
+        }
+      }
+
+      const now = Date.now()
+      const shieldState = p.isShowcase
+        ? { shielded: false, justTripped: false, burstCount: 1 }
+        : burstShield.evaluate(appKey || 'unknown', now)
+
+      const newNotif = {
+        id: now + Math.floor(Math.random() * 100000),
+        nativeId: p.id,
+        appName,
+        aumid,
+        icon: p.icon || resolvedAppLogo || undefined,
+        appLogo: resolvedAppLogo,
+        title,
+        message,
+        heroImage: p.heroImage,
+        timestamp: now
+      }
+
+      const isVintaSelf =
+        aumid.toLowerCase().includes('freematrixstudios.vinta') ||
+        appName.toLowerCase().startsWith('vinta')
+
+      // During a burst, keep the pill mounted and batch inbox commits + summary updates
+      // instead of re-animating, chiming, or hiding the island on every message.
+      if (shieldState.shielded) {
+        pendingBurstNotifs.push({ notif: newNotif, isVintaSelf })
+        pendingBurstSummary = {
+          appKey: appKey || 'unknown',
+          appName: appName || 'Notification',
+          count: shieldState.burstCount
+        }
+        if (burstSummaryResetTimer) clearTimeout(burstSummaryResetTimer)
+        burstSummaryResetTimer = setTimeout(() => {
+          burstSummaryResetTimer = null
+          clearNotifBurstSummary()
+        }, BURST_SUMMARY_RESET_MS)
+        if (!burstFlushTimer) {
+          burstFlushTimer = setTimeout(
+            flushPendingBurstNotifications,
+            BURST_BATCH_FLUSH_MS
+          )
+        }
+        return
+      }
+
+      clearNotifBurstSummary()
+
+      if (
+        get(autoPrivacyModeStore) &&
+        now - lastPrivacyCheckAt >= PRIVACY_CHECK_COOLDOWN_MS
+      ) {
+        lastPrivacyCheckAt = now
         IsPrivacySensitiveDisplayActive()
           .then((active) => {
             screenShareDetectedStore.set(Boolean(active))
@@ -370,27 +512,10 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
           .catch(() => {})
       }
 
-      const newNotif = {
-        id: Date.now() + Math.floor(Math.random() * 1000),
-        nativeId: p.id,
-        appName,
-        aumid,
-        icon: p.icon,
-        appLogo: p.appLogo || '',
-        title,
-        message,
-        heroImage: p.heroImage,
-        timestamp: Date.now()
-      }
-
-      const isVintaSelf =
-        aumid.toLowerCase().includes('freematrixstudios.vinta') ||
-        appName.toLowerCase().startsWith('vinta')
-
       let isDuplicate = false
       commitNotifications((items) => {
-        if (payload.id) {
-          const idx = items.findIndex((item) => item.nativeId === payload.id)
+        if (p.id) {
+          const idx = items.findIndex((item) => item.nativeId === p.id)
           if (idx !== -1) {
             isDuplicate = true
             return items
@@ -405,8 +530,8 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
           if (idx !== -1) {
             isDuplicate = true
             // If already added by in-app dispatch, update its nativeId rather than duplicating
-            if (payload.id && !items[idx].nativeId) {
-              items[idx] = { ...items[idx], nativeId: payload.id }
+            if (p.id && !items[idx].nativeId) {
+              items[idx] = { ...items[idx], nativeId: p.id }
             }
             return items
           }
@@ -444,18 +569,44 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
         !mediaIsActive &&
         get(hasCompletedOnboardingStore)
       ) {
-        callbacks.onNotificationWake?.()
-        callbacks.showWidget()
-        callbacks.navigateTo(Notification, notifConfig, false)
-        callbacks.triggerGlow()
+        if (currentPage !== Notification || callbacks.getIsHidden()) {
+          callbacks.onNotificationWake?.()
+          callbacks.showWidget()
+          callbacks.navigateTo(Notification, notifConfig, false)
+        }
+        if (now - lastGlowAt >= NOTIF_GLOW_COOLDOWN_MS) {
+          lastGlowAt = now
+          callbacks.triggerGlow()
+        }
       }
 
-      if (get(notifSoundStore) && !get(effectiveDndStore) && isNotifEnabled) {
+      if (
+        get(notifSoundStore) &&
+        !get(effectiveDndStore) &&
+        isNotifEnabled &&
+        now - lastChimeAt >= NOTIF_CHIME_COOLDOWN_MS
+      ) {
+        lastChimeAt = now
         playNotifChime(get(notifVolumeStore))
       }
       if (isNotifEnabled && (!callbacks.getIsHidden() || shouldShowSatellite)) {
         callbacks.showWidget()
         callbacks.onHideTrigger()
+      }
+  }
+
+  onEvent('notification', (payload: IncomingNotifPayload) => {
+    const p = (Array.isArray(payload) ? payload[0] : payload) || {}
+    handleIncomingNotification(p)
+  })
+
+  onEvent(
+    'notification_batch',
+    (payload: { items?: IncomingNotifPayload[] } | IncomingNotifPayload[]) => {
+      const items = Array.isArray(payload) ? payload : payload?.items
+      if (!Array.isArray(items)) return
+      for (const item of items) {
+        if (item) handleIncomingNotification(item)
       }
     }
   )

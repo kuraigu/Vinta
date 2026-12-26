@@ -265,6 +265,7 @@
     "mute_app": "Mute {app}",
     "muted_toast": "Muted {app}",
     "privacy_hidden_preview": "Hidden in Privacy Mode",
+    "burst_new_messages": "{count} new messages",
     "archived_title": "Archived",
     "view_archived": "View Archived",
     "view_active": "Back to Notifications",

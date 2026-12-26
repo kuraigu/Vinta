@@ -152,13 +152,19 @@ export function enforceNotificationLimits(
 export function commitNotifications(
   updater: (items: AppNotification[]) => AppNotification[]
 ): void {
+  const prevArchive = get(archivedNotifData)
   const nextRaw = updater(get(notifData))
-  const { active, archived } = enforceNotificationLimits(
-    nextRaw,
-    get(archivedNotifData)
-  )
+  const { active, archived } = enforceNotificationLimits(nextRaw, prevArchive)
   notifData.set(active)
-  archivedNotifData.set(archived)
+  const archiveChanged =
+    archived.length !== prevArchive.length ||
+    (archived.length > 0 &&
+      (archived[0]?.id !== prevArchive[0]?.id ||
+        archived[archived.length - 1]?.id !==
+          prevArchive[prevArchive.length - 1]?.id))
+  if (archiveChanged) {
+    archivedNotifData.set(archived)
+  }
 }
 
 export function dismissArchivedNotification(id: number): void {
@@ -176,7 +182,7 @@ function syncNotificationsToDisk(items: AppNotification[]) {
       SaveNotifications(
         JSON.stringify(items.slice(0, MAX_NOTIFICATIONS))
       ).catch(() => {})
-    }, 400)
+    }, 2000)
   }
 }
 
@@ -189,7 +195,7 @@ function syncArchivedNotificationsToDisk(items: AppNotification[]) {
       SaveArchivedNotifications(
         JSON.stringify(items.slice(0, MAX_ARCHIVED_NOTIFICATIONS))
       ).catch(() => {})
-    }, 400)
+    }, 2000)
   }
 }
 

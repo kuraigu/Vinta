@@ -22,6 +22,7 @@
     isVintaSemanticIcon
   } from './VintaNotifIconBadge.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
+  import { notifBurstSummaryStore } from '../../services/notificationBurstShield'
 
   interface DisplayBrand {
     name: string
@@ -56,10 +57,30 @@
       $privacyModeStore ||
       ($autoPrivacyModeStore && $screenShareDetectedStore)
   )
+
+  let activeBurstCount = $derived.by(() => {
+    const summary = $notifBurstSummaryStore
+    if (!summary || summary.count < 2) return 0
+    const latestKey = (latest.aumid || latest.appName || '')
+      .trim()
+      .toLowerCase()
+    const brandKey = (brand.name || '').trim().toLowerCase()
+    if (
+      summary.appKey === latestKey ||
+      summary.appName.trim().toLowerCase() === brandKey
+    ) {
+      return summary.count
+    }
+    return 0
+  })
+
+  let bannerKey = $derived(
+    activeBurstCount > 0 ? `burst:${brand.name}` : latest.id
+  )
 </script>
 
 <div class="banner-view-container">
-  {#key latest.id}
+  {#key bannerKey}
     <div class="banner-view">
       <div class="icon-wrapper">
         <div class="banner-icon">
@@ -118,6 +139,12 @@
               ? `${activeCount} ${$tStore('notification.page_title').toLowerCase()}`
               : $tStore('notification.privacy_hidden_preview')}
           </span>
+        {:else if activeBurstCount > 0}
+          <span class="banner-title">
+            {$tStore('notification.burst_new_messages', {
+              count: activeBurstCount
+            })}
+          </span>
         {:else}
           <span class="banner-title">{latest.title}</span>
           {#if latest.message}
@@ -125,7 +152,7 @@
           {/if}
         {/if}
       </div>
-      {#if !hidePreview && canRenderImage(latest.heroImage) && latest.heroImage !== brand.icon && latest.heroImage !== brand.appIcon}
+      {#if !hidePreview && activeBurstCount === 0 && canRenderImage(latest.heroImage) && latest.heroImage !== brand.icon && latest.heroImage !== brand.appIcon}
         <div class="banner-hero-thumb-wrapper">
           <img
             src={latest.heroImage}

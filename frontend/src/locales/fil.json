@@ -529,6 +529,7 @@
     "mute_app": "I-mute ang {app}",
     "muted_toast": "Na-mute ang {app}",
     "privacy_hidden_preview": "Nakatago sa Privacy Mode",
+    "burst_new_messages": "{count} new messages",
     "archived_title": "Archived",
     "view_archived": "View Archived",
     "view_active": "Back to Notifications",

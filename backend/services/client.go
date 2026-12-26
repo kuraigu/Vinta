@@ -59,6 +59,12 @@ var (
 
 	pendingNotifs   []map[string]interface{}
 	pendingNotifsMu sync.Mutex
+
+	notifBatchMu          sync.Mutex
+	notifBatch            []map[string]interface{}
+	notifBatchTimer       *time.Timer
+	notifBurstWindowStart time.Time
+	notifBurstCount       int
 )
 
 // SetFrontendReady updates the readiness status of the frontend WebView runtime.
@@ -75,13 +81,18 @@ func SetFrontendReady(ready bool) {
 	pendingNotifs = nil
 	pendingNotifsMu.Unlock()
 
-	if app := application.Get(); app != nil {
+	if app := application.Get(); app != nil && len(bufferedNotifs) > 0 {
+		var batch []map[string]interface{}
 		for _, item := range bufferedNotifs {
 			msgType, _ := item["type"].(string)
-			if msgType == "" {
-				msgType = "notification"
+			if msgType == "" || msgType == "notification" {
+				batch = append(batch, item)
+			} else {
+				app.Event.Emit(msgType, item)
 			}
-			app.Event.Emit(msgType, item)
+		}
+		if len(batch) > 0 {
+			emitNotificationBatch(app, batch)
 		}
 	}
 
@@ -571,6 +582,51 @@ func onNativeMedia(cStr *byte) uintptr {
 	return 0
 }
 
+func emitNotificationBatch(app *application.App, batch []map[string]interface{}) {
+	if app == nil || len(batch) == 0 {
+		return
+	}
+	seenLogos := make(map[string]bool, 8)
+	for _, item := range batch {
+		aumid, _ := item["aumid"].(string)
+		appName, _ := item["appName"].(string)
+		logoKey := strings.ToLower(strings.TrimSpace(aumid))
+		if logoKey == "" {
+			logoKey = strings.ToLower(strings.TrimSpace(appName))
+		}
+		appLogo, _ := item["appLogo"].(string)
+		icon, _ := item["icon"].(string)
+		if icon != "" && icon == appLogo {
+			delete(item, "icon")
+		}
+		if logoKey != "" && appLogo != "" {
+			if seenLogos[logoKey] {
+				delete(item, "appLogo")
+			} else {
+				seenLogos[logoKey] = true
+			}
+		}
+	}
+	app.Event.Emit("notification_batch", map[string]interface{}{
+		"items": batch,
+	})
+}
+
+func flushNotifBatchLocked() {
+	if len(notifBatch) == 0 {
+		return
+	}
+	batch := notifBatch
+	notifBatch = nil
+	if notifBatchTimer != nil {
+		notifBatchTimer.Stop()
+		notifBatchTimer = nil
+	}
+	if app := application.Get(); app != nil {
+		go emitNotificationBatch(app, batch)
+	}
+}
+
 func onNativeNotification(cStr *byte) uintptr {
 	if cStr == nil {
 		return 0
@@ -592,13 +648,41 @@ func onNativeNotification(cStr *byte) uintptr {
 			return 0
 		}
 
-		if app := application.Get(); app != nil {
-			msgType, _ := payload["type"].(string)
-			if msgType == "" {
-				msgType = "notification"
-			}
-			app.Event.Emit(msgType, payload)
+		msgType, _ := payload["type"].(string)
+		if msgType == "" {
+			msgType = "notification"
 		}
+
+		if msgType != "notification" {
+			if app := application.Get(); app != nil {
+				app.Event.Emit(msgType, payload)
+			}
+			return 0
+		}
+
+		notifBatchMu.Lock()
+		now := time.Now()
+		if now.Sub(notifBurstWindowStart) > 3*time.Second {
+			notifBurstWindowStart = now
+			notifBurstCount = 0
+		}
+		notifBurstCount++
+		notifBatch = append(notifBatch, payload)
+
+		if len(notifBatch) >= 30 {
+			flushNotifBatchLocked()
+		} else if notifBatchTimer == nil {
+			delay := 120 * time.Millisecond
+			if notifBurstCount > 6 {
+				delay = 350 * time.Millisecond
+			}
+			notifBatchTimer = time.AfterFunc(delay, func() {
+				notifBatchMu.Lock()
+				flushNotifBatchLocked()
+				notifBatchMu.Unlock()
+			})
+		}
+		notifBatchMu.Unlock()
 	}
 
 	return 0

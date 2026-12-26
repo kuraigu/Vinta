@@ -39,6 +39,11 @@ namespace winrt_notif_mgmt = winrt::Windows::UI::Notifications::Management;
 static std::atomic<NativeNotificationCallback> g_notifCb{nullptr};
 static std::atomic<bool> g_notifRunning{false};
 static std::atomic<int> g_activeEnrichTasks{0};
+static constexpr int kMaxConcurrentEnrichTasks = 4;
+static std::mutex g_appIconCacheMutex;
+static std::unordered_map<std::string, std::string> g_appIconDataCache;
+static std::mutex g_processedImageCacheMutex;
+static std::unordered_map<std::string, ProcessedImage> g_processedImageCache;
 static HANDLE g_stopEvent = nullptr;
 static HANDLE g_wakeEvent = nullptr;
 static std::thread g_notifThread;
@@ -478,6 +483,46 @@ static std::string ResolveAppDisplayName(const std::string& aumid, const std::st
     return resolved;
 }
 
+static std::string GetCachedAppIconAsDataUri(const std::string& appName, const std::string& aumid) {
+    std::string cacheKey = appName + "|" + aumid;
+    {
+        std::lock_guard<std::mutex> lock(g_appIconCacheMutex);
+        if (auto it = g_appIconDataCache.find(cacheKey); it != g_appIconDataCache.end()) {
+            return it->second;
+        }
+    }
+    std::string uri = ExtractAppIconAsDataUri(appName.c_str(), aumid.c_str(), 48);
+    if (!uri.empty()) {
+        std::lock_guard<std::mutex> lock(g_appIconCacheMutex);
+        if (g_appIconDataCache.size() >= 128) {
+            g_appIconDataCache.clear();
+        }
+        g_appIconDataCache[cacheKey] = uri;
+    }
+    return uri;
+}
+
+static ProcessedImage GetCachedProcessedImage(const std::string& src, const std::wstring& pfn) {
+    if (src.empty())
+        return ProcessedImage{};
+    std::string cacheKey = src + "|" + Utf16ToUtf8(pfn);
+    {
+        std::lock_guard<std::mutex> lock(g_processedImageCacheMutex);
+        if (auto it = g_processedImageCache.find(cacheKey); it != g_processedImageCache.end()) {
+            return it->second;
+        }
+    }
+    ProcessedImage img = ProcessImageSource(Utf8ToUtf16(src), pfn);
+    if (!img.dataUri.empty()) {
+        std::lock_guard<std::mutex> lock(g_processedImageCacheMutex);
+        if (g_processedImageCache.size() >= 128) {
+            g_processedImageCache.clear();
+        }
+        g_processedImageCache[cacheKey] = img;
+    }
+    return img;
+}
+
 static void EmitToastJson(const char* type, uint32_t id, const std::string& appName, const std::string& aumid,
                           const std::string& icon, const std::string& appLogo, const std::string& title,
                           const std::string& message, const std::string& heroImage) {
@@ -512,10 +557,12 @@ static void NotificationWorker() {
         }
 
         std::mutex seenMutex;
+        auto burstWindowStart = std::chrono::steady_clock::now();
+        int burstCount = 0;
 
         auto dispatchNotification = [&](uint32_t id, const std::string& aumid, const std::string& appName,
                                         const std::string& title, const std::string& message, int64_t arrivalTime,
-                                        const std::string& payloadXml) {
+                                        const std::string& payloadXml, bool isBurst) {
             if (id == 0)
                 return;
             std::string sig = title + "\x1F" + message + "\x1F" + std::to_string(arrivalTime);
@@ -536,14 +583,14 @@ static void NotificationWorker() {
             DbToastInfo dbInfo;
             if (!payloadXml.empty())
                 ParseToastXmlPayload(payloadXml, dbInfo);
-            else
+            else if (!isBurst)
                 dbInfo = ExtractToastFromDb(id, title, aumid);
 
             std::string icon, appLogo, heroImage;
             auto classifyImg = [&](const std::string& src, bool isOverride, bool isExplicitHero = false) {
                 if (src.empty())
                     return;
-                ProcessedImage img = ProcessImageSource(Utf8ToUtf16(src), pfn);
+                ProcessedImage img = GetCachedProcessedImage(src, pfn);
                 if (img.dataUri.empty())
                     return;
                 if (isExplicitHero) {
@@ -572,16 +619,17 @@ static void NotificationWorker() {
             for (const auto& s : dbInfo.inlineImages)
                 classifyImg(s, false);
 
-            if (std::string nativeLogo = ExtractAppIconAsDataUri(appName.c_str(), aumid.c_str(), 48);
+            if (std::string nativeLogo = GetCachedAppIconAsDataUri(appName, aumid);
                 !nativeLogo.empty()) {
                 appLogo = nativeLogo;
             }
-            if (icon.empty())
-                icon = appLogo;
+            if (icon == appLogo)
+                icon.clear();
 
             EmitToastJson("notification", id, appName, aumid, icon, appLogo, title, message, heroImage);
 
-            if (appLogo.empty() || icon.empty() || appName == "Notification") {
+            if (!isBurst && (appLogo.empty() || appName == "Notification") &&
+                g_activeEnrichTasks.load(std::memory_order_acquire) < kMaxConcurrentEnrichTasks) {
                 g_activeEnrichTasks.fetch_add(1, std::memory_order_acq_rel);
                 std::thread([id, aumid, appName, title, message, pfn, icon, appLogo, heroImage]() mutable {
                     ApartmentScope threadApt;
@@ -669,6 +717,15 @@ static void NotificationWorker() {
                 return;
             }
 
+            struct PendingToastRow {
+                uint32_t id;
+                std::string aumid;
+                int64_t arrival;
+                std::string payload;
+                std::string dispName;
+            };
+            std::vector<PendingToastRow> pendingRows;
+
             const char* q = "SELECT n.Id, h.PrimaryId, n.ArrivalTime, n.Payload, ha.AssetValue "
                             "FROM Notification n "
                             "LEFT JOIN NotificationHandler h ON n.HandlerId = h.RecordId "
@@ -690,15 +747,29 @@ static void NotificationWorker() {
                     std::string payload = (blob && bytes > 0) ? std::string(static_cast<const char*>(blob), bytes) : "";
                     const char* dPtr = reinterpret_cast<const char*>(sql.column_text(stmt, 4));
                     std::string dispName = dPtr ? dPtr : "";
-
-                    std::string title, message;
-                    ParseToastXmlText(payload, title, message);
-                    dispatchNotification(id, aumid, ResolveAppDisplayName(aumid, dispName), title, message, arrival,
-                                         payload);
+                    pendingRows.push_back({id, std::move(aumid), arrival, std::move(payload), std::move(dispName)});
                 }
                 sql.finalize(stmt);
             }
             CloseWpnDatabase(db, tempFile);
+
+            if (pendingRows.empty())
+                return;
+
+            auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - burstWindowStart).count() > 2500) {
+                burstWindowStart = now;
+                burstCount = 0;
+            }
+            burstCount += static_cast<int>(pendingRows.size());
+            bool isBurst = pendingRows.size() >= 4 || burstCount >= 6;
+
+            for (const auto& row : pendingRows) {
+                std::string title, message;
+                ParseToastXmlText(row.payload, title, message);
+                dispatchNotification(row.id, row.aumid, ResolveAppDisplayName(row.aumid, row.dispName), title, message,
+                                     row.arrival, row.payload, isBurst);
+            }
         };
 
         pollWpnDatabase(true);
@@ -728,9 +799,23 @@ static void NotificationWorker() {
                 break;
             if (hChange != INVALID_HANDLE_VALUE && waitRes == WAIT_OBJECT_0 + 2) {
                 FindNextChangeNotification(hChange);
-                if (WaitForSingleObject(g_stopEvent, 80) == WAIT_OBJECT_0 ||
-                    !g_notifRunning.load(std::memory_order_acquire)) {
-                    break;
+            }
+            // Coalesce rapid WPN writes and WinRT wakeups into fewer SQLite reads.
+            auto nowCheck = std::chrono::steady_clock::now();
+            bool inActiveBurst =
+                burstCount >= 6 &&
+                std::chrono::duration_cast<std::chrono::milliseconds>(nowCheck - burstWindowStart).count() <= 2500;
+            DWORD coalesceMs = inActiveBurst ? 300 : 120;
+            if (WaitForSingleObject(g_stopEvent, coalesceMs) == WAIT_OBJECT_0 ||
+                !g_notifRunning.load(std::memory_order_acquire)) {
+                break;
+            }
+            if (g_wakeEvent) {
+                ResetEvent(g_wakeEvent);
+            }
+            if (hChange != INVALID_HANDLE_VALUE) {
+                while (WaitForSingleObject(hChange, 0) == WAIT_OBJECT_0) {
+                    FindNextChangeNotification(hChange);
                 }
             }
             try {
