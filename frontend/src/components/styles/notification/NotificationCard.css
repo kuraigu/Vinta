@@ -148,10 +148,10 @@
 }
 
 .notif-item-app {
-  font-family: var(--vinta-font-header);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--vinta-text-primary);
+  font-family: var(--vinta-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--vinta-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -250,7 +250,7 @@
 .notif-item-title {
   font-family: var(--vinta-font-header);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   color: var(--vinta-text-primary);
   line-height: 1.25;
   white-space: nowrap;

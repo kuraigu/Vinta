@@ -35,6 +35,7 @@
     isVintaSemanticIcon
   } from './notification/VintaNotifIconBadge.svelte'
   import {
+    Archive,
     Bell,
     BellOff,
     MessageSquareDot,
@@ -52,6 +53,9 @@
   } from 'lucide-svelte'
   import {
     notifData,
+    archivedNotifData,
+    clearArchivedNotifications,
+    dismissArchivedNotification,
     notificationPermissionDenied,
     dndStore,
     effectiveDndStore,
@@ -81,16 +85,23 @@
   interface Props {
     expanded?: boolean
     inOverlay?: boolean
+    isArchived?: boolean
     notifications?: NotificationItem[]
   }
 
   let {
     expanded = false,
     inOverlay = false,
+    isArchived = undefined,
     notifications = undefined
   }: Props = $props()
 
-  let activeNotifications = $derived(notifications ?? $notifData)
+  let viewMode = $state<'active' | 'archived'>('active')
+  let effectiveArchived = $derived(isArchived ?? viewMode === 'archived')
+  let activeNotifications = $derived(
+    notifications ??
+      (effectiveArchived ? $archivedNotifData : $notifData)
+  )
 
   let nativeIcons = $derived($nativeIconsStore)
 
@@ -185,7 +196,8 @@
    * @param groupKey - Group identifier string.
    */
   function dismissGroup(groupKey: string) {
-    notifData.update((n) =>
+    const targetStore = effectiveArchived ? archivedNotifData : notifData
+    targetStore.update((n) =>
       n.filter((x) => {
         const brand = getDisplayBrand(x)
         return brand.name !== groupKey
@@ -622,7 +634,11 @@
     if (activeNotifications.length <= 2 || isConfirmingClear) {
       clearTimeout(clearConfirmTimeout)
       isConfirmingClear = false
-      notifData.set([])
+      if (effectiveArchived) {
+        clearArchivedNotifications()
+      } else {
+        notifData.set([])
+      }
     } else {
       isConfirmingClear = true
       clearTimeout(clearConfirmTimeout)
@@ -638,7 +654,11 @@
    * @param id - Unique notification record identifier.
    */
   function dismiss(id: number) {
-    notifData.update((n) => n.filter((x) => x.id !== id))
+    if (effectiveArchived) {
+      dismissArchivedNotification(id)
+    } else {
+      notifData.update((n) => n.filter((x) => x.id !== id))
+    }
   }
 
   /**
@@ -777,8 +797,32 @@
     <div class="expanded-view" class:in-overlay={inOverlay}>
       {#if !inOverlay}
         <div class="notif-header">
-          <h3>{$tStore('notification.page_title')}</h3>
+          <h3>
+            {viewMode === 'archived'
+              ? $tStore('notification.archived_title')
+              : $tStore('notification.page_title')}
+          </h3>
           <div class="notif-header-actions">
+            {#if !notifications}
+              <button
+                type="button"
+                class="dnd-btn"
+                class:dnd-active={effectiveArchived}
+                aria-pressed={effectiveArchived}
+                onclick={() => {
+                  isConfirmingClear = false
+                  viewMode = viewMode === 'archived' ? 'active' : 'archived'
+                }}
+                use:islandTooltip={effectiveArchived
+                  ? $tStore('notification.view_active')
+                  : $tStore('notification.view_archived')}
+                aria-label={effectiveArchived
+                  ? $tStore('notification.view_active')
+                  : $tStore('notification.view_archived')}
+              >
+                <Archive size={14} />
+              </button>
+            {/if}
             <button
               type="button"
               class="dnd-btn"
@@ -833,6 +877,12 @@
         <div class="permission-banner">
           <Settings size={16} />
           <span>{$tStore('notification.permission_required')}</span>
+        </div>
+      {/if}
+      {#if effectiveArchived}
+        <div class="archive-retention-banner">
+          <Archive size={14} />
+          <span>{$tStore('notification.archive_retention_note')}</span>
         </div>
       {/if}
       {#snippet renderNotifItem(
@@ -1125,9 +1175,13 @@
         {/if}
         {#if activeNotifications.length === 0}
           <EmptyState
-            icon={Bell}
-            title={$tStore('notification.empty_title')}
-            description={$tStore('notification.empty_desc')}
+            icon={effectiveArchived ? Archive : Bell}
+            title={effectiveArchived
+              ? $tStore('notification.archived_empty_title')
+              : $tStore('notification.empty_title')}
+            description={effectiveArchived
+              ? $tStore('notification.archived_empty_desc')
+              : $tStore('notification.empty_desc')}
           />
         {/if}
       </ScrollView>

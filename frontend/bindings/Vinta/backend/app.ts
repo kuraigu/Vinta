@@ -513,6 +513,13 @@ export function GetAppInfo(): $CancellablePromise<$models.AppInfo> {
 }
 
 /**
+ * GetArchivedNotifications reads notifications_archive.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.
+ */
+export function GetArchivedNotifications(): $CancellablePromise<string> {
+    return $Call.ByID(3510691369);
+}
+
+/**
  * GetAudioCaptureEndpoints returns active audio input (microphone) devices.
  */
 export function GetAudioCaptureEndpoints(): $CancellablePromise<services$0.AudioEndpoint[]> {
@@ -1313,6 +1320,13 @@ export function RevealShelfFileInExplorer(path: string): $CancellablePromise<voi
  */
 export function SaveAIProviderKey(provider: string, apiKey: string): $CancellablePromise<void> {
     return $Call.ByID(788706268, provider, apiKey);
+}
+
+/**
+ * SaveArchivedNotifications encrypts and writes notifications_archive.json to %APPDATA%/FreeMatrix Studios/Vinta using Windows DPAPI.
+ */
+export function SaveArchivedNotifications(archiveJSON: string): $CancellablePromise<void> {
+    return $Call.ByID(3485176800, archiveJSON);
 }
 
 /**

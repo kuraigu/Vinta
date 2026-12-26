@@ -259,7 +259,13 @@
     "time_days_ago": "{count} дн тому",
     "mute_app": "Вимкнути звук для {app}",
     "muted_toast": "Сповіщення від {app} приглушено",
-    "privacy_hidden_preview": "Приховано в режимі приватності"
+    "privacy_hidden_preview": "Приховано в режимі приватності",
+    "archived_title": "Archived",
+    "view_archived": "View Archived",
+    "view_active": "Back to Notifications",
+    "archive_retention_note": "Archived notifications are automatically removed after 30 days.",
+    "archived_empty_title": "No Archived Notifications",
+    "archived_empty_desc": "Overflow notifications beyond the 300 active limit are kept here for 30 days."
   },
   "calendar": {
     "title": "Календар",

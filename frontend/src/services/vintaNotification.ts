@@ -9,7 +9,7 @@ import { get } from 'svelte/store'
 import { Events } from '$lib/events'
 import appIcon from '@appicon'
 import {
-  notifData,
+  commitNotifications,
   effectiveDndStore,
   gamingStateStore,
   lastNotifiedUpdateVersionStore,
@@ -20,7 +20,6 @@ import {
   activeOverlayStore,
   activePageIdStore,
   suppressExternalNotifications,
-  MAX_NOTIFICATIONS,
   t
 } from '../store'
 import { showSatelliteNotification } from '../stores/notificationSatellite'
@@ -70,7 +69,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     timestamp: Date.now()
   }
 
-  notifData.update((items) => {
+  commitNotifications((items) => {
     const filtered = items.filter((item) => {
       if (dedupeKey && (item as { dedupeKey?: string }).dedupeKey) {
         return (item as { dedupeKey?: string }).dedupeKey !== dedupeKey
@@ -80,7 +79,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
         (item.appName === appName || item.appName.startsWith('Vinta'))
       )
     })
-    return [newItem, ...filtered].slice(0, MAX_NOTIFICATIONS)
+    return [newItem, ...filtered]
   })
 
   if (
