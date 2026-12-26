@@ -30,6 +30,7 @@
     updateInfoStore,
     updateCheckingStore,
     autoCheckUpdatesStore,
+    autoDownloadUpdatesStore,
     minimalUpdateIndicatorStore,
     anonymousStatsStore,
     updateChannelStore,
@@ -118,20 +119,23 @@
   }
 
   function handleStartDownload() {
-    const installerUrl = $updateInfoStore?.release?.installerUrl
+    const isPortable = Boolean($updateInfoStore?.isPortable)
+    const downloadUrl = isPortable
+      ? $updateInfoStore?.release?.portableUrl
+      : $updateInfoStore?.release?.installerUrl
     const checksumsUrl = $updateInfoStore?.release?.checksumsUrl || ''
-    if (!installerUrl) {
+    if (!downloadUrl) {
       handleOpenURL(
         $updateInfoStore?.release?.htmlUrl ||
           'https://github.com/kuraigu/Vinta/releases'
       )
       return
     }
-    if (installerUrl.includes('mock.vinta.app')) {
+    if (downloadUrl.includes('mock.vinta.app')) {
       triggerDevDownloadCycle(false)
       return
     }
-    triggerDownload(installerUrl, checksumsUrl)
+    triggerDownload(downloadUrl, checksumsUrl)
   }
 
   function handleProgressUpdate(ev: { data: typeof $downloadProgressStore }) {
@@ -406,6 +410,24 @@
           disabled={!isOfficialBuild}
           bind:checked={$autoCheckUpdatesStore}
           ariaLabel={$tStore('settings.updates_auto_check_label')}
+        />
+      </SettingItem>
+
+      <SettingItem
+        label={$tStore('settings.updates_auto_download_label')}
+        description={!isOfficialBuild
+          ? $tStore('settings.updates_check_disabled_desc')
+          : $tStore('settings.updates_auto_download_desc')}
+        icon={Download}
+        disabled={!isOfficialBuild || !$autoCheckUpdatesStore}
+        isDefault={$autoDownloadUpdatesStore ===
+          autoDownloadUpdatesStore.defaultValue}
+        onReset={() => autoDownloadUpdatesStore.reset()}
+      >
+        <ToggleSwitch
+          disabled={!isOfficialBuild || !$autoCheckUpdatesStore}
+          bind:checked={$autoDownloadUpdatesStore}
+          ariaLabel={$tStore('settings.updates_auto_download_label')}
         />
       </SettingItem>
 

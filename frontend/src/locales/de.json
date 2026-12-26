@@ -807,6 +807,8 @@
     "updates_channel_desc": "Auswählen, welchem Update-Zweig Vinta folgt",
     "updates_auto_check_label": "Automatisch nach Updates suchen",
     "updates_auto_check_desc": "Beim Start regelmäßig nach neuen Versionen suchen",
+    "updates_auto_download_label": "Auto-Download & Install on Exit",
+    "updates_auto_download_desc": "Download verified updates silently in the background and apply them when Vinta exits",
     "updates_minimal_dot_label": "Show Update Button in Minimal View",
     "updates_minimal_dot_desc": "Show a compact download icon on the collapsed pill when a new release is available",
     "updates_stats_label": "Anonyme Nutzungsstatistiken teilen",

@@ -65,6 +65,7 @@ type App struct {
 	activeDownloadURL        string
 	activeChecksumURL        string
 	pendingInstallPath       string
+	stagedUpdateApplied      bool
 	customUpdateRepo         string
 	fullscreenRelocatedMu    sync.Mutex
 	hasSyncedBounds          bool
@@ -469,6 +470,7 @@ func (a *App) lifecycleContext() context.Context {
 
 // Shutdown cancels background goroutines and stops native service listeners on exit.
 func (a *App) Shutdown(_ context.Context) {
+	a.ApplyStagedUpdateOnExit()
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}
@@ -487,6 +489,7 @@ func (a *App) SetDevWindow(win *application.WebviewWindow) {
 
 // Quit terminates the application and all child windows.
 func (a *App) Quit() {
+	a.ApplyStagedUpdateOnExit()
 	if a.stopCancel != nil {
 		a.stopCancel()
 	}

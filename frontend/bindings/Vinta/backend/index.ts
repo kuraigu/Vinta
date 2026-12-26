@@ -51,6 +51,7 @@ export {
     SatelliteBounds,
     SettingsBackupInfo,
     ShelfFileItem,
+    StagedUpdateInfo,
     SystemDiagnostics,
     ThemeFontFace,
     ThemeInfo,

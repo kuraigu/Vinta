@@ -762,6 +762,8 @@
     "updates_channel_desc": "Виберіть потік оновлень для Vinta",
     "updates_auto_check_label": "Автоматично перевіряти оновлення",
     "updates_auto_check_desc": "Періодично перевіряти нові випуски під час запуску",
+    "updates_auto_download_label": "Auto-Download & Install on Exit",
+    "updates_auto_download_desc": "Download verified updates silently in the background and apply them when Vinta exits",
     "updates_minimal_dot_label": "Show Update Button in Minimal View",
     "updates_minimal_dot_desc": "Show a compact download icon on the collapsed pill when a new release is available",
     "updates_stats_label": "Ділитися анонімною статистикою",
