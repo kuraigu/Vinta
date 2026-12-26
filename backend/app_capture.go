@@ -421,6 +421,22 @@ func regionSnipWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 
 // CaptureRegionScreenshot opens a freeze-frame region selector and returns the cropped PNG preview.
 func (a *App) CaptureRegionScreenshot() (*CaptureResult, error) {
+	sess := &regionSnipSession{}
+	activeSnipMu.Lock()
+	if activeSnipSession != nil {
+		activeSnipMu.Unlock()
+		return nil, fmt.Errorf("region capture already in progress")
+	}
+	activeSnipSession = sess
+	activeSnipMu.Unlock()
+	defer func() {
+		activeSnipMu.Lock()
+		if activeSnipSession == sess {
+			activeSnipSession = nil
+		}
+		activeSnipMu.Unlock()
+	}()
+
 	vxRaw, _, _ := capProcGetSystemMetrics.Call(capSmXVirtualScreen)
 	vyRaw, _, _ := capProcGetSystemMetrics.Call(capSmYVirtualScreen)
 	vwRaw, _, _ := capProcGetSystemMetrics.Call(capSmCxVirtualScreen)
@@ -452,28 +468,17 @@ func (a *App) CaptureRegionScreenshot() (*CaptureResult, error) {
 		}
 	}()
 
-	sess := &regionSnipSession{
-		vx:   vx,
-		vy:   vy,
-		vw:   vw,
-		vh:   vh,
-		bgra: bgra,
-	}
+	sess.vx = vx
+	sess.vy = vy
+	sess.vw = vw
+	sess.vh = vh
+	sess.bgra = bgra
 
 	doneCh := make(chan struct{})
 	go func() {
 		defer close(doneCh)
 		goruntime.LockOSThread()
 		defer goruntime.UnlockOSThread()
-
-		activeSnipMu.Lock()
-		activeSnipSession = sess
-		activeSnipMu.Unlock()
-		defer func() {
-			activeSnipMu.Lock()
-			activeSnipSession = nil
-			activeSnipMu.Unlock()
-		}()
 
 		hInst, _, _ := procGetModuleHandleW.Call(0)
 		hCross, _, _ := procLoadCursorW.Call(0, capIdcCross)

@@ -97,23 +97,35 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 		q := r.URL.Query()
 		if q.Get("state") != oauthState {
 			http.Error(w, "Invalid OAuth state", http.StatusBadRequest)
-			errCh <- fmt.Errorf("oauth state mismatch")
+			select {
+			case errCh <- fmt.Errorf("oauth state mismatch"):
+			default:
+			}
 			return
 		}
 		if oauthErr := q.Get("error"); oauthErr != "" {
 			http.Error(w, "Sign-in cancelled", http.StatusBadRequest)
-			errCh <- fmt.Errorf("google sign-in cancelled: %s", oauthErr)
+			select {
+			case errCh <- fmt.Errorf("google sign-in cancelled: %s", oauthErr):
+			default:
+			}
 			return
 		}
 		code := q.Get("code")
 		if code == "" {
 			http.Error(w, "Missing authorization code", http.StatusBadRequest)
-			errCh <- fmt.Errorf("missing authorization code")
+			select {
+			case errCh <- fmt.Errorf("missing authorization code"):
+			default:
+			}
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html><html><body style="font-family:system-ui;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><h2>Signed in to Vinta</h2><p>You can close this browser tab and return to Vinta.</p></div></body></html>`))
-		codeCh <- code
+		select {
+		case codeCh <- code:
+		default:
+		}
 	})
 
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
@@ -186,8 +198,12 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 
 	var fbIDToken, fbRefreshToken, fbUID string
 	var fbExpiresAt int64
+	var fbErr error
 	if tok.IDToken != "" && GetEnvConfig("VINTA_FIREBASE_API_KEY") != "" {
-		fbIDToken, fbRefreshToken, fbUID, fbExpiresAt, _ = exchangeGoogleForFirebase(tok.IDToken)
+		fbIDToken, fbRefreshToken, fbUID, fbExpiresAt, fbErr = exchangeGoogleForFirebase(tok.IDToken)
+		if fbErr != nil {
+			fmt.Printf("[CloudSync] Firebase token exchange failed: %v\n", fbErr)
+		}
 	}
 
 	if err := updateCredentialVault(func(v *credentialVault) {
@@ -218,6 +234,10 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 		ExpiresAt:    expiresAt,
 		Email:        profileEmail,
 	})
+
+	if fbErr != nil {
+		return a.GetGoogleAccountStatus(), fmt.Errorf("firebase sign-in failed: %w", fbErr)
+	}
 
 	return a.GetGoogleAccountStatus(), nil
 }

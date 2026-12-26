@@ -3,6 +3,7 @@ package backend
 
 import (
 	"os/user"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -421,7 +422,7 @@ func (a *App) stopGameModeFpsMonitor() {
 			uintptr(unsafe.Pointer(props)),
 			eventTraceControlStop,
 		)
-		_ = buf
+		runtime.KeepAlive(buf)
 	}
 	if wasRunning {
 		fpsSamplesMu.Lock()
@@ -450,19 +451,21 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			uintptr(unsafe.Pointer(stopProps)),
 			eventTraceControlStop,
 		)
-		_ = stopBuf
+		runtime.KeepAlive(stopBuf)
 		ret, _, _ = procStartTraceW.Call(
 			uintptr(unsafe.Pointer(&sessionHandle)),
 			uintptr(unsafe.Pointer(sessionNamePtr)),
 			uintptr(unsafe.Pointer(props)),
 		)
 	}
-	_ = buf
+	runtime.KeepAlive(buf)
 
 	if ret != 0 || sessionHandle == 0 {
 		fpsMu.Lock()
-		fpsRunning = false
-		fpsStopCh = nil
+		if fpsStopCh == stopCh {
+			fpsRunning = false
+			fpsStopCh = nil
+		}
 		fpsMu.Unlock()
 		emitFpsEvent(0, false, ret == errorAccessDenied, 0, 0)
 		return
@@ -486,10 +489,12 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			uintptr(unsafe.Pointer(stopProps)),
 			eventTraceControlStop,
 		)
-		_ = stopBuf
+		runtime.KeepAlive(stopBuf)
 		fpsMu.Lock()
-		fpsRunning = false
-		fpsStopCh = nil
+		if fpsStopCh == stopCh {
+			fpsRunning = false
+			fpsStopCh = nil
+		}
 		fpsMu.Unlock()
 		emitFpsEvent(0, false, retEnable == errorAccessDenied, 0, 0)
 		return
@@ -521,17 +526,19 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			uintptr(unsafe.Pointer(stopProps)),
 			eventTraceControlStop,
 		)
-		_ = stopBuf
+		runtime.KeepAlive(stopBuf)
 		fpsMu.Lock()
-		fpsRunning = false
-		fpsStopCh = nil
+		if fpsStopCh == stopCh {
+			fpsRunning = false
+			fpsStopCh = nil
+		}
 		fpsMu.Unlock()
 		emitFpsEvent(0, false, false, 0, 0)
 		return
 	}
 
 	fpsMu.Lock()
-	if !fpsRunning {
+	if !fpsRunning || fpsStopCh != stopCh {
 		fpsMu.Unlock()
 		_, _, _ = procCloseTrace.Call(traceHnd)
 		stopBuf, stopProps := buildTracePropertiesBuffer(sessionNamePtr)
@@ -541,7 +548,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			uintptr(unsafe.Pointer(stopProps)),
 			eventTraceControlStop,
 		)
-		_ = stopBuf
+		runtime.KeepAlive(stopBuf)
 		return
 	}
 	fpsSessionHnd = sessionHandle
