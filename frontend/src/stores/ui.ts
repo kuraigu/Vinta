@@ -54,6 +54,7 @@ export const isWebAppViewportOpenStore = writable<boolean>(false)
 export const overlayPinnedStore = writable<boolean>(false)
 export const overlayPinOverrideStore = writable<Record<string, boolean>>({})
 export const authSignInActiveStore = writable<boolean>(false)
+export const screenPickActiveStore = writable<boolean>(false)
 export const isMediaDrawerOpenStore = writable<boolean>(false)
 
 let activeAuthSignInCount = 0
@@ -109,6 +110,20 @@ export function endAuthSignIn(): void {
   if (activeAuthSignInCount === 0) {
     authSignInActiveStore.set(false)
   }
+}
+
+/**
+ * Temporarily pins the expanded island while a fullscreen screen-picking overlay is active.
+ */
+export function beginScreenPick(): void {
+  screenPickActiveStore.set(true)
+}
+
+/**
+ * Releases the temporary screen-picking pin guard.
+ */
+export function endScreenPick(): void {
+  screenPickActiveStore.set(false)
 }
 
 export const simulateOfflineStore = writable<boolean>(false)

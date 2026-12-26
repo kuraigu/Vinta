@@ -5,6 +5,7 @@
 import type { Component } from 'svelte'
 import Bell from '~icons/fluent/alert-24-filled'
 import Calculator from '~icons/fluent/calculator-24-filled'
+import Eyedropper from '~icons/fluent/eyedropper-24-filled'
 import Calendar from '~icons/fluent/calendar-24-filled'
 import Camera from '~icons/fluent/camera-24-filled'
 import Clipboard from '~icons/fluent/clipboard-24-filled'
@@ -34,6 +35,9 @@ import SettingsPage, {
 import CalculatorPage, {
   config as calcConfig
 } from '../pages/CalculatorPage.svelte'
+import ColorPickerPage, {
+  config as colorPickerConfig
+} from '../pages/ColorPickerPage.svelte'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
 import CalendarPage, {
   config as calendarConfig
@@ -76,6 +80,7 @@ export const PAGE_MAPPINGS: Record<
   notes: { page: NotesPage, config: notesConfig },
   settings: { page: SettingsPage, config: settingsConfig },
   calculator: { page: CalculatorPage, config: calcConfig },
+  colorpicker: { page: ColorPickerPage, config: colorPickerConfig },
   timer: { page: TimerPage, config: timerConfig },
   calendar: { page: CalendarPage, config: calendarConfig },
   weather: { page: WeatherPage, config: weatherConfig },
@@ -99,6 +104,7 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [NotesPage, 'notes'],
   [SettingsPage, 'settings'],
   [CalculatorPage, 'calculator'],
+  [ColorPickerPage, 'colorpicker'],
   [TimerPage, 'timer'],
   [CalendarPage, 'calendar'],
   [WeatherPage, 'weather'],
@@ -178,6 +184,14 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     icon: Calculator,
     pinKey: 'calculator',
     visibilityKey: 'calculator',
+    dockDynamic: true
+  },
+  {
+    id: 'colorpicker',
+    page: ColorPickerPage,
+    config: colorPickerConfig,
+    labelKey: 'dock.colorpicker',
+    icon: Eyedropper,
     dockDynamic: true
   },
   {
