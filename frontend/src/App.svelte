@@ -126,6 +126,7 @@
     homeWidgetsVisibilityStore,
     pageVisibilityStore,
     minimalPillNavStore,
+    minimalUpdateIndicatorStore,
     hasCompletedOnboardingStore,
     syncSettingsToDisk,
     homeMeasuredHeightStore,
@@ -133,6 +134,7 @@
     calculateHomeExpandedHeight,
     notifData,
     updateInfoStore,
+    updateLifecycleStatusStore,
     batteryDataStore,
     devPinnedStore,
     activePageIdStore,
@@ -406,12 +408,18 @@
   )
 
   const MINIMAL_MODE_INDICATOR_W = 28
+  const MINIMAL_UPDATE_INDICATOR_W = 28
 
   let hasBattery = $derived($batteryDataStore.hasBattery)
   let hasMinimalModeIndicator = $derived(
     $activePageIdStore !== 'gamemode' &&
       (($gameModeEnabledStore && $gamingStateStore.active) ||
         $effectiveLowSpecStore)
+  )
+  let hasMinimalUpdateIndicator = $derived(
+    $minimalUpdateIndicatorStore &&
+      ($updateLifecycleStatusStore === 'ready' ||
+        Boolean($updateInfoStore?.updateAvailable))
   )
 
   let gameModeMinimalW = $derived.by(() => {
@@ -439,7 +447,8 @@
       : $activePageIdStore === 'gamemode'
         ? gameModeMinimalW
         : islandConfig.minimal.w) +
-      (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
+      (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0) +
+      (hasMinimalUpdateIndicator ? MINIMAL_UPDATE_INDICATOR_W : 0)
   )
 
   let hasActiveNotification = $derived(
@@ -794,7 +803,8 @@
             : $activePageIdStore === 'gamemode'
               ? gameModeMinimalW
               : effectiveConfig.minimal.w) +
-          (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0)
+          (hasMinimalModeIndicator ? MINIMAL_MODE_INDICATOR_W : 0) +
+          (hasMinimalUpdateIndicator ? MINIMAL_UPDATE_INDICATOR_W : 0)
 
     const splitSecondaryId = $splitSecondaryPageIdStore
     const splitSecondaryEntry =

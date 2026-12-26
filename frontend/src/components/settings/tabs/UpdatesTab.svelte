@@ -30,6 +30,7 @@
     updateInfoStore,
     updateCheckingStore,
     autoCheckUpdatesStore,
+    minimalUpdateIndicatorStore,
     anonymousStatsStore,
     updateChannelStore,
     downloadProgressStore,
@@ -405,6 +406,20 @@
           disabled={!isOfficialBuild}
           bind:checked={$autoCheckUpdatesStore}
           ariaLabel={$tStore('settings.updates_auto_check_label')}
+        />
+      </SettingItem>
+
+      <SettingItem
+        label={$tStore('settings.updates_minimal_dot_label')}
+        description={$tStore('settings.updates_minimal_dot_desc')}
+        icon={Info}
+        isDefault={$minimalUpdateIndicatorStore ===
+          minimalUpdateIndicatorStore.defaultValue}
+        onReset={() => minimalUpdateIndicatorStore.reset()}
+      >
+        <ToggleSwitch
+          bind:checked={$minimalUpdateIndicatorStore}
+          ariaLabel={$tStore('settings.updates_minimal_dot_label')}
         />
       </SettingItem>
 

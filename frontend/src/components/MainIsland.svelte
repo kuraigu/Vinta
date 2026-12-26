@@ -14,6 +14,8 @@
     X,
     Zap
   } from 'lucide-svelte'
+  import ArrowDownload from '~icons/fluent/arrow-download-16-filled'
+  import ArrowSync from '~icons/fluent/arrow-sync-16-filled'
   import { Events } from '$lib/events'
   import {
     PAGE_ID_BY_COMPONENT,
@@ -30,6 +32,7 @@
     toggleSaveSplitGroup
   } from '../stores/splitView'
   import { islandTooltip } from '../services/islandTooltip'
+  import { AppControls } from '../utils/navigation'
   import Dock from './Dock.svelte'
   import FileDropIndicator from './FileDropIndicator.svelte'
   import IslandHiddenPill from './island/IslandHiddenPill.svelte'
@@ -48,6 +51,11 @@
     type OverlayPageId,
     allowDragPositionStore,
     minimalPillNavStore,
+    minimalUpdateIndicatorStore,
+    updateInfoStore,
+    updateLifecycleStatusStore,
+    triggerApplyUpdate,
+    activeSettingsTabStore,
     autoHideDelayStore,
     dndStore,
     effectiveDndStore,
@@ -213,6 +221,11 @@
 
   let isGamingNow = $derived($gameModeEnabledStore && $gamingStateStore.active)
   let showModeIndicator = $derived(isGamingNow || $effectiveLowSpecStore)
+  let showUpdateIndicator = $derived(
+    $minimalUpdateIndicatorStore &&
+      ($updateLifecycleStatusStore === 'ready' ||
+        Boolean($updateInfoStore?.updateAvailable))
+  )
   let modeTooltip = $derived.by(() => {
     if (!isGamingNow) return $tStore('gamemode.low_spec_active')
     const base =
@@ -794,7 +807,9 @@
     {#if !isPageDormant}
       <div
         class="view"
-        class:has-minimal-mode={!expanded && !isHidden && showModeIndicator}
+        class:has-minimal-mode={!expanded &&
+          !isHidden &&
+          (showModeIndicator || showUpdateIndicator)}
         style="width: {targetViewW}px; height: {targetViewH}px; opacity: {isBlinking
           ? 0
           : 1}; transition: opacity {isBlinking
@@ -897,6 +912,42 @@
               <Zap size={16} />
             {/if}
           </div>
+        {/if}
+        {#if !expanded && !isHidden && showUpdateIndicator && activeOverlay === null}
+          {@const isUpdateReady = $updateLifecycleStatusStore === 'ready'}
+          <button
+            type="button"
+            class="minimal-update-btn vinta-interactive"
+            class:is-ready={isUpdateReady}
+            aria-label={isUpdateReady
+              ? $tStore('update_alerts.card_ready_title')
+              : $tStore('update_alerts.minimal_dot_tooltip', {
+                  version: $updateInfoStore?.latestVersion || ''
+                })}
+            use:islandTooltip={{
+              text: isUpdateReady
+                ? $tStore('update_alerts.card_ready_title')
+                : $tStore('update_alerts.minimal_dot_tooltip', {
+                    version: $updateInfoStore?.latestVersion || ''
+                  }),
+              position: 'bottom'
+            }}
+            onclick={(e) => {
+              e.stopPropagation()
+              if (isUpdateReady) {
+                void triggerApplyUpdate()
+              } else {
+                activeSettingsTabStore.set('updates')
+                AppControls.goSettings(navigate, e)
+              }
+            }}
+          >
+            {#if isUpdateReady}
+              <ArrowSync width="16" height="16" />
+            {:else}
+              <ArrowDownload width="16" height="16" />
+            {/if}
+          </button>
         {/if}
       </div>
     {/if}

@@ -11,6 +11,8 @@ import appIcon from '@appicon'
 import {
   notifData,
   effectiveDndStore,
+  gamingStateStore,
+  lastNotifiedUpdateVersionStore,
   notifSoundStore,
   notifVolumeStore,
   notifSatelliteEnabledStore,
@@ -229,11 +231,18 @@ export async function notifyDisplayRelocated(params: {
 }
 
 /**
- * Sends an in-app alert when a newer Vinta release is ready to install.
+ * Sends a one-shot in-app alert when a newer Vinta release is ready to install.
+ * Respects DND and Game Mode, and remembers the last notified version to avoid nagging.
  */
 export function notifyUpdateAvailable(latestVersion: string): void {
+  const version = latestVersion.trim()
+  if (!version) return
+  if (get(lastNotifiedUpdateVersionStore) === version) return
+  if (get(effectiveDndStore) || get(gamingStateStore)?.active) return
+
+  lastNotifiedUpdateVersionStore.set(version)
   sendVintaNotification({
-    title: t('update_alerts.available_title', { version: latestVersion }),
+    title: t('update_alerts.available_title', { version }),
     message: t('update_alerts.available_body'),
     icon: 'vinta-icon:update',
     canOpen: true,
