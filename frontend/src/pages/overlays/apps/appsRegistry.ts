@@ -13,6 +13,7 @@ import SlidersHorizontal from '~icons/fluent/options-24-filled'
 import ToggleRight from '~icons/fluent/toggle-right-24-filled'
 import Download from '~icons/fluent/arrow-download-24-filled'
 import Calculator from '~icons/fluent/calculator-24-filled'
+import Eyedropper from '~icons/fluent/eyedropper-24-filled'
 import Timer from '~icons/fluent/timer-24-filled'
 import CalendarIcon from '~icons/fluent/calendar-24-filled'
 import Clipboard from '~icons/fluent/clipboard-24-filled'
@@ -45,6 +46,9 @@ import NotesPage, { config as notesConfig } from '../../NotesPage.svelte'
 import CalculatorPage, {
   config as calculatorConfig
 } from '../../CalculatorPage.svelte'
+import ColorPickerPage, {
+  config as colorPickerConfig
+} from '../../ColorPickerPage.svelte'
 import CalendarPage, {
   config as calendarConfig
 } from '../../CalendarPage.svelte'
@@ -185,6 +189,14 @@ export function createBuiltInApps({
       icon: Calculator,
       visibilityKey: 'calculator',
       action: () => openWorkspace(CalculatorPage, calculatorConfig)
+    },
+    {
+      id: 'colorpicker',
+      nameKey: 'apps.colorpicker_name',
+      descKey: 'apps.colorpicker_desc',
+      category: 'productivity',
+      icon: Eyedropper,
+      action: () => openWorkspace(ColorPickerPage, colorPickerConfig)
     },
     {
       id: 'desktop-apps',

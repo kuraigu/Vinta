@@ -220,6 +220,7 @@ export default defineConfig(({ command }) => ({
             normalized.includes('src/pages/PerformancePage') ||
             normalized.includes('src/pages/FileShelfPage') ||
             normalized.includes('src/pages/CalculatorPage') ||
+            normalized.includes('src/pages/ColorPickerPage') ||
             normalized.includes('src/pages/AudioMixerPage') ||
             normalized.includes('src/pages/GameModePage') ||
             normalized.includes('src/pages/WebAppPage')

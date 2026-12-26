@@ -29,6 +29,11 @@
   --glow-color: rgba(251, 146, 60, 0.45);
 }
 
+.app-brand.app-colorpicker {
+  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  --glow-color: rgba(236, 72, 153, 0.45);
+}
+
 .app-brand.app-desktop-apps {
   background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
   --glow-color: rgba(56, 189, 248, 0.45);

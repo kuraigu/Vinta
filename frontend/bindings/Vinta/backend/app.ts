@@ -1168,6 +1168,14 @@ export function PickFlashcardImage(): $CancellablePromise<string> {
 }
 
 /**
+ * PickScreenColor opens a fullscreen crosshair overlay to sample a single pixel from anywhere on screen.
+ * Returns an uppercase #RRGGBB hex string, or an empty string if cancelled with Esc or right-click.
+ */
+export function PickScreenColor(): $CancellablePromise<string> {
+    return $Call.ByID(42405697);
+}
+
+/**
  * PinCapturedScreenshot opens an always-on-top draggable reference window for the captured image.
  */
 export function PinCapturedScreenshot(id: string, dataURL: string): $CancellablePromise<void> {

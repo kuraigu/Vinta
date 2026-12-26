@@ -150,6 +150,7 @@
     tStore,
     overlayPinOverrideStore,
     authSignInActiveStore,
+    screenPickActiveStore,
     notificationsOverlayTabStore,
     feedbackOverlayKindStore,
     type OverlayPageId,
@@ -1239,6 +1240,8 @@
       $activeOverlayStore === null &&
       $clickOutsideMinimizeStore
     const isAuthAutoPin = authActive && authPinScope === scope
+    const isScreenPickAutoPin =
+      $screenPickActiveStore && $clickOutsideMinimizeStore
 
     const hasScopedOverride = Object.prototype.hasOwnProperty.call(
       overrides,
@@ -1246,6 +1249,7 @@
     )
     const nextPinned =
       isAuthAutoPin ||
+      isScreenPickAutoPin ||
       (hasScopedOverride ? overrides[scope] : isShelfAutoPin || isWebAppAutoPin)
 
     if (get(overlayPinnedStore) !== nextPinned) {
