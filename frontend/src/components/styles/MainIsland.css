@@ -594,3 +594,40 @@
 .island-split-btn:active {
   transform: scale(0.92);
 }
+
+.minimal-update-btn {
+  position: relative;
+  z-index: 5;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 0;
+  margin-right: 8px;
+  padding: 0;
+  border: none;
+  border-radius: var(--vinta-radius-pill, 9999px);
+  background: transparent;
+  color: var(--vinta-accent-primary);
+  cursor: pointer;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.minimal-update-btn.is-ready {
+  color: var(--vinta-accent-success);
+}
+
+.minimal-update-btn:hover {
+  background: var(--vinta-hover);
+  transform: scale(1.08);
+}
+
+.minimal-update-btn:active {
+  transform: scale(0.94);
+}
