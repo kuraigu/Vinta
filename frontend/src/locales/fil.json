@@ -1370,6 +1370,7 @@
     "snooze_alarm": "Snooze alarm",
     "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Alarm",
+    "alarm_deleted_undo": "Deleted \"{label}\"",
     "alarm_missed_title": "Na-miss na Alarm",
     "alarm_missed_body": "Awtomatikong huminto ang \"{label}\".",
     "alarm_too_close_warning": "May isa pang naka-enable na alarm sa loob ng 5 minuto.",
@@ -1525,6 +1526,8 @@
     "bundle_zip": "I-bundle sa ZIP",
     "reveal_explorer": "Buksan sa Explorer",
     "remove_from_shelf": "Alisin sa Shelf",
+    "removed_undo": "Removed \"{name}\"",
+    "removed_bulk_undo": "Removed {count} items",
     "tab_files": "Mga File",
     "tab_snippets": "Mga Snippet",
     "snippets_empty": "Wala pang naka-save na snippet",
@@ -1558,7 +1561,9 @@
     "pin_item": "I-pin ang item",
     "unpin_item": "I-unpin ang item",
     "expand_item": "Palawakin ang text",
-    "collapse_item": "I-collapse ang text"
+    "collapse_item": "I-collapse ang text",
+    "deleted_undo": "Deleted clipboard item",
+    "cleared_undo": "Cleared {count} clipboard items"
   },
   "performance": {
     "title": "System Stats",

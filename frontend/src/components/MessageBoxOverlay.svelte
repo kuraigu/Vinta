@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { ComponentType, Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
+  import { dialogTrap } from '../utils/dialogStack'
   import { tStore } from '../store'
 
   interface Props {
@@ -38,14 +39,6 @@
     children = undefined
   }: Props = $props()
 
-  function handleKeyDown(e: KeyboardEvent) {
-    if (!isOpen) return
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      onCancel()
-    }
-  }
-
   function portalToIsland(node: HTMLElement) {
     const target = node.closest('.island')
     if (target && node.parentElement !== target) {
@@ -59,17 +52,17 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeyDown} />
-
 {#if isOpen}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     use:portalToIsland
+    use:dialogTrap={{ onClose: onCancel }}
     data-vinta="messagebox-overlay"
     class="messagebox-backdrop"
     role="dialog"
     aria-modal="true"
     aria-labelledby="messagebox-title"
+    tabindex="-1"
     onclick={(e) => {
       if (dismissOnBackdropClick && e.target === e.currentTarget) {
         e.stopPropagation()

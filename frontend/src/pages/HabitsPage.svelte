@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte'
+  import { onMount } from 'svelte'
   import {
     Check,
     CheckCircle2,
@@ -26,7 +26,6 @@
     Bell,
     BellOff,
     Pencil,
-    RotateCcw,
     Trophy,
     ListChecks,
     CalendarDays,
@@ -76,6 +75,7 @@
     type HabitItem
   } from '../stores/habitsStore'
   import { tStore } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
 
   interface Props {
     expanded?: boolean
@@ -91,17 +91,10 @@
   let editingId = $state<string | null>(null)
   let editDraft = $state<HabitDraft>(createEmptyDraft())
 
-  let deletedUndo = $state<{ habit: HabitItem; index: number } | null>(null)
-  let undoTimer: ReturnType<typeof setTimeout> | null = null
-
   let valueDrafts = $state<Record<string, string>>({})
 
   onMount(() => {
     void initHabitsStore()
-  })
-
-  onDestroy(() => {
-    if (undoTimer) clearTimeout(undoTimer)
   })
 
   const today = $derived(getTodayDateKey())
@@ -172,22 +165,11 @@
     e.stopPropagation()
     if (editingId === habit.id) editingId = null
     deleteHabit(habit.id)
-    deletedUndo = { habit, index }
-    if (undoTimer) clearTimeout(undoTimer)
-    undoTimer = setTimeout(() => {
-      deletedUndo = null
-      undoTimer = null
-    }, 6000)
-  }
-
-  function handleUndoDelete() {
-    if (!deletedUndo) return
-    restoreHabit(deletedUndo.habit, deletedUndo.index)
-    deletedUndo = null
-    if (undoTimer) {
-      clearTimeout(undoTimer)
-      undoTimer = null
-    }
+    showUndoToast(
+      $tStore('habits.deleted_undo', { title: habit.title }),
+      () => restoreHabit(habit, index),
+      6000
+    )
   }
 
   function getValueInputKey(habitId: string): string {
@@ -314,24 +296,6 @@
               showAddForm = false
             }}
           />
-        {/if}
-
-        {#if deletedUndo}
-          <div class="hb-undo-banner" role="status">
-            <span class="hb-undo-text">
-              {$tStore('habits.deleted_undo', {
-                title: deletedUndo.habit.title
-              })}
-            </span>
-            <button
-              type="button"
-              class="hb-btn secondary hb-undo-btn"
-              onclick={handleUndoDelete}
-            >
-              <RotateCcw size={12} />
-              <span>{$tStore('common.undo')}</span>
-            </button>
-          </div>
         {/if}
 
         {#if $habitsStore.habits.length === 0}

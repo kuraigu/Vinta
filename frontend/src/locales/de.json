@@ -1151,6 +1151,7 @@
     "snooze_alarm": "Snooze alarm",
     "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Wecker",
+    "alarm_deleted_undo": "Deleted \"{label}\"",
     "alarm_missed_title": "Verpasster Wecker",
     "alarm_missed_body": "„{label}“ wurde automatisch gestoppt.",
     "alarm_too_close_warning": "Ein anderer aktiver Wecker liegt innerhalb von 5 Minuten.",
@@ -1306,6 +1307,8 @@
     "bundle_zip": "Als ZIP bündeln",
     "reveal_explorer": "Im Explorer zeigen",
     "remove_from_shelf": "Von der Ablage entfernen",
+    "removed_undo": "Removed \"{name}\"",
+    "removed_bulk_undo": "Removed {count} items",
     "tab_files": "Dateien",
     "tab_snippets": "Schnipsel",
     "snippets_empty": "Noch keine Schnipsel gespeichert",
@@ -1339,7 +1342,9 @@
     "pin_item": "Anheften",
     "unpin_item": "Lösen",
     "expand_item": "Text ausklappen",
-    "collapse_item": "Text einklappen"
+    "collapse_item": "Text einklappen",
+    "deleted_undo": "Deleted clipboard item",
+    "cleared_undo": "Cleared {count} clipboard items"
   },
   "performance": {
     "title": "Systemstatistiken",
