@@ -1880,6 +1880,46 @@ export class ShelfFileItem {
 }
 
 /**
+ * StagedUpdateInfo records a verified update package staged to apply on exit or restart.
+ */
+export class StagedUpdateInfo {
+    "version": string;
+    "assetPath": string;
+    "isPortable": boolean;
+    "sha256": string;
+    "stagedAt": string;
+
+    /** Creates a new StagedUpdateInfo instance. */
+    constructor($$source: Partial<StagedUpdateInfo> = {}) {
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("assetPath" in $$source)) {
+            this["assetPath"] = "";
+        }
+        if (!("isPortable" in $$source)) {
+            this["isPortable"] = false;
+        }
+        if (!("sha256" in $$source)) {
+            this["sha256"] = "";
+        }
+        if (!("stagedAt" in $$source)) {
+            this["stagedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StagedUpdateInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StagedUpdateInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StagedUpdateInfo($$parsedSource as Partial<StagedUpdateInfo>);
+    }
+}
+
+/**
  * SystemDiagnostics encapsulates sanitized environment and system metadata.
  */
 export class SystemDiagnostics {

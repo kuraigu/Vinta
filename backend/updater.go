@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -65,6 +66,81 @@ type DownloadProgress struct {
 	Error            string  `json:"error,omitempty"`
 }
 
+// StagedUpdateInfo records a verified update package staged to apply on exit or restart.
+type StagedUpdateInfo struct {
+	Version    string `json:"version"`
+	AssetPath  string `json:"assetPath"`
+	IsPortable bool   `json:"isPortable"`
+	SHA256     string `json:"sha256"`
+	StagedAt   string `json:"stagedAt"`
+}
+
+func getStagedUpdatesDir() string {
+	return filepath.Join(GetAppDataDir(), "updates")
+}
+
+func getStagedUpdateMetaPath() string {
+	return filepath.Join(getStagedUpdatesDir(), "staged_update.json")
+}
+
+func clearStagedUpdateFiles() {
+	metaPath := getStagedUpdateMetaPath()
+	if data, err := os.ReadFile(metaPath); err == nil {
+		var info StagedUpdateInfo
+		if json.Unmarshal(data, &info) == nil && info.AssetPath != "" {
+			_ = os.Remove(info.AssetPath)
+		}
+	}
+	_ = os.Remove(metaPath)
+}
+
+func saveStagedUpdateMeta(info *StagedUpdateInfo) error {
+	dir := getStagedUpdatesDir()
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(info, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(getStagedUpdateMetaPath(), data, 0600)
+}
+
+func isDevUpdateMode() bool {
+	return BuildType == "Development" ||
+		strings.Contains(strings.ToLower(AppVersion), "dev") ||
+		isTestModeSync()
+}
+
+// GetStagedUpdate returns the currently staged, SHA-256 verified update if present and newer than AppVersion.
+func (a *App) GetStagedUpdate() *StagedUpdateInfo {
+	if isDevUpdateMode() {
+		return nil
+	}
+	data, err := os.ReadFile(getStagedUpdateMetaPath())
+	if err != nil {
+		return nil
+	}
+	var info StagedUpdateInfo
+	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" {
+		clearStagedUpdateFiles()
+		return nil
+	}
+	if info.Version != "" && !isNewerVersion(AppVersion, info.Version) {
+		clearStagedUpdateFiles()
+		return nil
+	}
+	stat, err := os.Stat(info.AssetPath)
+	if err != nil || stat.Size() == 0 {
+		clearStagedUpdateFiles()
+		return nil
+	}
+	a.updaterMu.Lock()
+	a.pendingInstallPath = info.AssetPath
+	a.updaterMu.Unlock()
+	return &info
+}
+
 type cachedUpdateData struct {
 	Timestamp int64             `json:"timestamp"`
 	Result    UpdateCheckResult `json:"result"`
@@ -117,9 +193,16 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 	a.activeChecksumURL = checksumsURL
 	a.updaterMu.Unlock()
 
-	tempDir := os.TempDir()
-	partPath := filepath.Join(tempDir, "Vinta-Setup-Update.exe.part")
-	finalPath := filepath.Join(tempDir, "Vinta-Setup-Update.exe")
+	updatesDir := getStagedUpdatesDir()
+	_ = os.MkdirAll(updatesDir, 0755)
+
+	isPortableAsset := a.IsPortableMode() || strings.HasSuffix(strings.ToLower(downloadURL), ".zip")
+	assetName := "Vinta-Setup-Update.exe"
+	if isPortableAsset {
+		assetName = "Vinta-Portable-Update.zip"
+	}
+	partPath := filepath.Join(updatesDir, assetName+".part")
+	finalPath := filepath.Join(updatesDir, assetName)
 
 	var existingBytes int64
 	if stat, err := os.Stat(partPath); err == nil {
@@ -234,18 +317,19 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 	// Download is complete, verify checksum
 	a.emitDownloadProgress("verifying", downloaded, totalBytes, 100, 0, "")
 
+	computedHash, err := computeFileSHA256(partPath)
+	if err != nil {
+		_ = os.Remove(partPath)
+		a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to compute checksum: "+err.Error())
+		return err
+	}
+
 	if checksumsURL != "" {
 		expectedHash, err := a.fetchExpectedChecksum(checksumsURL, filepath.Base(downloadURL))
 		if err != nil || expectedHash == "" {
 			_ = os.Remove(partPath)
 			a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to retrieve release checksum manifest.")
 			return fmt.Errorf("failed to retrieve checksum manifest: %w", err)
-		}
-		computedHash, err := computeFileSHA256(partPath)
-		if err != nil {
-			_ = os.Remove(partPath)
-			a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to compute checksum: "+err.Error())
-			return err
 		}
 		if !strings.EqualFold(computedHash, expectedHash) {
 			_ = os.Remove(partPath)
@@ -254,17 +338,38 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 		}
 	}
 
-	// Rename .part file to final executable
+	// Rename .part file to final staged package
 	_ = os.Remove(finalPath)
 	if err := os.Rename(partPath, finalPath); err != nil {
 		a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to finalize download: "+err.Error())
 		return err
 	}
 
+	stagedVersion := ""
+	if cached, readErr := os.ReadFile(filepath.Join(GetAppDataDir(), "update_cache.json")); readErr == nil {
+		var c cachedUpdateData
+		if json.Unmarshal(cached, &c) == nil && c.Result.LatestVersion != "" {
+			stagedVersion = c.Result.LatestVersion
+		}
+	}
+
+	stagedMeta := &StagedUpdateInfo{
+		Version:    stagedVersion,
+		AssetPath:  finalPath,
+		IsPortable: isPortableAsset,
+		SHA256:     computedHash,
+		StagedAt:   time.Now().Format(time.RFC3339),
+	}
+	_ = saveStagedUpdateMeta(stagedMeta)
+
 	a.updaterMu.Lock()
 	a.pendingInstallPath = finalPath
+	a.stagedUpdateApplied = false
 	a.updaterMu.Unlock()
 
+	if app := application.Get(); app != nil {
+		app.Event.Emit("update:staged", stagedMeta)
+	}
 	a.emitDownloadProgress("ready", downloaded, totalBytes, 100, 0, "")
 	return nil
 }
@@ -307,29 +412,22 @@ func (a *App) CancelUpdateDownload() error {
 	a.pendingInstallPath = ""
 	a.updaterMu.Unlock()
 
-	partPath := filepath.Join(os.TempDir(), "Vinta-Setup-Update.exe.part")
-	_ = os.Remove(partPath)
+	updatesDir := getStagedUpdatesDir()
+	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Setup-Update.exe.part"))
+	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Portable-Update.zip.part"))
+	clearStagedUpdateFiles()
 
 	a.emitDownloadProgress("idle", 0, 0, 0, 0, "")
 	return nil
 }
 
-// ApplyUpdate launches the downloaded installer and gracefully exits Vinta.
-func (a *App) ApplyUpdate() error {
-	a.updaterMu.Lock()
-	installerPath := a.pendingInstallPath
-	a.updaterMu.Unlock()
-
-	if installerPath == "" {
-		return fmt.Errorf("no verified update package is ready to install")
-	}
-
-	stat, err := os.Stat(installerPath)
+func (a *App) launchUpdatePackage(assetPath string, isPortable bool) error {
+	stat, err := os.Stat(assetPath)
 	if err != nil {
-		return fmt.Errorf("installer binary not found: %w", err)
+		return fmt.Errorf("update package not found: %w", err)
 	}
 	if stat.Size() == 0 {
-		return fmt.Errorf("installer binary is empty")
+		return fmt.Errorf("update package is empty")
 	}
 
 	_, _ = a.CreateSettingsBackup()
@@ -340,13 +438,115 @@ func (a *App) ApplyUpdate() error {
 	}
 	exeDir := filepath.Dir(exePath)
 
+	if isPortable || strings.HasSuffix(strings.ToLower(assetPath), ".zip") {
+		scriptPath := filepath.Join(os.TempDir(), fmt.Sprintf("vinta-portable-update-%d.ps1", os.Getpid()))
+		script := fmt.Sprintf(
+			"$pidToWait = %d\n"+
+				"while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n"+
+				"Expand-Archive -LiteralPath '%s' -DestinationPath '%s' -Force\n"+
+				"Remove-Item -LiteralPath '%s' -Force -ErrorAction SilentlyContinue\n"+
+				"Remove-Item -LiteralPath '%s' -Force -ErrorAction SilentlyContinue\n"+
+				"Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\n",
+			os.Getpid(),
+			strings.ReplaceAll(assetPath, "'", "''"),
+			strings.ReplaceAll(exeDir, "'", "''"),
+			strings.ReplaceAll(assetPath, "'", "''"),
+			strings.ReplaceAll(getStagedUpdateMetaPath(), "'", "''"),
+		)
+		if writeErr := os.WriteFile(scriptPath, []byte(script), 0600); writeErr != nil {
+			return fmt.Errorf("failed to stage portable updater script: %w", writeErr)
+		}
+		cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath)
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+		if startErr := cmd.Start(); startErr != nil {
+			return fmt.Errorf("failed to launch portable updater: %w", startErr)
+		}
+		return nil
+	}
+
 	// Launch installer silently passing current destination directory (/D= must be last, unquoted)
-	cmd := exec.Command(installerPath)
+	cmd := exec.Command(assetPath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		CmdLine: fmt.Sprintf(`"%s" /S /D=%s`, installerPath, exeDir),
+		CmdLine: fmt.Sprintf(`"%s" /S /D=%s`, assetPath, exeDir),
 	}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("failed to launch installer: %w", err)
+	}
+	return nil
+}
+
+// ApplyStagedUpdateOnExit launches any verified staged update once when Vinta exits.
+func (a *App) ApplyStagedUpdateOnExit() {
+	if isDevUpdateMode() {
+		return
+	}
+	a.updaterMu.Lock()
+	if a.stagedUpdateApplied {
+		a.updaterMu.Unlock()
+		return
+	}
+	staged := a.getStagedUpdateLocked()
+	if staged == nil {
+		a.updaterMu.Unlock()
+		return
+	}
+	a.stagedUpdateApplied = true
+	a.pendingInstallPath = ""
+	a.updaterMu.Unlock()
+
+	if err := a.launchUpdatePackage(staged.AssetPath, staged.IsPortable); err != nil {
+		return
+	}
+	if !staged.IsPortable {
+		_ = os.Remove(getStagedUpdateMetaPath())
+	}
+}
+
+func (a *App) getStagedUpdateLocked() *StagedUpdateInfo {
+	data, err := os.ReadFile(getStagedUpdateMetaPath())
+	if err != nil {
+		return nil
+	}
+	var info StagedUpdateInfo
+	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" {
+		return nil
+	}
+	if info.Version != "" && !isNewerVersion(AppVersion, info.Version) {
+		return nil
+	}
+	stat, err := os.Stat(info.AssetPath)
+	if err != nil || stat.Size() == 0 {
+		return nil
+	}
+	return &info
+}
+
+// ApplyUpdate launches the downloaded installer or portable updater and gracefully exits Vinta.
+func (a *App) ApplyUpdate() error {
+	a.updaterMu.Lock()
+	installerPath := a.pendingInstallPath
+	staged := a.getStagedUpdateLocked()
+	if installerPath == "" && staged != nil {
+		installerPath = staged.AssetPath
+	}
+	isPortable := a.IsPortableMode() || (staged != nil && staged.IsPortable)
+	if installerPath == "" {
+		a.updaterMu.Unlock()
+		return fmt.Errorf("no verified update package is ready to install")
+	}
+	a.stagedUpdateApplied = true
+	a.pendingInstallPath = ""
+	a.updaterMu.Unlock()
+
+	if err := a.launchUpdatePackage(installerPath, isPortable); err != nil {
+		a.updaterMu.Lock()
+		a.stagedUpdateApplied = false
+		a.pendingInstallPath = installerPath
+		a.updaterMu.Unlock()
+		return err
+	}
+	if !isPortable {
+		_ = os.Remove(getStagedUpdateMetaPath())
 	}
 
 	// Terminate Vinta gracefully so the installer can overwrite binaries without locks

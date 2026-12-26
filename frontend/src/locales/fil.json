@@ -1026,6 +1026,8 @@
     "updates_channel_desc": "Piliin kung anong update stream ang susundan",
     "updates_auto_check_label": "Auto-Check ng Updates",
     "updates_auto_check_desc": "Maghanap ng bagong bersyon tuwing magbubukas",
+    "updates_auto_download_label": "Auto-Download & Install on Exit",
+    "updates_auto_download_desc": "Download verified updates silently in the background and apply them when Vinta exits",
     "updates_minimal_dot_label": "Show Update Button in Minimal View",
     "updates_minimal_dot_desc": "Show a compact download icon on the collapsed pill when a new release is available",
     "updates_stats_label": "Ibahagi ang Anonymous Usage Stats",

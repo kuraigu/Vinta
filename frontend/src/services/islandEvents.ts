@@ -10,6 +10,7 @@ import { get } from 'svelte/store'
 import { Events } from '$lib/events'
 import {
   CheckPostUpdateInstalled,
+  GetStagedUpdate,
   RequestMediaUpdate,
   IsPrivacySensitiveDisplayActive
 } from '../../bindings/Vinta/backend/app.js'
@@ -60,6 +61,8 @@ import {
   triggerUpdateCheck,
   triggerDownload,
   autoCheckUpdatesStore,
+  autoDownloadUpdatesStore,
+  appInfoStore,
   type IslandConfig,
   type MediaData,
   type MediaSessionItem,
@@ -521,16 +524,24 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
   let lastAutoUpdateCheckMs = 0
 
   function autoStageUpdateIfEligible(data: UpdateCheckResult): void {
-    if (!data.updateAvailable || data.isPortable) return
-    const installerUrl = data.release?.installerUrl || ''
-    if (!installerUrl || installerUrl.includes('mock.vinta.app')) return
+    if (
+      !data.updateAvailable ||
+      !get(autoDownloadUpdatesStore) ||
+      !get(appInfoStore).isOfficialBuild
+    ) {
+      return
+    }
+    const downloadUrl = data.isPortable
+      ? data.release?.portableUrl || ''
+      : data.release?.installerUrl || ''
+    if (!downloadUrl || downloadUrl.includes('mock.vinta.app')) return
     const curStatus = get(updateLifecycleStatusStore)
     if (
       curStatus === 'idle' ||
       curStatus === 'available' ||
       curStatus === 'error'
     ) {
-      void triggerDownload(installerUrl, data.release?.checksumsUrl || '')
+      void triggerDownload(downloadUrl, data.release?.checksumsUrl || '')
     }
   }
 
@@ -579,6 +590,23 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
       }
     }
   })
+
+  if (typeof GetStagedUpdate === 'function') {
+    GetStagedUpdate()
+      .then((staged) => {
+        if (staged?.assetPath) {
+          updateLifecycleStatusStore.set('ready')
+          downloadProgressStore.set({
+            status: 'ready',
+            downloadedBytes: 100,
+            totalBytes: 100,
+            percentage: 100,
+            speedBytesPerSec: 0
+          })
+        }
+      })
+      .catch(() => {})
+  }
 
   if (get(autoCheckUpdatesStore)) {
     runAutoUpdateCheck(false)
