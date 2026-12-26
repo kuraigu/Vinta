@@ -2,6 +2,8 @@
 package services
 
 import (
+	"math"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -199,6 +201,52 @@ func (s *telemetrySampler) closePDH() {
 	}
 }
 
+type gpuEngineSample struct {
+	name  string
+	value float64
+}
+
+func parseGPUEngineType(instanceName string) string {
+	const marker = "engtype_"
+	if idx := strings.Index(instanceName, marker); idx >= 0 {
+		if engType := instanceName[idx+len(marker):]; engType != "" {
+			return engType
+		}
+	}
+	return instanceName
+}
+
+// aggregateGPUEngineUsage sums utilization per GPU engine type and returns the peak engine load clamped to [0, 100].
+func aggregateGPUEngineUsage(samples []gpuEngineSample) float64 {
+	if len(samples) == 0 {
+		return 0
+	}
+
+	engineTotals := make(map[string]float64, 4)
+	for _, sample := range samples {
+		if sample.value <= 0 || math.IsNaN(sample.value) || math.IsInf(sample.value, 0) {
+			continue
+		}
+		engType := parseGPUEngineType(sample.name)
+		engineTotals[engType] += sample.value
+	}
+
+	var maxUsage float64
+	for _, total := range engineTotals {
+		if total > maxUsage {
+			maxUsage = total
+		}
+	}
+
+	if maxUsage < 0 {
+		return 0
+	}
+	if maxUsage > 100 {
+		return 100
+	}
+	return maxUsage
+}
+
 func (s *telemetrySampler) sampleGPU() float64 {
 	now := time.Now()
 	if !s.lastGPUTs.IsZero() && now.Sub(s.lastGPUTs) < 2400*time.Millisecond {
@@ -252,16 +300,17 @@ func (s *telemetrySampler) sampleGPU() float64 {
 	}
 
 	items := (*[1 << 16]pdhFmtCounterValueItem)(unsafe.Pointer(&s.gpuBuf[0]))[:itemCount:itemCount]
-	var totalGPU float64
+	var samples []gpuEngineSample
 	for i := range items {
 		if items[i].cStatus == 0 && items[i].doubleValue > 0 {
-			totalGPU += items[i].doubleValue
+			samples = append(samples, gpuEngineSample{
+				name:  windows.UTF16PtrToString(items[i].szName),
+				value: items[i].doubleValue,
+			})
 		}
 	}
 
-	if totalGPU > 100 {
-		totalGPU = 100
-	}
+	totalGPU := aggregateGPUEngineUsage(samples)
 	s.lastGPU = totalGPU
 	s.lastGPUTs = now
 	return totalGPU
