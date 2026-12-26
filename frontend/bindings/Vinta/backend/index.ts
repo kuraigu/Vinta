@@ -52,6 +52,7 @@ export {
     SettingsBackupInfo,
     ShelfFileItem,
     SystemDiagnostics,
+    ThemeFontFace,
     ThemeInfo,
     TooltipBounds,
     UpdateCheckResult,

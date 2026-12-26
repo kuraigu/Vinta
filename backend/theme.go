@@ -17,6 +17,22 @@ import (
 
 var themeIDRegex = regexp.MustCompile(`^[a-z0-9-_]+$`)
 
+const maxThemeFontBytes = 5 * 1024 * 1024
+
+var allowedThemeFontExts = map[string]bool{
+	".woff2": true,
+	".ttf":   true,
+	".otf":   true,
+}
+
+// ThemeFontFace describes an optional font file bundled with a theme package.
+type ThemeFontFace struct {
+	Family string `json:"family"`
+	File   string `json:"file"`
+	Weight string `json:"weight,omitempty"`
+	Style  string `json:"style,omitempty"`
+}
+
 // VintaThemeManifest represents the schema definition of a .vintatheme manifest.json.
 type VintaThemeManifest struct {
 	SchemaVersion int                    `json:"schemaVersion"`
@@ -27,6 +43,7 @@ type VintaThemeManifest struct {
 	Description   string                 `json:"description,omitempty"`
 	Entry         string                 `json:"entry"`
 	ExtraStyles   []string               `json:"extraStyles,omitempty"`
+	Fonts         []ThemeFontFace        `json:"fonts,omitempty"`
 	Preview       string                 `json:"preview,omitempty"`
 	AccentColor   string                 `json:"accentColor,omitempty"`
 	Mode          string                 `json:"mode,omitempty"`
@@ -220,6 +237,10 @@ func (s *ThemeService) ImportThemeDialog() (*ThemeInfo, error) {
 		return nil, fmt.Errorf("theme entry stylesheet %q not found in archive", entryName)
 	}
 
+	if err := validateThemeFontsInZip(selectedPath, manifest.Fonts); err != nil {
+		return nil, fmt.Errorf("invalid theme font manifest: %w", err)
+	}
+
 	destDir := filepath.Join(s.themesDir, manifest.ID)
 	if err := os.MkdirAll(destDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create destination directory: %w", err)
@@ -333,6 +354,54 @@ func extractZipArchive(archivePath, destDir string) error {
 		_ = outFile.Close()
 		if copyErr != nil {
 			return copyErr
+		}
+	}
+
+	return nil
+}
+
+func validateThemeFontPath(relativePath string) error {
+	cleaned := filepath.Clean(relativePath)
+	if cleaned == "" || cleaned == "." || strings.HasPrefix(cleaned, "..") || filepath.IsAbs(cleaned) {
+		return fmt.Errorf("font path %q must be relative to the theme root", relativePath)
+	}
+	ext := strings.ToLower(filepath.Ext(cleaned))
+	if !allowedThemeFontExts[ext] {
+		return fmt.Errorf("font file %q has unsupported extension %q (allowed: .woff2, .ttf, .otf)", relativePath, ext)
+	}
+	return nil
+}
+
+func validateThemeFontsInZip(archivePath string, fonts []ThemeFontFace) error {
+	if len(fonts) == 0 {
+		return nil
+	}
+
+	r, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = r.Close() }()
+
+	files := make(map[string]*zip.File, len(r.File))
+	for _, f := range r.File {
+		files[filepath.ToSlash(filepath.Clean(f.Name))] = f
+	}
+
+	for _, font := range fonts {
+		if strings.TrimSpace(font.Family) == "" {
+			return fmt.Errorf("font entry requires a non-empty family name")
+		}
+		if err := validateThemeFontPath(font.File); err != nil {
+			return err
+		}
+		target := filepath.ToSlash(filepath.Clean(font.File))
+		zf, ok := files[target]
+		if !ok {
+			return fmt.Errorf("font file %q not found in theme archive", font.File)
+		}
+		if zf.UncompressedSize64 > maxThemeFontBytes {
+			return fmt.Errorf("font file %q exceeds %d byte limit", font.File, maxThemeFontBytes)
 		}
 	}
 

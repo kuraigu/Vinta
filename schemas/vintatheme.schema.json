@@ -49,6 +49,21 @@
       "items": { "type": "string" },
       "description": "Optional additional relative CSS files (e.g. pages.css) appended after entry."
     },
+    "fonts": {
+      "type": "array",
+      "description": "Optional font faces bundled with the theme and loaded while the theme is active.",
+      "items": {
+        "type": "object",
+        "required": ["family", "file"],
+        "additionalProperties": false,
+        "properties": {
+          "family": { "type": "string", "minLength": 1 },
+          "file": { "type": "string", "minLength": 1 },
+          "weight": { "type": "string" },
+          "style": { "type": "string", "enum": ["normal", "italic", "oblique"] }
+        }
+      }
+    },
     "preview": {
       "type": "string",
       "description": "Optional relative path to a preview thumbnail image (PNG/WebP/SVG)."
