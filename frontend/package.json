@@ -10,7 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "node --test --experimental-strip-types src/services/notificationBurstShield.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

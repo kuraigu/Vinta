@@ -85,6 +85,12 @@ tasks:
     cmds:
       - cmd.exe /c "scripts.bat test {{.CLI_ARGS}}"
 
+  test:unit:
+    desc: Run Go (-race) and frontend unit tests (supports --go, --frontend)
+    aliases: [test-unit]
+    cmds:
+      - cmd.exe /c "scripts.bat test-unit {{.CLI_ARGS}}"
+
   lint:
     desc: Run Go, C++, Frontend, Theme, and Locale linters (supports --ci, --native, --all, --strict)
     cmds:
