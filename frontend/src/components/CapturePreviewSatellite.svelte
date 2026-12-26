@@ -13,6 +13,7 @@
     MicOff,
     Pause,
     Pin,
+    PinOff,
     Play,
     Save,
     Square,
@@ -23,15 +24,16 @@
   import {
     captureActiveTabStore,
     capturePreviewStore,
+    pinnedCaptureIdsStore,
     recordingStateStore,
     copyActiveCapture,
     dismissCapturePreview,
     openActiveCapture,
     pauseCapturePreviewTimer,
-    pinActiveCapture,
     resumeCapturePreviewTimer,
     saveActiveCapture,
     stopScreenRecording,
+    togglePinActiveCapture,
     toggleRecordingMicMute,
     toggleRecordingPause
   } from '../stores/captureStore'
@@ -67,6 +69,9 @@
   })
 
   let preview = $derived($capturePreviewStore)
+  let isPreviewPinned = $derived(
+    Boolean(preview && $pinnedCaptureIdsStore.has(preview.id))
+  )
   let recording = $derived($recordingStateStore)
   let isOnExpandedCaptureMain = $derived(
     expanded &&
@@ -250,10 +255,17 @@
             <button
               type="button"
               class="capture-action-pill"
-              onclick={() => void pinActiveCapture()}
+              class:is-pinned={isPreviewPinned}
+              aria-pressed={isPreviewPinned}
+              onclick={() => void togglePinActiveCapture()}
             >
-              <Pin size={12} />
-              <span>{$tStore('capture.pin')}</span>
+              {#if isPreviewPinned}
+                <PinOff size={12} />
+                <span>{$tStore('capture.unpin')}</span>
+              {:else}
+                <Pin size={12} />
+                <span>{$tStore('capture.pin')}</span>
+              {/if}
             </button>
 
             <button

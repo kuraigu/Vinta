@@ -27,6 +27,7 @@
     MicOff,
     Pause,
     Pin,
+    PinOff,
     Play,
     Save,
     Settings,
@@ -50,17 +51,18 @@
   import {
     CopyCapturedScreenshot,
     OpenCapturedScreenshot,
-    PinCapturedScreenshot,
     SaveCapturedScreenshot
   } from '../../bindings/Vinta/backend/app'
   import {
     captureHistoryStore,
+    pinnedCaptureIdsStore,
     recordingStateStore,
     chooseCaptureSaveFolder,
     clearCaptureHistory,
     openScreenshotsFolder,
     removeCaptureHistoryItem,
     stopScreenRecording,
+    togglePinCapture,
     toggleRecordingMicMute,
     toggleRecordingPause,
     toggleScreenRecording,
@@ -128,7 +130,7 @@
 
   async function handlePin(item: CapturePreviewItem) {
     try {
-      await PinCapturedScreenshot(item.dataUrl)
+      await togglePinCapture(item)
     } catch {
       // Ignore pin error
     }
@@ -302,11 +304,21 @@
                 <button
                   type="button"
                   class="capture-mini-btn"
+                  class:is-pinned={$pinnedCaptureIdsStore.has(item.id)}
+                  aria-pressed={$pinnedCaptureIdsStore.has(item.id)}
                   onclick={() => void handlePin(item)}
-                  aria-label={$tStore('capture.pin')}
-                  use:islandTooltip={$tStore('capture.pin')}
+                  aria-label={$pinnedCaptureIdsStore.has(item.id)
+                    ? $tStore('capture.unpin')
+                    : $tStore('capture.pin')}
+                  use:islandTooltip={$pinnedCaptureIdsStore.has(item.id)
+                    ? $tStore('capture.unpin')
+                    : $tStore('capture.pin')}
                 >
-                  <Pin size={14} />
+                  {#if $pinnedCaptureIdsStore.has(item.id)}
+                    <PinOff size={14} />
+                  {:else}
+                    <Pin size={14} />
+                  {/if}
                 </button>
                 <button
                   type="button"

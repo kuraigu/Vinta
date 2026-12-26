@@ -35,6 +35,11 @@ var (
 	capProcStretchDIBits     = gdi32.NewProc("StretchDIBits")
 	capProcSetStretchBltMode = gdi32.NewProc("SetStretchBltMode")
 	capProcCreateSolidBrush  = gdi32.NewProc("CreateSolidBrush")
+	capProcCreatePen         = gdi32.NewProc("CreatePen")
+	capProcMoveToEx          = gdi32.NewProc("MoveToEx")
+	capProcLineTo            = gdi32.NewProc("LineTo")
+	capProcFillRect          = user32.NewProc("FillRect")
+	capProcGetClientRect     = user32.NewProc("GetClientRect")
 	capProcFrameRect         = user32.NewProc("FrameRect")
 	capProcSetFocus          = user32.NewProc("SetFocus")
 	capProcDwmFlush          = syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmFlush")
@@ -63,7 +68,10 @@ const (
 	capWmRButtonUp         = 0x0205
 	capWmKeyDown           = 0x0100
 	capWmNcHitTest         = 0x0084
+	capWmNcLButtonDblClk   = 0x00A3
+	capWmNcRButtonUp       = 0x00A5
 	capWmLButtonDblClk     = 0x0203
+	capHtClient            = 1
 	capHtCaption           = 2
 	capVkEscape            = 0x1B
 	capNullBrush           = 5
@@ -134,10 +142,12 @@ var (
 	recState  RecordingState
 	recStopCh chan struct{}
 
-	pinClassOnce sync.Once
-	pinClassName = windows.StringToUTF16Ptr("VintaPinnedCaptureClass")
-	pinWinMu     sync.Mutex
-	pinWindows   = make(map[uintptr]*pinnedCaptureData)
+	pinClassOnce   sync.Once
+	pinClassName   = windows.StringToUTF16Ptr("VintaPinnedCaptureClass")
+	pinWinMu       sync.Mutex
+	pinWindows     = make(map[uintptr]*pinnedCaptureData)
+	pinWindowsByID = make(map[string]uintptr)
+	pinIDByHwnd    = make(map[uintptr]string)
 
 	regionClassOnce sync.Once
 	regionClassName = windows.StringToUTF16Ptr("VintaRegionSnipClass")

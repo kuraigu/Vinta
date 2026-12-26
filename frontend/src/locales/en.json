@@ -1775,6 +1775,7 @@
     "unmute_mic": "Unmute mic",
     "stop": "Stop",
     "pin": "Pin",
+    "unpin": "Unpin",
     "empty_title": "No captures this session",
     "empty_desc": "Take a fullscreen screenshot, area snip, or start recording above.",
     "open_folder": "Open Screenshots folder",

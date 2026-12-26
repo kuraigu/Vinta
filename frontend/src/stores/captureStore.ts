@@ -16,7 +16,8 @@ import {
   StartScreenRecording,
   StopScreenRecording,
   ToggleRecordingMicMute,
-  ToggleRecordingPause
+  ToggleRecordingPause,
+  UnpinCapturedScreenshot
 } from '../../bindings/Vinta/backend/app'
 import {
   captureAutoCopyStore,
@@ -44,6 +45,7 @@ export interface RecordingIndicatorState {
 
 export const capturePreviewStore = writable<CapturePreviewItem | null>(null)
 export const captureHistoryStore = writable<CapturePreviewItem[]>([])
+export const pinnedCaptureIdsStore = writable<Set<string>>(new Set())
 export const captureActiveTabStore = writable<'captures' | 'settings'>('captures')
 export const recordingStateStore = writable<RecordingIndicatorState>({
   active: false,
@@ -144,6 +146,17 @@ export async function chooseCaptureSaveFolder(): Promise<string> {
   return chosen || ''
 }
 
+Events.OnGlobal('capture:pin-closed', (ev) => {
+  const data = ev?.data as { id?: string } | undefined
+  if (!data?.id) return
+  pinnedCaptureIdsStore.update((prev) => {
+    if (!prev.has(data.id!)) return prev
+    const next = new Set(prev)
+    next.delete(data.id!)
+    return next
+  })
+})
+
 Events.OnGlobal('capture:recording-state', (ev) => {
   const data = ev?.data as Partial<RecordingIndicatorState> | undefined
   if (!data) return
@@ -215,11 +228,34 @@ export async function saveActiveCapture(): Promise<string | null> {
   return saved
 }
 
-export async function pinActiveCapture(): Promise<void> {
+export async function togglePinCapture(
+  item: CapturePreviewItem
+): Promise<boolean> {
+  if (!item?.id || !item.dataUrl) return false
+  const isPinned = get(pinnedCaptureIdsStore).has(item.id)
+  if (isPinned) {
+    await UnpinCapturedScreenshot(item.id)
+    pinnedCaptureIdsStore.update((prev) => {
+      if (!prev.has(item.id)) return prev
+      const next = new Set(prev)
+      next.delete(item.id)
+      return next
+    })
+    return false
+  }
+  await PinCapturedScreenshot(item.id, item.dataUrl)
+  pinnedCaptureIdsStore.update((prev) => {
+    const next = new Set(prev)
+    next.add(item.id)
+    return next
+  })
+  return true
+}
+
+export async function togglePinActiveCapture(): Promise<boolean> {
   const item = get(capturePreviewStore)
-  if (!item?.dataUrl) return
-  await PinCapturedScreenshot(item.dataUrl)
-  dismissCapturePreview()
+  if (!item?.dataUrl) return false
+  return togglePinCapture(item)
 }
 
 export async function openActiveCapture(): Promise<void> {

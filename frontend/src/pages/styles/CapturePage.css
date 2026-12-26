@@ -223,6 +223,12 @@
   border-color: color-mix(in srgb, var(--vinta-accent-success) 32%, transparent);
 }
 
+.capture-mini-btn.is-pinned {
+  color: var(--vinta-accent-primary);
+  background: color-mix(in srgb, var(--vinta-accent-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--vinta-accent-primary) 32%, transparent);
+}
+
 .capture-mini-btn.is-stop,
 .capture-mini-btn.danger-btn:hover {
   color: var(--vinta-accent-danger);
