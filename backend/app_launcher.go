@@ -734,7 +734,7 @@ func (a *App) FetchWebAppFavicon(rawURL string) string {
 	if err != nil {
 		return ""
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := sharedAPIClient.Do(req)
 	if err != nil || resp == nil {
 		return ""
 	}

@@ -18,6 +18,11 @@ import (
 	"Vinta/backend/services"
 )
 
+var (
+	procGetCurrentThreadID = kernel32.NewProc("GetCurrentThreadId")
+	procPostThreadMessageW = user32.NewProc("PostThreadMessageW")
+)
+
 func isDesktopOrShell(hwnd uintptr) bool {
 	if hwnd == 0 {
 		return false
@@ -916,6 +921,11 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 
 	go func() {
 		goruntime.LockOSThread()
+		defer goruntime.UnlockOSThread()
+
+		tid, _, _ := procGetCurrentThreadID.Call()
+		stopCtx := a.lifecycleContext()
+
 		cb := syscall.NewCallback(func(_ uintptr, event uint32, fgHwnd uintptr, _, _ int32, _, _ uint32) uintptr {
 			if event == EVENT_SYSTEM_FOREGROUND && fgHwnd != 0 && !isVintaForeground(fgHwnd) {
 				time.AfterFunc(40*time.Millisecond, evaluateForegroundState)
@@ -931,6 +941,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		// event-driven mouse Raw Input (WM_INPUT via RIDEV_INPUTSINK) so WS_EX_TRANSPARENT
 		// reconciles in <1ms without 60Hz polling or global mouse hooks.
 		const (
+			wmQuit          = 0x0012
 			wmDisplayChange = 0x007E
 			wmSettingChange = 0x001A
 			wmInput         = 0x00FF
@@ -974,9 +985,10 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			LpfnWndProc:   wndProc,
 			LpszClassName: classNamePtr,
 		}
+		var listenerHwnd uintptr
 		atom, _, _ := procRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc)))
 		if atom != 0 {
-			listenerHwnd, _, _ := procCreateWindowEx.Call(
+			listenerHwnd, _, _ = procCreateWindowEx.Call(
 				0, uintptr(unsafe.Pointer(classNamePtr)), 0, wsPopup,
 				0, 0, 0, 0, 0, 0, 0, 0,
 			)
@@ -1002,6 +1014,32 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				}
 			}
 		}
+
+		defer func() {
+			if listenerHwnd != 0 {
+				_, _, _ = procDestroyWindow.Call(listenerHwnd)
+			}
+			if hHook != 0 {
+				_, _, _ = procUnhookWinEvent.Call(hHook)
+			}
+		}()
+
+		if stopCtx.Err() != nil {
+			return
+		}
+
+		loopDone := make(chan struct{})
+		defer close(loopDone)
+		go func() {
+			select {
+			case <-stopCtx.Done():
+				if tid != 0 {
+					_, _, _ = procPostThreadMessageW.Call(tid, wmQuit, 0, 0)
+				}
+			case <-loopDone:
+			}
+		}()
+
 		var msg struct {
 			Hwnd    uintptr
 			Message uint32
@@ -1017,9 +1055,6 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 			}
 			_, _, _ = procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 			_, _, _ = procDispatchMessage.Call(uintptr(unsafe.Pointer(&msg)))
-		}
-		if hHook != 0 {
-			_, _, _ = procUnhookWinEvent.Call(hHook)
 		}
 	}()
 }

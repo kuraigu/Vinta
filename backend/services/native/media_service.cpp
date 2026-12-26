@@ -61,6 +61,19 @@ namespace winrt_media = winrt::Windows::Media::Control;
 static std::atomic<NativeMediaCallback> g_mediaCb{nullptr};
 static std::atomic<bool> g_mediaRunning{false};
 static std::atomic<int> g_activeBgTasks{0};
+struct BgTaskGuard {
+    bool active = true;
+    BgTaskGuard() { g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel); }
+    BgTaskGuard(BgTaskGuard&& other) noexcept : active(other.active) { other.active = false; }
+    BgTaskGuard(const BgTaskGuard&) = delete;
+    BgTaskGuard& operator=(const BgTaskGuard&) = delete;
+    BgTaskGuard& operator=(BgTaskGuard&&) = delete;
+    ~BgTaskGuard() {
+        if (active) {
+            g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
+        }
+    }
+};
 static std::thread g_mediaSessionPollThread;
 static std::condition_variable g_mediaStopCv;
 static std::mutex g_mediaStopMutex;
@@ -371,17 +384,14 @@ int FocusMediaApp(const char* sourceApp) {
 }
 
 static void ScheduleEmit() {
-    g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel);
-    if (!g_mediaRunning.load(std::memory_order_acquire)) {
-        g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
+    BgTaskGuard taskGuard;
+    if (!g_mediaRunning.load(std::memory_order_acquire))
         return;
-    }
     bool expected = false;
-    if (!g_emitPending.compare_exchange_strong(expected, true)) {
-        g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
+    if (!g_emitPending.compare_exchange_strong(expected, true))
         return;
-    }
-    std::thread([]() {
+    std::thread([guard = std::move(taskGuard)]() {
+        (void)guard;
         ApartmentScope apt;
         if (SleepInterruptible(40)) {
             g_emitPending.store(false);
@@ -389,7 +399,6 @@ static void ScheduleEmit() {
         } else {
             g_emitPending.store(false);
         }
-        g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
     }).detach();
 }
 
@@ -859,62 +868,69 @@ static void EmitMediaState(bool includeVolume) {
                 }
                 std::string currentDeliveredArt = albumArt;
                 std::string workerStaleArt = staleArt;
-                g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel);
-                std::thread([curGen, trackKey, currentDeliveredArt, workerStaleArt]() mutable {
-                    ApartmentScope apt;
-                    const int delaysMs[] = {250, 500, 900, 1400, 2200, 3500, 5000, 7000};
-                    int elapsedMs = 0;
-
-                    for (int delay : delaysMs) {
-                        if (!SleepInterruptible(delay) || g_artCorrectionGeneration.load() != curGen)
-                            break;
-                        elapsedMs += delay;
-                        try {
-                            winrt_media::GlobalSystemMediaTransportControlsSession curSession{nullptr};
-                            {
-                                std::lock_guard<std::recursive_mutex> lock(g_sessionMutex);
-                                curSession = g_currentSession;
-                            }
-                            if (!curSession)
-                                break;
-                            auto p = curSession.TryGetMediaPropertiesAsync().get();
-                            if (!p)
-                                continue;
-
-                            std::string pTitle = Utf16ToUtf8(p.Title().c_str());
-                            std::string pArtist = Utf16ToUtf8(p.Artist().c_str());
-                            TrimString(pTitle);
-                            TrimString(pArtist);
-                            if ((pTitle + "_" + pArtist) != trackKey)
-                                break;
-
-                            bool allowSameAsPrev = (elapsedMs >= 1500);
-                            std::string newArt = TryExtractThumbnail(p, workerStaleArt, allowSameAsPrev);
-                            if (!newArt.empty() && newArt != currentDeliveredArt) {
-                                bool changed = false;
-                                {
-                                    std::lock_guard<std::mutex> artLock(g_artCacheMutex);
-                                    if (g_trackArtMap[trackKey] != newArt) {
-                                        g_trackArtMap[trackKey] = newArt;
-                                        g_trackArtOrder.push_back(trackKey);
-                                        changed = true;
-                                    }
-                                }
-                                if (changed) {
-                                    currentDeliveredArt = newArt;
-                                    ScheduleEmit();
-                                    if (newArt.size() > 10000)
-                                        break;
-                                }
-                            }
-                        } catch (...) {
-                        }
-                    }
+                BgTaskGuard taskGuard;
+                if (!g_mediaRunning.load(std::memory_order_acquire)) {
                     if (g_activeWorkerGen.load() == curGen) {
                         g_artWorkerActive.store(false, std::memory_order_release);
                     }
-                    g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
-                }).detach();
+                } else {
+                    std::thread([guard = std::move(taskGuard), curGen, trackKey, currentDeliveredArt,
+                                 workerStaleArt]() mutable {
+                        (void)guard;
+                        ApartmentScope apt;
+                        const int delaysMs[] = {250, 500, 900, 1400, 2200, 3500, 5000, 7000};
+                        int elapsedMs = 0;
+
+                        for (int delay : delaysMs) {
+                            if (!SleepInterruptible(delay) || g_artCorrectionGeneration.load() != curGen)
+                                break;
+                            elapsedMs += delay;
+                            try {
+                                winrt_media::GlobalSystemMediaTransportControlsSession curSession{nullptr};
+                                {
+                                    std::lock_guard<std::recursive_mutex> lock(g_sessionMutex);
+                                    curSession = g_currentSession;
+                                }
+                                if (!curSession)
+                                    break;
+                                auto p = curSession.TryGetMediaPropertiesAsync().get();
+                                if (!p)
+                                    continue;
+
+                                std::string pTitle = Utf16ToUtf8(p.Title().c_str());
+                                std::string pArtist = Utf16ToUtf8(p.Artist().c_str());
+                                TrimString(pTitle);
+                                TrimString(pArtist);
+                                if ((pTitle + "_" + pArtist) != trackKey)
+                                    break;
+
+                                bool allowSameAsPrev = (elapsedMs >= 1500);
+                                std::string newArt = TryExtractThumbnail(p, workerStaleArt, allowSameAsPrev);
+                                if (!newArt.empty() && newArt != currentDeliveredArt) {
+                                    bool changed = false;
+                                    {
+                                        std::lock_guard<std::mutex> artLock(g_artCacheMutex);
+                                        if (g_trackArtMap[trackKey] != newArt) {
+                                            g_trackArtMap[trackKey] = newArt;
+                                            g_trackArtOrder.push_back(trackKey);
+                                            changed = true;
+                                        }
+                                    }
+                                    if (changed) {
+                                        currentDeliveredArt = newArt;
+                                        ScheduleEmit();
+                                        if (newArt.size() > 10000)
+                                            break;
+                                    }
+                                }
+                            } catch (...) {
+                            }
+                        }
+                        if (g_activeWorkerGen.load() == curGen) {
+                            g_artWorkerActive.store(false, std::memory_order_release);
+                        }
+                    }).detach();
+                }
             }
         }
 
@@ -1500,8 +1516,10 @@ void StartMediaService(NativeMediaCallback cb) {
     g_mediaSessionPollThread = std::thread([]() {
         ApartmentScope apt;
         try {
-            g_sessionManager = winrt_media::GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
-            if (g_sessionManager) {
+            auto mgr = winrt_media::GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
+            if (mgr) {
+                std::lock_guard<std::recursive_mutex> lock(g_sessionMutex);
+                g_sessionManager = mgr;
                 g_currentSessionChangedToken =
                     g_sessionManager.CurrentSessionChanged([](auto const&, auto const&) { ScheduleEmit(); });
                 g_sessionsChangedToken = g_sessionManager.SessionsChanged([](auto const&, auto const&) {
@@ -1687,31 +1705,35 @@ int ExecuteMediaCommand(const char* command) {
 
             EmitMediaState(true);
 
-            g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel);
-            std::thread([session, posMs, seekGen]() {
-                ApartmentScope apt;
-                for (int i = 0; i < 6; ++i) {
-                    if (!SleepInterruptible(80) || g_seekGeneration.load(std::memory_order_acquire) != seekGen) {
-                        g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
-                        return;
-                    }
-                    try {
-                        if (auto tl = session.GetTimelineProperties()) {
-                            double cur = std::chrono::duration<double, std::milli>(tl.Position()).count();
-                            if (std::fabs(cur - posMs) < 1500.0)
-                                break;
+            if (g_mediaRunning.load(std::memory_order_acquire)) {
+                BgTaskGuard taskGuard;
+                if (g_mediaRunning.load(std::memory_order_acquire)) {
+                    std::thread([guard = std::move(taskGuard), session, posMs, seekGen]() {
+                        (void)guard;
+                        ApartmentScope apt;
+                        for (int i = 0; i < 6; ++i) {
+                            if (!SleepInterruptible(80) || g_seekGeneration.load(std::memory_order_acquire) != seekGen) {
+                                return;
+                            }
+                            try {
+                                if (auto tl = session.GetTimelineProperties()) {
+                                    double cur = std::chrono::duration<double, std::milli>(tl.Position()).count();
+                                    if (std::fabs(cur - posMs) < 1500.0)
+                                        break;
+                                }
+                            } catch (...) {
+                            }
                         }
-                    } catch (...) {
-                    }
+                        if (g_seekGeneration.load(std::memory_order_acquire) == seekGen) {
+                            UpdateCurrentSession();
+                            if (SleepInterruptible(400) &&
+                                g_seekGeneration.load(std::memory_order_acquire) == seekGen) {
+                                UpdateCurrentSession();
+                            }
+                        }
+                    }).detach();
                 }
-                if (g_seekGeneration.load(std::memory_order_acquire) == seekGen) {
-                    UpdateCurrentSession();
-                    if (SleepInterruptible(400) && g_seekGeneration.load(std::memory_order_acquire) == seekGen) {
-                        UpdateCurrentSession();
-                    }
-                }
-                g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
-            }).detach();
+            }
         }
         return 1;
     }
@@ -1754,17 +1776,21 @@ int ExecuteMediaCommand(const char* command) {
         } catch (...) {
         }
 
-        g_activeBgTasks.fetch_add(1, std::memory_order_acq_rel);
-        std::thread([]() {
-            ApartmentScope apt;
-            const int delays[] = {40, 140, 320};
-            for (int d : delays) {
-                if (!SleepInterruptible(d))
-                    break;
-                UpdateCurrentSession();
+        if (g_mediaRunning.load(std::memory_order_acquire)) {
+            BgTaskGuard taskGuard;
+            if (g_mediaRunning.load(std::memory_order_acquire)) {
+                std::thread([guard = std::move(taskGuard)]() {
+                    (void)guard;
+                    ApartmentScope apt;
+                    const int delays[] = {40, 140, 320};
+                    for (int d : delays) {
+                        if (!SleepInterruptible(d))
+                            break;
+                        UpdateCurrentSession();
+                    }
+                }).detach();
             }
-            g_activeBgTasks.fetch_sub(1, std::memory_order_acq_rel);
-        }).detach();
+        }
     }
 
     return 1;

@@ -63,6 +63,7 @@ export function registerHardwareSync(
   }
   updateBattery(true)
 
+  let disposed = false
   let cleanupBatteryEvents: (() => void) | undefined
   const nav = navigator as Navigator & {
     getBattery?: () => Promise<{
@@ -74,6 +75,7 @@ export function registerHardwareSync(
     nav
       .getBattery()
       .then((bat) => {
+        if (disposed) return
         const onBatChange = () => updateBattery()
         bat.addEventListener('levelchange', onBatChange)
         bat.addEventListener('chargingchange', onBatChange)
@@ -138,7 +140,9 @@ export function registerHardwareSync(
   unsubs.push(unsubFollowWindowsDnd)
 
   return () => {
+    disposed = true
     cleanupBatteryEvents?.()
+    cleanupBatteryEvents = undefined
     window.removeEventListener('focus', handleHardwareFocusOrResync)
   }
 }

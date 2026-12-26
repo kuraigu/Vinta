@@ -88,9 +88,6 @@ var (
 	procCloseHandle               = kernel32.NewProc("CloseHandle")
 	procQueryFullProcessImageName = kernel32.NewProc("QueryFullProcessImageNameW")
 
-	winmm               = syscall.NewLazyDLL("winmm.dll")
-	procTimeBeginPeriod = winmm.NewProc("timeBeginPeriod")
-
 	dwmapi                    = syscall.NewLazyDLL("dwmapi.dll")
 	procDwmSetWindowAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
 )

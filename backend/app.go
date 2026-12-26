@@ -170,10 +170,6 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		})
 	}
 
-	if procTimeBeginPeriod.Find() == nil {
-		_, _, _ = procTimeBeginPeriod.Call(1)
-	}
-
 	disableProcessPowerThrottling()
 	a.initAIHooks()
 
