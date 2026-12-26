@@ -488,7 +488,9 @@
                     : $tStore('media.shuffle_off'),
               align: 'left'
             }}
-            aria-label="Shuffle"
+            aria-label={media.isShuffleActive
+              ? $tStore('media.shuffle_on')
+              : $tStore('media.shuffle_off')}
             onclick={(e) => onControl('shuffle', e)}
           >
             <Shuffle size={14} />
@@ -538,7 +540,11 @@
                       ? $tStore('media.repeat_all')
                       : $tStore('media.repeat_off')
             }}
-            aria-label="Repeat"
+            aria-label={media.autoRepeatMode === 1
+              ? $tStore('media.repeat_one')
+              : media.autoRepeatMode === 2
+                ? $tStore('media.repeat_all')
+                : $tStore('media.repeat_off')}
             onclick={(e) => onControl('repeat', e)}
           >
             {#if media.autoRepeatMode === 1}

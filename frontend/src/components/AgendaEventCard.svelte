@@ -15,7 +15,12 @@
   } from 'lucide-svelte'
   import DiamondPattern from './patterns/DiamondPattern.svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { timeFormatStore, dateFormatStore, formatUserDate } from '../store'
+  import {
+    timeFormatStore,
+    dateFormatStore,
+    formatUserDate,
+    tStore
+  } from '../store'
   import {
     extractMeetingUrl,
     type CalendarEvent
@@ -130,8 +135,8 @@
           {#if event.notified && !isHoliday}
             <span
               class="agenda-card-notified-badge"
-              use:islandTooltip={'Notified'}
-              aria-label="Notification delivered"
+              use:islandTooltip={$tStore('calendar.notified')}
+              aria-label={$tStore('calendar.notified_aria')}
             >
               <BellRing size={12} />
             </span>
@@ -144,13 +149,13 @@
       <div class="agenda-card-meta-row">
         <span class="agenda-card-time">
           {#if event.isAllDay}
-            All Day
+            {$tStore('calendar.all_day')}
           {:else if event.startTime}
             {formatEventTime(event.startTime)}{event.endTime
               ? ` - ${formatEventTime(event.endTime)}`
               : ''}
           {:else}
-            Scheduled
+            {$tStore('calendar.scheduled')}
           {/if}
         </span>
         {#if recurrenceSummary}
@@ -174,8 +179,8 @@
               e.stopPropagation()
               openMeeting(meetingUrl)
             }}
-            aria-label="Join meeting"
-            use:islandTooltip={'Join meeting'}
+            aria-label={$tStore('calendar.join_meeting')}
+            use:islandTooltip={$tStore('calendar.join_meeting')}
           >
             <Video size={14} />
           </button>
@@ -188,8 +193,8 @@
               e.stopPropagation()
               onEdit(event)
             }}
-            aria-label="Edit event"
-            use:islandTooltip={'Edit event'}
+            aria-label={$tStore('calendar.edit_event')}
+            use:islandTooltip={$tStore('calendar.edit_event')}
           >
             <Pencil size={14} />
           </button>
@@ -202,8 +207,8 @@
               e.stopPropagation()
               onDelete(event.id)
             }}
-            aria-label="Delete event"
-            use:islandTooltip={'Delete event'}
+            aria-label={$tStore('calendar.delete_event')}
+            use:islandTooltip={$tStore('calendar.delete_event')}
           >
             <Trash2 size={14} />
           </button>
@@ -223,13 +228,13 @@
       <div class="tray-card-chips-row">
         <span class="tray-time-chip">
           {#if event.isAllDay}
-            All Day
+            {$tStore('calendar.all_day')}
           {:else if event.startTime}
             {formatEventTime(event.startTime)}{event.endTime
               ? ` - ${formatEventTime(event.endTime)}`
               : ''}
           {:else}
-            Event
+            {$tStore('calendar.event_single')}
           {/if}
         </span>
         {#if isHoliday}
@@ -245,8 +250,8 @@
         {#if event.notified && !isHoliday}
           <span
             class="tray-card-notified-chip"
-            use:islandTooltip={'Notified'}
-            aria-label="Notification delivered"
+            use:islandTooltip={$tStore('calendar.notified')}
+            aria-label={$tStore('calendar.notified_aria')}
           >
             <BellRing size={12} />
           </span>
@@ -277,8 +282,8 @@
               e.stopPropagation()
               openMeeting(meetingUrl)
             }}
-            aria-label="Join meeting"
-            use:islandTooltip={'Join meeting'}
+            aria-label={$tStore('calendar.join_meeting')}
+            use:islandTooltip={$tStore('calendar.join_meeting')}
           >
             <Video size={14} />
           </button>
@@ -291,8 +296,8 @@
               e.stopPropagation()
               onEdit(event)
             }}
-            aria-label="Edit event"
-            use:islandTooltip={'Edit event'}
+            aria-label={$tStore('calendar.edit_event')}
+            use:islandTooltip={$tStore('calendar.edit_event')}
           >
             <Pencil size={14} />
           </button>
@@ -305,8 +310,8 @@
               e.stopPropagation()
               onDelete(event.id)
             }}
-            aria-label="Delete event"
-            use:islandTooltip={'Delete event'}
+            aria-label={$tStore('calendar.delete_event')}
+            use:islandTooltip={$tStore('calendar.delete_event')}
           >
             <Trash2 size={14} />
           </button>

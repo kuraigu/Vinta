@@ -327,17 +327,17 @@
     {#if loading && !weather}
       <div class="banner-loading">
         <RefreshCw size={18} class="spin-icon" />
-        <span>Loading live weather...</span>
+        <span>{$tStore('weather.loading')}</span>
       </div>
     {:else if error && !weather}
       <div class="banner-error">
         <div class="error-text">
-          <span class="error-title">Weather Unavailable</span>
-          <span class="error-desc">Check connection or location settings</span>
+          <span class="error-title">{$tStore('weather.unavailable_title')}</span>
+          <span class="error-desc">{$tStore('weather.unavailable_desc')}</span>
         </div>
         <button class="retry-btn" onclick={handleRetry}>
           <RefreshCw size={12} />
-          <span>Retry</span>
+          <span>{$tStore('common.retry')}</span>
         </button>
       </div>
     {:else if weather}

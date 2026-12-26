@@ -100,8 +100,8 @@
           e.stopPropagation()
           snoozeRingingAlarm()
         }}
-        use:islandTooltip={'Snooze alarm'}
-        aria-label="Snooze alarm"
+        use:islandTooltip={$tStore('timer.snooze_alarm')}
+        aria-label={$tStore('timer.snooze_alarm')}
       >
         <Clock size={14} />
       </button>
@@ -111,8 +111,8 @@
           e.stopPropagation()
           dismissRingingAlarm()
         }}
-        use:islandTooltip={'Dismiss alarm'}
-        aria-label="Dismiss alarm"
+        use:islandTooltip={$tStore('timer.dismiss_alarm')}
+        aria-label={$tStore('timer.dismiss_alarm')}
       >
         <X size={14} />
       </button>

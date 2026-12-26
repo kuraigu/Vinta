@@ -60,9 +60,9 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.95);
+  background: var(--vinta-agenda-diamond-dark);
+  border: 1px solid var(--vinta-agenda-diamond-light);
+  color: var(--vinta-agenda-card-text);
   flex-shrink: 0;
 }
 
@@ -70,7 +70,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--vinta-agenda-card-text);
   flex-shrink: 0;
 }
 
@@ -79,9 +79,9 @@
   align-items: center;
   padding: 2.5px 8px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--vinta-agenda-diamond-dark);
+  border: 1px solid var(--vinta-agenda-diamond-light);
+  color: var(--vinta-agenda-card-text);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -92,7 +92,7 @@
 .tray-card-title {
   font-size: 11.5px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--vinta-agenda-card-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -103,7 +103,7 @@
   align-items: center;
   gap: 3px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--vinta-agenda-card-text) 85%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -118,7 +118,7 @@
   gap: 10px;
   padding: 12px 16px;
   border-radius: 14px;
-  color: var(--vinta-agenda-card-text, #ffffff);
+  color: var(--vinta-agenda-card-text);
   box-sizing: border-box;
   overflow: hidden;
   transition:
@@ -151,7 +151,7 @@
 .agenda-card-title {
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--vinta-agenda-card-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -171,9 +171,9 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.95);
+  background: var(--vinta-agenda-diamond-dark);
+  border: 1px solid var(--vinta-agenda-diamond-light);
+  color: var(--vinta-agenda-card-text);
   flex-shrink: 0;
 }
 
@@ -182,9 +182,9 @@
   align-items: center;
   padding: 1.5px 7px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.9);
+  background: var(--vinta-agenda-diamond-dark);
+  border: 1px solid var(--vinta-agenda-diamond-light);
+  color: color-mix(in srgb, var(--vinta-agenda-card-text) 90%, transparent);
   font-size: 9.5px;
   font-weight: 600;
   flex-shrink: 0;
@@ -195,7 +195,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.82);
+  color: color-mix(in srgb, var(--vinta-agenda-card-text) 82%, transparent);
   min-width: 0;
 }
 
@@ -257,23 +257,23 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--vinta-agenda-diamond-dark);
   border: none;
-  color: #ffffff;
+  color: var(--vinta-agenda-card-text);
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    opacity 0.15s ease;
+    transform var(--vinta-duration-fast) var(--vinta-ease-out),
+    opacity var(--vinta-duration-fast) var(--vinta-ease-out);
 }
 
 .tray-card-action-btn:hover {
-  background: rgba(0, 0, 0, 0.35);
+  background: color-mix(in srgb, var(--vinta-scrim) 50%, transparent);
   transform: scale(1.08);
 }
 
 .tray-card-action-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.85);
-  color: #ffffff;
+  background: var(--vinta-accent-danger);
+  color: var(--vinta-agenda-card-text);
 }
 
 .tray-source-pill {
@@ -282,9 +282,9 @@
   font-size: 9.5px;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: var(--vinta-radius-pill, 9999px);
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  border-radius: var(--vinta-radius-pill);
+  background: var(--vinta-agenda-diamond-dark);
+  border: 1px solid var(--vinta-agenda-diamond-light);
+  color: var(--vinta-agenda-card-text);
   flex-shrink: 0;
 }

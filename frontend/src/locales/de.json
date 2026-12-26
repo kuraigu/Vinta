@@ -106,7 +106,12 @@
     "left": "Links",
     "center": "Mitte",
     "hide": "Ausblenden",
-    "github": "GitHub"
+    "github": "GitHub",
+    "clear_search": "Clear search query",
+    "spotlight_carousel": "Spotlight carousel",
+    "prev_card": "Previous card",
+    "next_card": "Next card",
+    "go_to_card": "Go to card {index}"
   },
   "onboarding": {
     "nav_welcome": "Willkommen",
@@ -423,7 +428,14 @@
     "google_reconnect_write": "Neu verbinden, um Google Kalender zu bearbeiten",
     "no_events_today_short": "Heute keine Termine",
     "open_full": "Kalender öffnen",
-    "views_aria": "Kalenderansichten"
+    "views_aria": "Kalenderansichten",
+    "notified": "Notified",
+    "notified_aria": "Notification delivered",
+    "scheduled": "Scheduled",
+    "prev_interval": "Previous interval",
+    "next_interval": "Next interval",
+    "go_to_year": "Go to year...",
+    "go": "Go"
   },
   "quick_controls": {
     "title": "Schnellsteuerungen",
@@ -434,7 +446,11 @@
     "network_flyout": "Windows-Netzwerkmenü öffnen",
     "bluetooth_settings": "Windows-Bluetooth-Einstellungen öffnen",
     "power_settings": "Windows-Energieeinstellungen öffnen",
-    "airplane_settings": "Windows-Flugmoduseinstellungen öffnen"
+    "airplane_settings": "Windows-Flugmoduseinstellungen öffnen",
+    "toggle_wifi": "Toggle Wi-Fi",
+    "toggle_bluetooth": "Toggle Bluetooth",
+    "toggle_airplane": "Toggle Airplane Mode",
+    "toggle_saver": "Toggle Battery Saver"
   },
   "spotlight": {
     "support_title": "Vinta unterstützen",
@@ -1126,6 +1142,8 @@
     "alarm_repeat": "Wiederholung",
     "snooze": "Schlummern",
     "dismiss": "Verwerfen",
+    "snooze_alarm": "Snooze alarm",
+    "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Wecker",
     "alarm_missed_title": "Verpasster Wecker",
     "alarm_missed_body": "„{label}“ wurde automatisch gestoppt.",
@@ -1223,6 +1241,8 @@
     "sunset_time": "Sonnenuntergang: {time}",
     "precipitation": "Niederschlag",
     "peak_today": "Tageshöchstwert",
+    "unavailable_title": "Weather Unavailable",
+    "unavailable_desc": "Check connection or location settings",
     "conditions": {
       "clear_sky": "Klarer Himmel",
       "clear_night": "Klare Nacht",
@@ -1262,7 +1282,11 @@
     "save_clipboard": "Aus Zwischenablage speichern",
     "copy_snippet": "Schnipsel kopieren",
     "copy_failed_status": "Kopieren fehlgeschlagen",
-    "clear_snippets": "Alle Schnipsel löschen"
+    "clear_snippets": "Alle Schnipsel löschen",
+    "release_to_cancel": "Release to Cancel",
+    "select_all": "Select All",
+    "image_copied": "Image copied",
+    "clipboard_image": "Clipboard Image"
   },
   "clipboard": {
     "title": "Zwischenablage",
@@ -1670,6 +1694,7 @@
     "hooks_status_running_tool": "Working",
     "hooks_status_waiting": "Wartet auf Eingabe",
     "hooks_open_folder": "Workspace öffnen",
+    "hooks_session": "Session",
     "hooks_tool_count_one": "1 Tool",
     "hooks_tools_count": "{count} Tools",
     "hooks_just_now": "gerade eben",

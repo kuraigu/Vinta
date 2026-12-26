@@ -32,7 +32,7 @@
   import ClipboardPage, {
     config as clipboardConfig
   } from '../pages/ClipboardPage.svelte'
-  import type { IslandConfig } from '../store'
+  import { tStore, type IslandConfig } from '../store'
   import type { FourPartGaps, FourPartRadii } from '../stores/satellites'
   import { swipe } from '../utils/useSwipe'
   import appIcon from '@appicon'
@@ -384,7 +384,7 @@
       type="button"
       class="satellite-dismiss-btn"
       onclick={handleDismissClick}
-      aria-label="Dismiss notification"
+      aria-label={$tStore('notification.dismiss_tooltip')}
     >
       <X size={12} strokeWidth={2.5} />
     </button>

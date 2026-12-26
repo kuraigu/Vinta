@@ -312,8 +312,8 @@
     height: 140px;
     background: radial-gradient(
       circle,
-      rgba(99, 102, 241, 0.15) 0%,
-      rgba(168, 85, 247, 0.08) 50%,
+      color-mix(in srgb, var(--vinta-accent-primary) 15%, transparent) 0%,
+      color-mix(in srgb, var(--vinta-accent-purple) 8%, transparent) 50%,
       transparent 75%
     );
     filter: blur(28px);

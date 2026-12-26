@@ -46,6 +46,7 @@
   import IconBadge from './IconBadge.svelte'
   import BakedCanvasLayer from './BakedCanvasLayer.svelte'
   import { swipe } from '../utils/useSwipe'
+  import { tStore } from '../store'
 
   interface Props {
     items: SpotlightItem[]
@@ -191,7 +192,7 @@
     <div
       class="spotlight-scroll-track"
       role="region"
-      aria-label="Spotlight carousel"
+      aria-label={$tStore('common.spotlight_carousel')}
       use:swipe={{
         axis: 'x',
         threshold: 30,
@@ -294,7 +295,7 @@
           class="spotlight-arrow-btn"
           disabled={currentIndex <= 0}
           onclick={handlePrev}
-          aria-label="Previous card"
+          aria-label={$tStore('common.prev_card')}
         >
           <ChevronLeft size={14} strokeWidth={2.4} />
         </button>
@@ -309,7 +310,7 @@
                 e.stopPropagation()
                 goToIndex(idx)
               }}
-              aria-label="Go to card {idx + 1}"
+              aria-label={$tStore('common.go_to_card', { index: idx + 1 })}
             ></button>
           {/each}
         </div>
@@ -319,7 +320,7 @@
           class="spotlight-arrow-btn"
           disabled={currentIndex >= items.length - 1}
           onclick={handleNext}
-          aria-label="Next card"
+          aria-label={$tStore('common.next_card')}
         >
           <ChevronRight size={14} strokeWidth={2.4} />
         </button>

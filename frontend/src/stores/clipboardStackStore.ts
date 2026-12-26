@@ -11,7 +11,7 @@ import {
   GetClipboardHistory,
   SaveClipboardHistory
 } from '../../bindings/Vinta/backend/app'
-import { activePageIdStore } from '../store'
+import { activePageIdStore, t } from '../store'
 import { showClipboardSatellite } from './notificationSatellite'
 
 export interface ClipboardSnippet {
@@ -211,7 +211,7 @@ function syncAutoCaptureSubscription(enabled: boolean): void {
       if (data.kind === 'image' && typeof data.imageData === 'string' && data.imageData) {
         addClipboardImage(data.imageData, data.width, data.height)
         if (get(activePageIdStore) !== 'clipboard') {
-          showClipboardSatellite('Image copied')
+          showClipboardSatellite(t('fileshelf.image_copied'))
         }
         return
       }
@@ -283,7 +283,7 @@ export function addClipboardImage(
         const labelText =
           resolvedW && resolvedH
             ? `Image ${resolvedW}x${resolvedH}`
-            : 'Clipboard Image'
+            : t('fileshelf.clipboard_image')
         const isSameFile = (item: ClipboardSnippet) =>
           item.kind === 'image' && item.imagePath === saved.filePath
         clipboardStackStore.update((prev) => {

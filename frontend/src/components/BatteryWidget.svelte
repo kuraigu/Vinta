@@ -92,7 +92,7 @@
     min-width: 29px;
     max-width: 29px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--vinta-scrollbar-thumb);
     border: none;
     display: inline-flex;
     align-items: center;
@@ -105,7 +105,7 @@
   }
 
   .battery-capsule-minimal.low {
-    background: rgba(255, 59, 48, 0.35);
+    background: color-mix(in srgb, var(--vinta-accent-danger) 35%, transparent);
   }
 
   .battery-pill-fill {
@@ -136,7 +136,7 @@
     font-size: 9px;
     font-weight: 900;
     letter-spacing: -0.3px;
-    color: #0f172a;
+    color: var(--vinta-text-on-accent);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     display: flex;
@@ -147,28 +147,28 @@
   }
 
   :global(.battery-status-icon) {
-    color: #0f172a;
+    color: var(--vinta-text-on-accent);
     flex-shrink: 0;
     display: block;
     margin-right: -0.5px;
   }
 
   :global(.battery-plug-icon) {
-    color: #0f172a;
+    color: var(--vinta-text-on-accent);
     flex-shrink: 0;
     display: block;
   }
 
-  /* Low battery: crisp white text/icon over red fill & coral track */
+  /* Low battery: crisp high-contrast text/icon over danger fill */
   .battery-capsule-minimal.low .battery-percent-num {
-    color: #ffffff;
+    color: var(--vinta-agenda-card-text);
   }
 
   .battery-capsule-minimal.low :global(.battery-status-icon) {
-    color: #ffffff;
+    color: var(--vinta-agenda-card-text);
   }
 
   .battery-capsule-minimal.low :global(.battery-plug-icon) {
-    color: #ffffff;
+    color: var(--vinta-agenda-card-text);
   }
 </style>

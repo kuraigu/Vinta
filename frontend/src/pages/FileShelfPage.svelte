@@ -465,7 +465,7 @@
   class:is-drop-active={isDropActive}
   data-vinta="file-shelf-page"
   role="region"
-  aria-label="File Holding Shelf"
+  aria-label={$tStore('fileshelf.title')}
   ondragenter={handleDragEnter}
   ondragover={handleDragOver}
   ondragleave={handleDragLeave}
@@ -508,7 +508,9 @@
             <div class="cancel-icon-ring">
               <X size={20} strokeWidth={2.5} />
             </div>
-            <span class="cancel-card-title">Release to Cancel</span>
+            <span class="cancel-card-title">
+              {$tStore('fileshelf.release_to_cancel')}
+            </span>
           </div>
         </div>
       {/if}

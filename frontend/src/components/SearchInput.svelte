@@ -128,7 +128,7 @@
     <button
       type="button"
       class="vinta-clear-search-btn"
-      aria-label="Clear search query"
+      aria-label={$tStore('common.clear_search')}
       onclick={handleClear}
     >
       <X size={12} />

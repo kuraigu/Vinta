@@ -354,8 +354,8 @@
                 onclick={() => {
                   isSettingsOpen = !isSettingsOpen
                 }}
-                use:islandTooltip={'Pomodoro settings'}
-                aria-label="Pomodoro settings"
+                use:islandTooltip={$tStore('timer.pomodoro_settings')}
+                aria-label={$tStore('timer.pomodoro_settings')}
               >
                 <SlidersHorizontal size={14} />
               </button>

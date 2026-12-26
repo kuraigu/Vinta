@@ -61,7 +61,12 @@
     "left": "Left",
     "center": "Center",
     "hide": "Hide",
-    "github": "GitHub"
+    "github": "GitHub",
+    "clear_search": "Clear search query",
+    "spotlight_carousel": "Spotlight carousel",
+    "prev_card": "Previous card",
+    "next_card": "Next card",
+    "go_to_card": "Go to card {index}"
   },
   "onboarding": {
     "nav_welcome": "Welcome",
@@ -378,7 +383,14 @@
     "google_reconnect_write": "Reconnect to enable editing Google Calendar",
     "no_events_today_short": "No events today",
     "open_full": "Open full Calendar page",
-    "views_aria": "Calendar views"
+    "views_aria": "Calendar views",
+    "notified": "Notified",
+    "notified_aria": "Notification delivered",
+    "scheduled": "Scheduled",
+    "prev_interval": "Previous interval",
+    "next_interval": "Next interval",
+    "go_to_year": "Go to year...",
+    "go": "Go"
   },
   "quick_controls": {
     "title": "Quick Controls",
@@ -389,7 +401,11 @@
     "network_flyout": "Open Windows Network Flyout",
     "bluetooth_settings": "Open Windows Bluetooth Settings",
     "power_settings": "Open Windows Power Settings",
-    "airplane_settings": "Open Windows Airplane Mode Settings"
+    "airplane_settings": "Open Windows Airplane Mode Settings",
+    "toggle_wifi": "Toggle Wi-Fi",
+    "toggle_bluetooth": "Toggle Bluetooth",
+    "toggle_airplane": "Toggle Airplane Mode",
+    "toggle_saver": "Toggle Battery Saver"
   },
   "spotlight": {
     "support_title": "Support Vinta",
@@ -1081,6 +1097,8 @@
     "alarm_repeat": "Repeat",
     "snooze": "Snooze",
     "dismiss": "Dismiss",
+    "snooze_alarm": "Snooze alarm",
+    "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Alarm",
     "alarm_missed_title": "Missed Alarm",
     "alarm_missed_body": "\"{label}\" stopped automatically.",
@@ -1178,6 +1196,8 @@
     "sunset_time": "Sunset: {time}",
     "precipitation": "Precipitation",
     "peak_today": "Peak probability today",
+    "unavailable_title": "Weather Unavailable",
+    "unavailable_desc": "Check connection or location settings",
     "conditions": {
       "clear_sky": "Clear Sky",
       "clear_night": "Clear Night",
@@ -1217,7 +1237,11 @@
     "save_clipboard": "Save from clipboard",
     "copy_snippet": "Copy snippet",
     "copy_failed_status": "Copy failed",
-    "clear_snippets": "Clear all snippets"
+    "clear_snippets": "Clear all snippets",
+    "release_to_cancel": "Release to Cancel",
+    "select_all": "Select All",
+    "image_copied": "Image copied",
+    "clipboard_image": "Clipboard Image"
   },
   "clipboard": {
     "title": "Clipboard",
@@ -1625,6 +1649,7 @@
     "hooks_status_running_tool": "Running tool",
     "hooks_status_waiting": "Needs input",
     "hooks_open_folder": "Open workspace",
+    "hooks_session": "Session",
     "hooks_tool_count_one": "1 tool",
     "hooks_tools_count": "{count} tools",
     "hooks_just_now": "just now",
