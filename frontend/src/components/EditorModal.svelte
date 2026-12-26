@@ -7,6 +7,7 @@
   import type { Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
+  import { dialogTrap } from '../utils/dialogStack'
   import { tStore } from '../store'
 
   interface Props {
@@ -34,16 +35,7 @@
       onClose()
     }
   }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (!isOpen) return
-    if (e.key === 'Escape') {
-      onClose()
-    }
-  }
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 {#if isOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -53,6 +45,7 @@
     role="presentation"
   >
     <div
+      use:dialogTrap={{ onClose }}
       class="vinta-modal-dialog"
       style:max-width={maxWidth}
       style:max-height={maxHeight}

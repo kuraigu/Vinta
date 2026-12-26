@@ -38,6 +38,26 @@
 
   let adjustedX = $state(0)
   let adjustedY = $state(0)
+  let menuNode = $state<HTMLElement>()
+  let activeIndex = $state(-1)
+
+  function getEnabledIndices(): number[] {
+    const enabled: number[] = []
+    for (let i = 0; i < items.length; i++) {
+      if (!items[i].divider && !items[i].disabled) {
+        enabled.push(i)
+      }
+    }
+    return enabled
+  }
+
+  function focusItemAtIndex(itemIndex: number) {
+    activeIndex = itemIndex
+    const btn = menuNode?.querySelector<HTMLButtonElement>(
+      `[data-ctx-index="${itemIndex}"]`
+    )
+    btn?.focus()
+  }
 
   function syncCoordsFromProps() {
     adjustedX = x
@@ -57,6 +77,12 @@
           const clamped = clampToBounds(x, targetY, naturalW, naturalH)
           adjustedX = clamped.x
           adjustedY = clamped.y
+          const enabled = getEnabledIndices()
+          if (enabled.length > 0) {
+            focusItemAtIndex(enabled[0])
+          } else {
+            node.focus()
+          }
           requestAnimationFrame(() => {
             Events.Emit('vinta:resync-bounds')
           })
@@ -71,7 +97,11 @@
       if (!node.contains(e.target as Node)) onclose()
     }
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onclose()
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        onclose()
+      }
     }
     const handleBlur = () => {
       onclose()
@@ -94,6 +124,64 @@
     }
   }
 
+  function handleMenuKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onclose()
+      return
+    }
+
+    const enabled = getEnabledIndices()
+    if (enabled.length === 0) return
+
+    const pos = enabled.indexOf(activeIndex)
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      e.stopPropagation()
+      const next = enabled[pos === -1 ? 0 : (pos + 1) % enabled.length]
+      focusItemAtIndex(next)
+      return
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      e.stopPropagation()
+      const prev =
+        enabled[
+          pos === -1
+            ? enabled.length - 1
+            : (pos - 1 + enabled.length) % enabled.length
+        ]
+      focusItemAtIndex(prev)
+      return
+    }
+
+    if (e.key === 'Home') {
+      e.preventDefault()
+      e.stopPropagation()
+      focusItemAtIndex(enabled[0])
+      return
+    }
+
+    if (e.key === 'End') {
+      e.preventDefault()
+      e.stopPropagation()
+      focusItemAtIndex(enabled[enabled.length - 1])
+      return
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      const target = items[activeIndex]
+      if (target && !target.divider && !target.disabled) {
+        e.preventDefault()
+        e.stopPropagation()
+        handleItemClick(target)
+      }
+    }
+  }
+
   function handleItemClick(item: ContextMenuItem) {
     if (item.disabled) return
     onclose()
@@ -106,6 +194,7 @@
 </script>
 
 <div
+  bind:this={menuNode}
   use:mountMenuPortal
   use:clickOutside
   class="ctx-menu no-swipe"
@@ -113,24 +202,31 @@
   style="left: {adjustedX / getUiScale()}px; top: {adjustedY / getUiScale()}px;"
   onanimationend={() => Events.Emit('vinta:resync-bounds')}
   onmousedown={stopPropagation}
+  onkeydown={handleMenuKeydown}
   role="menu"
   tabindex="-1"
 >
   {#each items as item, idx (item.divider ? `div-${idx}` : item.label)}
     {#if item.divider}
-      <div class="ctx-divider"></div>
+      <div class="ctx-divider" role="separator"></div>
     {:else}
       <button
         type="button"
+        data-ctx-index={idx}
         class="ctx-item"
         class:disabled={item.disabled}
         class:danger={item.danger}
         role="menuitem"
+        disabled={Boolean(item.disabled)}
+        aria-disabled={item.disabled ? 'true' : undefined}
         onmousedown={(e) => {
           e.preventDefault()
-          handleItemClick(item)
         }}
-        tabindex="-1"
+        onclick={() => handleItemClick(item)}
+        onmouseenter={() => {
+          if (!item.disabled) activeIndex = idx
+        }}
+        tabindex={!item.disabled && idx === activeIndex ? 0 : -1}
       >
         {#if item.iconUrl}
           <img src={item.iconUrl} alt="" class="ctx-item-img" />

@@ -1106,6 +1106,7 @@
     "snooze_alarm": "Snooze alarm",
     "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Alarm",
+    "alarm_deleted_undo": "Deleted \"{label}\"",
     "alarm_missed_title": "Missed Alarm",
     "alarm_missed_body": "\"{label}\" stopped automatically.",
     "alarm_too_close_warning": "Another enabled alarm is within 5 minutes.",
@@ -1261,6 +1262,8 @@
     "bundle_zip": "Bundle to ZIP",
     "reveal_explorer": "Reveal in Explorer",
     "remove_from_shelf": "Remove from Shelf",
+    "removed_undo": "Removed \"{name}\"",
+    "removed_bulk_undo": "Removed {count} items",
     "tab_files": "Files",
     "tab_snippets": "Snippets",
     "snippets_empty": "No saved snippets yet",
@@ -1294,7 +1297,9 @@
     "pin_item": "Pin item",
     "unpin_item": "Unpin item",
     "expand_item": "Expand text",
-    "collapse_item": "Collapse text"
+    "collapse_item": "Collapse text",
+    "deleted_undo": "Deleted clipboard item",
+    "cleared_undo": "Cleared {count} clipboard items"
   },
   "performance": {
     "title": "System Stats",

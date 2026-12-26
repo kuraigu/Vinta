@@ -8,7 +8,9 @@
   import ScrollView from '../ScrollView.svelte'
   import EmptyState from '../EmptyState.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
+  import { SaveTimerData } from '../../../bindings/Vinta/backend/app.js'
   import { islandTooltip } from '../../services/islandTooltip'
+  import { showUndoToast } from '../../stores/undoToastStore'
   import {
     timerAppStore,
     toggleAlarm,
@@ -34,6 +36,42 @@
     'timer.day_fri_short',
     'timer.day_sat_short'
   ] as const
+
+  function restoreDeletedAlarm(alarm: AlarmItem): void {
+    timerAppStore.update((s) => {
+      if (s.alarms.some((item) => item.id === alarm.id)) return s
+      const updated = [...s.alarms, alarm].sort((a, b) =>
+        a.time.localeCompare(b.time)
+      )
+      try {
+        localStorage.setItem('vinta_alarms', JSON.stringify(updated))
+      } catch {
+        // Ignore storage errors
+      }
+      if (typeof SaveTimerData === 'function') {
+        void SaveTimerData(
+          JSON.stringify({
+            alarms: updated,
+            focusSettings: s.focus.settings,
+            focusStats: s.focus.completedSessions
+          })
+        ).catch(() => {})
+      }
+      return { ...s, alarms: updated }
+    })
+  }
+
+  function handleDeleteAlarm(alarm: AlarmItem): void {
+    const snapshot: AlarmItem = {
+      ...alarm,
+      days: Array.isArray(alarm.days) ? [...alarm.days] : []
+    }
+    deleteAlarm(alarm.id)
+    const label = snapshot.label?.trim() || $tStore('timer.alarm_default_label')
+    showUndoToast($tStore('timer.alarm_deleted_undo', { label }), () =>
+      restoreDeletedAlarm(snapshot)
+    )
+  }
 
   function formatAlarmDisplayTime(timeStr: string, use24H: boolean): string {
     if (!timeStr) return ''
@@ -130,7 +168,7 @@
               <button
                 type="button"
                 class="alarm-delete-btn"
-                onclick={() => deleteAlarm(alarm.id)}
+                onclick={() => handleDeleteAlarm(alarm)}
                 use:islandTooltip={$tStore('common.delete')}
                 aria-label={$tStore('common.delete')}
               >
