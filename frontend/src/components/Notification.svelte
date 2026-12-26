@@ -67,6 +67,7 @@
     t
   } from '../store'
   import { showUndoToast } from '../stores/undoToastStore'
+  import { getSenderAvatar, saveSenderAvatar } from '../stores/senderAvatarCache'
   import { swipe } from '../utils/useSwipe'
   import { getContext } from 'svelte'
   import { SvelteSet, SvelteMap } from 'svelte/reactivity'
@@ -216,62 +217,6 @@
     latestTimestamp: number
   }
 
-  const SENDER_AVATAR_STORAGE_KEY = 'vinta_sender_avatars'
-
-  /**
-   * Retrieves the sender avatar mapping stored in persistent browser storage.
-   * This preserves discovered contact profile pictures across app reloads.
-   */
-  function loadSenderAvatars(): Record<string, string> {
-    try {
-      const raw = localStorage.getItem(SENDER_AVATAR_STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        for (const k of Object.keys(parsed)) {
-          if (k.toLowerCase().includes('vinta')) {
-            delete parsed[k]
-          }
-        }
-        return parsed
-      }
-    } catch {
-      // Storage unavailable or unparseable
-    }
-    return {}
-  }
-
-  // Pure in-memory cache loaded once from localStorage, updated out-of-band without causing reactive loops
-  const persistentSenderAvatars = loadSenderAvatars()
-
-  const MAX_SENDER_AVATARS = 200
-  let senderAvatarFlushTimer: ReturnType<typeof setTimeout> | null = null
-
-  /**
-   * Persists a resolved avatar URL for a given sender identifier into local storage
-   * with debouncing and an entry cap to avoid synchronous serialization stalls.
-   */
-  function saveSenderAvatar(key: string, url: string) {
-    if (!key || !url) return
-    if (persistentSenderAvatars[key] === url) return
-    const keys = Object.keys(persistentSenderAvatars)
-    if (keys.length >= MAX_SENDER_AVATARS && !persistentSenderAvatars[key]) {
-      delete persistentSenderAvatars[keys[0]]
-    }
-    persistentSenderAvatars[key] = url
-    if (senderAvatarFlushTimer) return
-    senderAvatarFlushTimer = setTimeout(() => {
-      senderAvatarFlushTimer = null
-      try {
-        localStorage.setItem(
-          SENDER_AVATAR_STORAGE_KEY,
-          JSON.stringify(persistentSenderAvatars)
-        )
-      } catch {
-        // Storage write error
-      }
-    }, 750)
-  }
-
   /**
    * Generates a composite lookup key combining the source application with the sender title.
    */
@@ -411,8 +356,11 @@
       }
 
       // Apply cached sender avatar when notification lacks a custom avatar
-      if (sKey && isGenericAppLogo(notif) && persistentSenderAvatars[sKey]) {
-        notif.icon = persistentSenderAvatars[sKey]
+      if (sKey && isGenericAppLogo(notif)) {
+        const cachedAvatar = getSenderAvatar(sKey)
+        if (cachedAvatar) {
+          notif.icon = cachedAvatar
+        }
       }
     }
 
