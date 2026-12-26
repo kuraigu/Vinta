@@ -1106,6 +1106,7 @@
     "snooze_alarm": "Snooze alarm",
     "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Будильник",
+    "alarm_deleted_undo": "Deleted \"{label}\"",
     "alarm_missed_title": "Пропущений будильник",
     "alarm_missed_body": "«{label}» зупинено автоматично.",
     "alarm_too_close_warning": "Інший увімкнений будильник спрацює протягом 5 хвилин.",
@@ -1133,6 +1134,13 @@
     "day_thu": "Четвер",
     "day_fri": "П'ятниця",
     "day_sat": "Субота",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "Зберегти зміни",
     "create_alarm": "Створити будильник",
     "custom_duration": "Власна тривалість",
@@ -1254,6 +1262,8 @@
     "bundle_zip": "Запакувати в ZIP",
     "reveal_explorer": "Показати в Провіднику",
     "remove_from_shelf": "Прибрати з полиці",
+    "removed_undo": "Removed \"{name}\"",
+    "removed_bulk_undo": "Removed {count} items",
     "tab_files": "Файли",
     "tab_snippets": "Фрагменти",
     "snippets_empty": "Збережених фрагментів ще немає",
@@ -1287,7 +1297,9 @@
     "pin_item": "Закріпити",
     "unpin_item": "Відкріпити",
     "expand_item": "Розгорнути текст",
-    "collapse_item": "Згорнути текст"
+    "collapse_item": "Згорнути текст",
+    "deleted_undo": "Deleted clipboard item",
+    "cleared_undo": "Cleared {count} clipboard items"
   },
   "performance": {
     "title": "Статистика системи",
@@ -1814,7 +1826,9 @@
     "badge_web": "Веб",
     "settings_subtitle": "Відкрити розділ параметрів",
     "desktop_subtitle": "Запустити програму",
-    "web_search_hint": "Шукати в інтернеті у браузері за замовчуванням"
+    "web_search_hint": "Шукати в інтернеті у браузері за замовчуванням",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Захоплення екрана",

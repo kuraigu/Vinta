@@ -45,6 +45,11 @@
   transform: scale(1);
 }
 
+.app-tile:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
 .app-tile.is-disabled {
   opacity: 0.35;
   cursor: not-allowed;

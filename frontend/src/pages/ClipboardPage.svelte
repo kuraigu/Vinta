@@ -16,13 +16,16 @@
    */
 
   import { onDestroy } from 'svelte'
+  import { get } from 'svelte/store'
   import { SvelteSet } from 'svelte/reactivity'
   import {
     CopyShelfTextToClipboard,
     CopyClipboardImage,
     CopyClipboardImageFile,
+    DeleteClipboardImageFile,
     ReadClipboardEntry,
-    ReadClipboardText
+    ReadClipboardText,
+    SaveClipboardHistory
   } from '../../bindings/Vinta/backend/app'
   import {
     Clipboard,
@@ -43,7 +46,8 @@
   import EmptyState from '../components/EmptyState.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { t, tStore } from '../store'
+  import { activeOverlayStore, t, tStore } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
   import {
     clipboardStackStore,
     clipboardAutoCaptureStore,
@@ -51,8 +55,6 @@
     addClipboardSnippet,
     addClipboardImage,
     togglePinSnippet,
-    removeClipboardSnippet,
-    clearClipboardSnippets,
     formatSnippetRelativeTime,
     type ClipboardSnippet
   } from '../stores/clipboardStackStore'
@@ -60,10 +62,13 @@
   let { expanded = false }: { expanded?: boolean } = $props()
 
   let query = $state('')
+  let selectedIndex = $state(-1)
+  let listContainerEl = $state<HTMLElement | null>(null)
   const expandedIds = new SvelteSet<string>()
   let copiedId = $state<string | null>(null)
   let statusMsg = $state('')
   let statusTimer: ReturnType<typeof setTimeout> | null = null
+  const pendingImageCleanupTimers = new SvelteSet<ReturnType<typeof setTimeout>>()
 
   let filteredItems = $derived.by(() => {
     const q = query.trim().toLowerCase()
@@ -75,12 +80,149 @@
     )
   })
 
+  function syncSelectedIndex() {
+    if (filteredItems.length === 0) {
+      selectedIndex = -1
+    } else if (selectedIndex >= filteredItems.length) {
+      selectedIndex = filteredItems.length - 1
+    }
+  }
+
+  $effect(syncSelectedIndex)
+
   onDestroy(() => {
     if (statusTimer) {
       clearTimeout(statusTimer)
       statusTimer = null
     }
+    for (const timer of pendingImageCleanupTimers) {
+      clearTimeout(timer)
+    }
+    pendingImageCleanupTimers.clear()
   })
+
+  function persistClipboardItems(items: ClipboardSnippet[]) {
+    if (typeof SaveClipboardHistory === 'function') {
+      void SaveClipboardHistory(JSON.stringify(items)).catch(() => {})
+    }
+  }
+
+  function scheduleOrphanedImageCleanup(removed: ClipboardSnippet[]) {
+    if (typeof DeleteClipboardImageFile !== 'function') return
+    const imagePaths = removed
+      .map((item) => item.imagePath)
+      .filter((p): p is string => Boolean(p))
+    if (imagePaths.length === 0) return
+
+    const timer = setTimeout(() => {
+      pendingImageCleanupTimers.delete(timer)
+      const activePaths = new Set(
+        get(clipboardStackStore)
+          .map((item) => item.imagePath)
+          .filter((p): p is string => Boolean(p))
+      )
+      for (const imgPath of imagePaths) {
+        if (!activePaths.has(imgPath)) {
+          void DeleteClipboardImageFile(imgPath).catch(() => {})
+        }
+      }
+    }, 6200)
+    pendingImageCleanupTimers.add(timer)
+  }
+
+  function restoreClipboardItems(
+    entries: Array<{ item: ClipboardSnippet; index: number }>
+  ) {
+    clipboardStackStore.update((current) => {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const existingIds = new Set(current.map((c) => c.id))
+      const next = [...current]
+      const sorted = [...entries].sort((a, b) => a.index - b.index)
+      for (const entry of sorted) {
+        if (existingIds.has(entry.item.id)) continue
+        const targetIdx = Math.min(entry.index, next.length)
+        next.splice(targetIdx, 0, entry.item)
+        existingIds.add(entry.item.id)
+      }
+      persistClipboardItems(next)
+      return next
+    })
+  }
+
+  function handleDeleteClip(item: ClipboardSnippet) {
+    const current = get(clipboardStackStore)
+    const idx = current.findIndex((entry) => entry.id === item.id)
+    if (idx === -1) return
+    const snapshot: ClipboardSnippet = { ...item }
+    const next = current.filter((entry) => entry.id !== item.id)
+    clipboardStackStore.set(next)
+    persistClipboardItems(next)
+    scheduleOrphanedImageCleanup([snapshot])
+    showUndoToast(t('clipboard.deleted_undo'), () => {
+      restoreClipboardItems([{ item: snapshot, index: idx }])
+    })
+  }
+
+  function handleClearHistory() {
+    const current = get(clipboardStackStore)
+    if (current.length === 0) return
+    const pinnedOnly = current.filter((item) => item.pinned)
+    const next = pinnedOnly.length === current.length ? [] : pinnedOnly
+    const keptIds = new Set(next.map((item) => item.id))
+    const removedEntries = current
+      .map((item, index) => ({ item: { ...item }, index }))
+      .filter((entry) => !keptIds.has(entry.item.id))
+    if (removedEntries.length === 0) return
+
+    clipboardStackStore.set(next)
+    persistClipboardItems(next)
+    scheduleOrphanedImageCleanup(removedEntries.map((e) => e.item))
+    showUndoToast(
+      t('clipboard.cleared_undo', { count: removedEntries.length }),
+      () => {
+        restoreClipboardItems(removedEntries)
+      }
+    )
+  }
+
+  function scrollSelectedRowIntoView() {
+    if (selectedIndex < 0 || !listContainerEl) return
+    const row = listContainerEl.querySelector<HTMLElement>(
+      `[data-clip-index="${selectedIndex}"]`
+    )
+    row?.scrollIntoView({ block: 'nearest' })
+  }
+
+  function handleWindowKeyDown(e: KeyboardEvent) {
+    if (!expanded || $activeOverlayStore !== null) return
+    if (filteredItems.length === 0) return
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      selectedIndex =
+        selectedIndex < filteredItems.length - 1 ? selectedIndex + 1 : 0
+      scrollSelectedRowIntoView()
+      return
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      selectedIndex =
+        selectedIndex > 0 ? selectedIndex - 1 : filteredItems.length - 1
+      scrollSelectedRowIntoView()
+      return
+    }
+
+    if (e.key === 'Enter' && selectedIndex >= 0) {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('button')) return
+      const targetItem = filteredItems[selectedIndex]
+      if (targetItem) {
+        e.preventDefault()
+        void handleCopyItem(targetItem)
+      }
+    }
+  }
 
   function showStatus(message: string, itemId: string | null) {
     copiedId = itemId
@@ -193,6 +335,8 @@
   }
 </script>
 
+<svelte:window onkeydown={handleWindowKeyDown} />
+
 <div
   class="clipboard-page"
   data-vinta="clipboard-page"
@@ -203,9 +347,7 @@
     <SearchInput
       bind:value={query}
       placeholder={$tStore('clipboard.search_placeholder')}
-      variant="rounded"
-      size="sm"
-      enableShortcut={false}
+      shortcutHint="Ctrl+F"
     />
   </div>
 
@@ -227,10 +369,15 @@
       />
     {:else}
       <BentoCard variant="group" class="clipboard-group-card">
-        <div class="clipboard-list no-swipe no-drag" role="list">
-          {#each filteredItems as item (item.id)}
+        <div
+          bind:this={listContainerEl}
+          class="clipboard-list no-swipe no-drag"
+          role="list"
+        >
+          {#each filteredItems as item, idx (item.id)}
           {@const isCopied = copiedId === item.id}
           {@const isExpanded = expandedIds.has(item.id)}
+          {@const isSelected = selectedIndex === idx}
           {@const imgSrc = item.thumbData || item.imageData}
           {@const isImage = item.kind === 'image' && Boolean(imgSrc)}
           {@const expandable = !isImage && isExpandable(item.text)}
@@ -239,6 +386,12 @@
             class="clipboard-row-card"
             class:is-pinned={item.pinned}
             class:is-expanded={isExpanded}
+            class:is-selected={isSelected}
+            data-clip-index={idx}
+            aria-current={isSelected ? 'true' : undefined}
+            style={isSelected
+              ? 'background: var(--vinta-hover); outline: 1px solid var(--vinta-accent-primary); outline-offset: -1px;'
+              : undefined}
             role="listitem"
           >
             <div class="clipboard-content-col">
@@ -344,7 +497,7 @@
               <button
                 type="button"
                 class="clipboard-action-btn danger-btn"
-                onclick={() => removeClipboardSnippet(item.id)}
+                onclick={() => handleDeleteClip(item)}
                 aria-label={$tStore('common.delete')}
                 use:islandTooltip={$tStore('common.delete')}
               >
@@ -397,7 +550,7 @@
           variant="ghost"
           state="danger"
           tooltip={$tStore('clipboard.clear_history')}
-          onclick={clearClipboardSnippets}
+          onclick={handleClearHistory}
           ariaLabel={$tStore('clipboard.clear_history')}
         >
           <Trash2 size={14} />

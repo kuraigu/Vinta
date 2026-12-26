@@ -119,7 +119,10 @@
       {#each $clipboardStackStore as snippet (snippet.id)}
         {@const isCopied = copiedSnippetId === snippet.id}
         <div class="snippet-row-card" role="listitem">
-          <span class="snippet-preview-text" title={snippet.text}>
+          <span
+            class="snippet-preview-text"
+            use:islandTooltip={snippet.text}
+          >
             {snippet.text}
           </span>
           <button

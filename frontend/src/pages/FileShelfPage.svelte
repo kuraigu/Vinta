@@ -61,6 +61,7 @@
   import { islandTooltip } from '../services/islandTooltip'
   import { hideTooltip } from '../stores/tooltip'
   import { activeOverlayStore, tStore } from '../store'
+  import { showUndoToast } from '../stores/undoToastStore'
   import { isEditableEventTarget } from '../utils/keyboardGuard'
   import {
     clipboardStackStore,
@@ -69,7 +70,6 @@
   } from '../stores/clipboardStackStore'
   import {
     fileShelfStore,
-    removeFileFromShelf,
     removeFilesFromShelf,
     promptChooseShelfFiles,
     clearFileShelf,
@@ -209,7 +209,7 @@
         label: $tStore('fileshelf.remove_from_shelf'),
         icon: Trash2,
         danger: true,
-        action: () => removeFileFromShelf(item.path)
+        action: () => removeItemsWithUndo([item.path])
       }
     )
     return menu
@@ -297,13 +297,102 @@
   }
 
   /**
+   * Restores previously removed file shelf items and persists the updated paths.
+   */
+  function restoreShelfItems(itemsToRestore: ShelfFileItem[]): void {
+    if (itemsToRestore.length === 0) return
+    let nextItems: ShelfFileItem[] = []
+    fileShelfStore.update((state) => {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const existingMap = new Map<string, ShelfFileItem>()
+      for (const item of state.items) {
+        existingMap.set(item.path.toLowerCase(), item)
+      }
+      for (const restored of itemsToRestore) {
+        if (!existingMap.has(restored.path.toLowerCase())) {
+          existingMap.set(restored.path.toLowerCase(), restored)
+        }
+      }
+      nextItems = Array.from(existingMap.values()).sort(
+        (a, b) => b.addedAt - a.addedAt
+      )
+      return {
+        ...state,
+        items: nextItems
+      }
+    })
+    try {
+      localStorage.setItem(
+        'vinta_file_shelf_paths',
+        JSON.stringify(nextItems.map((i) => i.path))
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  /**
+   * Removes the specified file paths from the shelf and offers an Undo toast.
+   */
+  function removeItemsWithUndo(paths: string[]): void {
+    if (paths.length === 0) return
+    const keySet = new Set(paths.map((p) => p.toLowerCase()))
+    const removed = $fileShelfStore.items.filter((item) =>
+      keySet.has(item.path.toLowerCase())
+    )
+    if (removed.length === 0) return
+
+    rawSelectedPaths = selectedPaths.filter(
+      (p) => !keySet.has(p.toLowerCase())
+    )
+    removeFilesFromShelf(paths)
+
+    const message =
+      removed.length === 1
+        ? $tStore('fileshelf.removed_undo', { name: removed[0].name })
+        : $tStore('fileshelf.removed_bulk_undo', { count: removed.length })
+    showUndoToast(message, () => restoreShelfItems(removed))
+  }
+
+  /**
+   * Clears all staged files from the shelf and offers an Undo toast.
+   */
+  function handleClearShelfWithUndo(): void {
+    const removed = [...$fileShelfStore.items]
+    if (removed.length === 0) return
+    rawSelectedPaths = []
+    clearFileShelf()
+    const message =
+      removed.length === 1
+        ? $tStore('fileshelf.removed_undo', { name: removed[0].name })
+        : $tStore('fileshelf.removed_bulk_undo', { count: removed.length })
+    showUndoToast(message, () => restoreShelfItems(removed))
+  }
+
+  /**
    * Removes all currently selected items from the shelf.
    */
   function removeSelectedItems(): void {
     if (selectedPaths.length === 0) return
-    const toRemove = [...selectedPaths]
-    rawSelectedPaths = []
-    removeFilesFromShelf(toRemove)
+    removeItemsWithUndo([...selectedPaths])
+  }
+
+  /**
+   * Handles keyboard actions on a focused shelf tile.
+   */
+  function handleTileKeyDown(e: KeyboardEvent, item: ShelfFileItem): void {
+    if (e.target !== e.currentTarget) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      e.stopPropagation()
+      void openShelfFile(item.path)
+      return
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      e.stopPropagation()
+      removeItemsWithUndo([item.path])
+    }
   }
 
   /**
@@ -536,12 +625,15 @@
               class="shelf-tile no-swipe no-drag category-{item.category}"
               class:is-selected={isSelected}
               class:is-dragging={isBeingDragged}
-              role="listitem"
+              role="button"
+              tabindex="0"
+              aria-label={item.name}
               use:islandTooltip={{
                 text: formatTileTooltip(item),
                 align: 'left'
               }}
               onmousedown={(e) => handleTileMouseDown(e, item)}
+              onkeydown={(e) => handleTileKeyDown(e, item)}
               oncontextmenu={(e) => handleTileContextMenu(e, item)}
               ondragstart={(e) => e.preventDefault()}
             >
@@ -591,14 +683,12 @@
                 <button
                   type="button"
                   class="tile-remove-badge no-swipe no-drag"
-                  use:islandTooltip={'Remove from shelf'}
+                  aria-label={$tStore('fileshelf.remove_from_shelf')}
+                  use:islandTooltip={$tStore('fileshelf.remove_from_shelf')}
                   onpointerdown={(e) => e.stopPropagation()}
                   onclick={(e) => {
                     e.stopPropagation()
-                    rawSelectedPaths = selectedPaths.filter(
-                      (p) => p !== item.path
-                    )
-                    removeFileFromShelf(item.path)
+                    removeItemsWithUndo([item.path])
                   }}
                 >
                   <X size={12} strokeWidth={2.5} />
@@ -668,10 +758,7 @@
             variant="ghost"
             state="danger"
             tooltip={$tStore('fileshelf.clear_tooltip')}
-            onclick={() => {
-              rawSelectedPaths = []
-              clearFileShelf()
-            }}
+            onclick={handleClearShelfWithUndo}
             ariaLabel={$tStore('fileshelf.clear_tooltip')}
           >
             <Trash2 size={14} />

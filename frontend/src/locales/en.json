@@ -1106,6 +1106,7 @@
     "snooze_alarm": "Snooze alarm",
     "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Alarm",
+    "alarm_deleted_undo": "Deleted \"{label}\"",
     "alarm_missed_title": "Missed Alarm",
     "alarm_missed_body": "\"{label}\" stopped automatically.",
     "alarm_too_close_warning": "Another enabled alarm is within 5 minutes.",
@@ -1133,6 +1134,13 @@
     "day_thu": "Thursday",
     "day_fri": "Friday",
     "day_sat": "Saturday",
+    "day_sun_short": "Su",
+    "day_mon_short": "Mo",
+    "day_tue_short": "Tu",
+    "day_wed_short": "We",
+    "day_thu_short": "Th",
+    "day_fri_short": "Fr",
+    "day_sat_short": "Sa",
     "save_changes": "Save Changes",
     "create_alarm": "Create Alarm",
     "custom_duration": "Custom Duration",
@@ -1254,6 +1262,8 @@
     "bundle_zip": "Bundle to ZIP",
     "reveal_explorer": "Reveal in Explorer",
     "remove_from_shelf": "Remove from Shelf",
+    "removed_undo": "Removed \"{name}\"",
+    "removed_bulk_undo": "Removed {count} items",
     "tab_files": "Files",
     "tab_snippets": "Snippets",
     "snippets_empty": "No saved snippets yet",
@@ -1287,7 +1297,9 @@
     "pin_item": "Pin item",
     "unpin_item": "Unpin item",
     "expand_item": "Expand text",
-    "collapse_item": "Collapse text"
+    "collapse_item": "Collapse text",
+    "deleted_undo": "Deleted clipboard item",
+    "cleared_undo": "Cleared {count} clipboard items"
   },
   "performance": {
     "title": "System Stats",
@@ -1814,7 +1826,9 @@
     "badge_web": "Web",
     "settings_subtitle": "Open Settings section",
     "desktop_subtitle": "Launch desktop application",
-    "web_search_hint": "Search the web in your default browser"
+    "web_search_hint": "Search the web in your default browser",
+    "web_search_fallback": "Search the web for \"{query}\"",
+    "mode_hints": "> Commands · ? Web · = Math"
   },
   "capture": {
     "title": "Screen Capture",

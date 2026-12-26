@@ -125,9 +125,11 @@
 <div class="notes-toolbar">
   <div class="toolbar-actions-group">
     <button
+      type="button"
       class="tool-action-btn"
       class:is-active={activeFormats.bold}
       aria-pressed={activeFormats.bold}
+      aria-label={$tStore('notes.format_bold')}
       use:islandTooltip={{
         text: $tStore('notes.format_bold'),
         position: 'top'
@@ -138,9 +140,11 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
       class:is-active={activeFormats.italic}
       aria-pressed={activeFormats.italic}
+      aria-label={$tStore('notes.format_italic')}
       use:islandTooltip={{
         text: $tStore('notes.format_italic'),
         position: 'top'
@@ -151,9 +155,11 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
       class:is-active={activeFormats.underline}
       aria-pressed={activeFormats.underline}
+      aria-label={$tStore('notes.format_underline')}
       use:islandTooltip={{
         text: $tStore('notes.format_underline'),
         position: 'top'
@@ -164,9 +170,11 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
       class:is-active={activeFormats.strikeThrough}
       aria-pressed={activeFormats.strikeThrough}
+      aria-label={$tStore('notes.format_strike')}
       use:islandTooltip={{
         text: $tStore('notes.format_strike'),
         position: 'top'
@@ -177,9 +185,11 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
       class:is-active={activeFormats.insertUnorderedList}
       aria-pressed={activeFormats.insertUnorderedList}
+      aria-label={$tStore('notes.format_list')}
       use:islandTooltip={{
         text: $tStore('notes.format_list'),
         position: 'top'
@@ -190,7 +200,9 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
+      aria-label={$tStore('notes.format_checklist')}
       use:islandTooltip={{
         text: $tStore('notes.format_checklist'),
         position: 'top'
@@ -201,7 +213,9 @@
     </button>
 
     <button
+      type="button"
       class="tool-action-btn"
+      aria-label={$tStore('notes.format_image')}
       use:islandTooltip={{
         text: $tStore('notes.format_image'),
         position: 'top'
@@ -227,7 +241,9 @@
     <BackButton onback={onBackToBoard} title={$tStore('notes.back_to_notes')} />
 
     <button
+      type="button"
       class="banner-btn"
+      aria-label={$tStore('notes.new_note')}
       use:islandTooltip={{
         text: $tStore('notes.new_note'),
         position: 'top'
@@ -258,6 +274,7 @@
     <div class="banner-color-picker">
       {#each colorPaletteCycle as c (c)}
         <button
+          type="button"
           class="swatch-dot-btn dot-{c} {activeNote?.color === c
             ? 'selected'
             : ''}"
@@ -272,7 +289,9 @@
     </div>
 
     <button
+      type="button"
       class="banner-btn"
+      aria-label={$tStore('notes.open_folder')}
       use:islandTooltip={{
         text: $tStore('notes.open_folder'),
         position: 'top'
@@ -283,7 +302,9 @@
     </button>
 
     <button
+      type="button"
       class="banner-btn"
+      aria-label={$tStore('notes.delete')}
       use:islandTooltip={{ text: $tStore('notes.delete'), position: 'top' }}
       onclick={onDeleteActiveNote}
     >

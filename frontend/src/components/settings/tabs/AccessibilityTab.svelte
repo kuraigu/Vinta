@@ -108,10 +108,34 @@
     }
   }
 
+  const PRIOR_THEME_STORAGE_KEY = 'vinta_a11y_prior_theme'
   let isColorblindSafe = $derived($themeStore === 'colorblind-safe')
 
+  function readPriorTheme(): string {
+    try {
+      const saved = localStorage.getItem(PRIOR_THEME_STORAGE_KEY)
+      if (saved && saved !== 'colorblind-safe') {
+        return saved
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return 'dark-gold'
+  }
+
   function toggleColorblindTheme(checked: boolean) {
-    $themeStore = checked ? 'colorblind-safe' : 'dark-gold'
+    if (checked) {
+      if ($themeStore && $themeStore !== 'colorblind-safe') {
+        try {
+          localStorage.setItem(PRIOR_THEME_STORAGE_KEY, $themeStore)
+        } catch {
+          // Ignore storage access errors
+        }
+      }
+      $themeStore = 'colorblind-safe'
+    } else {
+      $themeStore = readPriorTheme()
+    }
   }
 </script>
 

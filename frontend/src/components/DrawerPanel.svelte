@@ -7,6 +7,7 @@
   import type { Snippet } from 'svelte'
   import { X } from 'lucide-svelte'
   import { islandTooltip } from '../services/islandTooltip'
+  import { dialogTrap } from '../utils/dialogStack'
   import { tStore } from '../store'
 
   interface Props {
@@ -32,21 +33,15 @@
   }: Props = $props()
 
   let effectiveCloseLabel = $derived(closeTooltip || $tStore('common.close'))
-
-  function handleWindowKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      onClose()
-    }
-  }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
-
 <div
+  use:dialogTrap={{ onClose }}
   class="vinta-drawer-panel variant-{variant} {className}"
   role="dialog"
+  aria-modal="true"
   aria-label={title}
+  tabindex="-1"
 >
   <header class="vinta-drawer-header">
     <div class="vinta-drawer-title-group">
