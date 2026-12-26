@@ -85,6 +85,7 @@ type aiHooksManager struct {
 	sessions          map[string]AIAgentHookSession
 	pendingStopTimers map[string]*time.Timer
 	inactivityTimer   *time.Timer
+	stopped           bool
 	stopDebounceDelay time.Duration
 	lastPersistAt     time.Time
 	server            *http.Server
@@ -171,6 +172,9 @@ func (m *aiHooksManager) armInactivityTimerLocked(now time.Time) {
 		m.inactivityTimer.Stop()
 		m.inactivityTimer = nil
 	}
+	if m.stopped {
+		return
+	}
 	var earliestExpiry time.Time
 	for _, s := range m.sessions {
 		var ttl time.Duration
@@ -181,8 +185,6 @@ func (m *aiHooksManager) armInactivityTimerLocked(now time.Time) {
 			ttl = aiHooksRunningToolTTL
 		case "waiting":
 			ttl = aiHooksWaitingInactivityTTL
-		case "completed":
-			ttl = aiHooksCompletedTTL
 		default:
 			continue
 		}
@@ -200,6 +202,10 @@ func (m *aiHooksManager) armInactivityTimerLocked(now time.Time) {
 	}
 	m.inactivityTimer = time.AfterFunc(wait, func() {
 		m.mu.Lock()
+		if m.stopped {
+			m.mu.Unlock()
+			return
+		}
 		nowTick := time.Now()
 		changed := m.pruneLocked(nowTick)
 		var snap AIAgentHooksSnapshot
@@ -367,10 +373,15 @@ func (m *aiHooksManager) applyEvent(ev AIAgentHookEvent, now time.Time) (AIAgent
 			}
 		}
 	}
-	if isDebouncedStop {
+	if isDebouncedStop && !m.stopped {
 		delay := m.stopDebounceDelay
 		m.pendingStopTimers[sessionID] = time.AfterFunc(delay, func() {
 			m.mu.Lock()
+			if m.stopped {
+				delete(m.pendingStopTimers, sessionID)
+				m.mu.Unlock()
+				return
+			}
 			cur, ok := m.sessions[sessionID]
 			if !ok || cur.UpdatedAt != updatedUnix || cur.Status != "active" {
 				delete(m.pendingStopTimers, sessionID)
@@ -506,6 +517,17 @@ func (m *aiHooksManager) start(ctx context.Context) error {
 
 	go func() {
 		<-ctx.Done()
+		m.mu.Lock()
+		m.stopped = true
+		for id, t := range m.pendingStopTimers {
+			t.Stop()
+			delete(m.pendingStopTimers, id)
+		}
+		if m.inactivityTimer != nil {
+			m.inactivityTimer.Stop()
+			m.inactivityTimer = nil
+		}
+		m.mu.Unlock()
 		shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutCtx)

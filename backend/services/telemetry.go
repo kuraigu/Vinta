@@ -297,15 +297,16 @@ func StartTelemetryStream() {
 	}
 
 	sampler.isRunning = true
-	sampler.stopCh = make(chan struct{})
+	stopCh := make(chan struct{})
+	sampler.stopCh = stopCh
 
-	go func() {
+	go func(stopCh <-chan struct{}) {
 		ticker := time.NewTicker(1000 * time.Millisecond)
 		defer ticker.Stop()
 
 		for {
 			select {
-			case <-sampler.stopCh:
+			case <-stopCh:
 				return
 			case <-ticker.C:
 				if sampler.activeListeners.Load() <= 0 {
@@ -326,7 +327,7 @@ func StartTelemetryStream() {
 				}
 			}
 		}
-	}()
+	}(stopCh)
 }
 
 // StopTelemetryStream decrements the active subscription count and halts background sampling when idle.

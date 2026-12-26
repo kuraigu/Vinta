@@ -35,6 +35,8 @@ let audioCtx: AudioContext | null = null
 let currentSourceNode: AudioBufferSourceNode | null = null
 let masterGainNode: GainNode | null = null
 let filterNode: BiquadFilterNode | null = null
+let cachedPreset: Exclude<SoundscapePreset, 'none'> | null = null
+let cachedBuffer: AudioBuffer | null = null
 let isMediaDucking = false
 
 /**
@@ -154,18 +156,37 @@ function updateGainTarget(instant = false): void {
 }
 
 /**
+ * Returns the cached AudioBuffer for the preset, generating and replacing it on preset change.
+ */
+function getOrCreatePresetBuffer(
+  ctx: AudioContext,
+  preset: Exclude<SoundscapePreset, 'none'>
+): AudioBuffer {
+  if (
+    cachedPreset === preset &&
+    cachedBuffer &&
+    cachedBuffer.sampleRate === ctx.sampleRate
+  ) {
+    return cachedBuffer
+  }
+  cachedBuffer = createProceduralBuffer(ctx, preset)
+  cachedPreset = preset
+  return cachedBuffer
+}
+
+/**
  * Starts or switches ambient soundscape playback.
  */
 export function playPreset(preset: SoundscapePreset): void {
   if (preset === 'none') {
-    stopSoundscape()
+    stopSoundscape(true)
     return
   }
 
+  stopSoundscape(false, false)
   const ctx = ensureAudioContext()
-  stopSoundscape(false)
 
-  const buffer = createProceduralBuffer(ctx, preset)
+  const buffer = getOrCreatePresetBuffer(ctx, preset)
   const source = ctx.createBufferSource()
   source.buffer = buffer
   source.loop = true
@@ -205,9 +226,12 @@ export function playPreset(preset: SoundscapePreset): void {
 }
 
 /**
- * Stops the active soundscape.
+ * Stops the active soundscape and suspends the AudioContext to avoid idle audio thread activity.
  */
-export function stopSoundscape(clearPreset = true): void {
+export function stopSoundscape(
+  clearPreset = true,
+  suspendContext = true
+): void {
   if (currentSourceNode) {
     try {
       currentSourceNode.stop()
@@ -234,6 +258,15 @@ export function stopSoundscape(clearPreset = true): void {
       // Ignore cleanup error
     }
     masterGainNode = null
+  }
+
+  if (clearPreset) {
+    cachedPreset = null
+    cachedBuffer = null
+  }
+
+  if (suspendContext && audioCtx && audioCtx.state === 'running') {
+    void audioCtx.suspend().catch(() => {})
   }
 
   soundscapeStore.update((s) => ({

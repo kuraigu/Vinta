@@ -222,23 +222,35 @@ func (a *App) ConnectGoogleCalendar(clientID string) (GoogleCalendarStatus, erro
 		q := r.URL.Query()
 		if q.Get("state") != oauthState {
 			http.Error(w, "Invalid OAuth state", http.StatusBadRequest)
-			errCh <- fmt.Errorf("oauth state mismatch")
+			select {
+			case errCh <- fmt.Errorf("oauth state mismatch"):
+			default:
+			}
 			return
 		}
 		if oauthErr := q.Get("error"); oauthErr != "" {
 			http.Error(w, "Authorization cancelled: "+oauthErr, http.StatusBadRequest)
-			errCh <- fmt.Errorf("oauth error: %s", oauthErr)
+			select {
+			case errCh <- fmt.Errorf("oauth error: %s", oauthErr):
+			default:
+			}
 			return
 		}
 		code := q.Get("code")
 		if code == "" {
 			http.Error(w, "Missing authorization code", http.StatusBadRequest)
-			errCh <- fmt.Errorf("missing authorization code")
+			select {
+			case errCh <- fmt.Errorf("missing authorization code"):
+			default:
+			}
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte("<html><body style='font-family:sans-serif;text-align:center;padding:40px'><h2>Google Calendar connected to Vinta</h2><p>You can close this tab and return to Vinta.</p></body></html>"))
-		codeCh <- code
+		select {
+		case codeCh <- code:
+		default:
+		}
 	})
 
 	srv := &http.Server{Handler: mux}
@@ -287,7 +299,7 @@ func (a *App) ConnectGoogleCalendar(clientID string) (GoogleCalendarStatus, erro
 		tokenForm.Set("client_secret", clientSecret)
 	}
 
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	resp, err := httpClient.PostForm("https://oauth2.googleapis.com/token", tokenForm)
 	if err != nil {
 		return a.GetGoogleCalendarStatus(), fmt.Errorf("token exchange failed: %w", err)
@@ -542,7 +554,7 @@ func fetchGoogleCalendarList(httpClient *http.Client, accessToken string) ([]Goo
 
 // GetGoogleCalendars lists all calendars accessible to the connected Google account.
 func (a *App) GetGoogleCalendars() ([]GoogleCalendarInfo, error) {
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	vault, err := ensureValidGoogleAccessToken(httpClient)
 	if err != nil {
 		return nil, err
@@ -563,7 +575,7 @@ func (a *App) FetchGoogleCalendarEvents(daysAhead int) ([]GoogleCalendarEventDTO
 
 // FetchGoogleCalendarEventsRange retrieves Google Calendar events within an explicit RFC3339 window.
 func (a *App) FetchGoogleCalendarEventsRange(timeMinISO, timeMaxISO string) ([]GoogleCalendarEventDTO, error) {
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	vault, err := ensureValidGoogleAccessToken(httpClient)
 	if err != nil {
 		return nil, err
@@ -701,7 +713,7 @@ func buildGoogleEventPayload(input GoogleEventInput) (map[string]any, error) {
 
 // CreateGoogleCalendarEvent creates a new event inside the specified writable Google calendar.
 func (a *App) CreateGoogleCalendarEvent(calendarID string, input GoogleEventInput) (GoogleCalendarEventDTO, error) {
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	vault, err := ensureValidGoogleAccessToken(httpClient)
 	if err != nil {
 		return GoogleCalendarEventDTO{}, err
@@ -754,7 +766,7 @@ func (a *App) CreateGoogleCalendarEvent(calendarID string, input GoogleEventInpu
 
 // UpdateGoogleCalendarEvent updates an existing event (or series) in Google Calendar.
 func (a *App) UpdateGoogleCalendarEvent(calendarID, eventID string, input GoogleEventInput) (GoogleCalendarEventDTO, error) {
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	vault, err := ensureValidGoogleAccessToken(httpClient)
 	if err != nil {
 		return GoogleCalendarEventDTO{}, err
@@ -814,7 +826,7 @@ func (a *App) UpdateGoogleCalendarEvent(calendarID, eventID string, input Google
 
 // DeleteGoogleCalendarEvent permanently deletes an event (or series) from Google Calendar.
 func (a *App) DeleteGoogleCalendarEvent(calendarID, eventID string) error {
-	httpClient := &http.Client{Timeout: 15 * time.Second}
+	httpClient := sharedAPIClient
 	vault, err := ensureValidGoogleAccessToken(httpClient)
 	if err != nil {
 		return err
