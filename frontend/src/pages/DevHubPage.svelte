@@ -1155,7 +1155,7 @@
                               <button
                                 type="button"
                                 class="devhub-hook-dismiss"
-                                aria-label="Copy path"
+                                aria-label={$tStore('fileshelf.copy_path')}
                                 onclick={() =>
                                   void copyText(sess.workspace, () => {})}
                               >
@@ -1164,7 +1164,9 @@
                             </div>
                           {/if}
                           <div class="devhub-hook-detail-row">
-                            <span class="devhub-hook-detail-label">Session</span>
+                            <span class="devhub-hook-detail-label">
+                              {$tStore('devhub.hooks_session')}
+                            </span>
                             <code class="devhub-hook-detail-val">
                               {sess.sessionId}
                             </code>

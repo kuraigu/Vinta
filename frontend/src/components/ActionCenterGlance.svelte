@@ -238,7 +238,7 @@
       class:disabled={wireless.airplaneMode}
       onclick={handleToggleWifi}
       use:islandTooltip={wifiTooltip}
-      aria-label="Toggle Wi-Fi"
+      aria-label={$tStore('quick_controls.toggle_wifi')}
     >
       <div class="toggle-icon-wrap">
         {#if isWifiActive}
@@ -258,7 +258,7 @@
       class:disabled={!wireless.hasBluetooth || wireless.airplaneMode}
       onclick={handleToggleBluetooth}
       use:islandTooltip={btTooltip}
-      aria-label="Toggle Bluetooth"
+      aria-label={$tStore('quick_controls.toggle_bluetooth')}
     >
       <div class="toggle-icon-wrap">
         {#if isBtActive}
@@ -277,7 +277,7 @@
       class:active={isAirplaneActive}
       onclick={handleToggleAirplane}
       use:islandTooltip={airplaneTooltip}
-      aria-label="Toggle Airplane Mode"
+      aria-label={$tStore('quick_controls.toggle_airplane')}
     >
       <div class="toggle-icon-wrap">
         <Plane size={18} />
@@ -293,7 +293,7 @@
       class:disabled={!battery.hasBattery}
       onclick={handleToggleSaver}
       use:islandTooltip={saverTooltip}
-      aria-label="Toggle Battery Saver"
+      aria-label={$tStore('quick_controls.toggle_saver')}
     >
       <div class="toggle-icon-wrap">
         {#if isSaverActive}

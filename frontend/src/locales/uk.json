@@ -61,7 +61,12 @@
     "left": "Ліворуч",
     "center": "По центру",
     "hide": "Сховати",
-    "github": "GitHub"
+    "github": "GitHub",
+    "clear_search": "Clear search query",
+    "spotlight_carousel": "Spotlight carousel",
+    "prev_card": "Previous card",
+    "next_card": "Next card",
+    "go_to_card": "Go to card {index}"
   },
   "onboarding": {
     "nav_welcome": "Вітання",
@@ -378,7 +383,14 @@
     "google_reconnect_write": "Перепідключіть для редагування Google Календаря",
     "no_events_today_short": "Сьогодні без подій",
     "open_full": "Відкрити повний календар",
-    "views_aria": "Режими календаря"
+    "views_aria": "Режими календаря",
+    "notified": "Notified",
+    "notified_aria": "Notification delivered",
+    "scheduled": "Scheduled",
+    "prev_interval": "Previous interval",
+    "next_interval": "Next interval",
+    "go_to_year": "Go to year...",
+    "go": "Go"
   },
   "quick_controls": {
     "title": "Швидкі дії",
@@ -389,7 +401,11 @@
     "network_flyout": "Відкрити панель мереж Windows",
     "bluetooth_settings": "Відкрити параметри Bluetooth Windows",
     "power_settings": "Відкрити параметри живлення Windows",
-    "airplane_settings": "Відкрити параметри авіарежиму Windows"
+    "airplane_settings": "Відкрити параметри авіарежиму Windows",
+    "toggle_wifi": "Toggle Wi-Fi",
+    "toggle_bluetooth": "Toggle Bluetooth",
+    "toggle_airplane": "Toggle Airplane Mode",
+    "toggle_saver": "Toggle Battery Saver"
   },
   "spotlight": {
     "support_title": "Підтримати Vinta",
@@ -1081,6 +1097,8 @@
     "alarm_repeat": "Повтор",
     "snooze": "Відкласти",
     "dismiss": "Вимкнути",
+    "snooze_alarm": "Snooze alarm",
+    "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Будильник",
     "alarm_missed_title": "Пропущений будильник",
     "alarm_missed_body": "«{label}» зупинено автоматично.",
@@ -1178,6 +1196,8 @@
     "sunset_time": "Захід: {time}",
     "precipitation": "Опади",
     "peak_today": "Пікова ймовірність сьогодні",
+    "unavailable_title": "Weather Unavailable",
+    "unavailable_desc": "Check connection or location settings",
     "conditions": {
       "clear_sky": "Ясно",
       "clear_night": "Ясна ніч",
@@ -1217,7 +1237,11 @@
     "save_clipboard": "Зберегти з буфера обміну",
     "copy_snippet": "Копіювати фрагмент",
     "copy_failed_status": "Не вдалося скопіювати",
-    "clear_snippets": "Очистити всі фрагменти"
+    "clear_snippets": "Очистити всі фрагменти",
+    "release_to_cancel": "Release to Cancel",
+    "select_all": "Select All",
+    "image_copied": "Image copied",
+    "clipboard_image": "Clipboard Image"
   },
   "clipboard": {
     "title": "Буфер обміну",
@@ -1625,6 +1649,7 @@
     "hooks_status_running_tool": "Виконує інструмент",
     "hooks_status_waiting": "Очікує введення",
     "hooks_open_folder": "Відкрити проєкт",
+    "hooks_session": "Session",
     "hooks_tool_count_one": "1 інструмент",
     "hooks_tools_count": "інструментів: {count}",
     "hooks_just_now": "щойно",

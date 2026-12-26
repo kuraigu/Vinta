@@ -118,8 +118,8 @@
             type="button"
             class="icon-nav-btn"
             onclick={onPrev}
-            aria-label="Previous interval"
-            use:islandTooltip={'Previous'}
+            aria-label={$tStore('calendar.prev_interval')}
+            use:islandTooltip={$tStore('common.previous')}
           >
             <ChevronLeft size={14} />
           </button>
@@ -127,8 +127,8 @@
             type="button"
             class="icon-nav-btn"
             onclick={onNext}
-            aria-label="Next interval"
-            use:islandTooltip={'Next'}
+            aria-label={$tStore('calendar.next_interval')}
+            use:islandTooltip={$tStore('common.next')}
           >
             <ChevronRight size={14} />
           </button>
@@ -136,9 +136,9 @@
 
         {#if showGoToCalendar && isCalendarPageVisible}
           <ActionCapsule
-            label="Calendar"
+            label={$tStore('calendar.title')}
             onclick={onOpenCalendarPage}
-            tooltip="Open full Calendar page"
+            tooltip={$tStore('calendar.open_full')}
           />
         {/if}
       </div>

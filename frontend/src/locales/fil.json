@@ -325,7 +325,12 @@
     "left": "Kaliwa",
     "center": "Gitna",
     "hide": "Itago",
-    "github": "GitHub"
+    "github": "GitHub",
+    "clear_search": "Clear search query",
+    "spotlight_carousel": "Spotlight carousel",
+    "prev_card": "Previous card",
+    "next_card": "Next card",
+    "go_to_card": "Go to card {index}"
   },
   "onboarding": {
     "nav_welcome": "Welcome",
@@ -642,7 +647,14 @@
     "google_reconnect_write": "I-reconnect para ma-enable ang pag-edit sa Google Calendar",
     "no_events_today_short": "Walang event ngayon",
     "open_full": "Buksan ang buong Calendar page",
-    "views_aria": "Mga view ng kalendaryo"
+    "views_aria": "Mga view ng kalendaryo",
+    "notified": "Notified",
+    "notified_aria": "Notification delivered",
+    "scheduled": "Scheduled",
+    "prev_interval": "Previous interval",
+    "next_interval": "Next interval",
+    "go_to_year": "Go to year...",
+    "go": "Go"
   },
   "quick_controls": {
     "title": "Quick Controls",
@@ -653,7 +665,11 @@
     "network_flyout": "Buksan ang Windows Network Flyout",
     "bluetooth_settings": "Buksan ang Windows Bluetooth Settings",
     "power_settings": "Buksan ang Windows Power Settings",
-    "airplane_settings": "Buksan ang Windows Airplane Mode Settings"
+    "airplane_settings": "Buksan ang Windows Airplane Mode Settings",
+    "toggle_wifi": "Toggle Wi-Fi",
+    "toggle_bluetooth": "Toggle Bluetooth",
+    "toggle_airplane": "Toggle Airplane Mode",
+    "toggle_saver": "Toggle Battery Saver"
   },
   "spotlight": {
     "support_title": "Suportahan ang Vinta",
@@ -1345,6 +1361,8 @@
     "alarm_repeat": "Ulitin",
     "snooze": "Snooze",
     "dismiss": "I-dismiss",
+    "snooze_alarm": "Snooze alarm",
+    "dismiss_alarm": "Dismiss alarm",
     "alarm_default_label": "Alarm",
     "alarm_missed_title": "Na-miss na Alarm",
     "alarm_missed_body": "Awtomatikong huminto ang \"{label}\".",
@@ -1442,6 +1460,8 @@
     "sunset_time": "Paglubog: {time}",
     "precipitation": "Pag-ulan",
     "peak_today": "Pinakamataas na tsansa ngayon",
+    "unavailable_title": "Weather Unavailable",
+    "unavailable_desc": "Check connection or location settings",
     "conditions": {
       "clear_sky": "Maaliwalas na Langit",
       "clear_night": "Maaliwalas na Gabi",
@@ -1481,7 +1501,11 @@
     "save_clipboard": "I-save mula sa clipboard",
     "copy_snippet": "Kopyahin ang snippet",
     "copy_failed_status": "Hindi nakopya",
-    "clear_snippets": "I-clear lahat ng snippet"
+    "clear_snippets": "I-clear lahat ng snippet",
+    "release_to_cancel": "Release to Cancel",
+    "select_all": "Select All",
+    "image_copied": "Image copied",
+    "clipboard_image": "Clipboard Image"
   },
   "clipboard": {
     "title": "Clipboard",
@@ -1889,6 +1913,7 @@
     "hooks_status_running_tool": "Working",
     "hooks_status_waiting": "Kailangan ng input",
     "hooks_open_folder": "Buksan ang workspace",
+    "hooks_session": "Session",
     "hooks_tool_count_one": "1 tool",
     "hooks_tools_count": "{count} tools",
     "hooks_just_now": "ngayon lang",

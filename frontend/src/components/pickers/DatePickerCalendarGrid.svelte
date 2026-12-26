@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tStore } from '../../store'
+
   interface Props {
     viewMode: 'calendar' | 'months' | 'decade'
     viewYear: number
@@ -84,12 +86,14 @@
     <input
       type="number"
       class="decade-jump-input"
-      placeholder="Go to year..."
+      placeholder={$tStore('calendar.go_to_year')}
       min="1900"
       max="2100"
       bind:value={jumpYearInput}
     />
-    <button type="submit" class="decade-jump-btn">Go</button>
+    <button type="submit" class="decade-jump-btn">
+      {$tStore('calendar.go')}
+    </button>
   </form>
 
   <div class="decade-selector-grid">
@@ -139,7 +143,7 @@
     border-radius: 6px;
     background: transparent;
     border: none;
-    color: var(--vinta-text-primary, #e4e4e7);
+    color: var(--vinta-text-primary);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -150,18 +154,18 @@
   }
 
   .popover-day-cell:hover:not(.blank) {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+    background: var(--vinta-contrast-hover);
+    color: var(--vinta-text-primary);
   }
 
   .popover-day-cell.today {
-    color: var(--vinta-primary, #38bdf8);
+    color: var(--vinta-accent-primary);
     font-weight: 700;
   }
 
   .popover-day-cell.selected {
-    background: var(--vinta-primary, #38bdf8) !important;
-    color: #0b0f19 !important;
+    background: var(--vinta-accent-primary) !important;
+    color: var(--vinta-text-on-accent) !important;
     font-weight: 700;
   }
 
@@ -180,9 +184,9 @@
   .month-item-btn {
     padding: 10px 0;
     border-radius: 7px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.06));
-    color: var(--vinta-text-primary, #e4e4e7);
+    background: var(--vinta-contrast-bg);
+    border: 1px solid var(--vinta-border);
+    color: var(--vinta-text-primary);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -192,22 +196,22 @@
   }
 
   .month-item-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: var(--vinta-contrast-hover);
+    color: var(--vinta-text-primary);
   }
 
   .month-item-btn.active {
-    background: rgba(56, 189, 248, 0.22);
-    border-color: rgba(56, 189, 248, 0.4);
-    color: var(--vinta-primary, #38bdf8);
+    background: var(--vinta-accent-muted);
+    border-color: var(--vinta-border-accent);
+    color: var(--vinta-accent-primary);
   }
 
   .decade-jump-form {
     display: flex;
     align-items: center;
     gap: 5px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.08));
+    background: var(--vinta-contrast-bg);
+    border: 1px solid var(--vinta-border);
     border-radius: 7px;
     padding: 2px 6px;
   }
@@ -218,7 +222,7 @@
     background: transparent;
     border: none;
     outline: none;
-    color: var(--vinta-text-primary, #ffffff);
+    color: var(--vinta-text-primary);
     font-size: 11px;
     font-weight: 600;
     font-family: inherit;
@@ -226,15 +230,15 @@
   }
 
   .decade-jump-input::placeholder {
-    color: var(--vinta-text-muted, #71717a);
+    color: var(--vinta-text-muted);
   }
 
   .decade-jump-btn {
     padding: 2px 7px;
     border-radius: 5px;
-    background: rgba(56, 189, 248, 0.15);
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    color: var(--vinta-primary, #38bdf8);
+    background: var(--vinta-accent-muted);
+    border: 1px solid var(--vinta-border-accent);
+    color: var(--vinta-accent-primary);
     font-size: 10px;
     font-weight: 700;
     cursor: pointer;
@@ -244,7 +248,7 @@
   }
 
   .decade-jump-btn:hover {
-    background: rgba(56, 189, 248, 0.25);
+    background: color-mix(in srgb, var(--vinta-accent-primary) 26%, transparent);
   }
 
   .decade-selector-grid {
@@ -257,9 +261,9 @@
   .decade-item-btn {
     padding: 7px 0;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--vinta-border, rgba(255, 255, 255, 0.06));
-    color: var(--vinta-text-primary, #e4e4e7);
+    background: var(--vinta-contrast-bg);
+    border: 1px solid var(--vinta-border);
+    color: var(--vinta-text-primary);
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
@@ -269,18 +273,18 @@
   }
 
   .decade-item-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: var(--vinta-contrast-hover);
+    color: var(--vinta-text-primary);
   }
 
   .decade-item-btn.outer {
-    color: var(--vinta-text-muted, #71717a);
+    color: var(--vinta-text-muted);
     opacity: 0.6;
   }
 
   .decade-item-btn.active {
-    background: rgba(56, 189, 248, 0.22);
-    border-color: rgba(56, 189, 248, 0.4);
+    background: var(--vinta-accent-muted);
+    border-color: var(--vinta-border-accent);
     color: var(--vinta-primary, #38bdf8);
     font-weight: 700;
   }

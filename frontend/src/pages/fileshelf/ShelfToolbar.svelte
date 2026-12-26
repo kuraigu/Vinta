@@ -92,7 +92,7 @@
       <span>
         {selectedPaths.length > 0
           ? `${selectedPaths.length} chosen`
-          : 'Select All'}
+          : $tStore('fileshelf.select_all')}
       </span>
     </button>
 
@@ -105,7 +105,7 @@
           onclick={() => void copyShelfPaths([...selectedPaths])}
         >
           <Copy size={12} />
-          <span>Copy</span>
+          <span>{$tStore('common.copy')}</span>
         </button>
 
         {#if targetPaths.length > 0}
@@ -113,7 +113,7 @@
             type="button"
             class="inline-icon-btn"
             disabled={$fileShelfStore.busyAction !== null}
-            use:islandTooltip={'Reveal in Explorer'}
+            use:islandTooltip={$tStore('fileshelf.reveal_explorer')}
             onclick={() => {
               if (targetPaths.length > 0) {
                 void revealShelfFileInExplorer(targetPaths[0])
