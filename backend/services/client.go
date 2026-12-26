@@ -45,11 +45,12 @@ var (
 	procGetNativeMicState              uintptr
 	procToggleNativeMicMute            uintptr
 
+	callbacksOnce    sync.Once
 	mediaCallbackPtr uintptr
 	notifCallbackPtr uintptr
 	peakCallbackPtr  uintptr
 
-	serviceMu sync.Mutex
+	serviceMu sync.RWMutex
 	isStarted bool
 
 	isFrontendReady atomic.Bool
@@ -152,6 +153,56 @@ func ensureDLLLoadedLocked() bool {
 	return true
 }
 
+// acquireDLLRLock ensures the native DLL is loaded and returns with serviceMu.RLock() held.
+func acquireDLLRLock() bool {
+	serviceMu.RLock()
+	if dllHandle != 0 {
+		return true
+	}
+	serviceMu.RUnlock()
+
+	serviceMu.Lock()
+	ok := ensureDLLLoadedLocked()
+	serviceMu.Unlock()
+	if !ok {
+		return false
+	}
+
+	serviceMu.RLock()
+	if dllHandle == 0 {
+		serviceMu.RUnlock()
+		return false
+	}
+	return true
+}
+
+func resetDLLProcsLocked() {
+	procStartNativeWinRTServices = 0
+	procStopNativeWinRTServices = 0
+	procSendNativeMediaCommand = 0
+	procSetNativeRadioState = 0
+	procGetNativeRadiosStatus = 0
+	procSelectNativeMediaSession = 0
+	procFocusNativeMediaApp = 0
+	procFocusNativeApp = 0
+	procExtractAppIconToFile = 0
+	procClearNativeMediaArtCache = 0
+	procRequeryNativeMediaArtwork = 0
+	procForceEmitNativeMediaState = 0
+	procSendNativeToast = 0
+	procGetNativeAudioSessions = 0
+	procSetNativeSessionVolume = 0
+	procSetNativeSessionMute = 0
+	procGetNativeAudioEndpoints = 0
+	procGetNativeAudioCaptureEndpoints = 0
+	procSetNativeDefaultAudioEndpoint = 0
+	procGetNativeMasterAudioVolume = 0
+	procSetNativeMasterAudioVolume = 0
+	procToggleNativeMasterAudioMute = 0
+	procGetNativeMicState = 0
+	procToggleNativeMicMute = 0
+}
+
 // StartServicesListener initializes the native C++/WinRT in-process bridge.
 func StartServicesListener() {
 	serviceMu.Lock()
@@ -171,9 +222,11 @@ func StartServicesListener() {
 		return
 	}
 
-	mediaCallbackPtr = syscall.NewCallback(onNativeMedia)
-	notifCallbackPtr = syscall.NewCallback(onNativeNotification)
-	peakCallbackPtr = syscall.NewCallback(onNativeAudioPeak)
+	callbacksOnce.Do(func() {
+		mediaCallbackPtr = syscall.NewCallback(onNativeMedia)
+		notifCallbackPtr = syscall.NewCallback(onNativeNotification)
+		peakCallbackPtr = syscall.NewCallback(onNativeAudioPeak)
+	})
 
 	ret, _, _ := syscall.SyscallN(
 		procStartNativeWinRTServices,
@@ -198,9 +251,9 @@ func StopServicesListener() {
 	SetAudioMixerWatch(false)
 
 	serviceMu.Lock()
-	defer serviceMu.Unlock()
-
 	if !isStarted {
+		serviceMu.Unlock()
+		cancelNotifBatchTimer()
 		return
 	}
 
@@ -211,47 +264,41 @@ func StopServicesListener() {
 	if dllHandle != 0 {
 		_ = syscall.FreeLibrary(dllHandle)
 		dllHandle = 0
-		procStartNativeWinRTServices = 0
-		procStopNativeWinRTServices = 0
-		procSendNativeMediaCommand = 0
-		procSetNativeRadioState = 0
-		procGetNativeRadiosStatus = 0
-		procFocusNativeMediaApp = 0
-		procFocusNativeApp = 0
-		procExtractAppIconToFile = 0
-		procGetNativeAudioSessions = 0
-		procSetNativeSessionVolume = 0
-		procSetNativeSessionMute = 0
-		procGetNativeAudioEndpoints = 0
-		procGetNativeAudioCaptureEndpoints = 0
-		procSetNativeDefaultAudioEndpoint = 0
-		procGetNativeMasterAudioVolume = 0
-		procSetNativeMasterAudioVolume = 0
-		procToggleNativeMasterAudioMute = 0
-		procGetNativeMicState = 0
-		procToggleNativeMicMute = 0
+		resetDLLProcsLocked()
 	}
 
 	isStarted = false
+	serviceMu.Unlock()
+
+	cancelNotifBatchTimer()
 	logMsg("Native WinRT services stopped")
+}
+
+func cancelNotifBatchTimer() {
+	notifBatchMu.Lock()
+	if notifBatchTimer != nil {
+		notifBatchTimer.Stop()
+		notifBatchTimer = nil
+	}
+	notifBatch = nil
+	notifBatchMu.Unlock()
 }
 
 // SendMediaControl dispatches an action directly to the native GSMTC media controller.
 func SendMediaControl(action string) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if action == "" || !acquireDLLRLock() {
 		return
 	}
 	proc := procSendNativeMediaCommand
-	serviceMu.Unlock()
+	if proc != 0 {
+		cmdBytes := append([]byte(action), 0)
+		_, _, _ = syscall.SyscallN(proc, uintptr(unsafe.Pointer(&cmdBytes[0])))
+	}
+	serviceMu.RUnlock()
 
-	if proc == 0 || action == "" {
+	if proc == 0 {
 		return
 	}
-
-	cmdBytes := append([]byte(action), 0)
-	_, _, _ = syscall.SyscallN(proc, uintptr(unsafe.Pointer(&cmdBytes[0])))
 
 	if strings.HasPrefix(action, "set_volume:") || strings.HasPrefix(action, "toggle_mute") ||
 		action == "volume_up" || action == "volume_down" || action == "mute" {
@@ -263,38 +310,32 @@ func SendMediaControl(action string) {
 // radioKind: 1 = WiFi, 2 = MobileBroadband, 3 = Bluetooth, 255 = All (Airplane Mode)
 // targetState: 1 = On, 2 = Off
 func SetNativeRadioState(radioKind int, targetState int) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procSetNativeRadioState
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	if proc == 0 {
+	if procSetNativeRadioState == 0 {
 		return false
 	}
 
-	ret, _, _ := syscall.SyscallN(proc, uintptr(radioKind), uintptr(targetState))
+	ret, _, _ := syscall.SyscallN(procSetNativeRadioState, uintptr(radioKind), uintptr(targetState))
 	return ret == 1
 }
 
 // GetNativeRadiosStatus queries radio states from vintaservices.dll.
 func GetNativeRadiosStatus() (string, bool) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return "", false
 	}
-	proc := procGetNativeRadiosStatus
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	if proc == 0 {
+	if procGetNativeRadiosStatus == 0 {
 		return "", false
 	}
 
 	buf := make([]byte, 1024)
-	ret, _, _ := syscall.SyscallN(proc, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	ret, _, _ := syscall.SyscallN(procGetNativeRadiosStatus, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
 	if ret == 1 {
 		return windows.BytePtrToString(&buf[0]), true
 	}
@@ -303,56 +344,38 @@ func GetNativeRadiosStatus() (string, bool) {
 
 // SelectMediaSession asks vintaservices.dll to switch active playback session to sessionID.
 func SelectMediaSession(sessionID string) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procSelectNativeMediaSession
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	if proc == 0 {
+	if procSelectNativeMediaSession == 0 {
 		return false
 	}
 
 	idBytes := append([]byte(sessionID), 0)
-	ret, _, _ := syscall.SyscallN(proc, uintptr(unsafe.Pointer(&idBytes[0])))
+	ret, _, _ := syscall.SyscallN(procSelectNativeMediaSession, uintptr(unsafe.Pointer(&idBytes[0])))
 	return ret == 1
 }
 
 // FocusMediaApp asks vintaservices.dll to find and focus the source application's window.
 func FocusMediaApp(sourceApp string) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if sourceApp == "" || !acquireDLLRLock() {
 		return false
 	}
-	proc := procFocusNativeMediaApp
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	if proc == 0 || sourceApp == "" {
+	if procFocusNativeMediaApp == 0 {
 		return false
 	}
 
 	appBytes := append([]byte(sourceApp), 0)
-	ret, _, _ := syscall.SyscallN(proc, uintptr(unsafe.Pointer(&appBytes[0])))
+	ret, _, _ := syscall.SyscallN(procFocusNativeMediaApp, uintptr(unsafe.Pointer(&appBytes[0])))
 	return ret == 1
 }
 
 // SendNativeToast asks vintaservices.dll to post a native Windows toast notification via WinRT.
 func SendNativeToast(title, message string) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
-		return false
-	}
-	proc := procSendNativeToast
-	serviceMu.Unlock()
-
-	if proc == 0 {
-		return false
-	}
-
 	wTitle, errTitle := windows.UTF16PtrFromString(title)
 	if errTitle != nil {
 		return false
@@ -362,29 +385,35 @@ func SendNativeToast(title, message string) bool {
 		return false
 	}
 
-	ret, _, _ := syscall.SyscallN(proc, uintptr(unsafe.Pointer(wTitle)), uintptr(unsafe.Pointer(wMsg)))
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procSendNativeToast == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procSendNativeToast, uintptr(unsafe.Pointer(wTitle)), uintptr(unsafe.Pointer(wMsg)))
 	return ret == 1
 }
 
 // FocusNotificationApp asks vintaservices.dll to focus the window matching either
 // the sourceApp process name or the App User Model ID (aumid).
 func FocusNotificationApp(sourceApp, aumid string) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procFocusNativeApp
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	if proc == 0 {
+	if procFocusNativeApp == 0 {
 		return false
 	}
 
 	appBytes := append([]byte(sourceApp), 0)
 	aumidBytes := append([]byte(aumid), 0)
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procFocusNativeApp,
 		uintptr(unsafe.Pointer(&appBytes[0])),
 		uintptr(unsafe.Pointer(&aumidBytes[0])),
 	)
@@ -393,27 +422,27 @@ func FocusNotificationApp(sourceApp, aumid string) bool {
 
 // ExtractAppIconToFile invokes vintaservices.dll to extract the native icon for sourceApp/aumid to destFilePath.
 func ExtractAppIconToFile(sourceApp, aumid, destFilePath string, size int) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() {
-		serviceMu.Unlock()
+	if destFilePath == "" {
 		return false
 	}
-	proc := procExtractAppIconToFile
-	serviceMu.Unlock()
-
-	if proc == 0 || destFilePath == "" {
-		return false
-	}
-
-	appBytes := append([]byte(sourceApp), 0)
-	aumidBytes := append([]byte(aumid), 0)
 	destPathW, err := syscall.UTF16PtrFromString(destFilePath)
 	if err != nil {
 		return false
 	}
 
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procExtractAppIconToFile == 0 {
+		return false
+	}
+
+	appBytes := append([]byte(sourceApp), 0)
+	aumidBytes := append([]byte(aumid), 0)
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procExtractAppIconToFile,
 		uintptr(unsafe.Pointer(&appBytes[0])),
 		uintptr(unsafe.Pointer(&aumidBytes[0])),
 		uintptr(unsafe.Pointer(destPathW)),
@@ -462,11 +491,11 @@ func ResetMediaArtCacheState() {
 
 // ClearNativeMediaArtCache calls into the native WinRT bridge to wipe cached media artwork.
 func ClearNativeMediaArtCache() {
-	serviceMu.Lock()
+	serviceMu.RLock()
 	if dllHandle != 0 && procClearNativeMediaArtCache != 0 {
 		_, _, _ = syscall.SyscallN(procClearNativeMediaArtCache)
 	}
-	serviceMu.Unlock()
+	serviceMu.RUnlock()
 	ResetMediaArtCacheState()
 }
 
@@ -474,11 +503,11 @@ func ClearNativeMediaArtCache() {
 // for the current session and forces an immediate IPC push.
 func RequeryMediaArt() {
 	ResetMediaArtCacheState()
-	serviceMu.Lock()
+	serviceMu.RLock()
 	if dllHandle != 0 && procRequeryNativeMediaArtwork != 0 {
 		_, _, _ = syscall.SyscallN(procRequeryNativeMediaArtwork)
 	}
-	serviceMu.Unlock()
+	serviceMu.RUnlock()
 }
 
 // RequestMediaUpdate resets the cached delivered artwork state and requests
@@ -487,11 +516,11 @@ func RequeryMediaArt() {
 func RequestMediaUpdate() {
 	SetFrontendReady(true)
 	ResetMediaArtCacheState()
-	serviceMu.Lock()
+	serviceMu.RLock()
 	if dllHandle != 0 && procForceEmitNativeMediaState != 0 {
 		_, _, _ = syscall.SyscallN(procForceEmitNativeMediaState)
 	}
-	serviceMu.Unlock()
+	serviceMu.RUnlock()
 }
 
 func onNativeMedia(cStr *byte) uintptr {
@@ -813,13 +842,14 @@ type MicState struct {
 
 // GetNativeAudioSessions retrieves active per-app audio sessions from the CoreAudio bridge.
 func GetNativeAudioSessions() ([]AppAudioSession, error) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procGetNativeAudioSessions == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return nil, fmt.Errorf("audio service unavailable")
 	}
 	proc := procGetNativeAudioSessions
-	serviceMu.Unlock()
+	if proc == 0 {
+		serviceMu.RUnlock()
+		return nil, fmt.Errorf("audio service unavailable")
+	}
 
 	buf := make([]byte, 65536)
 	ret, _, _ := syscall.SyscallN(
@@ -827,6 +857,7 @@ func GetNativeAudioSessions() ([]AppAudioSession, error) {
 		uintptr(unsafe.Pointer(&buf[0])),
 		uintptr(len(buf)),
 	)
+	serviceMu.RUnlock()
 	if ret == 0 {
 		return []AppAudioSession{}, nil
 	}
@@ -845,13 +876,14 @@ func GetNativeAudioSessions() ([]AppAudioSession, error) {
 
 // SetNativeSessionVolume sets the volume (0-100) for an app by PID.
 func SetNativeSessionVolume(pid uint32, volume float32) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procSetNativeSessionVolume == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procSetNativeSessionVolume
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
+
+	if procSetNativeSessionVolume == 0 {
+		return false
+	}
 
 	volInt := int(math.Round(float64(volume)))
 	if volInt < 0 {
@@ -862,7 +894,7 @@ func SetNativeSessionVolume(pid uint32, volume float32) bool {
 	}
 
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procSetNativeSessionVolume,
 		uintptr(pid),
 		uintptr(volInt),
 	)
@@ -871,13 +903,14 @@ func SetNativeSessionVolume(pid uint32, volume float32) bool {
 
 // SetNativeSessionMute sets the mute state for an app by PID.
 func SetNativeSessionMute(pid uint32, mute bool) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procSetNativeSessionMute == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procSetNativeSessionMute
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
+
+	if procSetNativeSessionMute == 0 {
+		return false
+	}
 
 	var muteVal uintptr
 	if mute {
@@ -885,7 +918,7 @@ func SetNativeSessionMute(pid uint32, mute bool) bool {
 	}
 
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procSetNativeSessionMute,
 		uintptr(pid),
 		muteVal,
 	)
@@ -894,13 +927,14 @@ func SetNativeSessionMute(pid uint32, mute bool) bool {
 
 // GetNativeAudioEndpoints retrieves active playback endpoints.
 func GetNativeAudioEndpoints() ([]AudioEndpoint, error) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procGetNativeAudioEndpoints == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return nil, fmt.Errorf("audio service unavailable")
 	}
 	proc := procGetNativeAudioEndpoints
-	serviceMu.Unlock()
+	if proc == 0 {
+		serviceMu.RUnlock()
+		return nil, fmt.Errorf("audio service unavailable")
+	}
 
 	buf := make([]byte, 16384)
 	ret, _, _ := syscall.SyscallN(
@@ -908,6 +942,7 @@ func GetNativeAudioEndpoints() ([]AudioEndpoint, error) {
 		uintptr(unsafe.Pointer(&buf[0])),
 		uintptr(len(buf)),
 	)
+	serviceMu.RUnlock()
 	if ret == 0 {
 		return []AudioEndpoint{}, nil
 	}
@@ -926,21 +961,22 @@ func GetNativeAudioEndpoints() ([]AudioEndpoint, error) {
 
 // SetNativeDefaultAudioEndpoint changes the default audio output device.
 func SetNativeDefaultAudioEndpoint(endpointID string) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procSetNativeDefaultAudioEndpoint == 0 {
-		serviceMu.Unlock()
-		return false
-	}
-	proc := procSetNativeDefaultAudioEndpoint
-	serviceMu.Unlock()
-
 	wID, err := windows.UTF16PtrFromString(endpointID)
 	if err != nil {
 		return false
 	}
 
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procSetNativeDefaultAudioEndpoint == 0 {
+		return false
+	}
+
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procSetNativeDefaultAudioEndpoint,
 		uintptr(unsafe.Pointer(wID)),
 	)
 	return ret > 0
@@ -948,18 +984,19 @@ func SetNativeDefaultAudioEndpoint(endpointID string) bool {
 
 // GetNativeMasterVolumeState reads the actual system master output volume (0-100) and mute state.
 func GetNativeMasterVolumeState() (MasterVolumeState, bool) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procGetNativeMasterAudioVolume == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return MasterVolumeState{}, false
 	}
-	proc := procGetNativeMasterAudioVolume
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
+
+	if procGetNativeMasterAudioVolume == 0 {
+		return MasterVolumeState{}, false
+	}
 
 	var percent int32
 	var muted int32
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procGetNativeMasterAudioVolume,
 		uintptr(unsafe.Pointer(&percent)),
 		uintptr(unsafe.Pointer(&muted)),
 	)
@@ -974,13 +1011,14 @@ func GetNativeMasterVolumeState() (MasterVolumeState, bool) {
 
 // SetNativeMasterVolume changes the master playback volume.
 func SetNativeMasterVolume(percent float32) bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procSetNativeMasterAudioVolume == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procSetNativeMasterAudioVolume
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
+
+	if procSetNativeMasterAudioVolume == 0 {
+		return false
+	}
 
 	volInt := int(math.Round(float64(percent)))
 	if volInt < 0 {
@@ -991,7 +1029,7 @@ func SetNativeMasterVolume(percent float32) bool {
 	}
 
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procSetNativeMasterAudioVolume,
 		uintptr(volInt),
 	)
 	return ret > 0
@@ -999,27 +1037,29 @@ func SetNativeMasterVolume(percent float32) bool {
 
 // ToggleNativeMasterMute toggles master mute.
 func ToggleNativeMasterMute() bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procToggleNativeMasterAudioMute == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procToggleNativeMasterAudioMute
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	ret, _, _ := syscall.SyscallN(proc)
+	if procToggleNativeMasterAudioMute == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procToggleNativeMasterAudioMute)
 	return ret > 0
 }
 
 // GetNativeAudioCaptureEndpoints retrieves active capture (microphone) endpoints.
 func GetNativeAudioCaptureEndpoints() ([]AudioEndpoint, error) {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procGetNativeAudioCaptureEndpoints == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return nil, fmt.Errorf("audio capture service unavailable")
 	}
 	proc := procGetNativeAudioCaptureEndpoints
-	serviceMu.Unlock()
+	if proc == 0 {
+		serviceMu.RUnlock()
+		return nil, fmt.Errorf("audio capture service unavailable")
+	}
 
 	buf := make([]byte, 16384)
 	ret, _, _ := syscall.SyscallN(
@@ -1027,6 +1067,7 @@ func GetNativeAudioCaptureEndpoints() ([]AudioEndpoint, error) {
 		uintptr(unsafe.Pointer(&buf[0])),
 		uintptr(len(buf)),
 	)
+	serviceMu.RUnlock()
 	if ret == 0 {
 		return []AudioEndpoint{}, nil
 	}
@@ -1045,18 +1086,19 @@ func GetNativeAudioCaptureEndpoints() ([]AudioEndpoint, error) {
 
 // GetNativeMicState reads the default microphone mute state and live peak meter value.
 func GetNativeMicState() MicState {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procGetNativeMicState == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return MicState{}
 	}
-	proc := procGetNativeMicState
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
+
+	if procGetNativeMicState == 0 {
+		return MicState{}
+	}
 
 	var muted int32
 	var peak float32
 	ret, _, _ := syscall.SyscallN(
-		proc,
+		procGetNativeMicState,
 		uintptr(unsafe.Pointer(&muted)),
 		uintptr(unsafe.Pointer(&peak)),
 	)
@@ -1071,14 +1113,15 @@ func GetNativeMicState() MicState {
 
 // ToggleNativeMicMute toggles the default microphone mute state.
 func ToggleNativeMicMute() bool {
-	serviceMu.Lock()
-	if !ensureDLLLoadedLocked() || procToggleNativeMicMute == 0 {
-		serviceMu.Unlock()
+	if !acquireDLLRLock() {
 		return false
 	}
-	proc := procToggleNativeMicMute
-	serviceMu.Unlock()
+	defer serviceMu.RUnlock()
 
-	ret, _, _ := syscall.SyscallN(proc)
+	if procToggleNativeMicMute == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procToggleNativeMicMute)
 	return ret > 0
 }
