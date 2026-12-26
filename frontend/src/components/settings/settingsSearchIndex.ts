@@ -113,6 +113,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   // Updates
   { tabId: 'updates', labelKey: 'settings.updates_check_label', keywords: 'update version check download' },
   { tabId: 'updates', labelKey: 'settings.updates_channel_label', keywords: 'update channel stable preview beta' },
+  { tabId: 'updates', labelKey: 'settings.updates_stats_label', keywords: 'anonymous usage stats telemetry privacy ping' },
 
   // About
   { tabId: 'about', labelKey: 'about.maintainers', keywords: 'about version credits maintainers contributors testers' }

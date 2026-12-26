@@ -7,7 +7,6 @@
   import { onMount, getContext } from 'svelte'
   import {
     ArrowUpRight,
-    BarChart3,
     ChevronDown,
     Scale,
     ShieldCheck,
@@ -17,17 +16,14 @@
     Mail
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
-  import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
-  import SettingItem from '../SettingItem.svelte'
   import appIcon from '@appicon-svg'
   import {
     tStore,
     type OverlayPageId,
     type FeedbackOverlayKind
   } from '../../../store'
-  import { anonymousStatsStore } from '../../../stores/settings'
   import {
     GetAppInfo,
     GetContributors
@@ -291,18 +287,6 @@
       </SettingActionButton>
     </div>
   </BentoCard>
-
-  <SettingItem
-    label={$tStore('about.telemetry_title')}
-    description={$tStore('about.telemetry_desc')}
-    icon={BarChart3}
-    badgeColor="surface"
-  >
-    <ToggleSwitch
-      bind:checked={$anonymousStatsStore}
-      ariaLabel={$tStore('about.telemetry_title')}
-    />
-  </SettingItem>
 
   <!-- Maintainers, Contributors, and Testers -->
   {#snippet creditList(items: ContributorItem[])}
