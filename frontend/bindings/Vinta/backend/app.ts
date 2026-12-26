@@ -1837,14 +1837,14 @@ export function SignOutGoogle(): $CancellablePromise<void> {
 }
 
 /**
- * SimulateDownloadCycle runs a simulated download progress ticker for offline test validation.
+ * SimulateDownloadCycle is a no-op outside devtest builds.
  */
 export function SimulateDownloadCycle(failChecksum: boolean): $CancellablePromise<void> {
     return $Call.ByID(2914287533, failChecksum);
 }
 
 /**
- * SimulateUpdateAvailable emits a simulated update payload for UI and lifecycle testing.
+ * SimulateUpdateAvailable is a no-op outside devtest builds.
  */
 export function SimulateUpdateAvailable(version: string, notes: string): $CancellablePromise<void> {
     return $Call.ByID(2832446087, version, notes);

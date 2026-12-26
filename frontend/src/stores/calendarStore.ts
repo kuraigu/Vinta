@@ -569,6 +569,29 @@ export function removeCalendarFeed(feedId: string) {
   }))
 }
 
+const ICAL_FETCH_TIMEOUT_MS = 10_000
+
+/**
+ * Fetches and parses a single iCal feed with a bounded abort timeout.
+ */
+async function fetchCalendarFeed(
+  feed: CalendarFeed
+): Promise<{ feedId: string; syncedAt: number; events: CalendarEvent[] }> {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), ICAL_FETCH_TIMEOUT_MS)
+  try {
+    const response = await fetch(feed.url, { signal: controller.signal })
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} ${response.statusText}`)
+    }
+    const text = await response.text()
+    const events = parseICSContent(text, feed)
+    return { feedId: feed.id, syncedAt: Date.now(), events }
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
 /**
  * Synchronizes all registered external feeds over HTTP/HTTPS.
  */
@@ -579,39 +602,46 @@ export async function syncAllCalendarFeeds() {
   calendarStore.update((s) => ({ ...s, isSyncing: true, lastSyncError: undefined }))
 
   try {
-    let allSyncedEvents: CalendarEvent[] = []
-    const updatedFeeds: CalendarFeed[] = []
+    const enabledFeeds = state.feeds.filter((feed) => feed.enabled)
+    const results = await Promise.allSettled(
+      enabledFeeds.map((feed) => fetchCalendarFeed(feed))
+    )
 
-    for (const feed of state.feeds) {
-      if (!feed.enabled) {
-        updatedFeeds.push(feed)
-        continue
-      }
+    const feedSyncTimes = new Map<string, number>()
+    const failedFeedIds = new Set<string>()
+    const allSyncedEvents: CalendarEvent[] = []
 
-      try {
-        const response = await fetch(feed.url)
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} ${response.statusText}`)
-        }
-        const text = await response.text()
-        const parsed = parseICSContent(text, feed)
-        allSyncedEvents = [...allSyncedEvents, ...parsed]
-        updatedFeeds.push({ ...feed, lastSyncedAt: Date.now() })
-      } catch (_err) {
-        updatedFeeds.push(feed)
+    results.forEach((result, index) => {
+      const feed = enabledFeeds[index]
+      if (result.status === 'fulfilled') {
+        feedSyncTimes.set(result.value.feedId, result.value.syncedAt)
+        allSyncedEvents.push(...result.value.events)
+      } else {
+        failedFeedIds.add(feed.id)
       }
-    }
+    })
 
     calendarStore.update((s) => {
-      const mergedSynced = preserveNotificationState(s.events, allSyncedEvents)
+      const activeFeedIds = new Set(s.feeds.map((f) => f.id))
+      const updatedFeeds = s.feeds.map((f) => {
+        const syncedAt = feedSyncTimes.get(f.id)
+        return syncedAt !== undefined ? { ...f, lastSyncedAt: syncedAt } : f
+      })
+      const validFreshEvents = allSyncedEvents.filter(
+        (e) => !e.feedId || activeFeedIds.has(e.feedId)
+      )
+      const mergedSynced = preserveNotificationState(s.events, validFreshEvents)
+      const retainedEvents = s.events.filter((e) => {
+        if (e.source !== 'synced') return true
+        return Boolean(
+          e.feedId && failedFeedIds.has(e.feedId) && activeFeedIds.has(e.feedId)
+        )
+      })
       return {
         ...s,
         feeds: updatedFeeds,
-        // Retain local, google, and holiday events while updating synced iCal ones
-        events: [
-          ...s.events.filter((e) => e.source !== 'synced'),
-          ...mergedSynced
-        ],
+        // Retain local, google, holiday, and temporarily failed feed events while updating synced iCal ones
+        events: [...retainedEvents, ...mergedSynced],
         isSyncing: false
       }
     })
@@ -1388,6 +1418,8 @@ function nextCalendarReminderTimestamp(nowMs: number): number {
   return next
 }
 
+const MAX_REMINDER_TIMEOUT_MS = 6 * 60 * 60 * 1000
+
 function syncReminderWatcherState(): void {
   if (reminderWatcherTimeout) {
     clearTimeout(reminderWatcherTimeout)
@@ -1399,7 +1431,10 @@ function syncReminderWatcherState(): void {
 
   const nowMs = Date.now()
   const nextMs = nextCalendarReminderTimestamp(nowMs)
-  const delay = Math.max(1000, nextMs - nowMs)
+  const rawDelay = Number.isFinite(nextMs)
+    ? nextMs - nowMs
+    : MAX_REMINDER_TIMEOUT_MS
+  const delay = Math.min(Math.max(1000, rawDelay), MAX_REMINDER_TIMEOUT_MS)
   reminderWatcherTimeout = setTimeout(() => {
     reminderWatcherTimeout = null
     checkCalendarEventReminders()
