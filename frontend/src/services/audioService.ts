@@ -6,7 +6,10 @@
  * and acoustic marimba) using the native Web Audio API without external audio assets.
  */
 
+const AUDIO_IDLE_SUSPEND_MS = 5_000
+
 let audioCtx: AudioContext | null = null
+let idleSuspendTimeoutId: ReturnType<typeof setTimeout> | null = null
 let gameModeAudioGuard: {
   shouldPauseSounds: () => boolean
   shouldSuppressTimers: () => boolean
@@ -19,7 +22,27 @@ export function setGameModeAudioGuard(guard: {
   gameModeAudioGuard = guard
 }
 
+function clearIdleSuspendTimer(): void {
+  if (idleSuspendTimeoutId !== null) {
+    clearTimeout(idleSuspendTimeoutId)
+    idleSuspendTimeoutId = null
+  }
+}
+
+function scheduleIdleSuspend(playbackDurationSec: number): void {
+  clearIdleSuspendTimer()
+  const delayMs = Math.ceil(playbackDurationSec * 1000) + AUDIO_IDLE_SUSPEND_MS
+  idleSuspendTimeoutId = setTimeout(() => {
+    idleSuspendTimeoutId = null
+    if (alarmChimeIntervalId !== undefined) return
+    if (audioCtx && audioCtx.state === 'running') {
+      void audioCtx.suspend().catch(() => {})
+    }
+  }, delayMs)
+}
+
 function getAudioContext(): AudioContext {
+  clearIdleSuspendTimer()
   if (!audioCtx) {
     const AudioContextClass =
       window.AudioContext ||
@@ -132,6 +155,7 @@ export function playNotifChime(volume = 0.8): void {
       overtoneOsc.start(startTime)
       overtoneOsc.stop(startTime + note.duration * 0.65)
     }
+    scheduleIdleSuspend(0.6)
   } catch {
     // Ignore audio playback errors if audio context is blocked
   }
@@ -190,6 +214,7 @@ export function playFocusChime(
       osc.start(startTime)
       osc.stop(startTime + t.duration)
     }
+    scheduleIdleSuspend(1.1)
   } catch {
     // Ignore audio context errors if playback is blocked
   }
@@ -422,6 +447,7 @@ export function playAlarmPreset(
         overtone.stop(st + bell.duration * 0.55)
       }
     }
+    scheduleIdleSuspend(1.4)
   } catch {
     // Ignore audio errors if audio context is blocked by browser
   }
@@ -486,5 +512,8 @@ export function stopAlarmRingingChime(): void {
   if (alarmChimeAutoStopTimeoutId !== undefined) {
     clearTimeout(alarmChimeAutoStopTimeoutId)
     alarmChimeAutoStopTimeoutId = undefined
+  }
+  if (audioCtx && audioCtx.state === 'running') {
+    scheduleIdleSuspend(1.4)
   }
 }
