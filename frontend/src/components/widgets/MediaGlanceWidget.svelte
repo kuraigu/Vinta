@@ -5,8 +5,10 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
+  import { Music } from 'lucide-svelte'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
+  import EmptyState from '../EmptyState.svelte'
   import MediaPlayer from '../MediaPlayer.svelte'
   import MediaPage, {
     config as mediaConfig
@@ -14,9 +16,14 @@
   import {
     globalMediaStore,
     pageVisibilityStore,
+    tStore,
     type IslandConfig,
     type WidgetSizePreset
   } from '../../store'
+
+  interface HomeCustomizeContext {
+    isCustomizing: () => boolean
+  }
 
   interface Props {
     size?: WidgetSizePreset
@@ -38,6 +45,11 @@
     getContext<
       (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
     >('navigate')
+
+  const homeCustomize = getContext<HomeCustomizeContext | undefined>(
+    'homeCustomize'
+  )
+  let isCustomizing = $derived(Boolean(homeCustomize?.isCustomizing()))
 
   let media = $derived($globalMediaStore)
   let hasMedia = $derived(
@@ -62,20 +74,35 @@
   }
 </script>
 
-{#if hasMedia}
+{#if hasMedia || isCustomizing}
   <WidgetFrame id="media" {size} {showMenuButton} {onreorder} {oncontextmenu}>
-    <BentoCard
-      variant="bento"
-      class="media-glance-card"
-      onclick={isMediaEnabled ? openMediaPage : undefined}
-    >
-      <MediaPlayer
-        expanded={false}
-        glanceMode={true}
-        {active}
-        widgetSize={size}
-      />
-    </BentoCard>
+    {#if hasMedia}
+      <BentoCard
+        variant="bento"
+        class="media-glance-card"
+        onclick={isMediaEnabled ? openMediaPage : undefined}
+      >
+        <MediaPlayer
+          expanded={false}
+          glanceMode={true}
+          {active}
+          widgetSize={size}
+        />
+      </BentoCard>
+    {:else}
+      <BentoCard
+        variant="bento"
+        class="media-glance-card media-glance-idle"
+        onclick={isMediaEnabled ? openMediaPage : undefined}
+      >
+        <EmptyState
+          icon={Music}
+          title={$tStore('widgets.media_empty_title')}
+          description={$tStore('widgets.media_empty_desc')}
+          seamless={true}
+        />
+      </BentoCard>
+    {/if}
   </WidgetFrame>
 {/if}
 

@@ -7,6 +7,8 @@
   gap: 10px;
   padding: 12px 14px;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
 }
 
 :global(.gaming-glance-card.is-disabled) {
@@ -163,6 +165,12 @@
   justify-content: space-between;
   gap: 4px;
   flex: 1;
+  min-width: 0;
+}
+
+:global([data-widget-size='1x1']) .stat-item {
+  min-width: 0;
+  flex: 1;
 }
 
 :global([data-widget-size='1x1']) .ring-container {
@@ -172,6 +180,37 @@
 
 :global([data-widget-size='1x1']) .value {
   font-size: 10px;
+}
+
+:global([data-widget-size='1x2']) .gaming-rings-row {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+}
+
+:global([data-widget-size='1x2']) .stat-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+:global([data-widget-size='1x2']) .ring-container {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+:global([data-widget-size='1x2']) .value {
+  font-size: 10px;
+}
+
+:global([data-widget-size='1x2']) .label {
+  font-size: 11px;
 }
 
 :global([data-widget-size='2x2']) .gaming-rings-row {
@@ -186,6 +225,49 @@
 
 :global([data-widget-size='2x2']) .value {
   font-size: 12px;
+}
+
+@container (max-width: 175px) {
+  :global(.gaming-glance-card) {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  :global([data-widget-size='1x1']) .gaming-rings-row {
+    gap: 3px;
+  }
+
+  :global([data-widget-size='1x1']) .stat-item {
+    gap: 3px;
+  }
+
+  :global([data-widget-size='1x1']) .ring-container {
+    width: 34px;
+    height: 34px;
+  }
+
+  :global([data-widget-size='1x1']) .value {
+    font-size: 9px;
+  }
+
+  :global([data-widget-size='1x1']) .label {
+    font-size: 9px;
+  }
+}
+
+@container (max-width: 135px) {
+  :global(.gaming-glance-card) {
+    padding: 8px;
+  }
+
+  :global([data-widget-size='1x1']) .ring-container {
+    width: 30px;
+    height: 30px;
+  }
+
+  :global([data-widget-size='1x1']) .value {
+    font-size: 8.5px;
+  }
 }
 
 :global(html[data-low-spec='true']) :global(.gaming-glance-card) :global(.glance-nav-chevron) {

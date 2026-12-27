@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { ChevronRight, Gamepad2, Gauge, Zap } from 'lucide-svelte'
+  import { Activity, ChevronRight, Gauge, Zap } from 'lucide-svelte'
   import {
     systemTelemetryStore,
     subscribeToTelemetry
@@ -102,11 +102,11 @@
   >
     <div class="gaming-glance-header">
       <div class="gaming-glance-title-group">
-        <IconBadge icon={Gamepad2} color="surface" size="sm" />
+        <IconBadge icon={Activity} color="surface" size="sm" />
         <span class="gaming-glance-title">
           {isGamingActive && $gamingStateStore.appName
             ? $gamingStateStore.appName
-            : $tStore('gamemode.title')}
+            : $tStore('widgets.system_stats_title')}
         </span>
       </div>
       <div class="gaming-glance-actions">
