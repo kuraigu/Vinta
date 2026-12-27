@@ -7,27 +7,25 @@
  * is hidden from the Dock or Apps launcher.
  */
 
-import {
-  Clock,
-  BatteryCharging,
-  Wifi,
-  CloudSun,
-  Compass,
-  Calendar,
-  ToggleRight,
-  GraduationCap,
-  ListChecks,
-  FileText,
-  ClipboardList,
-  Timer,
-  FolderInput,
-  NotebookPen,
-  Music,
-  Sliders,
-  Activity,
-  Gauge,
-  Terminal
-} from 'lucide-svelte'
+import Clock from '~icons/fluent/clock-20-filled'
+import BatteryCharging from '~icons/fluent/battery-charge-20-filled'
+import Wifi from '~icons/fluent/wifi-1-20-filled'
+import CloudSun from '~icons/fluent/weather-partly-cloudy-day-20-filled'
+import Compass from '~icons/fluent/compass-northwest-20-filled'
+import Calendar from '~icons/fluent/calendar-20-filled'
+import ToggleRight from '~icons/fluent/toggle-right-20-filled'
+import GraduationCap from '~icons/fluent/hat-graduation-20-filled'
+import ListChecks from '~icons/fluent/task-list-square-ltr-20-filled'
+import FileText from '~icons/fluent/document-text-20-filled'
+import ClipboardList from '~icons/fluent/clipboard-20-filled'
+import Timer from '~icons/fluent/timer-20-filled'
+import FolderInput from '~icons/fluent/folder-20-filled'
+import NotebookPen from '~icons/fluent/note-edit-20-filled'
+import Music from '~icons/fluent/music-note-1-20-filled'
+import Sliders from '~icons/fluent/options-20-filled'
+import Activity from '~icons/fluent/pulse-20-filled'
+import Gauge from '~icons/fluent/top-speed-20-filled'
+import Terminal from '~icons/fluent/code-20-filled'
 import type {
   HomeLayoutPreset,
   HomeWidgetsVisibility,

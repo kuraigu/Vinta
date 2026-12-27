@@ -6,9 +6,9 @@
 <script lang="ts">
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
-  import AnnouncementGlance from '../AnnouncementGlance.svelte'
-  import NotificationGlance from '../NotificationGlance.svelte'
-  import CalendarGlance from '../CalendarGlance.svelte'
+  import AnnouncementGlance from './AnnouncementGlance.svelte'
+  import NotificationGlance from './NotificationGlance.svelte'
+  import CalendarGlance from './CalendarGlance.svelte'
   import type { WidgetSizePreset } from '../../stores/settings'
 
   interface Props {

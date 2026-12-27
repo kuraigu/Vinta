@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
-  import { GraduationCap, ChevronRight } from 'lucide-svelte'
+  import { ChevronRight } from 'lucide-svelte'
+  import GraduationCap from '~icons/fluent/hat-graduation-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'

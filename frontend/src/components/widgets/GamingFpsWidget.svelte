@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { ChevronRight, Gauge } from 'lucide-svelte'
+  import { ChevronRight } from 'lucide-svelte'
+  import Gauge from '~icons/fluent/top-speed-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
@@ -102,7 +103,7 @@
       <div class="optin-body">
         {#if !isGamingActive}
           <div class="fps-idle-state">
-            <Gauge size={14} />
+            <Gauge width={14} height={14} />
             <span>{$tStore('widgets.gaming_fps_idle')}</span>
           </div>
         {:else}

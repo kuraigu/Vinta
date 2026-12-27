@@ -4,11 +4,11 @@
   shown when a list or feed has no items.
 -->
 <script lang="ts">
-  import type { ComponentType } from 'svelte'
+  import type { Component, ComponentType } from 'svelte'
 
   interface Props {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon?: ComponentType<any>
+    icon?: Component<any> | ComponentType<any>
     title: string
     description?: string
     actionLabel?: string

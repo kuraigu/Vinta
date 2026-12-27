@@ -7,11 +7,11 @@
   import {
     Bell,
     ChevronRight,
-    Hourglass,
     Pause,
     Play,
     RotateCcw
   } from 'lucide-svelte'
+  import Hourglass from '~icons/fluent/timer-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'

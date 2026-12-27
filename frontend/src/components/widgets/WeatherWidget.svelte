@@ -3,7 +3,7 @@
   @description Anchored Home weather hero widget with `data-vinta-widget="weather"` scoping.
 -->
 <script lang="ts">
-  import WeatherGlance from '../WeatherGlance.svelte'
+  import WeatherGlance from './WeatherGlance.svelte'
 
   interface Props {
     salutation?: string

@@ -5,10 +5,11 @@
 -->
 <script lang="ts">
   import { onMount, getContext } from 'svelte'
-  import { Bug, ChevronRight, Lightbulb, Megaphone, RefreshCw } from 'lucide-svelte'
-  import BentoCard from './BentoCard.svelte'
-  import IconBadge from './IconBadge.svelte'
-  import SettingActionButton from './settings/SettingActionButton.svelte'
+  import { Bug, ChevronRight, Lightbulb, RefreshCw } from 'lucide-svelte'
+  import Megaphone from '~icons/fluent/megaphone-loud-20-filled'
+  import BentoCard from '../BentoCard.svelte'
+  import IconBadge from '../IconBadge.svelte'
+  import SettingActionButton from '../settings/SettingActionButton.svelte'
   import {
     getCachedAnnouncements,
     getDeveloperAnnouncements,
@@ -19,8 +20,8 @@
     extractFirstAnnouncementImage,
     formatRelativeAnnouncementDate,
     type AnnouncementItem
-  } from '../services/announcementsService'
-  import { tStore, type FeedbackOverlayKind, type OverlayPageId } from '../store'
+  } from '../../services/announcementsService'
+  import { tStore, type FeedbackOverlayKind, type OverlayPageId } from '../../store'
 
   let {
     onClick
