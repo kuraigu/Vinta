@@ -781,9 +781,17 @@
     const isTargetNotif =
       config === notifConfig ||
       (config === islandConfig && activePage === Notification)
+    const isTargetOnboarding =
+      config === onboardingConfig ||
+      (config === islandConfig && isOnboardingActive)
 
     const effectiveConfig =
-      !isExp && !isHid && !isTargetHome && !isTargetMedia && !isTargetNotif
+      !isExp &&
+      !isHid &&
+      !isTargetHome &&
+      !isTargetMedia &&
+      !isTargetNotif &&
+      !isTargetOnboarding
         ? getFallbackPage().config
         : config
 
@@ -1450,14 +1458,20 @@
       collapseOnOverlayClose = false
     }
     if (page === HomePage && isOnboardingActive) {
-      hasCompletedOnboardingStore.set(true)
-      try {
-        localStorage.setItem(
-          'vinta_has_completed_onboarding',
-          JSON.stringify(true)
-        )
-      } catch {}
-      syncSettingsToDisk(true)
+      if (!$hasCompletedOnboardingStore && onboardingComponent) {
+        page = onboardingComponent
+        pageConfig = onboardingConfig
+      } else {
+        hasCompletedOnboardingStore.set(true)
+        try {
+          localStorage.setItem(
+            'vinta_has_completed_onboarding',
+            JSON.stringify(true)
+          )
+          localStorage.removeItem('vinta_onboarding_step')
+        } catch {}
+        syncSettingsToDisk(true)
+      }
     } else if (
       !$hasCompletedOnboardingStore &&
       page !== onboardingComponent &&
