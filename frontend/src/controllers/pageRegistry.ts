@@ -15,6 +15,7 @@ import FolderDown from '~icons/fluent/folder-24-filled'
 import Gamepad2 from '~icons/fluent/games-24-filled'
 import Globe from '~icons/fluent/globe-24-filled'
 import GraduationCap from '~icons/fluent/hat-graduation-24-filled'
+import KeyboardIcon from '~icons/fluent/keyboard-24-filled'
 import ListChecks from '~icons/fluent/task-list-square-ltr-24-filled'
 import Music from '~icons/fluent/music-note-1-24-filled'
 import Settings from '~icons/fluent/settings-24-filled'
@@ -69,6 +70,9 @@ import GameModePage, {
 import AudioMixerPage, {
   config as audioMixerConfig
 } from '../pages/AudioMixerPage.svelte'
+import KeyboardSoundsPage, {
+  config as keyboardSoundsConfig
+} from '../pages/KeyboardSoundsPage.svelte'
 
 export const PAGE_MAPPINGS: Record<
   string,
@@ -93,7 +97,8 @@ export const PAGE_MAPPINGS: Record<
   webapps: { page: WebAppPage, config: webAppConfig },
   devhub: { page: DevHubPage, config: devHubConfig },
   gamemode: { page: GameModePage, config: gameModeConfig },
-  audiomixer: { page: AudioMixerPage, config: audioMixerConfig }
+  audiomixer: { page: AudioMixerPage, config: audioMixerConfig },
+  keyboardsounds: { page: KeyboardSoundsPage, config: keyboardSoundsConfig }
 }
 
 export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
@@ -116,7 +121,8 @@ export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [ActionCenterPage, 'actioncenter'],
   [DevHubPage, 'devhub'],
   [GameModePage, 'gamemode'],
-  [AudioMixerPage, 'audiomixer']
+  [AudioMixerPage, 'audiomixer'],
+  [KeyboardSoundsPage, 'keyboardsounds']
 ])
 
 export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
@@ -139,7 +145,8 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
   [ActionCenterPage, 'actioncenter'],
   [DevHubPage, 'devhub'],
   [GameModePage, 'gamemode'],
-  [AudioMixerPage, 'audiomixer']
+  [AudioMixerPage, 'audiomixer'],
+  [KeyboardSoundsPage, 'keyboardsounds']
 ])
 
 export interface PageMeta {
@@ -311,6 +318,16 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
     icon: SlidersHorizontal,
     pinKey: 'audiomixer',
     visibilityKey: 'audiomixer',
+    dockDynamic: true
+  },
+  {
+    id: 'keyboardsounds',
+    page: KeyboardSoundsPage,
+    config: keyboardSoundsConfig,
+    labelKey: 'apps.keyboardsounds_name',
+    icon: KeyboardIcon,
+    pinKey: 'keyboardsounds',
+    visibilityKey: 'keyboardsounds',
     dockDynamic: true
   }
 ]

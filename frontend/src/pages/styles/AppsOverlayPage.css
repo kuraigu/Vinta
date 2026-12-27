@@ -251,6 +251,11 @@
   color: var(--vinta-text-muted);
 }
 
+:global(.app-tile.app-keyboardsounds .tile-icon-box) {
+  background: var(--vinta-agenda-purple-bg, var(--vinta-accent-purple));
+  --glow-color: color-mix(in srgb, var(--vinta-accent-purple) 45%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .launcher-rescan-btn.is-spinning :global(svg) {
     animation: none;

@@ -1,0 +1,79 @@
+.kbd-pack-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-inline-size: 0;
+}
+
+.kbd-pack-select {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kbd-preview-btn,
+.kbd-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--vinta-item-bg);
+  border: 1px solid var(--vinta-border);
+  color: var(--vinta-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    transform var(--vinta-duration-fast, 150ms) var(--vinta-ease-out, ease),
+    opacity var(--vinta-duration-fast, 150ms) var(--vinta-ease-out, ease);
+}
+
+.kbd-preview-btn {
+  padding: 0 12px;
+}
+
+.kbd-delete-btn {
+  width: 32px;
+  padding: 0;
+  color: var(--vinta-text-secondary);
+}
+
+.kbd-preview-btn:hover {
+  background: var(--vinta-contrast-hover);
+}
+
+.kbd-delete-btn:hover {
+  background: var(--vinta-danger-muted, var(--vinta-contrast-hover));
+  color: var(--vinta-danger, var(--vinta-text-primary));
+}
+
+.kbd-preview-btn:active,
+.kbd-delete-btn:active {
+  transform: var(--vinta-btn-active-transform, scale(0.97));
+}
+
+.kbd-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kbd-preview-btn,
+  .kbd-delete-btn {
+    transition: none;
+  }
+}
+
+:global(html[data-low-spec='true']) .kbd-preview-btn,
+:global(html[data-low-spec='true']) .kbd-delete-btn {
+  transition: none;
+}

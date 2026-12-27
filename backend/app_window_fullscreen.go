@@ -21,7 +21,80 @@ import (
 var (
 	procGetCurrentThreadID = kernel32.NewProc("GetCurrentThreadId")
 	procPostThreadMessageW = user32.NewProc("PostThreadMessageW")
+	procGetRawInputData    = user32.NewProc("GetRawInputData")
 )
+
+const (
+	wmAppToggleKbdRawInput = 0x8001 // WM_APP + 1
+	ridInput               = 0x10000003
+	rimTypeMouse           = 0
+	rimTypeKeyboard        = 1
+	riKeyBreak             = 0x0001
+	ridevRemove            = 0x00000001
+	ridevInputSinkFlag     = 0x00000100
+)
+
+type rawInputHeader struct {
+	Type   uint32
+	Size   uint32
+	Device uintptr
+	WParam uintptr
+}
+
+type rawKeyboard struct {
+	MakeCode         uint16
+	Flags            uint16
+	Reserved         uint16
+	VKey             uint16
+	Message          uint32
+	ExtraInformation uint32
+}
+
+type rawInputKeyboard struct {
+	Header   rawInputHeader
+	Keyboard rawKeyboard
+}
+
+func registerKeyboardRawInput(hwnd uintptr, enabled bool) {
+	if procRegisterRawInputDevices.Find() != nil {
+		return
+	}
+	type rawInputDevice struct {
+		UsagePage uint16
+		Usage     uint16
+		Flags     uint32
+		Target    uintptr
+	}
+	rid := rawInputDevice{
+		UsagePage: 0x01,
+		Usage:     0x06,
+	}
+	if enabled {
+		if hwnd == 0 {
+			return
+		}
+		rid.Flags = ridevInputSinkFlag
+		rid.Target = hwnd
+	} else {
+		rid.Flags = ridevRemove
+		rid.Target = 0
+	}
+	_, _, _ = procRegisterRawInputDevices.Call(
+		uintptr(unsafe.Pointer(&rid)), 1, unsafe.Sizeof(rid),
+	)
+}
+
+func (a *App) setKeyboardRawInputEnabled(enabled bool) {
+	hwnd := a.displayListenerHwnd.Load()
+	if hwnd == 0 || procPostMessageW.Find() != nil {
+		return
+	}
+	var wp uintptr
+	if enabled {
+		wp = 1
+	}
+	_, _, _ = procPostMessageW.Call(hwnd, wmAppToggleKbdRawInput, wp, 0)
+}
 
 func isDesktopOrShell(hwnd uintptr) bool {
 	if hwnd == 0 {
@@ -475,6 +548,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		}
 		gamingActive = active
 		gamingSig = sig
+		a.gamingActive.Store(active)
 		if app := application.Get(); app != nil && services.IsFrontendReady() {
 			app.Event.Emit("vinta:gaming-state", map[string]interface{}{
 				"active":  active,
@@ -953,7 +1027,35 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 		wndProc := syscall.NewCallback(func(h uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 			switch msg {
 			case wmInput:
-				a.requestHitTestReconcile()
+				if procGetRawInputData.Find() == nil {
+					var rawBuf [8]uint64
+					cbSize := uint32(unsafe.Sizeof(rawBuf))
+					ret, _, _ := procGetRawInputData.Call(
+						lParam,
+						ridInput,
+						uintptr(unsafe.Pointer(&rawBuf[0])),
+						uintptr(unsafe.Pointer(&cbSize)),
+						unsafe.Sizeof(rawInputHeader{}),
+					)
+					if ret != ^uintptr(0) && ret >= unsafe.Sizeof(rawInputHeader{}) {
+						hdr := (*rawInputHeader)(unsafe.Pointer(&rawBuf[0]))
+						switch hdr.Type {
+						case rimTypeMouse:
+							a.requestHitTestReconcile()
+						case rimTypeKeyboard:
+							if ret >= unsafe.Sizeof(rawInputKeyboard{}) {
+								rk := (*rawInputKeyboard)(unsafe.Pointer(&rawBuf[0]))
+								isKeyUp := (rk.Keyboard.Flags & riKeyBreak) != 0
+								a.handleRawKeyboardSound(int(rk.Keyboard.MakeCode), isKeyUp)
+							}
+						}
+					}
+				} else {
+					a.requestHitTestReconcile()
+				}
+			case wmAppToggleKbdRawInput:
+				registerKeyboardRawInput(h, wParam != 0)
+				return 0
 			case wmDisplayChange:
 				InvalidateDisplayCache()
 				time.AfterFunc(120*time.Millisecond, evaluateForegroundState)
@@ -993,6 +1095,7 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 				0, 0, 0, 0, 0, 0, 0, 0,
 			)
 			if listenerHwnd != 0 && procRegisterRawInputDevices.Find() == nil {
+				a.displayListenerHwnd.Store(listenerHwnd)
 				type rawInputDevice struct {
 					UsagePage uint16
 					Usage     uint16
@@ -1012,11 +1115,16 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 					a.rawInputRegistered = true
 					a.pillHitMu.Unlock()
 				}
+				if a.isKeyboardSoundEnabled() {
+					registerKeyboardRawInput(listenerHwnd, true)
+				}
 			}
 		}
 
 		defer func() {
+			a.displayListenerHwnd.Store(0)
 			if listenerHwnd != 0 {
+				registerKeyboardRawInput(0, false)
 				_, _, _ = procDestroyWindow.Call(listenerHwnd)
 			}
 			if hHook != 0 {

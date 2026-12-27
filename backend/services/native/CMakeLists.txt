@@ -23,6 +23,8 @@ add_library(vintaservices SHARED
     radio_service.h
     icon_service.cpp
     icon_service.h
+    keyboard_sound_service.cpp
+    keyboard_sound_service.h
     winrt_common.h
 )
 

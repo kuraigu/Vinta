@@ -23,6 +23,7 @@
     Terminal,
     Globe,
     Gamepad2,
+    Keyboard,
     SlidersHorizontal,
     ChevronDown,
     Clipboard,
@@ -79,6 +80,7 @@
     { id: 'devhub', labelKey: 'devhub.title', icon: Terminal },
     { id: 'gamemode', labelKey: 'gamemode.title', icon: Gamepad2 },
     { id: 'audiomixer', labelKey: 'mixer.title', icon: SlidersHorizontal },
+    { id: 'keyboardsounds', labelKey: 'apps.keyboardsounds_name', icon: Keyboard },
     { id: 'media', labelKey: 'settings.modules_now_playing', icon: Music }
   ]
   let pinnedDockCount = $derived(
@@ -360,6 +362,14 @@
         checked={$pageVisibilityStore.audiomixer !== false}
         onchange={() => togglePage('audiomixer')}
         ariaLabel={$tStore('mixer.title')}
+      />
+    </SettingItem>
+
+    <SettingItem label={$tStore('apps.keyboardsounds_name')} icon={Keyboard}>
+      <ToggleSwitch
+        checked={$pageVisibilityStore.keyboardsounds !== false}
+        onchange={() => togglePage('keyboardsounds')}
+        ariaLabel={$tStore('apps.keyboardsounds_name')}
       />
     </SettingItem>
   </BentoCard>

@@ -31,6 +31,7 @@ import GraduationCap from '~icons/fluent/hat-graduation-24-filled'
 import ListChecks from '~icons/fluent/task-list-square-ltr-24-filled'
 import Globe from '~icons/fluent/globe-24-filled'
 import Gamepad2 from '~icons/fluent/games-24-filled'
+import KeyboardIcon from '~icons/fluent/keyboard-24-filled'
 import Flame from '~icons/fluent/fire-24-filled'
 import AppWindow from '~icons/fluent/window-apps-24-filled'
 import Gauge from '~icons/fluent/top-speed-24-filled'
@@ -72,6 +73,9 @@ import ClipboardPage, {
 import CapturePage, {
   config as captureConfig
 } from '../../CapturePage.svelte'
+import KeyboardSoundsPage, {
+  config as keyboardSoundsConfig
+} from '../../KeyboardSoundsPage.svelte'
 import {
   appsOverlayTabStore,
   dndStore,
@@ -290,6 +294,15 @@ export function createBuiltInApps({
       icon: Camera,
       visibilityKey: 'audiomixer',
       action: () => navigateToTarget('audiomixer:camera', ctx)
+    },
+    {
+      id: 'keyboardsounds',
+      nameKey: 'apps.keyboardsounds_name',
+      descKey: 'apps.keyboardsounds_desc',
+      category: 'media',
+      icon: KeyboardIcon,
+      visibilityKey: 'keyboardsounds',
+      action: () => openWorkspace(KeyboardSoundsPage, keyboardSoundsConfig)
     },
     {
       id: 'notes',
