@@ -78,6 +78,12 @@ export interface HomeWidgetsVisibility {
   habits?: boolean
   pinnedNote?: boolean
   devhub?: boolean
+  quickClipboard?: boolean
+  activeTimer?: boolean
+  audioMiniMixer?: boolean
+  fileShelfDropzone?: boolean
+  quickScratchpad?: boolean
+  gamingFps?: boolean
 }
 
 export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
@@ -96,10 +102,16 @@ export const defaultHomeWidgetsVisibility: HomeWidgetsVisibility = {
   flashcards: true,
   habits: true,
   pinnedNote: true,
-  devhub: false
+  devhub: false,
+  quickClipboard: false,
+  activeTimer: false,
+  audioMiniMixer: false,
+  fileShelfDropzone: false,
+  quickScratchpad: false,
+  gamingFps: false
 }
 
-export type WidgetSizePreset = '1x1' | '1x2' | '2x1' | '2x2'
+export type WidgetSizePreset = '1x1' | '1x2' | '2x1' | '2x2' | '3x1'
 export type HomeLayoutPreset = 'balanced' | 'dense'
 
 export const defaultHomeWidgetsOrder: string[] = [
@@ -109,21 +121,30 @@ export const defaultHomeWidgetsOrder: string[] = [
   'flashcards',
   'habits',
   'pinnedNote',
+  'quickClipboard',
+  'activeTimer',
+  'audioMiniMixer',
+  'fileShelfDropzone',
+  'quickScratchpad',
   'gaming',
+  'gamingFps',
   'devhub'
 ]
 
 export const defaultHomeWidgetSizes: Record<string, WidgetSizePreset> = {
-  weather: '2x1',
   media: '2x1',
-  announcements: '2x1',
-  notifications: '2x1',
-  calendar: '2x1',
+  brief: '2x1',
   actionCenter: '2x1',
   flashcards: '1x1',
   habits: '1x1',
   pinnedNote: '2x1',
+  quickClipboard: '2x1',
+  activeTimer: '2x1',
+  audioMiniMixer: '2x1',
+  fileShelfDropzone: '2x1',
+  quickScratchpad: '2x1',
   gaming: '2x1',
+  gamingFps: '1x1',
   devhub: '2x1'
 }
 

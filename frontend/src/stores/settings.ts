@@ -715,7 +715,11 @@ export function moveHomeWidget(
 /**
  * Reorders a dragged Home Bento widget before or after a target widget ID.
  */
-export function reorderHomeWidgets(sourceId: string, targetId: string): void {
+export function reorderHomeWidgets(
+  sourceId: string,
+  targetId: string,
+  position?: 'before' | 'after'
+): void {
   if (!sourceId || !targetId || sourceId === targetId) return
   homeWidgetsOrderStore.update((prev) => {
     const order = normalizeHomeWidgetsOrder(prev)
@@ -724,6 +728,13 @@ export function reorderHomeWidgets(sourceId: string, targetId: string): void {
     if (fromIdx < 0 || toIdx < 0) return order
     const next = [...order]
     const [moved] = next.splice(fromIdx, 1)
+    if (position === 'before' || position === 'after') {
+      const targetAfterRemoval = next.indexOf(targetId)
+      const insertIdx =
+        position === 'after' ? targetAfterRemoval + 1 : targetAfterRemoval
+      next.splice(insertIdx, 0, moved)
+      return next
+    }
     next.splice(toIdx, 0, moved)
     return next
   })
@@ -1028,6 +1039,21 @@ export function calculateHomeExpandedHeight(
   // 8. Gaming widget glance card
   if (visibility.gaming || visibility.systemStats) {
     totalHeight += GAP + 128
+  }
+
+  // 8b. Opt-in modular widgets
+  const optInGridWidgets: Array<keyof HomeWidgetsVisibility> = [
+    'quickClipboard',
+    'activeTimer',
+    'audioMiniMixer',
+    'fileShelfDropzone',
+    'quickScratchpad',
+    'gamingFps'
+  ]
+  for (const key of optInGridWidgets) {
+    if (visibility[key]) {
+      totalHeight += GAP + 88
+    }
   }
 
   // 9. Studio Branding Footer ("Vinta by FreeMatrix Studios & Contributors")

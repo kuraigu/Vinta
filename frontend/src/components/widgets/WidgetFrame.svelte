@@ -1,13 +1,13 @@
 <!--
   @component WidgetFrame
-  @description Shared Home widget container providing Bento grid size presets (`1x1`, `2x1`, `2x2`),
-  `data-vinta-widget` theme hooks, CSS layout/style containment, and optional hover menu trigger.
+  @description Shared Home widget container providing Bento grid size presets (`1x1`, `1x2`, `2x1`, `2x2`, `3x1`),
+  `data-vinta-widget` theme hooks, CSS layout/style containment, keyboard/drag reordering, and Widget Options access.
 -->
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte'
   import { MoreHorizontal, GripVertical, EyeOff } from 'lucide-svelte'
   import { islandTooltip } from '../../services/islandTooltip'
-  import { tStore, type WidgetSizePreset } from '../../store'
+  import { moveHomeWidget, tStore, type WidgetSizePreset } from '../../store'
 
   interface HomeCustomizeContext {
     isCustomizing: () => boolean
@@ -21,7 +21,11 @@
     size?: WidgetSizePreset
     showMenuButton?: boolean
     reorderable?: boolean
-    onreorder?: (sourceId: string, targetId: string) => void
+    onreorder?: (
+      sourceId: string,
+      targetId: string,
+      position?: 'before' | 'after'
+    ) => void
     oncontextmenu?: (e: MouseEvent) => void
     children: Snippet
   }
@@ -46,7 +50,7 @@
 
   let frameEl = $state<HTMLDivElement | null>(null)
   let isDragging = $state(false)
-  let isDropTarget = $state(false)
+  let dropPosition = $state<'before' | 'after' | null>(null)
 
   function handleDragStart(e: DragEvent) {
     if (!reorderable || !onreorder) return
@@ -71,27 +75,49 @@
       if (e.dataTransfer) {
         e.dataTransfer.dropEffect = 'move'
       }
-      isDropTarget = true
+      if (frameEl) {
+        const rect = frameEl.getBoundingClientRect()
+        dropPosition =
+          e.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+      } else {
+        dropPosition = 'before'
+      }
     }
   }
 
-  function handleDragLeave() {
-    isDropTarget = false
+  function handleDragLeave(e: DragEvent) {
+    const related = e.relatedTarget as Node | null
+    if (related && frameEl?.contains(related)) return
+    dropPosition = null
   }
 
   function handleDrop(e: DragEvent) {
-    isDropTarget = false
+    const pos = dropPosition ?? undefined
+    dropPosition = null
     if (!reorderable || !onreorder) return
     const sourceId = e.dataTransfer?.getData('text/vinta-widget')
     if (sourceId && sourceId !== id) {
       e.preventDefault()
-      onreorder(sourceId, id)
+      onreorder(sourceId, id, pos)
     }
   }
 
   function handleDragEnd() {
     isDragging = false
-    isDropTarget = false
+    dropPosition = null
+  }
+
+  function handleDragKeyDown(e: KeyboardEvent) {
+    if (!reorderable) return
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault()
+      e.stopPropagation()
+      moveHomeWidget(id, 'up')
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      e.stopPropagation()
+      moveHomeWidget(id, 'down')
+    }
   }
 </script>
 
@@ -102,9 +128,10 @@
   class:has-drag-handle={canShowDragHandle}
   class:is-customizing={isCustomizing}
   class:is-dragging={isDragging}
-  class:is-drop-target={isDropTarget}
+  class:is-drop-target={dropPosition !== null}
   data-vinta-widget={id}
   data-widget-size={size}
+  data-drop-position={dropPosition ?? undefined}
   ondragover={handleDragOver}
   ondragleave={handleDragLeave}
   ondrop={handleDrop}
@@ -113,15 +140,22 @@
   {@render children()}
 
   {#if canShowDragHandle}
-    <span
+    <button
+      type="button"
       class="widget-drag-trigger no-swipe no-drag"
       draggable="true"
-      aria-label={$tStore('home.widget_move_up')}
+      aria-label={$tStore('home.widget_drag_handle')}
+      use:islandTooltip={{
+        text: $tStore('home.widget_drag_handle'),
+        position: 'top'
+      }}
+      onclick={(e) => e.stopPropagation()}
       ondragstart={handleDragStart}
       ondragend={handleDragEnd}
+      onkeydown={handleDragKeyDown}
     >
       <GripVertical size={14} strokeWidth={2.2} />
-    </span>
+    </button>
   {/if}
 
   {#if isCustomizing && homeCustomize}
@@ -130,6 +164,7 @@
         <button
           type="button"
           class="widget-customize-pill"
+          aria-label={$tStore('home.widget_options')}
           onclick={(e) => {
             e.stopPropagation()
             homeCustomize.cycleSize(id)
@@ -142,6 +177,26 @@
           <span>{size}</span>
         </button>
       {/if}
+
+      {#if oncontextmenu}
+        <button
+          type="button"
+          class="widget-customize-btn"
+          aria-label={$tStore('home.widget_options')}
+          use:islandTooltip={{
+            text: $tStore('home.widget_options'),
+            position: 'top'
+          }}
+          onmousedown={(e) => e.stopPropagation()}
+          onclick={(e) => {
+            e.stopPropagation()
+            oncontextmenu(e)
+          }}
+        >
+          <MoreHorizontal size={12} />
+        </button>
+      {/if}
+
       <button
         type="button"
         class="widget-customize-hide"

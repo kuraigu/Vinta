@@ -34,18 +34,6 @@
     Check,
     RotateCcw,
     Download,
-    CloudSun,
-    Compass,
-    Music,
-    Megaphone,
-    Bell,
-    Calendar,
-    ToggleRight,
-    GraduationCap,
-    ListChecks,
-    FileText,
-    Gamepad2,
-    Terminal,
     Columns2,
     Columns3
   } from 'lucide-svelte'
@@ -64,6 +52,20 @@
   import HabitsGlanceWidget from '../components/widgets/HabitsGlanceWidget.svelte'
   import PinnedNoteWidget from '../components/widgets/PinnedNoteWidget.svelte'
   import DevHubWidget from '../components/widgets/DevHubWidget.svelte'
+  import QuickClipboardWidget from '../components/widgets/QuickClipboardWidget.svelte'
+  import ActiveTimerWidget from '../components/widgets/ActiveTimerWidget.svelte'
+  import AudioMiniMixerWidget from '../components/widgets/AudioMiniMixerWidget.svelte'
+  import FileShelfDropzoneWidget from '../components/widgets/FileShelfDropzoneWidget.svelte'
+  import QuickScratchpadWidget from '../components/widgets/QuickScratchpadWidget.svelte'
+  import GamingFpsWidget from '../components/widgets/GamingFpsWidget.svelte'
+  import {
+    HOME_WIDGET_REGISTRY,
+    WIDGET_CATEGORIES,
+    getSupportedSizes,
+    isWidgetVisible,
+    setWidgetVisibility,
+    type WidgetCategory
+  } from '../components/widgets/widgetRegistry'
   import CustomContextMenu, {
     type ContextMenuItem
   } from '../components/CustomContextMenu.svelte'
@@ -250,22 +252,9 @@
   )
 
   let allHomeWidgetsDisabled = $derived(
-    !$homeWidgetsVisibilityStore.clock &&
-      !$homeWidgetsVisibilityStore.calendar &&
-      !$homeWidgetsVisibilityStore.weather &&
-      !$homeWidgetsVisibilityStore.battery &&
-      !$homeWidgetsVisibilityStore.wireless &&
-      !$homeWidgetsVisibilityStore.actionCenter &&
-      !$homeWidgetsVisibilityStore.gaming &&
-      !$homeWidgetsVisibilityStore.systemStats &&
-      $homeWidgetsVisibilityStore.spotlight === false &&
-      $homeWidgetsVisibilityStore.announcements === false &&
-      $homeWidgetsVisibilityStore.notifications === false &&
-      $homeWidgetsVisibilityStore.media === false &&
-      $homeWidgetsVisibilityStore.flashcards === false &&
-      $homeWidgetsVisibilityStore.habits === false &&
-      $homeWidgetsVisibilityStore.pinnedNote === false &&
-      !$homeWidgetsVisibilityStore.devhub
+    HOME_WIDGET_REGISTRY.every(
+      (w) => !isWidgetVisible(w.id, $homeWidgetsVisibilityStore)
+    )
   )
 
   const openOverlay =
@@ -285,27 +274,24 @@
     }
   }
 
-  const WIDGET_SUPPORTED_SIZES: Record<string, WidgetSizePreset[]> = {
-    brief: ['2x1', '2x2'],
-    media: ['1x1', '1x2', '2x1', '2x2'],
-    actionCenter: ['1x1', '1x2', '2x1'],
-    flashcards: ['1x1', '1x2', '2x1'],
-    habits: ['1x1', '1x2', '2x1'],
-    pinnedNote: ['1x1', '1x2', '2x1'],
-    gaming: ['1x1', '1x2', '2x1', '2x2'],
-    devhub: ['1x1', '1x2', '2x1']
-  }
-
   let isCustomizing = $state(false)
+  let pickerCategory = $state<'all' | WidgetCategory>('all')
+
+  let pickerWidgets = $derived(
+    pickerCategory === 'all'
+      ? HOME_WIDGET_REGISTRY
+      : HOME_WIDGET_REGISTRY.filter((w) => w.category === pickerCategory)
+  )
 
   $effect(function resetCustomizingOnCollapse() {
     if (!expanded) {
       isCustomizing = false
+      pickerCategory = 'all'
     }
   })
 
   function cycleWidgetSize(id: string) {
-    const allowed = WIDGET_SUPPORTED_SIZES[id] || ['2x1']
+    const allowed = getSupportedSizes(id, $homeLayoutPresetStore)
     if (allowed.length <= 1) return
     const current = getWidgetSize(id)
     const nextIdx = (allowed.indexOf(current) + 1) % allowed.length
@@ -313,30 +299,9 @@
   }
 
   function setHomeWidgetVisible(id: string, visible: boolean) {
-    if (id === 'brief') {
-      homeWidgetsVisibilityStore.update((vis) => ({
-        ...vis,
-        announcements: visible,
-        notifications: visible,
-        calendar: visible
-      }))
-      return
-    }
-    homeWidgetsVisibilityStore.update((vis) => ({
-      ...vis,
-      [id]: visible
-    }))
-  }
-
-  function isHomeWidgetVisible(id: string): boolean {
-    const vis = $homeWidgetsVisibilityStore
-    if (id === 'brief') {
-      return Boolean(vis.announcements !== false || vis.calendar || vis.notifications !== false)
-    }
-    if (id === 'media' || id === 'spotlight' || id === 'flashcards' || id === 'habits' || id === 'pinnedNote' || id === 'weather') {
-      return vis[id] !== false
-    }
-    return Boolean(vis[id as keyof typeof vis])
+    homeWidgetsVisibilityStore.update((vis) =>
+      setWidgetVisibility(vis, id, visible)
+    )
   }
 
   function resetHomeLayout() {
@@ -345,22 +310,6 @@
     homeWidgetsOrderStore.reset()
     homeLayoutPresetStore.reset()
   }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const HOME_SHELF_WIDGETS: { id: string; labelKey: string; icon: any }[] = [
-    { id: 'weather', labelKey: 'settings.modules_weather_forecast', icon: CloudSun },
-    { id: 'spotlight', labelKey: 'settings.modules_spotlight', icon: Compass },
-    { id: 'media', labelKey: 'settings.modules_now_playing', icon: Music },
-    { id: 'announcements', labelKey: 'settings.modules_announcements', icon: Megaphone },
-    { id: 'notifications', labelKey: 'settings.modules_notifications_glance', icon: Bell },
-    { id: 'calendar', labelKey: 'settings.modules_calendar_date', icon: Calendar },
-    { id: 'actionCenter', labelKey: 'settings.modules_action_glance', icon: ToggleRight },
-    { id: 'flashcards', labelKey: 'flashcards.title', icon: GraduationCap },
-    { id: 'habits', labelKey: 'habits.title', icon: ListChecks },
-    { id: 'pinnedNote', labelKey: 'apps.notes_name', icon: FileText },
-    { id: 'gaming', labelKey: 'gamemode.title', icon: Gamepad2 },
-    { id: 'devhub', labelKey: 'devhub.title', icon: Terminal }
-  ]
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const HOME_LAYOUT_PRESETS: { id: HomeLayoutPreset; labelKey: string; icon: any }[] = [
@@ -372,7 +321,8 @@
     isCustomizing: () => isCustomizing,
     cycleSize: (id: string) => cycleWidgetSize(id),
     hideWidget: (id: string) => setHomeWidgetVisible(id, false),
-    canResize: (id: string) => (WIDGET_SUPPORTED_SIZES[id]?.length ?? 0) > 1
+    canResize: (id: string) =>
+      getSupportedSizes(id, $homeLayoutPresetStore).length > 1
   })
 
   let ctxOpen = $state(false)
@@ -380,7 +330,7 @@
   let ctxWidgetId = $state<string | null>(null)
 
   function getWidgetSize(id: string): WidgetSizePreset {
-    const allowed = WIDGET_SUPPORTED_SIZES[id] || ['2x1']
+    const allowed = getSupportedSizes(id, $homeLayoutPresetStore)
     const saved = $homeWidgetSizesStore?.[id]
     if (saved && allowed.includes(saved)) {
       return saved
@@ -416,12 +366,13 @@
     const id = ctxWidgetId
     if (!id) return []
     const currentSize = getWidgetSize(id)
-    const allowed = WIDGET_SUPPORTED_SIZES[id] || ['2x1']
+    const allowed = getSupportedSizes(id, $homeLayoutPresetStore)
     const sizeLabels: Record<WidgetSizePreset, string> = {
       '1x1': $tStore('home.widget_size_1x1'),
       '1x2': $tStore('home.widget_size_1x2'),
       '2x1': $tStore('home.widget_size_2x1'),
-      '2x2': $tStore('home.widget_size_2x2')
+      '2x2': $tStore('home.widget_size_2x2'),
+      '3x1': $tStore('home.widget_size_3x1')
     }
     const items: ContextMenuItem[] = allowed.map((sz) => ({
       label: `${currentSize === sz ? '• ' : ''}${sizeLabels[sz]}`,
@@ -453,20 +404,15 @@
       )
     }
 
-    if (id !== 'brief') {
-      items.push(
-        { label: '', action: () => {}, divider: true },
-        {
-          label: $tStore('home.widget_hide'),
-          action: () => {
-            homeWidgetsVisibilityStore.update((vis) => ({
-              ...vis,
-              [id]: false
-            }))
-          }
+    items.push(
+      { label: '', action: () => {}, divider: true },
+      {
+        label: $tStore('home.widget_hide'),
+        action: () => {
+          setHomeWidgetVisible(id, false)
         }
-      )
-    }
+      }
+    )
     return items
   }
 
@@ -755,7 +701,7 @@
               </section>
             {/if}
 
-            <!-- Customize Toolbar & Inline Widget Shelf -->
+            <!-- Customize Toolbar & Widget Gallery Trigger -->
             <div class="home-customize-toolbar">
               {#if isCustomizing}
                 <div class="home-layout-pills" role="group" aria-label={$tStore('home.customize_btn')}>
@@ -808,25 +754,58 @@
             </div>
 
             {#if isCustomizing}
-              <div class="home-widget-shelf" role="group" aria-label={$tStore('home.customize_btn')}>
-                {#each HOME_SHELF_WIDGETS as w (w.id)}
-                  {@const active = isHomeWidgetVisible(w.id)}
-                  {@const WidgetIcon = w.icon}
+              <div
+                class="home-inline-picker"
+                aria-label={$tStore('home.gallery_title')}
+              >
+                <div
+                  class="home-picker-tabs no-swipe"
+                  role="tablist"
+                  aria-label={$tStore('home.gallery_title')}
+                >
                   <button
                     type="button"
-                    class="home-shelf-icon-btn"
-                    class:is-active={active}
-                    aria-pressed={active}
-                    aria-label={$tStore(w.labelKey)}
-                    use:islandTooltip={{
-                      text: $tStore(w.labelKey),
-                      position: 'top'
-                    }}
-                    onclick={() => setHomeWidgetVisible(w.id, !active)}
+                    role="tab"
+                    class="home-picker-tab"
+                    class:is-active={pickerCategory === 'all'}
+                    aria-selected={pickerCategory === 'all'}
+                    onclick={() => (pickerCategory = 'all')}
                   >
-                    <WidgetIcon size={14} aria-hidden="true" />
+                    {$tStore('common.all')}
                   </button>
-                {/each}
+                  {#each WIDGET_CATEGORIES as cat (cat.id)}
+                    <button
+                      type="button"
+                      role="tab"
+                      class="home-picker-tab"
+                      class:is-active={pickerCategory === cat.id}
+                      aria-selected={pickerCategory === cat.id}
+                      onclick={() => (pickerCategory = cat.id)}
+                    >
+                      {$tStore(cat.labelKey)}
+                    </button>
+                  {/each}
+                </div>
+
+                <div class="home-picker-chips" role="group">
+                  {#each pickerWidgets as widget (widget.id)}
+                    {@const active = isWidgetVisible(
+                      widget.id,
+                      $homeWidgetsVisibilityStore
+                    )}
+                    {@const WidgetIcon = widget.icon}
+                    <button
+                      type="button"
+                      class="home-picker-chip"
+                      class:is-active={active}
+                      aria-pressed={active}
+                      onclick={() => setHomeWidgetVisible(widget.id, !active)}
+                    >
+                      <WidgetIcon size={14} aria-hidden="true" />
+                      <span>{$tStore(widget.labelKey)}</span>
+                    </button>
+                  {/each}
+                </div>
               </div>
             {/if}
 
@@ -930,6 +909,60 @@
                       onreorder={reorderHomeWidgets}
                       oncontextmenu={(e) =>
                         handleWidgetContextMenu(e, 'devhub')}
+                    />
+                  {:else if widgetId === 'quickClipboard' && $homeWidgetsVisibilityStore.quickClipboard}
+                    <QuickClipboardWidget
+                      size={getWidgetSize('quickClipboard')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'quickClipboard')}
+                    />
+                  {:else if widgetId === 'activeTimer' && $homeWidgetsVisibilityStore.activeTimer}
+                    <ActiveTimerWidget
+                      size={getWidgetSize('activeTimer')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'activeTimer')}
+                    />
+                  {:else if widgetId === 'audioMiniMixer' && $homeWidgetsVisibilityStore.audioMiniMixer}
+                    <AudioMiniMixerWidget
+                      size={getWidgetSize('audioMiniMixer')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'audioMiniMixer')}
+                    />
+                  {:else if widgetId === 'fileShelfDropzone' && $homeWidgetsVisibilityStore.fileShelfDropzone}
+                    <FileShelfDropzoneWidget
+                      size={getWidgetSize('fileShelfDropzone')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'fileShelfDropzone')}
+                    />
+                  {:else if widgetId === 'quickScratchpad' && $homeWidgetsVisibilityStore.quickScratchpad}
+                    <QuickScratchpadWidget
+                      size={getWidgetSize('quickScratchpad')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'quickScratchpad')}
+                    />
+                  {:else if widgetId === 'gamingFps' && $homeWidgetsVisibilityStore.gamingFps}
+                    <GamingFpsWidget
+                      size={getWidgetSize('gamingFps')}
+                      active={expanded}
+                      showMenuButton={$homeWidgetMenuEnabledStore}
+                      onreorder={reorderHomeWidgets}
+                      oncontextmenu={(e) =>
+                        handleWidgetContextMenu(e, 'gamingFps')}
                     />
                   {/if}
                 {/each}

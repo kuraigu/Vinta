@@ -8,6 +8,7 @@
   import { FileText, Pin, ChevronRight } from 'lucide-svelte'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
+  import EmptyState from '../EmptyState.svelte'
   import IconBadge from '../IconBadge.svelte'
   import NotesPage, {
     config as notesConfig
@@ -168,11 +169,17 @@
         <ChevronRight size={14} class="glance-nav-chevron" />
       {/if}
     </div>
-    <p class="pn-preview">
-      {hasPinnedNote
-        ? notePreview || $tStore('notes.empty_note')
-        : $tStore('notes.pinned_home_empty')}
-    </p>
+    {#if hasPinnedNote}
+      <p class="pn-preview">
+        {notePreview || $tStore('notes.empty_note')}
+      </p>
+    {:else}
+      <EmptyState
+        icon={Pin}
+        title={$tStore('widgets.pinned_note_empty')}
+        seamless={true}
+      />
+    {/if}
   </BentoCard>
 </WidgetFrame>
 

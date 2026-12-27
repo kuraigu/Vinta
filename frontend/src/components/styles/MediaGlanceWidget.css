@@ -2,3 +2,35 @@
   padding: 0;
   overflow: hidden;
 }
+
+:global(.media-glance-idle) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+:global(.media-glance-idle) :global(.empty-state-container) {
+  padding: 6px 4px;
+}
+
+:global(.media-glance-idle) :global(.empty-state-icon) {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+}
+
+:global(.media-glance-idle) :global(.empty-state-icon svg) {
+  width: 16px;
+  height: 16px;
+}
+
+:global(.media-glance-idle) :global(.empty-state-title) {
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+:global(.media-glance-idle) :global(.empty-state-description) {
+  font-size: 11px;
+}

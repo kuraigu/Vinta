@@ -7,6 +7,7 @@
   import { ListChecks, ChevronRight, CheckCircle2, Circle } from 'lucide-svelte'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
+  import EmptyState from '../EmptyState.svelte'
   import IconBadge from '../IconBadge.svelte'
   import HabitsPage, {
     config as habitsConfig
@@ -56,11 +57,14 @@
 
   const canOpen = $derived($pageVisibilityStore.habits !== false)
   const today = $derived(getTodayDateKey())
-  const nextHabit = $derived(
-    $habitsStore.habits.find((h) => !isRoutineCompleteOnDate(h, today)) ??
-      $habitsStore.habits[0] ??
-      null
+  const orderedHabits = $derived([
+    ...$habitsStore.habits.filter((h) => !isRoutineCompleteOnDate(h, today)),
+    ...$habitsStore.habits.filter((h) => isRoutineCompleteOnDate(h, today))
+  ])
+  const maxVisibleHabits = $derived(
+    size === '1x2' || size === '2x1' || size === '2x2' || size === '3x1' ? 3 : 1
   )
+  const visibleHabits = $derived(orderedHabits.slice(0, maxVisibleHabits))
 
   function getBadgeLabel(habit: HabitItem): string {
     if (habit.type === 'value') {
@@ -126,25 +130,36 @@
       {/if}
     </div>
 
-    {#if nextHabit}
-      {@const isDone = isRoutineCompleteOnDate(nextHabit, today)}
-      <button
-        type="button"
-        class="hb-glance-quick"
-        onclick={(e) => handleQuickClick(e, nextHabit)}
-      >
-        {#if isDone}
-          <CheckCircle2 size={14} class="hb-glance-check done" />
-        {:else}
-          <Circle size={14} class="hb-glance-check" />
-        {/if}
-        <span class="hb-glance-habit">
-          {nextHabit.title}
-        </span>
-        <span class="hb-glance-count">
-          {getBadgeLabel(nextHabit)}
-        </span>
-      </button>
+    {#if visibleHabits.length > 0}
+      <div class="hb-glance-list">
+        {#each visibleHabits as habit (habit.id)}
+          {@const isDone = isRoutineCompleteOnDate(habit, today)}
+          <button
+            type="button"
+            class="hb-glance-quick"
+            onclick={(e) => handleQuickClick(e, habit)}
+          >
+            {#if isDone}
+              <CheckCircle2 size={14} class="hb-glance-check done" />
+            {:else}
+              <Circle size={14} class="hb-glance-check" />
+            {/if}
+            <span class="hb-glance-habit">
+              {habit.title}
+            </span>
+            <span class="hb-glance-count">
+              {getBadgeLabel(habit)}
+            </span>
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <EmptyState
+        icon={ListChecks}
+        title={$tStore('widgets.habits_empty_title')}
+        description={$tStore('widgets.habits_empty_desc')}
+        seamless={true}
+      />
     {/if}
   </BentoCard>
 </WidgetFrame>
