@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Bell, X } from 'lucide-svelte'
+  import { X } from 'lucide-svelte'
+  import Bell from '~icons/fluent/alert-20-filled'
   import {
     notifData,
     privacyModeStore,
@@ -13,19 +14,19 @@
     pageVisibilityStore,
     tStore,
     type IslandConfig
-  } from '../store'
-  import Notification, { config as notifConfig } from './Notification.svelte'
+  } from '../../store'
+  import Notification, { config as notifConfig } from '../Notification.svelte'
   import {
     nativeIconsStore,
     parseAumid,
     requestNativeAppIcon
-  } from '../services/iconService'
-  import { islandTooltip } from '../services/islandTooltip'
-  import BentoCard from './BentoCard.svelte'
+  } from '../../services/iconService'
+  import { islandTooltip } from '../../services/islandTooltip'
+  import BentoCard from '../BentoCard.svelte'
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
-  } from './notification/VintaNotifIconBadge.svelte'
-  import { getSenderAvatar } from '../stores/senderAvatarCache'
+  } from '../notification/VintaNotifIconBadge.svelte'
+  import { getSenderAvatar } from '../../stores/senderAvatarCache'
   import appIcon from '@appicon'
 
   const navigate =
@@ -202,10 +203,10 @@
                 }}
               />
               <div class="glance-fallback-icon" style="display: none;">
-                <Bell size={14} class="notif-brand-icon" />
+                <Bell width={14} height={14} class="notif-brand-icon" />
               </div>
             {:else}
-              <Bell size={14} class="notif-brand-icon" />
+              <Bell width={14} height={14} class="notif-brand-icon" />
             {/if}
           {/key}
         </div>

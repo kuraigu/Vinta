@@ -16,7 +16,7 @@
     pageVisibilityStore,
     tStore,
     type IslandConfig
-  } from '../store'
+  } from '../../store'
   import {
     fetchWeatherData,
     getCachedWeatherData,
@@ -25,14 +25,14 @@
     convertTemp,
     getWmoConditionKey,
     type WeatherData
-  } from '../services/weatherService'
+  } from '../../services/weatherService'
   import WeatherPage, {
     config as weatherPageConfig
-  } from '../pages/WeatherPage.svelte'
-  import WeatherAtmosphere from './WeatherAtmosphere.svelte'
+  } from '../../pages/WeatherPage.svelte'
+  import WeatherAtmosphere from '../WeatherAtmosphere.svelte'
   import WeatherArt, {
     type WeatherConditionType
-  } from '../illustrations/weather/WeatherArt.svelte'
+  } from '../../illustrations/weather/WeatherArt.svelte'
 
   const navigate =
     getContext<

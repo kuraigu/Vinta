@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { Check, Copy, NotebookPen, Trash2 } from 'lucide-svelte'
+  import { Check, Copy, Trash2 } from 'lucide-svelte'
+  import NotebookPen from '~icons/fluent/note-edit-20-filled'
   import { CopyShelfTextToClipboard } from '../../../bindings/Vinta/backend/app'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'

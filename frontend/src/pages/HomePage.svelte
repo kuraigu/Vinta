@@ -801,7 +801,7 @@
                       aria-pressed={active}
                       onclick={() => setHomeWidgetVisible(widget.id, !active)}
                     >
-                      <WidgetIcon size={14} aria-hidden="true" />
+                      <WidgetIcon width={14} height={14} aria-hidden="true" />
                       <span>{$tStore(widget.labelKey)}</span>
                     </button>
                   {/each}

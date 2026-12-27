@@ -5,7 +5,9 @@
 <script lang="ts">
   import { getContext, onMount, onDestroy } from 'svelte'
   import { Events } from '$lib/events'
-  import { FileText, Pin, ChevronRight } from 'lucide-svelte'
+  import { ChevronRight } from 'lucide-svelte'
+  import FileText from '~icons/fluent/document-text-20-filled'
+  import Pin from '~icons/fluent/pin-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import EmptyState from '../EmptyState.svelte'

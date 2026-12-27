@@ -5,18 +5,19 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Activity, ChevronRight, Gauge, Zap } from 'lucide-svelte'
+  import { ChevronRight, Gauge, Zap } from 'lucide-svelte'
+  import Activity from '~icons/fluent/pulse-20-filled'
   import {
     systemTelemetryStore,
     subscribeToTelemetry
-  } from '../stores/systemTelemetry'
-  import { islandTooltip } from '../services/islandTooltip'
-  import BentoCard from './BentoCard.svelte'
-  import IconBadge from './IconBadge.svelte'
+  } from '../../stores/systemTelemetry'
+  import { islandTooltip } from '../../services/islandTooltip'
+  import BentoCard from '../BentoCard.svelte'
+  import IconBadge from '../IconBadge.svelte'
   import GameModePage, {
     config as gameModeConfig
-  } from '../pages/GameModePage.svelte'
-  import { gameModeFpsStore } from '../stores/gameModeFps'
+  } from '../../pages/GameModePage.svelte'
+  import { gameModeFpsStore } from '../../stores/gameModeFps'
   import {
     effectiveLowSpecStore,
     gameModeEnabledStore,
@@ -24,7 +25,7 @@
     pageVisibilityStore,
     tStore,
     type IslandConfig
-  } from '../store'
+  } from '../../store'
 
   const navigate =
     getContext<

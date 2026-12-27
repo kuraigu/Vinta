@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import WidgetFrame from './WidgetFrame.svelte'
-  import GamingGlance from '../GamingGlance.svelte'
+  import GamingGlance from './GamingGlance.svelte'
   import type { WidgetSizePreset } from '../../stores/settings'
 
   interface Props {

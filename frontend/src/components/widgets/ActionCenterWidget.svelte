@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import WidgetFrame from './WidgetFrame.svelte'
-  import ActionCenterGlance from '../ActionCenterGlance.svelte'
+  import ActionCenterGlance from './ActionCenterGlance.svelte'
   import type { WidgetSizePreset } from '../../stores/settings'
 
   interface Props {

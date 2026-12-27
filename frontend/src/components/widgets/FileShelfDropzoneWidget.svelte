@@ -9,9 +9,9 @@
     ChevronRight,
     Copy,
     File,
-    Folder,
-    FolderDown
+    Folder
   } from 'lucide-svelte'
+  import FolderDown from '~icons/fluent/folder-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'

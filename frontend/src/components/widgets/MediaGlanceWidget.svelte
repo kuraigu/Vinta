@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { Music } from 'lucide-svelte'
+  import Music from '~icons/fluent/music-note-1-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import EmptyState from '../EmptyState.svelte'

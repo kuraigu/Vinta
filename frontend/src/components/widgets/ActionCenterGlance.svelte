@@ -6,7 +6,6 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import {
-    ToggleRight,
     Wifi,
     WifiOff,
     Bluetooth,
@@ -19,6 +18,7 @@
     Zap,
     ChevronRight
   } from 'lucide-svelte'
+  import ToggleRight from '~icons/fluent/toggle-right-20-filled'
   import {
     wirelessDataStore,
     batteryDataStore,
@@ -31,10 +31,10 @@
     type WirelessData,
     type BatteryData,
     type IslandConfig
-  } from '../store'
+  } from '../../store'
   import ActionCenterPage, {
     config as actionCenterConfig
-  } from '../pages/ActionCenterPage.svelte'
+  } from '../../pages/ActionCenterPage.svelte'
   import {
     SetWifiEnabled,
     SetBluetoothEnabled,
@@ -42,10 +42,10 @@
     SetBatterySaver,
     GetWirelessStatus,
     GetBatteryStatus
-  } from '../../bindings/Vinta/backend/app.js'
-  import { islandTooltip } from '../services/islandTooltip'
-  import BentoCard from './BentoCard.svelte'
-  import IconBadge from './IconBadge.svelte'
+  } from '../../../bindings/Vinta/backend/app.js'
+  import { islandTooltip } from '../../services/islandTooltip'
+  import BentoCard from '../BentoCard.svelte'
+  import IconBadge from '../IconBadge.svelte'
 
   const navigate =
     getContext<
