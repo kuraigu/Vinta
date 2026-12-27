@@ -88,7 +88,6 @@ export const PAGE_MAPPINGS: Record<
   clipboard: { page: ClipboardPage, config: clipboardConfig },
   capture: { page: CapturePage, config: captureConfig },
   actioncenter: { page: ActionCenterPage, config: actionCenterConfig },
-  performance: { page: GameModePage, config: gameModeConfig },
   flashcards: { page: FlashcardsPage, config: flashcardsConfig },
   habits: { page: HabitsPage, config: habitsConfig },
   webapps: { page: WebAppPage, config: webAppConfig },

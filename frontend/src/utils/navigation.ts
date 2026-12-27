@@ -27,9 +27,6 @@ import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
 import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
-import PerformancePage, {
-  config as performanceConfig
-} from '../pages/PerformancePage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../pages/GameModePage.svelte'
@@ -151,11 +148,6 @@ export const AppControls = {
   goWebApps: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
     navigate(WebAppPage, webAppConfig, true)
-  },
-
-  goPerformance: (navigate: NavFn, e?: Event) => {
-    if (e) e.stopPropagation()
-    navigate(PerformancePage, performanceConfig, true)
   },
 
   goAbout: (navigate: NavFn, e?: Event) => {

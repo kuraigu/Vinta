@@ -19,7 +19,6 @@ export const SPLIT_CAPABLE_PAGE_IDS = [
   'capture',
   'habits',
   'flashcards',
-  'performance',
   'webapps'
 ] as const
 

@@ -19,7 +19,6 @@ import CalendarIcon from '~icons/fluent/calendar-24-filled'
 import Clipboard from '~icons/fluent/clipboard-24-filled'
 import CloudSun from '~icons/fluent/weather-partly-cloudy-day-24-filled'
 import FolderDown from '~icons/fluent/folder-24-filled'
-import Activity from '~icons/fluent/pulse-24-filled'
 import Megaphone from '~icons/fluent/megaphone-24-filled'
 import ScrollText from '~icons/fluent/news-24-filled'
 import Terminal from '~icons/fluent/code-24-filled'
@@ -60,9 +59,6 @@ import WebAppPage, { config as webAppConfig } from '../../WebAppPage.svelte'
 import ActionCenterPage, {
   config as actionCenterConfig
 } from '../../ActionCenterPage.svelte'
-import PerformancePage, {
-  config as performanceConfig
-} from '../../PerformancePage.svelte'
 import FlashcardsPage, {
   config as flashcardsConfig
 } from '../../FlashcardsPage.svelte'
@@ -313,15 +309,6 @@ export function createBuiltInApps({
       badge: true,
       visibilityKey: 'notifications',
       action: () => navigateToTarget('notifications:notifications', ctx)
-    },
-    {
-      id: 'performance',
-      nameKey: 'apps.performance_name',
-      descKey: 'apps.performance_desc',
-      category: 'developer',
-      icon: Activity,
-      visibilityKey: 'performance',
-      action: () => openWorkspace(PerformancePage, performanceConfig)
     },
     {
       id: 'settings',

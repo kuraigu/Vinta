@@ -933,8 +933,6 @@
     "notes_desc": "Швидкі нотатки",
     "settings_name": "Налаштування",
     "settings_desc": "Налаштування",
-    "performance_name": "Статистика системи",
-    "performance_desc": "Показники CPU, RAM і GPU",
     "timer_name": "Таймер",
     "timer_desc": "Таймер, секундомір і Pomodoro",
     "pomodoro_name": "Pomodoro",
@@ -1300,20 +1298,6 @@
     "collapse_item": "Згорнути текст",
     "deleted_undo": "Deleted clipboard item",
     "cleared_undo": "Cleared {count} clipboard items"
-  },
-  "performance": {
-    "title": "Статистика системи",
-    "processor": "Процесор",
-    "memory": "Пам'ять",
-    "graphics": "Відеокарта",
-    "usage": "Завантаження",
-    "high": "Високе",
-    "moderate": "Помірне",
-    "normal": "Нормальне",
-    "gb_free": "Вільно {free} GB",
-    "engine_3d": "3D-рушій",
-    "active": "Активний",
-    "idle": "Очікування"
   },
   "release_notes": {
     "title": "Примітки до випуску",
@@ -1810,7 +1794,19 @@
     "mem_interval_desc": "Встановіть 0, щоб вимкнути запуск за розкладом.",
     "mem_interval_min": "{count}хв",
     "open_settings": "Системні налаштування",
-    "open_gaming_settings": "Ігрові налаштування"
+    "open_gaming_settings": "Ігрові налаштування",
+    "hud_session": "Session",
+    "hud_avg_fps": "Avg {fps} FPS",
+    "hud_peak_fps": "Peak {fps}",
+    "hud_fps": "FPS",
+    "hud_one_percent_low": "1% Low",
+    "hud_frametime": "Frametime",
+    "hud_hitches": "Hitches",
+    "hud_sparkline_fps_aria": "Live FPS history graph",
+    "hud_cpu": "CPU",
+    "hud_ram": "RAM",
+    "hud_gpu": "GPU",
+    "hud_p99_tooltip": "Avg {avg} ms · P99 {p99} ms"
   },
   "omni_search": {
     "placeholder": "Пошук програм, налаштувань або команд...",
