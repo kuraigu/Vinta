@@ -134,6 +134,11 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { tabId: 'updates', labelKey: 'settings.updates_channel_label', keywords: 'update channel stable preview beta' },
   { tabId: 'updates', labelKey: 'settings.updates_stats_label', keywords: 'anonymous usage stats telemetry privacy ping' },
 
+  // Legal & Privacy
+  { tabId: 'legal', labelKey: 'legal.tab_privacy', keywords: 'legal privacy policy data google oauth telemetry' },
+  { tabId: 'legal', labelKey: 'legal.tab_terms', keywords: 'legal terms of service tos agreement' },
+  { tabId: 'legal', labelKey: 'legal.tab_license', keywords: 'legal license mit open source copyright' },
+
   // About
   { tabId: 'about', labelKey: 'about.maintainers', keywords: 'about version credits maintainers contributors testers' }
 ]

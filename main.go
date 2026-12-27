@@ -32,6 +32,15 @@ var appIconPNG []byte
 //go:embed docs/CONTRIBUTORS.md
 var contributorsMD string
 
+//go:embed PRIVACY.md
+var privacyMD string
+
+//go:embed TERMS.md
+var termsMD string
+
+//go:embed LICENSE
+var licenseText string
+
 func main() {
 	// Ensure panic recovery is always first in the defer stack
 	defer backend.SetupPanicRecovery()
@@ -52,6 +61,7 @@ func main() {
 	}
 
 	backend.SetEmbeddedContributors(contributorsMD)
+	backend.SetEmbeddedLegalDocs(privacyMD, termsMD, licenseText)
 
 	// Initialize AppData icon asset safely
 	appData := os.Getenv("APPDATA")

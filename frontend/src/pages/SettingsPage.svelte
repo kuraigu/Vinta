@@ -43,6 +43,7 @@
   import DeveloperTab from '../components/settings/tabs/DeveloperTab.svelte'
   import SystemTab from '../components/settings/tabs/SystemTab.svelte'
   import UpdatesTab from '../components/settings/tabs/UpdatesTab.svelte'
+  import LegalTab from '../components/settings/tabs/LegalTab.svelte'
   import AboutTab from '../components/settings/tabs/AboutTab.svelte'
   import { activeSettingsTabStore, tStore } from '../store'
 
@@ -163,6 +164,8 @@
                 <SystemTab />
               {:else if activeTab === 'updates'}
                 <UpdatesTab />
+              {:else if activeTab === 'legal'}
+                <LegalTab />
               {:else if activeTab === 'about'}
                 <AboutTab />
               {/if}

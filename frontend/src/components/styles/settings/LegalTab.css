@@ -1,0 +1,44 @@
+/* ============================================================================
+   LegalTab Stylesheet
+   ============================================================================ */
+
+.setting-group.legal-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legal-header-row {
+  display: flex;
+  width: 100%;
+  min-inline-size: 0;
+}
+
+:global(.vinta-bento-card.legal-doc-card) {
+  padding: 14px 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.legal-status-text {
+  font-size: 12px;
+  color: var(--vinta-text-muted);
+  padding: 12px 0;
+  text-align: center;
+}
+
+.legal-license-text {
+  margin: 0;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--vinta-text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.legal-footer-row {
+  display: flex;
+  width: 100%;
+}
