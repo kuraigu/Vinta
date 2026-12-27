@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
+  import { get } from 'svelte/store'
   import { Events } from '$lib/events'
   import {
     Search,
@@ -32,7 +33,6 @@
   import ScrollView from '../../components/ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import {
-    GetInstalledWindowsApps,
     LaunchWindowsApp,
     CopyShelfTextToClipboard,
     RevealShelfFileInExplorer
@@ -51,6 +51,18 @@
     type AppCategory,
     type DesktopAppItem
   } from './apps/appsRegistry'
+  import {
+    desktopAppsStore,
+    desktopAppsLoadedStore,
+    desktopAppsLoadingStore,
+    loadDesktopApps,
+    prewarmDesktopApps,
+    ensureDesktopAppsEventSubscription,
+    getDesktopAppIconTarget,
+    getDesktopAppIconKey,
+    hasRequestedDesktopIcon,
+    markDesktopIconRequested
+  } from './apps/desktopAppsCache'
   import { ALL_PINNABLE_DOCK_PAGES } from '../../controllers/pageRegistry'
   import AppTileCard from './apps/AppTileCard.svelte'
   import {
@@ -97,16 +109,11 @@
 
   const DESKTOP_BATCH_SIZE = 35
   const DESKTOP_SEARCH_LIMIT = 25
-  const APPS_GRID_COLUMNS = 5
 
   let searchQuery = $state('')
   let selectedIndex = $state(-1)
-  let desktopApps = $state<DesktopAppItem[]>([])
-  let desktopLoading = $state(false)
-  let desktopLoaded = $state(false)
   let visibleDesktopCount = $state(DESKTOP_BATCH_SIZE)
   let desktopSentinelEl = $state<HTMLDivElement | null>(null)
-  const requestedDesktopIconKeys: Record<string, true> = {}
   let copiedMathFeedback = $state(false)
   let gridHostEl = $state<HTMLDivElement | null>(null)
   let searchInputRef = $state<{ focus: () => void } | null>(null)
@@ -123,30 +130,20 @@
     recordLauncherUsage(tileKey)
   }
 
-  async function loadDesktopApps(forceRefresh = false) {
-    if (desktopLoading) return
-    desktopLoading = true
-    try {
-      const list = await GetInstalledWindowsApps(forceRefresh)
-      if (Array.isArray(list)) {
-        desktopApps = list
-        desktopLoaded = true
-      }
-    } catch {
-      // ignore
-    } finally {
-      desktopLoading = false
-    }
-  }
-
   function ensureDesktopAppsLoaded() {
-    if ($appsOverlayTabStore === 'desktop' && !desktopLoaded && !desktopLoading) {
+    if (
+      $appsOverlayTabStore === 'desktop' &&
+      !$desktopAppsLoadedStore &&
+      !$desktopAppsLoadingStore
+    ) {
       void loadDesktopApps(false)
     }
   }
   $effect(ensureDesktopAppsLoaded)
 
   onMount(() => {
+    ensureDesktopAppsEventSubscription()
+
     const focusSearch = () => {
       selectedIndex = -1
       requestAnimationFrame(() => {
@@ -155,9 +152,32 @@
     }
     focusSearch()
 
+    let idleHandle: number | null = null
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null
+    const runPrewarm = () => {
+      prewarmDesktopApps(get(launcherPinnedIdsStore))
+    }
+    if (get(appsOverlayTabStore) === 'desktop') {
+      runPrewarm()
+    } else if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleHandle = window.requestIdleCallback(runPrewarm, { timeout: 1500 })
+    } else {
+      fallbackTimer = setTimeout(runPrewarm, 150)
+    }
+
     const unsubFocus = Events.OnGlobal('vinta:focus-apps-search', focusSearch)
     return () => {
       unsubFocus()
+      if (
+        idleHandle !== null &&
+        typeof window !== 'undefined' &&
+        'cancelIdleCallback' in window
+      ) {
+        window.cancelIdleCallback(idleHandle)
+      }
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer)
+      }
     }
   })
 
@@ -234,10 +254,12 @@
     if (isCommandMode || isWebSearchMode) return []
     const q = trimmedQuery.toLowerCase()
     const matches = !q
-      ? desktopApps
-      : desktopApps.filter((a) => a.name.toLowerCase().includes(q))
+      ? $desktopAppsStore
+      : $desktopAppsStore.filter((a) => a.name.toLowerCase().includes(q))
     return sortByPinAndUsage(matches, 'desktop:')
   })
+
+  const omniOffset = $derived(mathEvaluation ? 1 : 0)
 
   const pinnedSet = $derived(new Set($launcherPinnedIdsStore))
 
@@ -320,7 +342,7 @@
   })
 
   const visibleDesktopApps = $derived(
-    desktopApps.slice(0, visibleDesktopCount)
+    $desktopAppsStore.slice(0, visibleDesktopCount)
   )
 
   function resetDesktopBatchOnFilterOrTab() {
@@ -335,7 +357,7 @@
       $appsOverlayTabStore !== 'desktop' ||
       trimmedQuery.length > 0 ||
       !desktopSentinelEl ||
-      visibleDesktopCount >= desktopApps.length ||
+      visibleDesktopCount >= $desktopAppsStore.length ||
       typeof IntersectionObserver === 'undefined'
     ) {
       return
@@ -344,7 +366,7 @@
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           visibleDesktopCount = Math.min(
-            desktopApps.length,
+            $desktopAppsStore.length,
             visibleDesktopCount + DESKTOP_BATCH_SIZE
           )
         }
@@ -359,7 +381,7 @@
   const pinnedDesktop = $derived.by(() => {
     if (trimmedQuery) return []
     return sortByPinAndUsage(
-      desktopApps.filter((a) => pinnedSet.has(`desktop:${a.id}`)),
+      $desktopAppsStore.filter((a) => pinnedSet.has(`desktop:${a.id}`)),
       'desktop:'
     )
   })
@@ -367,7 +389,7 @@
   const recentDesktop = $derived.by(() => {
     if (trimmedQuery) return []
     return sortByPinAndUsage(
-      desktopApps.filter((a) => {
+      $desktopAppsStore.filter((a) => {
         const k = `desktop:${a.id}`
         return !pinnedSet.has(k) && ($launcherUsageStore[k]?.count ?? 0) > 0
       }),
@@ -387,15 +409,18 @@
     app.action()
   }
 
-  function getDesktopAppIconTarget(app: DesktopAppItem): string {
-    return app.appId || (app.kind === 'shortcut' ? app.target : '')
-  }
+  const desktopAppById = $derived.by(() => {
+    const map: Record<string, DesktopAppItem> = {}
+    for (const app of $desktopAppsStore) {
+      map[app.id] = app
+    }
+    return map
+  })
 
   const desktopIconKeyById = $derived.by(() => {
     const map: Record<string, string> = {}
-    for (const app of desktopApps) {
-      const target = getDesktopAppIconTarget(app)
-      map[app.id] = `${app.sourceApp.toLowerCase()}|${target.toLowerCase()}`
+    for (const app of $desktopAppsStore) {
+      map[app.id] = getDesktopAppIconKey(app)
     }
     return map
   })
@@ -405,45 +430,100 @@
     return (k && $nativeIconsStore[k]) || ''
   }
 
-  $effect(function prefetchDesktopIcons() {
-    if ($appsOverlayTabStore !== 'desktop') return
-    const rawCandidates = trimmedQuery
-      ? filteredDesktopApps.slice(0, DESKTOP_SEARCH_LIMIT)
-      : [...pinnedDesktop, ...recentDesktop, ...visibleDesktopApps]
-    const seenKeys: Record<string, true> = {}
-    const missing: DesktopAppItem[] = []
-    for (const app of rawCandidates) {
-      const k = desktopIconKeyById[app.id]
-      if (!k || seenKeys[k] || requestedDesktopIconKeys[k]) continue
-      seenKeys[k] = true
-      missing.push(app)
+  function observeVisibleDesktopIcons() {
+    if (
+      $appsOverlayTabStore !== 'desktop' ||
+      !gridHostEl ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return
     }
-    if (missing.length === 0) return
+    void trimmedQuery
+    void visibleDesktopCount
+    void $desktopAppsStore
+    void pinnedDesktop.length
+    void recentDesktop.length
+
+    const tileEls = gridHostEl.querySelectorAll<HTMLElement>(
+      '[data-desktop-icon-id]'
+    )
+    if (tileEls.length === 0) return
 
     let cancelled = false
-    let timerId: ReturnType<typeof setTimeout> | null = null
-    let idx = 0
-    const batchSize = 6
-    const step = () => {
-      if (cancelled || idx >= missing.length) return
-      const end = Math.min(idx + batchSize, missing.length)
-      for (let i = idx; i < end; i++) {
-        const app = missing[i]
-        const k = desktopIconKeyById[app.id]
-        if (k) requestedDesktopIconKeys[k] = true
+    let flushTimer: ReturnType<typeof setTimeout> | null = null
+    const pendingQueue: DesktopAppItem[] = []
+    const queuedKeys: Record<string, true> = Object.create(null)
+    const batchSize = 12
+
+    const flushBatch = () => {
+      flushTimer = null
+      if (cancelled || pendingQueue.length === 0) return
+      const slice = pendingQueue.splice(0, batchSize)
+      for (const app of slice) {
+        const key = desktopIconKeyById[app.id]
+        if (!key || hasRequestedDesktopIcon(key)) continue
+        markDesktopIconRequested(key)
         requestNativeAppIcon(app.sourceApp, getDesktopAppIconTarget(app))
       }
-      idx = end
-      if (idx < missing.length) {
-        timerId = setTimeout(step, 50)
+      if (pendingQueue.length > 0 && !cancelled) {
+        flushTimer = setTimeout(flushBatch, 16)
       }
     }
-    step()
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (cancelled) return
+        const cachedIcons = get(nativeIconsStore)
+        let added = false
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          const target = entry.target as HTMLElement
+          observer.unobserve(target)
+          const appId = target.dataset.desktopIconId
+          if (!appId) continue
+          const app = desktopAppById[appId]
+          const key = desktopIconKeyById[appId]
+          if (
+            !app ||
+            !key ||
+            hasRequestedDesktopIcon(key) ||
+            queuedKeys[key] ||
+            cachedIcons[key]
+          ) {
+            continue
+          }
+          queuedKeys[key] = true
+          pendingQueue.push(app)
+          added = true
+        }
+        if (added && flushTimer === null) {
+          flushBatch()
+        }
+      },
+      { root: gridHostEl, rootMargin: '60px 0px', threshold: 0.01 }
+    )
+
+    const initialCachedIcons = get(nativeIconsStore)
+    for (const el of tileEls) {
+      const appId = el.dataset.desktopIconId
+      if (!appId) continue
+      const key = desktopIconKeyById[appId]
+      if (!key || hasRequestedDesktopIcon(key) || initialCachedIcons[key]) {
+        continue
+      }
+      observer.observe(el)
+    }
+
     return () => {
       cancelled = true
-      if (timerId !== null) clearTimeout(timerId)
+      if (flushTimer !== null) {
+        clearTimeout(flushTimer)
+        flushTimer = null
+      }
+      observer.disconnect()
     }
-  })
+  }
+  $effect(observeVisibleDesktopIcons)
 
   function copyMathResult(val: string) {
     void CopyShelfTextToClipboard(val).catch(() =>
@@ -471,10 +551,60 @@
     selectedIndex = hasQuery ? 0 : -1
   })
 
-  function scrollSelectedTileIntoView() {
+  function focusAndScrollSelectedTile(index: number) {
     if (!gridHostEl) return
     const tiles = gridHostEl.querySelectorAll<HTMLElement>('[data-omni-item]')
-    tiles[selectedIndex]?.scrollIntoView({ block: 'nearest' })
+    const el = tiles[index]
+    if (!el) return
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest' })
+  }
+
+  function moveSelection(nextIndex: number) {
+    selectedIndex = nextIndex
+    requestAnimationFrame(() => focusAndScrollSelectedTile(nextIndex))
+  }
+
+  function findVerticalNeighborIndex(
+    itemEls: HTMLElement[],
+    currentIdx: number,
+    direction: -1 | 1
+  ): number {
+    if (itemEls.length <= 1) return 0
+    const rows: { top: number; items: { idx: number; centerX: number }[] }[] = []
+    let currentRowIdx = 0
+    let targetCenterX = 0
+
+    for (let i = 0; i < itemEls.length; i++) {
+      const rect = itemEls[i].getBoundingClientRect()
+      const centerX = rect.left + rect.width / 2
+      const lastRow = rows[rows.length - 1]
+      if (lastRow && Math.abs(rect.top - lastRow.top) <= 10) {
+        lastRow.items.push({ idx: i, centerX })
+      } else {
+        rows.push({ top: rect.top, items: [{ idx: i, centerX }] })
+      }
+      if (i === currentIdx) {
+        currentRowIdx = rows.length - 1
+        targetCenterX = centerX
+      }
+    }
+
+    const nextRowIdx = currentRowIdx + direction
+    if (nextRowIdx < 0) return 0
+    if (nextRowIdx >= rows.length) return itemEls.length - 1
+
+    const targetRow = rows[nextRowIdx].items
+    let bestIdx = targetRow[0].idx
+    let bestDist = Math.abs(targetRow[0].centerX - targetCenterX)
+    for (let j = 1; j < targetRow.length; j++) {
+      const dist = Math.abs(targetRow[j].centerX - targetCenterX)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestIdx = targetRow[j].idx
+      }
+    }
+    return bestIdx
   }
 
   function handleTileContextMenu(e: MouseEvent, tileKey: string) {
@@ -495,7 +625,7 @@
       ? key.slice('desktop:'.length)
       : key.slice('island:'.length)
     const desktopItem = isDesktop
-      ? desktopApps.find((d) => d.id === rawId)
+      ? $desktopAppsStore.find((d) => d.id === rawId)
       : undefined
     const islandItem = !isDesktop
       ? resolvedApps.find((a) => a.id === rawId)
@@ -595,22 +725,46 @@
         $appsOverlayTabStore === 'island' ? 'desktop' : 'island'
       return
     }
-    if (
-      isEditableEventTarget(e.target) &&
-      !(
-        e.target instanceof HTMLElement &&
-        e.target.closest('[data-vinta="apps-overlay-page"]')
-      )
-    ) {
+    const isOverlayInput =
+      e.target instanceof HTMLInputElement &&
+      Boolean(e.target.closest('[data-vinta="apps-overlay-page"]'))
+
+    if (isEditableEventTarget(e.target) && !isOverlayInput) {
       return
     }
+
+    if (
+      !isOverlayInput &&
+      !ctxOpen &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      if (e.key.length === 1 && e.key !== '/' && e.key !== ' ') {
+        e.preventDefault()
+        searchQuery += e.key
+        searchInputRef?.focus()
+        return
+      }
+      if (e.key === 'Backspace' && searchQuery.length > 0) {
+        e.preventDefault()
+        searchQuery = searchQuery.slice(0, -1)
+        searchInputRef?.focus()
+        return
+      }
+    }
+
     const itemEls = gridHostEl
       ? Array.from(gridHostEl.querySelectorAll<HTMLElement>('[data-omni-item]'))
       : []
     const len = itemEls.length
 
     if (e.key === 'Enter') {
-      if (mathEvaluation && !trimmedQuery.startsWith('>')) {
+      if (
+        mathEvaluation &&
+        !trimmedQuery.startsWith('>') &&
+        (isOverlayInput || selectedIndex <= 0)
+      ) {
         e.preventDefault()
         copyMathResult(mathEvaluation.result.display)
         return
@@ -620,7 +774,19 @@
         openWebSearch(webSearchTerm)
         return
       }
-      const target = itemEls[selectedIndex] ?? itemEls[0]
+      const activeEl = document.activeElement
+      if (
+        activeEl instanceof HTMLElement &&
+        activeEl.matches('button:not([data-omni-item]), [role="tab"]')
+      ) {
+        return
+      }
+      const focusedTile =
+        activeEl instanceof HTMLElement &&
+        activeEl.hasAttribute('data-omni-item')
+          ? activeEl
+          : null
+      const target = focusedTile ?? itemEls[selectedIndex] ?? itemEls[0]
       if (target) {
         e.preventDefault()
         target.click()
@@ -630,33 +796,48 @@
 
     if (len === 0) return
 
+    const allowHorizontalInInput = isOverlayInput && searchQuery.length > 0
+
     if (e.key === 'ArrowRight') {
+      if (allowHorizontalInInput) return
       e.preventDefault()
-      selectedIndex = selectedIndex < 0 ? 0 : (selectedIndex + 1) % len
-      requestAnimationFrame(scrollSelectedTileIntoView)
+      moveSelection(selectedIndex < 0 ? 0 : (selectedIndex + 1) % len)
       return
     }
     if (e.key === 'ArrowLeft') {
+      if (allowHorizontalInInput) return
       e.preventDefault()
-      selectedIndex =
-        selectedIndex < 0 ? len - 1 : (selectedIndex - 1 + len) % len
-      requestAnimationFrame(scrollSelectedTileIntoView)
+      moveSelection(selectedIndex < 0 ? len - 1 : (selectedIndex - 1 + len) % len)
+      return
+    }
+    if (e.key === 'Home') {
+      if (allowHorizontalInInput) return
+      e.preventDefault()
+      moveSelection(0)
+      return
+    }
+    if (e.key === 'End') {
+      if (allowHorizontalInInput) return
+      e.preventDefault()
+      moveSelection(len - 1)
       return
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      selectedIndex =
+      const next =
         selectedIndex < 0
           ? 0
-          : Math.min(len - 1, selectedIndex + APPS_GRID_COLUMNS)
-      requestAnimationFrame(scrollSelectedTileIntoView)
+          : findVerticalNeighborIndex(itemEls, selectedIndex, 1)
+      moveSelection(next)
       return
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault()
-      selectedIndex =
-        selectedIndex < 0 ? 0 : Math.max(0, selectedIndex - APPS_GRID_COLUMNS)
-      requestAnimationFrame(scrollSelectedTileIntoView)
+      const next =
+        selectedIndex < 0
+          ? 0
+          : findVerticalNeighborIndex(itemEls, selectedIndex, -1)
+      moveSelection(next)
     }
   }
 </script>
@@ -690,8 +871,8 @@
       <button
         type="button"
         class="launcher-rescan-btn"
-        class:is-spinning={desktopLoading}
-        disabled={desktopLoading}
+        class:is-spinning={$desktopAppsLoadingStore}
+        disabled={$desktopAppsLoadingStore}
         use:islandTooltip={{
           text: $tStore('apps.rescan_desktop'),
           position: 'bottom'
@@ -803,17 +984,21 @@
             {#each filteredApps as app, i (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
+              {@const itemIndex = omniOffset + i}
               <AppTileCard
                 variant="island"
                 id={app.id}
                 name={app.name}
                 icon={app.icon}
                 {isEnabled}
-                isSelected={i === selectedIndex}
+                isSelected={itemIndex === selectedIndex}
                 isOmniItem={true}
                 badgeCount={app.badge ? $notifData.length : 0}
                 hasUpdateDot={app.id === 'updates' &&
                   Boolean($updateInfoStore?.updateAvailable)}
+                onFocus={() => {
+                  selectedIndex = itemIndex
+                }}
                 onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -825,14 +1010,19 @@
         {:else if $appsOverlayTabStore === 'desktop' && filteredDesktopApps.length > 0}
           <div class="apps-grid">
             {#each filteredDesktopApps.slice(0, DESKTOP_SEARCH_LIMIT) as dApp, j (dApp.id)}
+              {@const itemIndex = omniOffset + j}
               <AppTileCard
                 variant="desktop"
                 id={dApp.id}
                 name={dApp.name}
+                desktopIconId={dApp.id}
                 iconUri={getCachedDesktopAppIcon(dApp)}
-                isSelected={j === selectedIndex}
+                isSelected={itemIndex === selectedIndex}
                 isOmniItem={true}
                 tooltipText={dApp.name}
+                onFocus={() => {
+                  selectedIndex = itemIndex
+                }}
                 onContextMenu={(e) =>
                   handleTileContextMenu(e, `desktop:${dApp.id}`)}
                 onClick={(e) => {
@@ -845,26 +1035,37 @@
         {/if}
       {:else if $appsOverlayTabStore === 'island'}
         {#if pinnedIsland.length > 0}
-          <div class="launcher-section-label">
-            {$tStore('apps.section_pinned')}
-          </div>
-          <div class="apps-grid">
-            {#each pinnedIsland as app (app.id)}
-              {@const isEnabled =
-                !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
-              <AppTileCard
-                variant="island"
-                id={app.id}
-                name={app.name}
-                icon={app.icon}
-                {isEnabled}
-                onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (isEnabled) launchIslandApp(app)
-                }}
-              />
-            {/each}
+          <div class="pinned-section">
+            <div class="launcher-section-header">
+              <Pin size={12} class="launcher-section-icon" />
+              <div class="launcher-section-label">
+                {$tStore('apps.section_pinned')}
+              </div>
+            </div>
+            <div class="apps-grid">
+              {#each pinnedIsland as app, pIdx (app.id)}
+                {@const isEnabled =
+                  !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
+                {@const itemIndex = omniOffset + pIdx}
+                <AppTileCard
+                  variant="island"
+                  id={app.id}
+                  name={app.name}
+                  icon={app.icon}
+                  {isEnabled}
+                  isSelected={itemIndex === selectedIndex}
+                  isOmniItem={true}
+                  onFocus={() => {
+                    selectedIndex = itemIndex
+                  }}
+                  onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (isEnabled) launchIslandApp(app)
+                  }}
+                />
+              {/each}
+            </div>
           </div>
         {/if}
 
@@ -873,15 +1074,21 @@
             {$tStore('apps.section_recent')}
           </div>
           <div class="apps-grid">
-            {#each recentIsland as app (app.id)}
+            {#each recentIsland as app, rIdx (app.id)}
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
+              {@const itemIndex = omniOffset + pinnedIsland.length + rIdx}
               <AppTileCard
                 variant="island"
                 id={app.id}
                 name={app.name}
                 icon={app.icon}
                 {isEnabled}
+                isSelected={itemIndex === selectedIndex}
+                isOmniItem={true}
+                onFocus={() => {
+                  selectedIndex = itemIndex
+                }}
                 onContextMenu={(e) => handleTileContextMenu(e, app.tileKey)}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -901,13 +1108,17 @@
               {@const isEnabled =
                 !app.visibilityKey || $pageVisibilityStore[app.visibilityKey]}
               {@const i = orderedIndexById[app.id] ?? -1}
+              {@const itemIndex =
+                i >= 0
+                  ? omniOffset + pinnedIsland.length + recentIsland.length + i
+                  : -1}
               <AppTileCard
                 variant="island"
                 id={app.id}
                 name={app.name}
                 icon={app.icon}
                 {isEnabled}
-                isSelected={i === selectedIndex}
+                isSelected={itemIndex === selectedIndex}
                 isOmniItem={true}
                 badgeCount={app.badge ? $notifData.length : 0}
                 hasUpdateDot={app.id === 'updates' &&
@@ -915,6 +1126,9 @@
                 tooltipText={isEnabled
                   ? ''
                   : `${app.desc} (${$tStore('common.disabled')})`}
+                onFocus={() => {
+                  if (itemIndex >= 0) selectedIndex = itemIndex
+                }}
                 onPointerEnter={() => {
                   if (selectedIndex !== -1) selectedIndex = -1
                 }}
@@ -930,37 +1144,49 @@
           </div>
         {/each}
       {:else}
-        {#if desktopLoading && desktopApps.length === 0}
+        {#if $desktopAppsLoadingStore && $desktopAppsStore.length === 0}
           <div class="empty-state">
             <AppWindow size={22} class="empty-icon" />
             <span class="empty-title">{$tStore('common.loading')}</span>
           </div>
-        {:else if desktopApps.length === 0}
+        {:else if $desktopAppsStore.length === 0}
           <div class="empty-state">
             <AppWindow size={22} class="empty-icon" />
             <span class="empty-title">{$tStore('apps.no_apps_found')}</span>
           </div>
         {:else}
           {#if pinnedDesktop.length > 0}
-            <div class="launcher-section-label">
-              {$tStore('apps.section_pinned')}
-            </div>
-            <div class="apps-grid">
-              {#each pinnedDesktop as dApp (dApp.id)}
-                <AppTileCard
-                  variant="desktop"
-                  id={dApp.id}
-                  name={dApp.name}
-                  iconUri={getCachedDesktopAppIcon(dApp)}
-                  tooltipText={dApp.name}
-                  onContextMenu={(e) =>
-                    handleTileContextMenu(e, `desktop:${dApp.id}`)}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    launchDesktopApp(dApp)
-                  }}
-                />
-              {/each}
+            <div class="pinned-section">
+              <div class="launcher-section-header">
+                <Pin size={12} class="launcher-section-icon" />
+                <div class="launcher-section-label">
+                  {$tStore('apps.section_pinned')}
+                </div>
+              </div>
+              <div class="apps-grid">
+                {#each pinnedDesktop as dApp, pIdx (dApp.id)}
+                  {@const itemIndex = omniOffset + pIdx}
+                  <AppTileCard
+                    variant="desktop"
+                    id={dApp.id}
+                    name={dApp.name}
+                    desktopIconId={dApp.id}
+                    iconUri={getCachedDesktopAppIcon(dApp)}
+                    isSelected={itemIndex === selectedIndex}
+                    isOmniItem={true}
+                    tooltipText={dApp.name}
+                    onFocus={() => {
+                      selectedIndex = itemIndex
+                    }}
+                    onContextMenu={(e) =>
+                      handleTileContextMenu(e, `desktop:${dApp.id}`)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      launchDesktopApp(dApp)
+                    }}
+                  />
+                {/each}
+              </div>
             </div>
           {/if}
 
@@ -969,13 +1195,20 @@
               {$tStore('apps.section_recent')}
             </div>
             <div class="apps-grid">
-              {#each recentDesktop as dApp (dApp.id)}
+              {#each recentDesktop as dApp, rIdx (dApp.id)}
+                {@const itemIndex = omniOffset + pinnedDesktop.length + rIdx}
                 <AppTileCard
                   variant="desktop"
                   id={dApp.id}
                   name={dApp.name}
+                  desktopIconId={dApp.id}
                   iconUri={getCachedDesktopAppIcon(dApp)}
+                  isSelected={itemIndex === selectedIndex}
+                  isOmniItem={true}
                   tooltipText={dApp.name}
+                  onFocus={() => {
+                    selectedIndex = itemIndex
+                  }}
                   onContextMenu={(e) =>
                     handleTileContextMenu(e, `desktop:${dApp.id}`)}
                   onClick={(e) => {
@@ -992,14 +1225,20 @@
           </div>
           <div class="apps-grid">
             {#each visibleDesktopApps as dApp, i (dApp.id)}
+              {@const itemIndex =
+                omniOffset + pinnedDesktop.length + recentDesktop.length + i}
               <AppTileCard
                 variant="desktop"
                 id={dApp.id}
                 name={dApp.name}
+                desktopIconId={dApp.id}
                 iconUri={getCachedDesktopAppIcon(dApp)}
-                isSelected={i === selectedIndex}
+                isSelected={itemIndex === selectedIndex}
                 isOmniItem={true}
                 tooltipText={dApp.name}
+                onFocus={() => {
+                  selectedIndex = itemIndex
+                }}
                 onContextMenu={(e) =>
                   handleTileContextMenu(e, `desktop:${dApp.id}`)}
                 onClick={(e) => {
@@ -1009,7 +1248,7 @@
               />
             {/each}
           </div>
-          {#if visibleDesktopCount < desktopApps.length}
+          {#if visibleDesktopCount < $desktopAppsStore.length}
             <div
               bind:this={desktopSentinelEl}
               class="desktop-grid-sentinel"

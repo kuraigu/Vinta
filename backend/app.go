@@ -445,6 +445,8 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			services.StopServicesListener()
 		})
 	}
+
+	a.PrewarmDesktopAppsCache()
 }
 
 // Startup satisfies legacy startup calls if invoked.

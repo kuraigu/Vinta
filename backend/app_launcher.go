@@ -32,10 +32,25 @@ type WindowsAppItem struct {
 	Kind      string `json:"kind"`
 }
 
+const (
+	desktopAppsCacheFile    = "desktop_apps_cache.json"
+	desktopAppsCacheVersion = 1
+	desktopAppsUpdatedEvent = "desktop-apps-updated"
+	launcherRefreshCooldown = 5 * time.Minute
+)
+
+type desktopAppsDiskCache struct {
+	Version   int              `json:"version"`
+	UpdatedAt int64            `json:"updatedAt"`
+	Items     []WindowsAppItem `json:"items"`
+}
+
 var (
-	launcherCacheMu sync.Mutex
-	launcherFetchMu sync.Mutex
-	launcherCache   []WindowsAppItem
+	launcherCacheMu      sync.Mutex
+	launcherFetchMu      sync.Mutex
+	launcherCache        []WindowsAppItem
+	launcherLastScanTime time.Time
+	launcherRefreshInFly bool
 )
 
 func shouldSkipShortcutName(lowerName string) bool {
@@ -202,30 +217,82 @@ func resolveLnkLocalTarget(lnkPath string) string {
 	return ""
 }
 
-// GetInstalledWindowsApps discovers Start Menu .lnk shortcuts and UWP apps lazily, caching in memory.
-func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, error) {
-	launcherCacheMu.Lock()
-	if !forceRefresh && len(launcherCache) > 0 {
-		cached := make([]WindowsAppItem, len(launcherCache))
-		copy(cached, launcherCache)
-		launcherCacheMu.Unlock()
-		return cached, nil
+func desktopAppsCachePath() string {
+	return filepath.Join(GetAppDataDir(), desktopAppsCacheFile)
+}
+
+func cloneWindowsAppItems(items []WindowsAppItem) []WindowsAppItem {
+	if len(items) == 0 {
+		return []WindowsAppItem{}
 	}
-	launcherCacheMu.Unlock()
+	out := make([]WindowsAppItem, len(items))
+	copy(out, items)
+	return out
+}
 
-	launcherFetchMu.Lock()
-	defer launcherFetchMu.Unlock()
-
-	// Double-check cache after acquiring fetch lock in case a concurrent pre-warm just completed.
-	launcherCacheMu.Lock()
-	if !forceRefresh && len(launcherCache) > 0 {
-		cached := make([]WindowsAppItem, len(launcherCache))
-		copy(cached, launcherCache)
-		launcherCacheMu.Unlock()
-		return cached, nil
+func windowsAppCatalogEqual(a, b []WindowsAppItem) bool {
+	if len(a) != len(b) {
+		return false
 	}
-	launcherCacheMu.Unlock()
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
 
+func loadDesktopAppsCache(path string) ([]WindowsAppItem, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var payload desktopAppsDiskCache
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return nil, err
+	}
+	if payload.Version != desktopAppsCacheVersion || len(payload.Items) == 0 {
+		return nil, fmt.Errorf("invalid or empty desktop apps cache")
+	}
+	return payload.Items, nil
+}
+
+func saveDesktopAppsCache(path string, items []WindowsAppItem) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	payload := desktopAppsDiskCache{
+		Version:   desktopAppsCacheVersion,
+		UpdatedAt: time.Now().Unix(),
+		Items:     items,
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, "desktop_apps_cache_*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	return nil
+}
+
+func scanInstalledWindowsApps(parentCtx context.Context) []WindowsAppItem {
 	seenNames := make(map[string]bool)
 	items := make([]WindowsAppItem, 0, 64)
 
@@ -275,7 +342,10 @@ func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, erro
 		})
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	if parentCtx == nil {
+		parentCtx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parentCtx, 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(
 		ctx,
@@ -302,7 +372,6 @@ func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, erro
 				if seenNames[lower] || shouldSkipUWPApp(name, appID) {
 					continue
 				}
-				// Focus on UWP / packaged apps (containing '!') or remaining StartApps entries
 				target := appID
 				if strings.Contains(appID, "!") || !strings.Contains(appID, "\\") {
 					target = `shell:AppsFolder\` + appID
@@ -325,15 +394,175 @@ func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, erro
 	}
 
 	sort.Slice(items, func(i, j int) bool {
-		return strings.ToLower(items[i].Name) < strings.ToLower(items[j].Name)
+		ni := strings.ToLower(items[i].Name)
+		nj := strings.ToLower(items[j].Name)
+		if ni != nj {
+			return ni < nj
+		}
+		return items[i].ID < items[j].ID
 	})
 
+	return items
+}
+
+func (a *App) emitDesktopAppsUpdated(items []WindowsAppItem) {
+	if a == nil || a.wailsApp == nil {
+		return
+	}
+	a.wailsApp.Event.Emit(desktopAppsUpdatedEvent, items)
+}
+
+func (a *App) triggerBackgroundAppsRefresh(
+	cachePath string,
+	scanFn func(context.Context) []WindowsAppItem,
+	emitFn func([]WindowsAppItem),
+) {
 	launcherCacheMu.Lock()
-	launcherCache = make([]WindowsAppItem, len(items))
-	copy(launcherCache, items)
+	if launcherRefreshInFly {
+		launcherCacheMu.Unlock()
+		return
+	}
+	launcherRefreshInFly = true
 	launcherCacheMu.Unlock()
 
-	return items, nil
+	go func() {
+		defer func() {
+			launcherCacheMu.Lock()
+			launcherRefreshInFly = false
+			launcherCacheMu.Unlock()
+		}()
+
+		ctx := context.Background()
+		if a != nil {
+			ctx = a.lifecycleContext()
+		}
+		if ctx.Err() != nil {
+			return
+		}
+
+		launcherFetchMu.Lock()
+		fresh := scanFn(ctx)
+		if ctx.Err() != nil {
+			launcherFetchMu.Unlock()
+			return
+		}
+
+		launcherCacheMu.Lock()
+		changed := !windowsAppCatalogEqual(launcherCache, fresh)
+		launcherCache = cloneWindowsAppItems(fresh)
+		launcherLastScanTime = time.Now()
+		launcherCacheMu.Unlock()
+		launcherFetchMu.Unlock()
+
+		if changed {
+			_ = saveDesktopAppsCache(cachePath, fresh)
+			if emitFn != nil {
+				emitFn(cloneWindowsAppItems(fresh))
+			}
+		}
+	}()
+}
+
+func (a *App) getInstalledWindowsAppsWith(
+	forceRefresh bool,
+	cachePath string,
+	scanFn func(context.Context) []WindowsAppItem,
+	emitFn func([]WindowsAppItem),
+) ([]WindowsAppItem, error) {
+	if !forceRefresh {
+		launcherCacheMu.Lock()
+		if len(launcherCache) > 0 {
+			cached := cloneWindowsAppItems(launcherCache)
+			needsRefresh := launcherLastScanTime.IsZero() || time.Since(launcherLastScanTime) >= launcherRefreshCooldown
+			launcherCacheMu.Unlock()
+			if needsRefresh {
+				a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
+			}
+			return cached, nil
+		}
+		launcherCacheMu.Unlock()
+
+		if diskItems, err := loadDesktopAppsCache(cachePath); err == nil && len(diskItems) > 0 {
+			launcherCacheMu.Lock()
+			if len(launcherCache) == 0 {
+				launcherCache = cloneWindowsAppItems(diskItems)
+			}
+			cached := cloneWindowsAppItems(launcherCache)
+			needsRefresh := launcherLastScanTime.IsZero() || time.Since(launcherLastScanTime) >= launcherRefreshCooldown
+			launcherCacheMu.Unlock()
+			if needsRefresh {
+				a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
+			}
+			return cached, nil
+		}
+	}
+
+	launcherFetchMu.Lock()
+	defer launcherFetchMu.Unlock()
+
+	if !forceRefresh {
+		launcherCacheMu.Lock()
+		if len(launcherCache) > 0 {
+			cached := cloneWindowsAppItems(launcherCache)
+			launcherCacheMu.Unlock()
+			return cached, nil
+		}
+		launcherCacheMu.Unlock()
+	}
+
+	ctx := context.Background()
+	if a != nil {
+		ctx = a.lifecycleContext()
+	}
+	items := scanFn(ctx)
+
+	launcherCacheMu.Lock()
+	launcherCache = cloneWindowsAppItems(items)
+	launcherLastScanTime = time.Now()
+	launcherCacheMu.Unlock()
+
+	_ = saveDesktopAppsCache(cachePath, items)
+	return cloneWindowsAppItems(items), nil
+}
+
+// PrewarmDesktopAppsCache asynchronously hydrates the in-memory desktop apps catalog
+// from desktop_apps_cache.json on startup and starts a singleflight background refresh.
+func (a *App) PrewarmDesktopAppsCache() {
+	a.prewarmDesktopAppsCacheWith(
+		desktopAppsCachePath(),
+		scanInstalledWindowsApps,
+		a.emitDesktopAppsUpdated,
+	)
+}
+
+func (a *App) prewarmDesktopAppsCacheWith(
+	cachePath string,
+	scanFn func(context.Context) []WindowsAppItem,
+	emitFn func([]WindowsAppItem),
+) {
+	go func() {
+		if diskItems, err := loadDesktopAppsCache(cachePath); err == nil && len(diskItems) > 0 {
+			launcherCacheMu.Lock()
+			if len(launcherCache) == 0 {
+				launcherCache = cloneWindowsAppItems(diskItems)
+			}
+			launcherCacheMu.Unlock()
+		}
+		a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
+	}()
+}
+
+// GetInstalledWindowsApps discovers Start Menu .lnk shortcuts and UWP apps.
+// On cold start it returns the persistent disk cache immediately when available and
+// triggers a singleflight non-blocking background refresh that emits "desktop-apps-updated"
+// only when the catalog changes.
+func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, error) {
+	return a.getInstalledWindowsAppsWith(
+		forceRefresh,
+		desktopAppsCachePath(),
+		scanInstalledWindowsApps,
+		a.emitDesktopAppsUpdated,
+	)
 }
 
 // LaunchWindowsApp starts a discovered Start Menu shortcut or shell:AppsFolder target.
