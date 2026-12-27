@@ -1,6 +1,6 @@
 <!--
   @fileoverview Unified Game Mode, Low Spec Mode, Game Library, Stutter Stabilizer,
-  Memory Cleaner, and live System Stats page using SidebarLayout.
+  Memory Cleaner, and System Stats page using SidebarLayout.
 -->
 <script lang="ts" module>
   import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
@@ -14,7 +14,6 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte'
   import {
-    Activity,
     AlarmClockOff,
     BellOff,
     EyeOff,
@@ -50,13 +49,15 @@
   import { islandTooltip } from '../services/islandTooltip'
   import { getNativeAppIcon } from '../services/iconService'
   import {
+    cpuHistoryStore,
+    gpuHistoryStore,
+    ramHistoryStore,
     subscribeToTelemetry,
     systemTelemetryStore
   } from '../stores/systemTelemetry'
   import { gameModeFpsStore } from '../stores/gameModeFps'
   import {
     activeSettingsTabStore,
-    effectiveDndStore,
     effectiveLowSpecStore,
     gameLibraryStore,
     gameModeDndStore,
@@ -87,6 +88,7 @@
   let activeTab = $state<string>('overview')
   let gameIcons = $state<Record<string, string>>({})
   let fpsPermStatus = $state<SettingButtonStatus>('idle')
+  let nowMs = $state(Date.now())
 
   let sidebarItems = $derived<SidebarNavItem[]>([
     { id: 'overview', label: $tStore('gamemode.tab_overview'), icon: GamesIcon },
@@ -138,16 +140,113 @@
     $gameModeEnabledStore && $gamingStateStore.active
   )
   let telemetry = $derived($systemTelemetryStore)
+  let fpsState = $derived($gameModeFpsStore)
 
-  let cpuPct = $derived(Math.max(0, Math.min(100, Math.round(telemetry.cpuPercent))))
-  let ramPct = $derived(Math.max(0, Math.min(100, Math.round(telemetry.ramPercent))))
-  let gpuPct = $derived(Math.max(0, Math.min(100, Math.round(telemetry.gpuPercent))))
+  let cpuPct = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.cpuPercent)))
+  )
+  let ramPct = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.ramPercent)))
+  )
+  let gpuPct = $derived(
+    Math.max(0, Math.min(100, Math.round(telemetry.gpuPercent)))
+  )
 
   let ramTooltip = $derived.by(() => {
     const usedGb = (telemetry.ramUsedMB / 1024).toFixed(1)
     const totalGb = (telemetry.ramTotalMB / 1024).toFixed(1)
-    return `RAM: ${usedGb} / ${totalGb} GB (${ramPct}%)`
+    return `${$tStore('gamemode.hud_ram')}: ${usedGb} / ${totalGb} GB (${ramPct}%)`
   })
+
+  let hasLiveFps = $derived(
+    isGameModeRunning && fpsState.available && fpsState.fps > 0
+  )
+
+  let frametimeTooltip = $derived.by(() => {
+    if (!hasLiveFps || fpsState.avgFrameMs <= 0) {
+      return $tStore('gamemode.hud_frametime')
+    }
+    return $tStore('gamemode.hud_p99_tooltip', {
+      avg: fpsState.avgFrameMs.toFixed(1),
+      p99: fpsState.p99FrameMs.toFixed(1)
+    })
+  })
+
+  function formatSessionDuration(
+    startedAt: number | null,
+    currentMs: number
+  ): string {
+    if (!startedAt || !isGameModeRunning) return ''
+    const totalSec = Math.max(0, Math.floor((currentMs - startedAt) / 1000))
+    const hours = Math.floor(totalSec / 3600)
+    const minutes = Math.floor((totalSec % 3600) / 60)
+    const seconds = totalSec % 60
+    return [hours, minutes, seconds]
+      .map((unit) => String(unit).padStart(2, '0'))
+      .join(':')
+  }
+
+  let sessionTimerText = $derived(
+    formatSessionDuration(fpsState.sessionStartedAt, nowMs)
+  )
+
+  function buildFixedPolyline(
+    history: number[],
+    width = 100,
+    height = 22
+  ): string {
+    if (!history || history.length < 2) {
+      return `0,${height - 2} ${width},${height - 2}`
+    }
+    const step = width / (history.length - 1)
+    return history
+      .map((val, idx) => {
+        const x = Math.round(idx * step * 10) / 10
+        const clamped = Math.max(0, Math.min(100, val))
+        const y =
+          Math.round((height - (clamped / 100) * (height - 4) - 2) * 10) / 10
+        return `${x},${y}`
+      })
+      .join(' ')
+  }
+
+  function buildAutoPolyline(
+    history: number[],
+    width = 320,
+    height = 28,
+    minCeil = 60
+  ): { line: string; hasData: boolean } {
+    if (!history || history.length === 0) {
+      return { line: '', hasData: false }
+    }
+    const samples = history.length === 1 ? [history[0], history[0]] : history
+    let minVal = samples[0]
+    let maxVal = samples[0]
+    for (const v of samples) {
+      if (v < minVal) minVal = v
+      if (v > maxVal) maxVal = v
+    }
+    const ceil = Math.max(minCeil, Math.ceil(maxVal * 1.15))
+    const floor = Math.max(0, Math.floor(minVal * 0.7))
+    const span = Math.max(1, ceil - floor)
+    const step = width / (samples.length - 1)
+    const padY = 3
+    const usableH = height - padY * 2
+    const line = samples
+      .map((val, idx) => {
+        const x = Math.round(idx * step * 10) / 10
+        const norm = Math.max(0, Math.min(1, (val - floor) / span))
+        const y = Math.round((height - padY - norm * usableH) * 10) / 10
+        return `${x},${y}`
+      })
+      .join(' ')
+    return { line, hasData: true }
+  }
+
+  let fpsSparkline = $derived(buildAutoPolyline(fpsState.fpsHistory, 180, 22, 60))
+  let cpuLine = $derived(buildFixedPolyline($cpuHistoryStore, 100, 22))
+  let ramLine = $derived(buildFixedPolyline($ramHistoryStore, 100, 22))
+  let gpuLine = $derived(buildFixedPolyline($gpuHistoryStore, 100, 22))
 
   function getLoadTone(pct: number): 'normal' | 'elevated' | 'high' {
     if (pct >= 85) return 'high'
@@ -212,16 +311,34 @@
         $gameModeMinimalStatsStore.ram)
   )
 
+  let isOverviewVisible = $derived(
+    expanded && !$isIslandHiddenStore && activeTab === 'overview'
+  )
+
   function manageTelemetrySubscriptionEffect() {
-    if (!expanded && !wantsMinimalTelemetry) return
+    if (!isOverviewVisible && !wantsMinimalTelemetry) return
     const unsubscribe = subscribeToTelemetry()
     return () => {
       unsubscribe()
     }
   }
 
+  function manageSessionTimerEffect() {
+    if (!isOverviewVisible || !isGameModeRunning || !fpsState.sessionStartedAt) {
+      return
+    }
+    nowMs = Date.now()
+    const timer = setInterval(() => {
+      nowMs = Date.now()
+    }, 1000)
+    return () => {
+      clearInterval(timer)
+    }
+  }
+
   $effect(loadDetectedGameIconsEffect)
   $effect(manageTelemetrySubscriptionEffect)
+  $effect(manageSessionTimerEffect)
 
   function toggleGameMode() {
     $gameModeEnabledStore = !$gameModeEnabledStore
@@ -245,19 +362,25 @@
         <Gamepad2 size={16} class="gamemode-minimal-icon" />
         {#if isGameModeRunning && ($gameModeMinimalStatsStore.fps || $gameModeMinimalStatsStore.cpu || $gameModeMinimalStatsStore.gpu || $gameModeMinimalStatsStore.ram)}
           <div class="gamemode-minimal-stats">
-            {#if $gameModeMinimalStatsStore.fps && $gameModeShowFpsMinimalStore && $gameModeFpsStore.available && $gameModeFpsStore.fps > 0}
+            {#if $gameModeMinimalStatsStore.fps && $gameModeShowFpsMinimalStore && fpsState.available && fpsState.fps > 0}
               <span class="gamemode-minimal-stat">
-                {$gameModeFpsStore.fps} FPS
+                {fpsState.fps} {$tStore('gamemode.hud_fps')}
               </span>
             {/if}
             {#if $gameModeMinimalStatsStore.cpu}
-              <span class="gamemode-minimal-stat">CPU {cpuPct}%</span>
+              <span class="gamemode-minimal-stat">
+                {$tStore('gamemode.hud_cpu')} {cpuPct}%
+              </span>
             {/if}
             {#if $gameModeMinimalStatsStore.gpu}
-              <span class="gamemode-minimal-stat">GPU {gpuPct}%</span>
+              <span class="gamemode-minimal-stat">
+                {$tStore('gamemode.hud_gpu')} {gpuPct}%
+              </span>
             {/if}
             {#if $gameModeMinimalStatsStore.ram}
-              <span class="gamemode-minimal-stat">RAM {ramPct}%</span>
+              <span class="gamemode-minimal-stat">
+                {$tStore('gamemode.hud_ram')} {ramPct}%
+              </span>
             {/if}
           </div>
         {:else}
@@ -441,6 +564,206 @@
                   {/if}
                 </BentoCard>
 
+                <!-- Frame Pacing & System Stats -->
+                <BentoCard variant="group">
+                  <div class="gamemode-telemetry">
+                    <div class="gamemode-frame-panel">
+                      <div class="gamemode-fps-zone">
+                        <div class="gamemode-fps-head">
+                          <div class="gamemode-fps-primary">
+                            <span
+                              class="gamemode-fps-value"
+                              class:is-live={hasLiveFps}
+                            >
+                              {hasLiveFps ? fpsState.fps : '--'}
+                            </span>
+                            <span class="gamemode-fps-unit">
+                              {$tStore('gamemode.hud_fps')}
+                            </span>
+                          </div>
+
+                          {#if sessionTimerText || fpsState.sessionAvgFps > 0}
+                            <div class="gamemode-session-inline">
+                              {#if sessionTimerText}
+                                <span
+                                  class="gamemode-session-item"
+                                  use:islandTooltip={{
+                                    text: $tStore('gamemode.hud_session'),
+                                    position: 'top'
+                                  }}
+                                >
+                                  {sessionTimerText}
+                                </span>
+                              {/if}
+                              {#if fpsState.sessionAvgFps > 0}
+                                <span
+                                  class="gamemode-session-item"
+                                  use:islandTooltip={{
+                                    text: $tStore('gamemode.hud_peak_fps', {
+                                      fps: fpsState.sessionPeakFps
+                                    }),
+                                    position: 'top'
+                                  }}
+                                >
+                                  {$tStore('gamemode.hud_avg_fps', {
+                                    fps: fpsState.sessionAvgFps
+                                  })}
+                                </span>
+                              {/if}
+                            </div>
+                          {/if}
+                        </div>
+
+                        <svg
+                          class="gamemode-fps-spark"
+                          viewBox="0 0 180 22"
+                          preserveAspectRatio="none"
+                          role="img"
+                          aria-label={$tStore('gamemode.hud_sparkline_fps_aria')}
+                        >
+                          <polyline
+                            points={fpsSparkline.hasData
+                              ? fpsSparkline.line
+                              : '0,19 180,19'}
+                            class="gamemode-spark-line"
+                            class:is-fps={fpsSparkline.hasData}
+                            class:is-idle={!fpsSparkline.hasData}
+                          />
+                        </svg>
+                      </div>
+
+                      <div class="gamemode-frame-vdivider" aria-hidden="true"></div>
+
+                      <div class="gamemode-frame-secondary">
+                        <div class="gamemode-frame-stat">
+                          <span class="gamemode-frame-stat-label">
+                            {$tStore('gamemode.hud_one_percent_low')}
+                          </span>
+                          <span class="gamemode-frame-stat-val">
+                            {hasLiveFps && fpsState.onePercentLow > 0
+                              ? fpsState.onePercentLow
+                              : '--'}
+                          </span>
+                        </div>
+
+                        <div
+                          class="gamemode-frame-stat"
+                          use:islandTooltip={{
+                            text: frametimeTooltip,
+                            position: 'top'
+                          }}
+                        >
+                          <span class="gamemode-frame-stat-label">
+                            {$tStore('gamemode.hud_frametime')}
+                          </span>
+                          <span class="gamemode-frame-stat-val">
+                            {hasLiveFps && fpsState.avgFrameMs > 0
+                              ? `${fpsState.avgFrameMs.toFixed(1)} ms`
+                              : '--'}
+                          </span>
+                        </div>
+
+                        <div class="gamemode-frame-stat">
+                          <span class="gamemode-frame-stat-label">
+                            {$tStore('gamemode.hud_hitches')}
+                          </span>
+                          <span
+                            class="gamemode-frame-stat-val"
+                            class:is-warn={hasLiveFps && fpsState.stutters > 0}
+                          >
+                            {hasLiveFps ? fpsState.stutters : '--'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="gamemode-hw-divider" aria-hidden="true"></div>
+
+                    <div class="gamemode-hw-grid">
+                      <div
+                        class="gamemode-hw-item"
+                        use:islandTooltip={{
+                          text: `${$tStore('gamemode.hud_cpu')}: ${cpuPct}%`,
+                          position: 'top'
+                        }}
+                      >
+                        <div class="gamemode-hw-head">
+                          <span class="gamemode-hw-label">
+                            {$tStore('gamemode.hud_cpu')}
+                          </span>
+                          <span class="gamemode-hw-val tone-{getLoadTone(cpuPct)}">
+                            {cpuPct}%
+                          </span>
+                        </div>
+                        <svg
+                          class="gamemode-hw-spark"
+                          viewBox="0 0 100 22"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            points={cpuLine}
+                            class="gamemode-spark-line is-cpu"
+                          />
+                        </svg>
+                      </div>
+
+                      <div
+                        class="gamemode-hw-item"
+                        use:islandTooltip={{ text: ramTooltip, position: 'top' }}
+                      >
+                        <div class="gamemode-hw-head">
+                          <span class="gamemode-hw-label">
+                            {$tStore('gamemode.hud_ram')}
+                          </span>
+                          <span class="gamemode-hw-val tone-{getLoadTone(ramPct)}">
+                            {ramPct}%
+                          </span>
+                        </div>
+                        <svg
+                          class="gamemode-hw-spark"
+                          viewBox="0 0 100 22"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            points={ramLine}
+                            class="gamemode-spark-line is-ram"
+                          />
+                        </svg>
+                      </div>
+
+                      <div
+                        class="gamemode-hw-item"
+                        use:islandTooltip={{
+                          text: `${$tStore('gamemode.hud_gpu')}: ${gpuPct}%`,
+                          position: 'top'
+                        }}
+                      >
+                        <div class="gamemode-hw-head">
+                          <span class="gamemode-hw-label">
+                            {$tStore('gamemode.hud_gpu')}
+                          </span>
+                          <span class="gamemode-hw-val tone-{getLoadTone(gpuPct)}">
+                            {gpuPct}%
+                          </span>
+                        </div>
+                        <svg
+                          class="gamemode-hw-spark"
+                          viewBox="0 0 100 22"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            points={gpuLine}
+                            class="gamemode-spark-line is-gpu"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </BentoCard>
+
                 <BentoCard variant="group">
                   <SettingItem
                     label={$tStore('gamemode.auto_low_spec_label')}
@@ -520,7 +843,7 @@
                       onchange={(val) => ($gameModeShowFpsMinimalStore = val)}
                     />
                   </SettingItem>
-                  {#if $gameModeShowFpsMinimalStore && $gameModeFpsStore.permissionRequired}
+                  {#if $gameModeShowFpsMinimalStore && fpsState.permissionRequired}
                     <SettingItem
                       label={$tStore('gamemode.fps_perm_label')}
                       description={$tStore('gamemode.fps_perm_desc')}
@@ -538,92 +861,6 @@
                       </SettingActionButton>
                     </SettingItem>
                   {/if}
-                </BentoCard>
-
-                <BentoCard variant="group">
-                  <div class="gamemode-stats-card">
-                    <div class="gamemode-stats-header">
-                      <div class="gamemode-stats-title-group">
-                        <Activity size={14} class="gamemode-stats-icon" />
-                        <span class="gamemode-stats-title">
-                          {$tStore('performance.title')}
-                        </span>
-                      </div>
-                      {#if isGameModeRunning && $gameModeDndStore && $effectiveDndStore}
-                        <span class="gamemode-dnd-pill">
-                          <BellOff size={12} />
-                          <span>{$tStore('gamemode.badge_dnd')}</span>
-                        </span>
-                      {/if}
-                    </div>
-
-                    <div class="gamemode-meters">
-                      {#if isGameModeRunning && $gameModeFpsStore.available && $gameModeFpsStore.fps > 0}
-                        <div class="gamemode-meter-row">
-                          <div class="gamemode-meter-meta">
-                            <span class="gamemode-meter-label">FPS</span>
-                            <span class="gamemode-meter-value">
-                              {$gameModeFpsStore.fps}
-                              {#if $gameModeFpsStore.onePercentLow > 0}
-                                · 1% low {$gameModeFpsStore.onePercentLow}
-                              {/if}
-                              {#if $gameModeFpsStore.stutters > 0}
-                                · {$gameModeFpsStore.stutters} hitch{$gameModeFpsStore.stutters === 1 ? '' : 'es'}
-                              {/if}
-                            </span>
-                          </div>
-                        </div>
-                      {/if}
-
-                      <div
-                        class="gamemode-meter-row"
-                        use:islandTooltip={{ text: `CPU: ${cpuPct}%` }}
-                      >
-                        <div class="gamemode-meter-meta">
-                          <span class="gamemode-meter-label">CPU</span>
-                          <span class="gamemode-meter-value">{cpuPct}%</span>
-                        </div>
-                        <div class="gamemode-meter-track">
-                          <div
-                            class="gamemode-meter-fill tone-{getLoadTone(cpuPct)}"
-                            style="transform: scaleX({cpuPct / 100});"
-                          ></div>
-                        </div>
-                      </div>
-
-                      <div
-                        class="gamemode-meter-row"
-                        use:islandTooltip={{ text: ramTooltip }}
-                      >
-                        <div class="gamemode-meter-meta">
-                          <span class="gamemode-meter-label">RAM</span>
-                          <span class="gamemode-meter-value">{ramPct}%</span>
-                        </div>
-                        <div class="gamemode-meter-track">
-                          <div
-                            class="gamemode-meter-fill tone-{getLoadTone(ramPct)}"
-                            style="transform: scaleX({ramPct / 100});"
-                          ></div>
-                        </div>
-                      </div>
-
-                      <div
-                        class="gamemode-meter-row"
-                        use:islandTooltip={{ text: `GPU: ${gpuPct}%` }}
-                      >
-                        <div class="gamemode-meter-meta">
-                          <span class="gamemode-meter-label">GPU</span>
-                          <span class="gamemode-meter-value">{gpuPct}%</span>
-                        </div>
-                        <div class="gamemode-meter-track">
-                          <div
-                            class="gamemode-meter-fill tone-{getLoadTone(gpuPct)}"
-                            style="transform: scaleX({gpuPct / 100});"
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </BentoCard>
               {:else if activeTab === 'library'}
                 <GameLibraryCard />

@@ -140,7 +140,6 @@ export interface PageVisibility {
   fileshelf: boolean
   clipboard?: boolean
   capture?: boolean
-  performance?: boolean
   flashcards?: boolean
   habits?: boolean
   devhub?: boolean
@@ -162,7 +161,6 @@ export const defaultPageVisibility: PageVisibility = {
   fileshelf: true,
   clipboard: true,
   capture: true,
-  performance: true,
   flashcards: true,
   habits: true,
   devhub: true,
@@ -182,7 +180,6 @@ export interface DockPinnedApps {
   capture?: boolean
   webapps?: boolean
   actioncenter?: boolean
-  performance?: boolean
   flashcards?: boolean
   habits?: boolean
   devhub?: boolean
@@ -202,7 +199,6 @@ export const defaultDockPinnedApps: DockPinnedApps = {
   capture: false,
   webapps: true,
   actioncenter: false,
-  performance: false,
   flashcards: false,
   habits: false,
   devhub: false,

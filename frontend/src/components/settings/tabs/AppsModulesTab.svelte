@@ -149,7 +149,7 @@
   function togglePage(key: keyof PageVisibility) {
     const raw = $pageVisibilityStore[key]
     const isCurrentlyActive =
-      key === 'calendar' || key === 'performance' ? raw !== false : Boolean(raw)
+      key === 'calendar' ? raw !== false : Boolean(raw)
     $pageVisibilityStore = {
       ...$pageVisibilityStore,
       [key]: !isCurrentlyActive

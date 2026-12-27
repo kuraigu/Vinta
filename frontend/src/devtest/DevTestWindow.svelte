@@ -97,7 +97,6 @@
     { value: 'timer', label: 'Timer & Alarm' },
     { value: 'audiomixer', label: 'Audio Mixer' },
     { value: 'gamemode', label: 'Game Mode' },
-    { value: 'performance', label: 'Performance' },
     { value: 'devhub', label: 'DevHub' },
     { value: 'actioncenter', label: 'Action Center' },
     { value: 'webapps', label: 'Web Apps' },

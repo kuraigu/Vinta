@@ -978,8 +978,6 @@
     "notes_desc": "Schnelle Notizen",
     "settings_name": "Einstellungen",
     "settings_desc": "Einstellungen",
-    "performance_name": "Systemstatistiken",
-    "performance_desc": "CPU-, RAM- und GPU-Auslastung",
     "timer_name": "Timer",
     "timer_desc": "Timer, Stoppuhr & Fokus",
     "pomodoro_name": "Pomodoro",
@@ -1345,20 +1343,6 @@
     "collapse_item": "Text einklappen",
     "deleted_undo": "Deleted clipboard item",
     "cleared_undo": "Cleared {count} clipboard items"
-  },
-  "performance": {
-    "title": "Systemstatistiken",
-    "processor": "Prozessor",
-    "memory": "Arbeitsspeicher",
-    "graphics": "Grafik",
-    "usage": "Auslastung",
-    "high": "Hoch",
-    "moderate": "Mittel",
-    "normal": "Normal",
-    "gb_free": "{free} GB frei",
-    "engine_3d": "3D-Engine",
-    "active": "Aktiv",
-    "idle": "Leerlauf"
   },
   "release_notes": {
     "title": "Versionshinweise",
@@ -1855,7 +1839,19 @@
     "mem_interval_desc": "Optional periodic auto-clean schedule.",
     "mem_interval_min": "{count} Min.",
     "open_settings": "Systemeinstellungen",
-    "open_gaming_settings": "Spieleinstellungen"
+    "open_gaming_settings": "Spieleinstellungen",
+    "hud_session": "Session",
+    "hud_avg_fps": "Avg {fps} FPS",
+    "hud_peak_fps": "Peak {fps}",
+    "hud_fps": "FPS",
+    "hud_one_percent_low": "1% Low",
+    "hud_frametime": "Frametime",
+    "hud_hitches": "Hitches",
+    "hud_sparkline_fps_aria": "Live FPS history graph",
+    "hud_cpu": "CPU",
+    "hud_ram": "RAM",
+    "hud_gpu": "GPU",
+    "hud_p99_tooltip": "Avg {avg} ms · P99 {p99} ms"
   },
   "omni_search": {
     "placeholder": "Search apps, settings, >commands, ?web, or =math...",
