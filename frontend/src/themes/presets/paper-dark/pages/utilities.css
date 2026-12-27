@@ -1,4 +1,4 @@
-/* Paper Dark — Weather, Action Center, Performance, FileShelf & DevHub Overrides */
+/* Paper Dark — Weather, Action Center, FileShelf & DevHub Overrides */
 
 /* Weather: Atmospheric sky-slate gradient */
 [data-vinta='weather-page'] {
@@ -20,21 +20,6 @@
   background: #202027;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-}
-
-/* Performance: Telemetry monitor grid & sharp corners */
-[data-vinta='performance-page'] {
-  background-image:
-    linear-gradient(rgba(52, 211, 153, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(52, 211, 153, 0.05) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
-[data-vinta='performance-page'] .vinta-bento-card {
-  background: rgba(20, 22, 26, 0.94);
-  border: 1px solid rgba(52, 211, 153, 0.24);
-  border-radius: 6px;
-  font-variant-numeric: tabular-nums;
 }
 
 /* FileShelf: Blueprint dashed drop-zone aesthetic */

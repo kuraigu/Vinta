@@ -2,6 +2,7 @@
 package backend
 
 import (
+	"math"
 	"os/user"
 	"runtime"
 	"sort"
@@ -164,7 +165,7 @@ type eventTraceLogfileW struct {
 	Context             uintptr
 }
 
-func emitFpsEvent(fps int, available bool, permissionRequired bool, onePercentLow int, stutters int) {
+func emitFpsEvent(fps int, available bool, permissionRequired bool, onePercentLow int, stutters int, avgFrameMs float64, p99FrameMs float64) {
 	if app := application.Get(); app != nil && app.Event != nil {
 		app.Event.Emit("gamemode:fps", map[string]any{
 			"fps":                fps,
@@ -172,22 +173,44 @@ func emitFpsEvent(fps int, available bool, permissionRequired bool, onePercentLo
 			"permissionRequired": permissionRequired,
 			"onePercentLow":      onePercentLow,
 			"stutters":           stutters,
+			"avgFrameMs":         avgFrameMs,
+			"p99FrameMs":         p99FrameMs,
 		})
 	}
 }
 
-func computeFramePacingMetrics(deltasMs []float64) (onePercentLow int, stutters int) {
-	n := len(deltasMs)
-	if n < 10 {
-		return 0, 0
+func roundOneDecimal(v float64) float64 {
+	if v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
 	}
+	return math.Round(v*10) / 10
+}
+
+func computeFramePacingMetrics(deltasMs []float64) (onePercentLow int, stutters int, avgFrameMs float64, p99FrameMs float64) {
+	n := len(deltasMs)
+	if n == 0 {
+		return 0, 0, 0, 0
+	}
+
+	var sum float64
+	for _, d := range deltasMs {
+		sum += d
+	}
+	avgFrameMs = roundOneDecimal(sum / float64(n))
+
 	sorted := make([]float64, n)
 	copy(sorted, deltasMs)
 	sort.Float64s(sorted)
 
-	median := sorted[n/2]
 	p99Idx := int(float64(n-1) * 0.99)
 	p99Ms := sorted[p99Idx]
+	p99FrameMs = roundOneDecimal(p99Ms)
+
+	if n < 10 {
+		return 0, 0, avgFrameMs, p99FrameMs
+	}
+
+	median := sorted[n/2]
 	if p99Ms > 0 {
 		onePercentLow = int(1000.0 / p99Ms)
 	}
@@ -200,7 +223,7 @@ func computeFramePacingMetrics(deltasMs []float64) (onePercentLow int, stutters 
 			stutters++
 		}
 	}
-	return onePercentLow, stutters
+	return onePercentLow, stutters, avgFrameMs, p99FrameMs
 }
 
 // EnableGameModeFpsPermission triggers a one-time UAC prompt to add the current Windows
@@ -429,7 +452,7 @@ func (a *App) stopGameModeFpsMonitor() {
 		fpsLastFrameNs = 0
 		fpsFrameDeltas = nil
 		fpsSamplesMu.Unlock()
-		emitFpsEvent(0, false, false, 0, 0)
+		emitFpsEvent(0, false, false, 0, 0, 0, 0)
 	}
 }
 
@@ -467,7 +490,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			fpsStopCh = nil
 		}
 		fpsMu.Unlock()
-		emitFpsEvent(0, false, ret == errorAccessDenied, 0, 0)
+		emitFpsEvent(0, false, ret == errorAccessDenied, 0, 0, 0, 0)
 		return
 	}
 
@@ -496,7 +519,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			fpsStopCh = nil
 		}
 		fpsMu.Unlock()
-		emitFpsEvent(0, false, retEnable == errorAccessDenied, 0, 0)
+		emitFpsEvent(0, false, retEnable == errorAccessDenied, 0, 0, 0, 0)
 		return
 	}
 
@@ -533,7 +556,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			fpsStopCh = nil
 		}
 		fpsMu.Unlock()
-		emitFpsEvent(0, false, false, 0, 0)
+		emitFpsEvent(0, false, false, 0, 0, 0, 0)
 		return
 	}
 
@@ -554,7 +577,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 	fpsSessionHnd = sessionHandle
 	fpsTraceHandle = traceHnd
 	fpsMu.Unlock()
-	emitFpsEvent(0, true, false, 0, 0)
+	emitFpsEvent(0, true, false, 0, 0, 0, 0)
 
 	go func() {
 		_, _, _ = procProcessTrace.Call(
@@ -583,8 +606,8 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 			fpsSamplesMu.Unlock()
 			if frames > 0 {
 				idleTicks = 0
-				onePercentLow, stutters := computeFramePacingMetrics(samples)
-				emitFpsEvent(int(frames), true, false, onePercentLow, stutters)
+				onePercentLow, stutters, avgFrameMs, p99FrameMs := computeFramePacingMetrics(samples)
+				emitFpsEvent(int(frames), true, false, onePercentLow, stutters, avgFrameMs, p99FrameMs)
 				continue
 			}
 
@@ -599,7 +622,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 						fpsLastDxgiNs.Store(0)
 					}
 				}
-				emitFpsEvent(0, true, false, 0, 0)
+				emitFpsEvent(0, true, false, 0, 0, 0, 0)
 			}
 		}
 	}

@@ -1197,8 +1197,6 @@
     "notes_desc": "Mabilisang mga tala",
     "settings_name": "Settings",
     "settings_desc": "Mga setting ng app",
-    "performance_name": "System Stats",
-    "performance_desc": "CPU, RAM, at GPU stats",
     "timer_name": "Timer",
     "timer_desc": "Timer, stopwatch, at focus",
     "pomodoro_name": "Pomodoro",
@@ -1564,20 +1562,6 @@
     "collapse_item": "I-collapse ang text",
     "deleted_undo": "Deleted clipboard item",
     "cleared_undo": "Cleared {count} clipboard items"
-  },
-  "performance": {
-    "title": "System Stats",
-    "processor": "Processor",
-    "memory": "Memory (RAM)",
-    "graphics": "Graphics (GPU)",
-    "usage": "Paggamit",
-    "high": "Mataas",
-    "moderate": "Katamtaman",
-    "normal": "Normal",
-    "gb_free": "{free} GB Libre",
-    "engine_3d": "3D Engine",
-    "active": "Aktibo",
-    "idle": "Idle"
   },
   "release_notes": {
     "title": "Mga Release Note",
@@ -2074,7 +2058,19 @@
     "mem_interval_desc": "Optional periodic auto-clean schedule.",
     "mem_interval_min": "{count}m",
     "open_settings": "Mga setting ng system",
-    "open_gaming_settings": "Mga setting ng gaming"
+    "open_gaming_settings": "Mga setting ng gaming",
+    "hud_session": "Session",
+    "hud_avg_fps": "Avg {fps} FPS",
+    "hud_peak_fps": "Peak {fps}",
+    "hud_fps": "FPS",
+    "hud_one_percent_low": "1% Low",
+    "hud_frametime": "Frametime",
+    "hud_hitches": "Hitches",
+    "hud_sparkline_fps_aria": "Live FPS history graph",
+    "hud_cpu": "CPU",
+    "hud_ram": "RAM",
+    "hud_gpu": "GPU",
+    "hud_p99_tooltip": "Avg {avg} ms · P99 {p99} ms"
   },
   "omni_search": {
     "placeholder": "Search apps, settings, >commands, ?web, or =math...",

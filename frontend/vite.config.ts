@@ -217,7 +217,6 @@ export default defineConfig(({ command }) => ({
           if (
             normalized.includes('src/pages/WeatherPage') ||
             normalized.includes('src/pages/MediaPage') ||
-            normalized.includes('src/pages/PerformancePage') ||
             normalized.includes('src/pages/FileShelfPage') ||
             normalized.includes('src/pages/CalculatorPage') ||
             normalized.includes('src/pages/ColorPickerPage') ||

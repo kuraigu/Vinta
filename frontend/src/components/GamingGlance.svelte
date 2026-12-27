@@ -47,10 +47,7 @@
     }
   })
 
-  let isGamingPageEnabled = $derived(
-    $pageVisibilityStore.gamemode !== false ||
-      $pageVisibilityStore.performance !== false
-  )
+  let isGamingPageEnabled = $derived($pageVisibilityStore.gamemode !== false)
   let isGamingActive = $derived(
     $gameModeEnabledStore && $gamingStateStore.active
   )
