@@ -88,33 +88,39 @@ Browse previous versions, release notes, portable builds, and SHA-256 checksums 
 
 ## Features
 
-### Dynamic Island UI & Split View
+### Dynamic Island UI, Widgets & Split View
+
 - Docks cleanly to the top edge of any monitor with horizontal inertia, scroll/swipe compact mode switching, edge auto-hide, and undockable floating capsule mode.
-- **Split View** runs two tools side by side with saved split groups on the dock.
+- **Customizable Home Widgets**: inline widget picker with multi-widget support and opt-in widgets alongside Split View with saved split groups on the dock.
 - Built with native Win32 hit-testing and hardware-accelerated compositing so it stays out of the way without stealing focus.
 
-### Media Controls, Synced Lyrics & Audio Mixer
+### Media Controls, Synced Lyrics & Audio
+
 - Automatically surfaces when media plays via Windows SMTC, with playback controls, source switching, and seek preview.
 - **Synced Lyrics** powered by LRCLIB with line and word-level highlighting in both minimal pill and expanded drawer views.
-- Built-in **Audio Mixer** for per-app volume, output/input device switching, mic monitor, ambient soundscapes, and camera check.
+- Built-in **Audio Mixer** for per-app volume, output/input device switching, mic monitor, ambient soundscapes, camera check, and a **Mechanical Keyboard Sound Simulator** with custom sound packs.
 
 ### Floating Satellites
+
 - **Controls Satellite**: quick pin, collapse, hide, and quit buttons tucked beside the island.
 - **Notification Satellite**: grouped Windows toast alerts with app filtering, Privacy Mode, and Follow Windows Do Not Disturb.
 - **Omni-Search Satellite**: global hotkey launcher (`Alt+Shift+P`) for apps, settings, quick commands, math evaluation, and web search.
 
 ### Embedded Web Apps
+
 - Pin websites (including YouTube as a starter app) inside a dedicated WebView2 child surface attached directly to Vinta's window.
 - Per-app isolated storage profiles, zoom controls, multi-tab switching, and optional automatic suspension when hidden.
 
 ### Game Mode & Low Spec Mode
-- **Game Mode** automatically detects running games to toggle Low Spec Mode and Do Not Disturb, with a live CPU/RAM/GPU performance monitor.
+
+- **Game Mode** automatically detects running games to toggle Low Spec Mode and Do Not Disturb, with live FPS, CPU, RAM, and GPU graphs.
 - **Low Spec Mode** reduces blur and background animation overhead for older PCs, laptops, and gaming sessions.
 
 ### Productivity, Calendar & Developer Hub
-- **File Shelf & Clipboard Snippets**: stage files from different folders to drag out, copy, hash (SHA-256), or bundle into a ZIP.
+
+- **File Shelf, Clipboard Snippets & Color Picker**: stage files from different folders to drag out, copy, hash (SHA-256), or bundle into a ZIP, plus a built-in Color Picker with a magnified screen eyedropper.
 - **Quick Notes, Flashcards, Daily Habits, Calculator & Timer**: Markdown/rich-text notes, spaced-repetition flashcards, break reminders, scientific calculator, countdowns, Pomodoro, and alarms.
-- **Calendar**: agenda views, public holidays, iCal subscriptions, meeting links, and optional Google Calendar sync.
+- **Calendar**: agenda views, public holidays, iCal subscriptions, meeting links, and optional Google Calendar sync (with optional Firebase Cloud Sync backup).
 - **Developer Hub**: GitHub contribution heatmap, PRs, issues, notifications, local HTTP AI agent usage hooks (Claude Code, Codex, Antigravity, Cursor), and optional DPAPI-encrypted provider key tracking.
 
 > [!NOTE]
@@ -141,6 +147,9 @@ The name **Vinta** comes from the traditional outrigger boats (_vinta_) of Minda
 
 ## Documentation & Community
 
+- [FAQ & Troubleshooting](docs/FAQ.md): Common installation, privacy, gaming, and data-location questions.
+- [Privacy Policy](PRIVACY.md): Local storage, anonymous usage stats, Google Sign-In, and Cloud Sync data handling.
+- [Terms of Service](TERMS.md): Usage terms for Vinta and its optional online services.
 - [Contributing Guide](CONTRIBUTING.md): Code contribution workflow, testing, and issue reporting.
 - [Translation Guide](docs/TRANSLATIONS.md): Adding and testing localized strings.
 - [Design Principles](docs/DESIGN.md): UI component primitives, styling rules, and design tokens.

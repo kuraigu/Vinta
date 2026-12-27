@@ -4,15 +4,18 @@ This directory contains design, style, and community documentation for Vinta.
 
 ## Documentation Index
 
+- [FAQ.md](FAQ.md): User-facing answers for installation, SmartScreen, privacy, gaming, and troubleshooting.
 - [DESIGN.md](DESIGN.md): Visual aesthetics, design tokens, color variables, typography, form control standards, and bento card architecture.
 - [TRANSLATIONS.md](TRANSLATIONS.md): Localization structure, drop-in testing, key synchronization, and flag icon guidelines.
 - [CONTRIBUTORS.md](CONTRIBUTORS.md): Contributors Hall of Fame recognizing developers, designers, and community members.
 
-## Core Contributing Guides
+## Core Project Guides
 
 For project setup, architecture overview, and git contribution workflows, refer to the root [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 For vulnerability disclosure and safety protocols, refer to [SECURITY.md](../SECURITY.md).
+
+For data handling, Google API Limited Use disclosure, and usage terms, refer to [PRIVACY.md](../PRIVACY.md) and [TERMS.md](../TERMS.md).
 
 ## Developer Checks
 
