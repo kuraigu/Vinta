@@ -15,9 +15,11 @@
     badgeCount?: number
     hasUpdateDot?: boolean
     tooltipText?: string
+    desktopIconId?: string
     onClick: (e: MouseEvent) => void
     onContextMenu: (e: MouseEvent) => void
     onPointerEnter?: () => void
+    onFocus?: () => void
   }
 
   let {
@@ -32,20 +34,25 @@
     badgeCount = 0,
     hasUpdateDot = false,
     tooltipText = '',
+    desktopIconId,
     onClick,
     onContextMenu,
-    onPointerEnter
+    onPointerEnter,
+    onFocus
   }: Props = $props()
 </script>
 
 <button
+  type="button"
   class={variant === 'island'
     ? `app-tile app-${id}`
     : 'app-tile is-desktop-app'}
   class:is-disabled={variant === 'island' && !isEnabled}
   class:is-selected={isSelected}
   data-omni-item={isOmniItem ? '' : undefined}
+  data-desktop-icon-id={desktopIconId}
   onpointerenter={onPointerEnter}
+  onfocus={onFocus}
   use:islandTooltip={{ text: tooltipText, position: 'bottom' }}
   oncontextmenu={onContextMenu}
   onclick={onClick}
