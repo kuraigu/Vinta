@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
-  import { ListChecks, ChevronRight, CheckCircle2, Circle } from 'lucide-svelte'
+  import { ChevronRight, CheckCircle2, Circle } from 'lucide-svelte'
+  import ListChecks from '~icons/fluent/task-list-square-ltr-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import EmptyState from '../EmptyState.svelte'

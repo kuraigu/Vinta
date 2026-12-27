@@ -8,11 +8,11 @@
     ChevronRight,
     Mic,
     MicOff,
-    SlidersHorizontal,
     Volume1,
     Volume2,
     VolumeX
   } from 'lucide-svelte'
+  import SlidersHorizontal from '~icons/fluent/options-20-filled'
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'

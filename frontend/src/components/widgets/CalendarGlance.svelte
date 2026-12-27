@@ -4,28 +4,29 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { CalendarDays, Plus, ChevronRight } from 'lucide-svelte'
+  import { Plus, ChevronRight } from 'lucide-svelte'
+  import CalendarDays from '~icons/fluent/calendar-20-filled'
   import {
     calendarStore,
     calendarPendingActionStore,
     formatDateKey,
     type CalendarEvent
-  } from '../stores/calendarStore'
-  import { expandEventOccurrences } from './calendar/recurrenceEngine'
+  } from '../../stores/calendarStore'
+  import { expandEventOccurrences } from '../calendar/recurrenceEngine'
   import CalendarPage, {
     config as calendarConfig
-  } from '../pages/CalendarPage.svelte'
-  import ScrollView from './ScrollView.svelte'
-  import BentoCard from './BentoCard.svelte'
-  import AgendaEventCard from './AgendaEventCard.svelte'
-  import IconBadge from './IconBadge.svelte'
+  } from '../../pages/CalendarPage.svelte'
+  import ScrollView from '../ScrollView.svelte'
+  import BentoCard from '../BentoCard.svelte'
+  import AgendaEventCard from '../AgendaEventCard.svelte'
+  import IconBadge from '../IconBadge.svelte'
   import {
     dateFormatStore,
     formatUserDate,
     pageVisibilityStore,
     tStore,
     type IslandConfig
-  } from '../store'
+  } from '../../store'
 
   interface Props {
     onOpenCalendar?: () => void

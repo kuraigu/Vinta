@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
   import { getContext, onDestroy } from 'svelte'
-  import { Check, ChevronRight, Clipboard, Copy, Image } from 'lucide-svelte'
+  import { Check, ChevronRight, Copy, Image } from 'lucide-svelte'
+  import Clipboard from '~icons/fluent/clipboard-20-filled'
   import {
     CopyClipboardImage,
     CopyClipboardImageFile,
