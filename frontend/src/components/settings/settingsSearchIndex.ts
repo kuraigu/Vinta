@@ -91,6 +91,25 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   // Capture
   { tabId: 'capture', labelKey: 'settings.tabs.capture', keywords: 'capture screenshot screen recording region video' },
 
+  // Keyboard Sounds
+  {
+    tabId: 'keyboardsounds',
+    labelKey: 'settings.kbd_sound_enable_label',
+    keywords:
+      'mechanical keyboard sound thock tactile clicky typewriter mechvibes switch typing'
+  },
+  {
+    tabId: 'keyboardsounds',
+    labelKey: 'settings.kbd_sound_pack_label',
+    keywords:
+      'mechanical keyboard sound thock tactile clicky typewriter mechvibes switch typing pack import'
+  },
+  {
+    tabId: 'keyboardsounds',
+    labelKey: 'settings.kbd_sound_volume_label',
+    keywords: 'mechanical keyboard sound volume pitch typing loudness'
+  },
+
   // Account
   { tabId: 'account', labelKey: 'account.google_title', keywords: 'google account signin cloud' },
   { tabId: 'account', labelKey: 'account.cloud_backup_label', keywords: 'backup sync cloud google' },

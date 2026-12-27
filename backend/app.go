@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -97,6 +98,15 @@ type App struct {
 	isOutboundDragging     bool
 	initialShowOnce        sync.Once
 	themeService           *ThemeService
+	displayListenerHwnd    atomic.Uintptr
+	gamingActive           atomic.Bool
+	kbdSoundLoadMu         sync.Mutex
+	kbdSoundMu             sync.Mutex
+	kbdSoundInitialized    bool
+	kbdSoundConfig         KeyboardSoundConfig
+	kbdSoundLoadedPack     string
+	kbdSoundFilter         kbdRepeatFilter
+	kbdPreviewSeq          atomic.Uint64
 }
 
 // NewApp initializes and returns a new App instance.
@@ -294,6 +304,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 			}
 		})
 		win.OnWindowEvent(events.Common.WindowClosing, func(_ *application.WindowEvent) {
+			a.shutdownKeyboardSound()
 			a.stopWindowsDND()
 			services.SetFrontendReady(false)
 			services.StopServicesListener()
@@ -440,6 +451,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		systray.SetMenu(menu)
 
 		wailsApp.OnShutdown(func() {
+			a.shutdownKeyboardSound()
 			a.CloseWebAppViewport()
 			services.SetFrontendReady(false)
 			services.StopServicesListener()
@@ -474,6 +486,7 @@ func (a *App) Shutdown(_ context.Context) {
 	}
 	a.stopClipboardMonitor()
 	a.stopGameModeFpsMonitor()
+	a.shutdownKeyboardSound()
 	restoreGameModeStabilizer()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()
@@ -493,6 +506,7 @@ func (a *App) Quit() {
 	}
 	a.stopClipboardMonitor()
 	a.stopGameModeFpsMonitor()
+	a.shutdownKeyboardSound()
 	restoreGameModeStabilizer()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()

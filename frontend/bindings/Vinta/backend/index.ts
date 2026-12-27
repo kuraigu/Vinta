@@ -42,6 +42,8 @@ export {
     HolidayCountry,
     InstalledGame,
     IntegrationCapabilities,
+    KeyboardSoundConfig,
+    KeyboardSoundpackInfo,
     MonitorInfo,
     NoteFileInfo,
     PublicHoliday,

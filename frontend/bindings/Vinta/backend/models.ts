@@ -1423,6 +1423,94 @@ export class IntegrationCapabilities {
 }
 
 /**
+ * KeyboardSoundConfig holds user settings for mechanical keyboard sounds.
+ */
+export class KeyboardSoundConfig {
+    "enabled": boolean;
+    "packId": string;
+    "volume": number;
+    "pitchVariance": number;
+    "keyUpEnabled": boolean;
+    "pauseInGameMode": boolean;
+
+    /** Creates a new KeyboardSoundConfig instance. */
+    constructor($$source: Partial<KeyboardSoundConfig> = {}) {
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("packId" in $$source)) {
+            this["packId"] = "";
+        }
+        if (!("volume" in $$source)) {
+            this["volume"] = 0;
+        }
+        if (!("pitchVariance" in $$source)) {
+            this["pitchVariance"] = 0;
+        }
+        if (!("keyUpEnabled" in $$source)) {
+            this["keyUpEnabled"] = false;
+        }
+        if (!("pauseInGameMode" in $$source)) {
+            this["pauseInGameMode"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new KeyboardSoundConfig instance from a string or object.
+     */
+    static createFrom($$source: any = {}): KeyboardSoundConfig {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new KeyboardSoundConfig($$parsedSource as Partial<KeyboardSoundConfig>);
+    }
+}
+
+/**
+ * KeyboardSoundpackInfo describes a built-in or custom soundpack available to the frontend.
+ */
+export class KeyboardSoundpackInfo {
+    "id": string;
+    "name": string;
+    "author": string;
+    "version": string;
+    "isBuiltIn": boolean;
+    "format": string;
+
+    /** Creates a new KeyboardSoundpackInfo instance. */
+    constructor($$source: Partial<KeyboardSoundpackInfo> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("author" in $$source)) {
+            this["author"] = "";
+        }
+        if (!("version" in $$source)) {
+            this["version"] = "";
+        }
+        if (!("isBuiltIn" in $$source)) {
+            this["isBuiltIn"] = false;
+        }
+        if (!("format" in $$source)) {
+            this["format"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new KeyboardSoundpackInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): KeyboardSoundpackInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new KeyboardSoundpackInfo($$parsedSource as Partial<KeyboardSoundpackInfo>);
+    }
+}
+
+/**
  * MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
  */
 export class MonitorInfo {

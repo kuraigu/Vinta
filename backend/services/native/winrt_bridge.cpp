@@ -13,8 +13,10 @@
 #include "audio_peak_service.h"
 #include "radio_service.h"
 #include "icon_service.h"
+#include "keyboard_sound_service.h"
 
 #include <atomic>
+#include <cstring>
 #include <mutex>
 
 static std::mutex g_lifecycleMutex;
@@ -64,6 +66,7 @@ extern "C" BRIDGE_API void StopNativeWinRTServices(void) {
         StopAudioPeakService();
         StopNotificationService();
         StopMediaService();
+        ShutdownKeyboardSoundService();
     });
 }
 
@@ -155,4 +158,40 @@ extern "C" BRIDGE_API int GetNativeMicState(int* outMuted, float* outPeak) {
 
 extern "C" BRIDGE_API int ToggleNativeMicMute(void) {
     return SafeInvokeInt([]() { return ToggleMicMuteNative(); });
+}
+
+extern "C" BRIDGE_API int KbdSoundInit(void) {
+    return SafeInvokeInt([]() { return InitKeyboardSoundService(); });
+}
+
+extern "C" BRIDGE_API void KbdSoundShutdown(void) {
+    SafeInvokeVoid([]() { ShutdownKeyboardSoundService(); });
+}
+
+extern "C" BRIDGE_API int KbdSoundSetConfig(int enabled, uint32_t volumeBits, uint32_t pitchVarianceBits) {
+    return SafeInvokeInt([&]() {
+        float volume = 0.0f;
+        float pitchVariance = 0.0f;
+        std::memcpy(&volume, &volumeBits, sizeof(volume));
+        std::memcpy(&pitchVariance, &pitchVarianceBits, sizeof(pitchVariance));
+        return SetKeyboardSoundConfig(enabled != 0, volume, pitchVariance);
+    });
+}
+
+extern "C" BRIDGE_API int KbdSoundLoadBuiltInProfile(int profileId) {
+    return SafeInvokeInt([&]() { return LoadBuiltInKeyboardProfile(profileId); });
+}
+
+extern "C" BRIDGE_API int KbdSoundClearCustomClips(void) {
+    return SafeInvokeInt([]() { return ClearCustomKeyboardClips(); });
+}
+
+extern "C" BRIDGE_API int KbdSoundLoadWavClip(int makeCode, int isKeyUp, const wchar_t* wavPath, int offsetMs,
+                                              int durationMs) {
+    return SafeInvokeInt(
+        [&]() { return LoadCustomKeyboardWavClip(makeCode, isKeyUp != 0, wavPath, offsetMs, durationMs); });
+}
+
+extern "C" BRIDGE_API int KbdSoundTrigger(int makeCode, int isKeyUp) {
+    return TriggerKeyboardSound(makeCode, isKeyUp != 0);
 }

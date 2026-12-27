@@ -44,6 +44,13 @@ var (
 	procToggleNativeMasterAudioMute    uintptr
 	procGetNativeMicState              uintptr
 	procToggleNativeMicMute            uintptr
+	procKbdSoundInit                   uintptr
+	procKbdSoundShutdown               uintptr
+	procKbdSoundSetConfig              uintptr
+	procKbdSoundLoadBuiltInProfile     uintptr
+	procKbdSoundClearCustomClips       uintptr
+	procKbdSoundLoadWavClip            uintptr
+	procKbdSoundTrigger                uintptr
 
 	callbacksOnce    sync.Once
 	mediaCallbackPtr uintptr
@@ -150,6 +157,13 @@ func ensureDLLLoadedLocked() bool {
 	procToggleNativeMasterAudioMute, _ = syscall.GetProcAddress(dllHandle, "ToggleNativeMasterAudioMute")
 	procGetNativeMicState, _ = syscall.GetProcAddress(dllHandle, "GetNativeMicState")
 	procToggleNativeMicMute, _ = syscall.GetProcAddress(dllHandle, "ToggleNativeMicMute")
+	procKbdSoundInit, _ = syscall.GetProcAddress(dllHandle, "KbdSoundInit")
+	procKbdSoundShutdown, _ = syscall.GetProcAddress(dllHandle, "KbdSoundShutdown")
+	procKbdSoundSetConfig, _ = syscall.GetProcAddress(dllHandle, "KbdSoundSetConfig")
+	procKbdSoundLoadBuiltInProfile, _ = syscall.GetProcAddress(dllHandle, "KbdSoundLoadBuiltInProfile")
+	procKbdSoundClearCustomClips, _ = syscall.GetProcAddress(dllHandle, "KbdSoundClearCustomClips")
+	procKbdSoundLoadWavClip, _ = syscall.GetProcAddress(dllHandle, "KbdSoundLoadWavClip")
+	procKbdSoundTrigger, _ = syscall.GetProcAddress(dllHandle, "KbdSoundTrigger")
 	return true
 }
 
@@ -201,6 +215,13 @@ func resetDLLProcsLocked() {
 	procToggleNativeMasterAudioMute = 0
 	procGetNativeMicState = 0
 	procToggleNativeMicMute = 0
+	procKbdSoundInit = 0
+	procKbdSoundShutdown = 0
+	procKbdSoundSetConfig = 0
+	procKbdSoundLoadBuiltInProfile = 0
+	procKbdSoundClearCustomClips = 0
+	procKbdSoundLoadWavClip = 0
+	procKbdSoundTrigger = 0
 }
 
 // StartServicesListener initializes the native C++/WinRT in-process bridge.
@@ -249,6 +270,7 @@ func StopServicesListener() {
 	SetFrontendReady(false)
 	stopHardwareWatch()
 	SetAudioMixerWatch(false)
+	KbdSoundShutdown()
 
 	serviceMu.Lock()
 	if !isStarted {
@@ -1124,4 +1146,137 @@ func ToggleNativeMicMute() bool {
 
 	ret, _, _ := syscall.SyscallN(procToggleNativeMicMute)
 	return ret > 0
+}
+
+// KbdSoundInit initializes the native WASAPI polyphonic keyboard sound mixer.
+func KbdSoundInit() bool {
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procKbdSoundInit == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procKbdSoundInit)
+	return ret == 1
+}
+
+// KbdSoundShutdown stops the native keyboard sound mixer and releases WASAPI resources.
+func KbdSoundShutdown() {
+	serviceMu.RLock()
+	if dllHandle != 0 && procKbdSoundShutdown != 0 {
+		_, _, _ = syscall.SyscallN(procKbdSoundShutdown)
+	}
+	serviceMu.RUnlock()
+}
+
+// KbdSoundSetConfig configures keyboard sound playback state, master volume (0.0..1.0), and pitch variance (0.0..0.15).
+func KbdSoundSetConfig(enabled bool, volume, pitchVariance float32) bool {
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procKbdSoundSetConfig == 0 {
+		return false
+	}
+
+	var enabledVal uintptr
+	if enabled {
+		enabledVal = 1
+	}
+
+	ret, _, _ := syscall.SyscallN(
+		procKbdSoundSetConfig,
+		enabledVal,
+		uintptr(math.Float32bits(volume)),
+		uintptr(math.Float32bits(pitchVariance)),
+	)
+	return ret == 1
+}
+
+// KbdSoundLoadBuiltInProfile loads one of the built-in synthesized keyboard switch profiles (0..3).
+func KbdSoundLoadBuiltInProfile(profileID int) bool {
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procKbdSoundLoadBuiltInProfile == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procKbdSoundLoadBuiltInProfile, uintptr(profileID))
+	return ret == 1
+}
+
+// KbdSoundClearCustomClips clears all custom loaded WAV clips from the keyboard sound mixer.
+func KbdSoundClearCustomClips() bool {
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procKbdSoundClearCustomClips == 0 {
+		return false
+	}
+
+	ret, _, _ := syscall.SyscallN(procKbdSoundClearCustomClips)
+	return ret == 1
+}
+
+// KbdSoundLoadWavClip loads a WAV file (or millisecond slice) into the mixer for the given scancode (-1 for default pool).
+func KbdSoundLoadWavClip(makeCode int, isKeyUp bool, wavPath string, offsetMs, durationMs int) bool {
+	if wavPath == "" {
+		return false
+	}
+	wPath, err := windows.UTF16PtrFromString(wavPath)
+	if err != nil {
+		return false
+	}
+
+	if !acquireDLLRLock() {
+		return false
+	}
+	defer serviceMu.RUnlock()
+
+	if procKbdSoundLoadWavClip == 0 {
+		return false
+	}
+
+	var keyUpVal uintptr
+	if isKeyUp {
+		keyUpVal = 1
+	}
+
+	ret, _, _ := syscall.SyscallN(
+		procKbdSoundLoadWavClip,
+		uintptr(int32(makeCode)),
+		keyUpVal,
+		uintptr(unsafe.Pointer(wPath)),
+		uintptr(int32(offsetMs)),
+		uintptr(int32(durationMs)),
+	)
+	return ret == 1
+}
+
+// KbdSoundTrigger enqueues a keyboard sound voice onto the native lock-free ring buffer.
+func KbdSoundTrigger(makeCode int, isKeyUp bool) bool {
+	serviceMu.RLock()
+	proc := procKbdSoundTrigger
+	if dllHandle == 0 || proc == 0 {
+		serviceMu.RUnlock()
+		return false
+	}
+
+	var keyUpVal uintptr
+	if isKeyUp {
+		keyUpVal = 1
+	}
+
+	ret, _, _ := syscall.SyscallN(proc, uintptr(int32(makeCode)), keyUpVal)
+	serviceMu.RUnlock()
+	return ret == 1
 }

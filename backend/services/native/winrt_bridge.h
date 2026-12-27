@@ -113,6 +113,27 @@ BRIDGE_API int GetNativeMicState(int* outMuted, float* outPeak);
 /** @brief Toggles the default microphone mute state. */
 BRIDGE_API int ToggleNativeMicMute(void);
 
+/** @brief Initializes the native WASAPI polyphonic keyboard sound mixer. */
+BRIDGE_API int KbdSoundInit(void);
+
+/** @brief Shuts down the native keyboard sound mixer and releases WASAPI resources. */
+BRIDGE_API void KbdSoundShutdown(void);
+
+/** @brief Configures keyboard sound enable state, volume (IEEE-754 float bits), and pitch variance (IEEE-754 float bits). */
+BRIDGE_API int KbdSoundSetConfig(int enabled, uint32_t volumeBits, uint32_t pitchVarianceBits);
+
+/** @brief Loads a built-in synthesized mechanical keyboard profile (0=Thock, 1=Tactile, 2=Clicky, 3=Typewriter). */
+BRIDGE_API int KbdSoundLoadBuiltInProfile(int profileId);
+
+/** @brief Clears all custom loaded WAV clips from the keyboard sound mixer. */
+BRIDGE_API int KbdSoundClearCustomClips(void);
+
+/** @brief Loads a WAV file (or millisecond slice) into the keyboard sound mixer (-1 for default pool). */
+BRIDGE_API int KbdSoundLoadWavClip(int makeCode, int isKeyUp, const wchar_t* wavPath, int offsetMs, int durationMs);
+
+/** @brief Enqueues a keyboard sound voice via lock-free ring buffer (safe from WM_INPUT). */
+BRIDGE_API int KbdSoundTrigger(int makeCode, int isKeyUp);
+
 #ifdef __cplusplus
 }
 #endif

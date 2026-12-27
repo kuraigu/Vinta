@@ -63,7 +63,8 @@
         { id: 'weather', icon: CloudSun, badge: 'cyan' },
         { id: 'media', icon: Music, badge: 'rose' },
         { id: 'gaming', icon: Gamepad2, badge: 'emerald' },
-        { id: 'capture', icon: Camera, badge: 'blue' }
+        { id: 'capture', icon: Camera, badge: 'blue' },
+        { id: 'keyboardsounds', icon: Keyboard, badge: 'purple' }
       ]
     },
     {

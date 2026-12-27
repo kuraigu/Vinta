@@ -21,6 +21,12 @@ import {
   RestoreLatestSettingsBackup
 } from '../../bindings/Vinta/backend/app.js'
 import { devTestingStore } from './appState'
+import {
+  applyKeyboardSoundConfig,
+  type KeyboardSoundConfig
+} from '../services/keyboardSoundService'
+
+export type { KeyboardSoundConfig }
 
 // ============================================================================
 // Types & Defaults (re-exported from ./settings/types)
@@ -401,6 +407,35 @@ export const autoHideDisplayStore =
 export const hiddenPillPositionStore = persistentWritable<HiddenPillPosition>('vinta_hidden_pill_position', 'center')
 export const wakeMethodStore = persistentWritable<'hover' | 'click'>('vinta_wakemethod', 'click')
 export const allowDragPositionStore = persistentWritable<boolean>('vinta_allow_drag_position', true)
+
+export const defaultKeyboardSoundConfig: KeyboardSoundConfig = {
+  enabled: false,
+  packId: 'builtin-thock',
+  volume: 60,
+  pitchVariance: 3,
+  keyUpEnabled: false,
+  pauseInGameMode: true
+}
+
+export const keyboardSoundConfigStore =
+  persistentWritable<KeyboardSoundConfig>(
+    'vinta_keyboard_sound_config',
+    defaultKeyboardSoundConfig
+  )
+
+/**
+ * Synchronizes the mechanical keyboard sound configuration to the Go backend.
+ */
+export function syncKeyboardSoundConfig(
+  cfg?: KeyboardSoundConfig
+): Promise<void> {
+  const target = cfg ?? get(keyboardSoundConfigStore)
+  return applyKeyboardSoundConfig(target)
+}
+
+keyboardSoundConfigStore.subscribe((val) => {
+  void syncKeyboardSoundConfig(val)
+})
 export const isUndockedStore = writable<boolean>(false)
 export interface UndockedPosition {
   x: number
