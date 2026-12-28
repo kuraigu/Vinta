@@ -11,6 +11,7 @@
   import { PAGE_META_BY_ID } from '../controllers/pageRegistry'
   import {
     bannerStore,
+    compareBanners,
     dismissBanner,
     MAX_VISIBLE_BANNERS,
     DEFAULT_BANNER_DURATION_MS,
@@ -36,7 +37,7 @@
   let hoverLeaveTimer: ReturnType<typeof setTimeout> | null = null
   let measuredHeights = $state<Record<string, number>>({})
 
-  const STACK_PEEK_PX = 9
+  const STACK_PEEK_PX = 7
   const STACK_GAP_PX = 8
   const DEFAULT_CARD_HEIGHT = 40
 
@@ -86,14 +87,13 @@
   })
 
   const visibleBanners = $derived.by<BannerItem[]>(() => {
-    const storeItems = [...$bannerStore]
-      .filter((b) => b.variant !== 'resume')
-      .reverse()
+    const storeItems = $bannerStore.filter((b) => b.variant !== 'resume')
     const combined = resumeItem ? [...storeItems, resumeItem] : storeItems
-    if (combined.length <= MAX_VISIBLE_BANNERS) {
-      return combined
+    const sorted = [...combined].sort(compareBanners)
+    if (sorted.length <= MAX_VISIBLE_BANNERS) {
+      return sorted
     }
-    return combined.slice(0, MAX_VISIBLE_BANNERS)
+    return sorted.slice(0, MAX_VISIBLE_BANNERS)
   })
 
   const isFanned = $derived(isStackHovered && visibleBanners.length > 1)
@@ -240,9 +240,9 @@
         {@const isPaused = !isFront || isStackHovered}
         {@const cardY = isFanned
           ? (expandedOffsets[index] ?? 0)
-          : index * STACK_PEEK_PX}
-        {@const cardScale = isFanned ? 1 : Math.max(0.88, 1 - index * 0.035)}
-        {@const cardOpacity = isFanned ? 1 : Math.max(0.7, 1 - index * 0.12)}
+          : -index * STACK_PEEK_PX}
+        {@const cardScale = isFanned ? 1 : Math.max(0.86, 1 - index * 0.045)}
+        {@const cardOpacity = isFanned ? 1 : Math.max(0.8, 1 - index * 0.07)}
         <div
           use:measureHeight={itemKey}
           class="resume-banner variant-{item.variant}"
