@@ -367,8 +367,8 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: var(--vinta-text-primary) !important;
-  color: var(--vinta-bg-opaque) !important;
+  background: var(--vinta-accent-primary) !important;
+  color: var(--vinta-text-on-accent) !important;
   opacity: 1 !important;
   border: none;
   display: flex;
@@ -384,7 +384,7 @@
 
 .hero-play-btn svg {
   fill: currentColor !important;
-  color: var(--vinta-bg-opaque) !important;
+  color: var(--vinta-text-on-accent) !important;
   opacity: 1 !important;
 }
 
@@ -782,7 +782,7 @@
   left: 0;
   top: 0;
   height: 100%;
-  background: var(--vinta-accent-primary);
+  background: var(--vinta-text-primary);
   border-radius: 9999px;
   pointer-events: none;
 }

@@ -40,7 +40,7 @@
   let cachedGradient: CanvasGradient | null = null
 
   function getMinHeight(): number {
-    return variant === 'full' ? 0.28 : 0.25
+    return variant === 'full' ? 0.16 : 0.14
   }
 
   let currentHeights: number[] = []
@@ -214,10 +214,13 @@
     const barWidth = Math.max(1, (width - totalGap) / count)
     const radius = Math.min(2, barWidth / 2)
 
-    const t = time * 0.0045
+    const t = time * 0.0052
     const peak = audioPeak || 0
     const amplitude = isPlaying
-      ? Math.min(1.8, 0.45 + (peak > 0.001 ? peak * 2.2 : 0))
+      ? Math.min(
+          2.1,
+          0.58 + (peak > 0.001 ? Math.pow(peak, 0.65) * 1.95 : 0)
+        )
       : 0
 
     let activeFill: CanvasGradient | string
@@ -249,15 +252,15 @@
         const wave1 = Math.sin(t * 2.8 + i * 0.45)
         const wave2 = Math.cos(t * 4.2 + i * 0.75) * 0.5
         const wave3 = Math.sin(t * 6.5 + i * 1.3) * 0.25
-        const combined = Math.abs(wave1 + wave2 + wave3) / 1.75
+        const combined = Math.min(1, Math.abs(wave1 + wave2 + wave3) / 1.4)
         targetH = minH + combined * (1.0 - minH) * amplitude
         targetH = Math.max(minH, Math.min(1.0, targetH))
       }
 
-      currentHeights[i] += (targetH - (currentHeights[i] || minH)) * 0.25
+      currentHeights[i] += (targetH - (currentHeights[i] || minH)) * 0.5
       const hVal = currentHeights[i]
 
-      const minPixelH = variant === 'full' ? 5 : 3
+      const minPixelH = variant === 'full' ? 3 : 2
       const barH = Math.max(minPixelH, height * hVal)
       const x = i * (barWidth + gap)
       const y = variant === 'full' ? (height - barH) / 2 : height - barH
