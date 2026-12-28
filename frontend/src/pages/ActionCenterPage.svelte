@@ -18,26 +18,24 @@
    */
   import { onMount } from 'svelte'
   import { Call } from '@wailsio/runtime'
-  import {
-    Battery,
-    Bell,
-    BellOff,
-    Bluetooth,
-    BluetoothOff,
-    Leaf,
-    Plane,
-    Plug,
-    Sun,
-    Volume1,
-    Volume2,
-    VolumeX,
-    Wifi,
-    WifiOff,
-    Zap,
-    Camera,
-    Crop,
-    Video
-  } from 'lucide-svelte'
+  import WifiFilled from '~icons/fluent/wifi-1-20-filled'
+  import WifiOffFilled from '~icons/fluent/wifi-off-20-filled'
+  import BluetoothFilled from '~icons/fluent/bluetooth-20-filled'
+  import BluetoothOffFilled from '~icons/fluent/bluetooth-disabled-20-filled'
+  import AirplaneFilled from '~icons/fluent/airplane-20-filled'
+  import BatteryFilled from '~icons/fluent/battery-5-20-filled'
+  import LeafFilled from '~icons/fluent/leaf-two-20-filled'
+  import PlugFilled from '~icons/fluent/plug-connected-20-filled'
+  import FlashFilled from '~icons/fluent/flash-20-filled'
+  import AlertFilled from '~icons/fluent/alert-20-filled'
+  import AlertOffFilled from '~icons/fluent/alert-off-20-filled'
+  import CameraFilled from '~icons/fluent/camera-20-filled'
+  import CropFilled from '~icons/fluent/crop-20-filled'
+  import VideoFilled from '~icons/fluent/video-20-filled'
+  import BrightnessFilled from '~icons/fluent/brightness-high-16-filled'
+  import Speaker1Filled from '~icons/fluent/speaker-1-16-filled'
+  import Speaker2Filled from '~icons/fluent/speaker-2-16-filled'
+  import SpeakerMuteFilled from '~icons/fluent/speaker-mute-16-filled'
   import PageHeader from '../components/PageHeader.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import { islandTooltip } from '../services/islandTooltip'
@@ -302,9 +300,9 @@
       >
         <div class="cc-tile-icon">
           {#if isWifiActive}
-            <Wifi size={18} />
+            <WifiFilled width={20} height={20} />
           {:else}
-            <WifiOff size={18} />
+            <WifiOffFilled width={20} height={20} />
           {/if}
         </div>
         <div class="cc-tile-copy">
@@ -328,9 +326,9 @@
       >
         <div class="cc-tile-icon">
           {#if isBtActive}
-            <Bluetooth size={18} />
+            <BluetoothFilled width={20} height={20} />
           {:else}
-            <BluetoothOff size={18} />
+            <BluetoothOffFilled width={20} height={20} />
           {/if}
         </div>
         <div class="cc-tile-copy">
@@ -353,7 +351,7 @@
         }}
       >
         <div class="cc-tile-icon">
-          <Plane size={18} />
+          <AirplaneFilled width={20} height={20} />
         </div>
         <div class="cc-tile-copy">
           <span class="cc-tile-title">
@@ -382,13 +380,13 @@
       >
         <div class="cc-tile-icon">
           {#if !battery.hasBattery}
-            <Plug size={18} />
+            <PlugFilled width={20} height={20} />
           {:else if battery.isCharging}
-            <Zap size={18} />
+            <FlashFilled width={20} height={20} />
           {:else if battery.batterySaver}
-            <Leaf size={18} />
+            <LeafFilled width={20} height={20} />
           {:else}
-            <Battery size={18} />
+            <BatteryFilled width={20} height={20} />
           {/if}
         </div>
         <div class="cc-tile-copy">
@@ -409,9 +407,9 @@
       >
         <div class="cc-tile-icon">
           {#if $effectiveDndStore}
-            <BellOff size={18} />
+            <AlertOffFilled width={20} height={20} />
           {:else}
-            <Bell size={18} />
+            <AlertFilled width={20} height={20} />
           {/if}
         </div>
         <div class="cc-tile-copy">
@@ -431,7 +429,7 @@
         onclick={toggleLowSpec}
       >
         <div class="cc-tile-icon">
-          <Zap size={18} />
+          <FlashFilled width={20} height={20} />
         </div>
         <div class="cc-tile-copy">
           <span class="cc-tile-title">{$tStore('gamemode.badge_low_spec')}</span>
@@ -454,7 +452,7 @@
         }}
       >
         <div class="cc-tile-icon">
-          <Camera size={18} />
+          <CameraFilled width={20} height={20} />
         </div>
         <div class="cc-tile-copy">
           <span class="cc-tile-title">{$tStore('capture.full_snip')}</span>
@@ -473,7 +471,7 @@
         }}
       >
         <div class="cc-tile-icon">
-          <Crop size={18} />
+          <CropFilled width={20} height={20} />
         </div>
         <div class="cc-tile-copy">
           <span class="cc-tile-title">{$tStore('capture.region_snip')}</span>
@@ -490,7 +488,7 @@
         onclick={() => void toggleScreenRecording()}
       >
         <div class="cc-tile-icon">
-          <Video size={18} />
+          <VideoFilled width={20} height={20} />
         </div>
         <div class="cc-tile-copy">
           <span class="cc-tile-title">{$tStore('capture.record')}</span>
@@ -507,7 +505,7 @@
       {#if brightnessSupported}
         <div class="cc-pill-slider">
           <div class="cc-slider-icon" aria-hidden="true">
-            <Sun size={16} />
+            <BrightnessFilled width={16} height={16} />
           </div>
           <div class="cc-slider-track">
             <div
@@ -538,11 +536,11 @@
           onclick={() => void toggleMasterMute()}
         >
           {#if masterMuted || masterVol === 0}
-            <VolumeX size={16} />
+            <SpeakerMuteFilled width={16} height={16} />
           {:else if masterVol < 50}
-            <Volume1 size={16} />
+            <Speaker1Filled width={16} height={16} />
           {:else}
-            <Volume2 size={16} />
+            <Speaker2Filled width={16} height={16} />
           {/if}
         </button>
         <div class="cc-slider-track">

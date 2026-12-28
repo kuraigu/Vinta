@@ -5,19 +5,17 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import {
-    Wifi,
-    WifiOff,
-    Bluetooth,
-    BluetoothOff,
-    Plane,
-    Leaf,
-    Battery,
-    Bell,
-    BellOff,
-    Zap,
-    ChevronRight
-  } from 'lucide-svelte'
+  import WifiFilled from '~icons/fluent/wifi-1-20-filled'
+  import WifiOffFilled from '~icons/fluent/wifi-off-20-filled'
+  import BluetoothFilled from '~icons/fluent/bluetooth-20-filled'
+  import BluetoothOffFilled from '~icons/fluent/bluetooth-disabled-20-filled'
+  import AirplaneFilled from '~icons/fluent/airplane-20-filled'
+  import LeafFilled from '~icons/fluent/leaf-two-20-filled'
+  import BatteryFilled from '~icons/fluent/battery-5-20-filled'
+  import AlertFilled from '~icons/fluent/alert-20-filled'
+  import AlertOffFilled from '~icons/fluent/alert-off-20-filled'
+  import FlashFilled from '~icons/fluent/flash-20-filled'
+  import ChevronRightFilled from '~icons/fluent/chevron-right-16-filled'
   import ToggleRight from '~icons/fluent/toggle-right-20-filled'
   import {
     wirelessDataStore,
@@ -225,7 +223,7 @@
       <span class="glance-title-text">{$tStore('quick_controls.title')}</span>
     </div>
     {#if isActionCenterEnabled}
-      <ChevronRight size={14} class="glance-nav-chevron" />
+      <ChevronRightFilled width={16} height={16} class="glance-nav-chevron" />
     {/if}
   </div>
 
@@ -242,9 +240,9 @@
     >
       <div class="toggle-icon-wrap">
         {#if isWifiActive}
-          <Wifi size={18} />
+          <WifiFilled width={20} height={20} />
         {:else}
-          <WifiOff size={18} />
+          <WifiOffFilled width={20} height={20} />
         {/if}
       </div>
       <span class="toggle-label">{$tStore('quick_controls.wifi')}</span>
@@ -262,9 +260,9 @@
     >
       <div class="toggle-icon-wrap">
         {#if isBtActive}
-          <Bluetooth size={18} />
+          <BluetoothFilled width={20} height={20} />
         {:else}
-          <BluetoothOff size={18} />
+          <BluetoothOffFilled width={20} height={20} />
         {/if}
       </div>
       <span class="toggle-label">{$tStore('quick_controls.bluetooth')}</span>
@@ -280,7 +278,7 @@
       aria-label={$tStore('quick_controls.toggle_airplane')}
     >
       <div class="toggle-icon-wrap">
-        <Plane size={18} />
+        <AirplaneFilled width={20} height={20} />
       </div>
       <span class="toggle-label">{$tStore('quick_controls.airplane')}</span>
     </button>
@@ -297,9 +295,9 @@
     >
       <div class="toggle-icon-wrap">
         {#if isSaverActive}
-          <Leaf size={18} />
+          <LeafFilled width={20} height={20} />
         {:else}
-          <Battery size={18} />
+          <BatteryFilled width={20} height={20} />
         {/if}
       </div>
       <span class="toggle-label">{$tStore('quick_controls.saver')}</span>
@@ -316,9 +314,9 @@
     >
       <div class="toggle-icon-wrap">
         {#if $effectiveDndStore}
-          <BellOff size={18} />
+          <AlertOffFilled width={20} height={20} />
         {:else}
-          <Bell size={18} />
+          <AlertFilled width={20} height={20} />
         {/if}
       </div>
       <span class="toggle-label">{$tStore('gamemode.badge_dnd')}</span>
@@ -334,7 +332,7 @@
       aria-label={$tStore('gamemode.badge_low_spec')}
     >
       <div class="toggle-icon-wrap">
-        <Zap size={18} />
+        <FlashFilled width={20} height={20} />
       </div>
       <span class="toggle-label">{$tStore('gamemode.badge_low_spec')}</span>
     </button>
