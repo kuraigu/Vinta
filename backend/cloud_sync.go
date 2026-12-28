@@ -142,7 +142,7 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 	authParams.Set("client_id", clientID)
 	authParams.Set("redirect_uri", redirectURI)
 	authParams.Set("response_type", "code")
-	authParams.Set("scope", "openid email profile https://www.googleapis.com/auth/calendar.readonly")
+	authParams.Set("scope", "openid email profile")
 	authParams.Set("access_type", "offline")
 	authParams.Set("prompt", "consent")
 	authParams.Set("state", oauthState)
@@ -226,15 +226,6 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 		return a.GetGoogleAccountStatus(), err
 	}
 
-	// Mirror Google OAuth tokens into Google Calendar vault so Calendar sync unlocks automatically.
-	_ = saveGoogleTokenVault(&googleTokenVault{
-		ClientID:     clientID,
-		AccessToken:  tok.AccessToken,
-		RefreshToken: tok.RefreshToken,
-		ExpiresAt:    expiresAt,
-		Email:        profileEmail,
-	})
-
 	if fbErr != nil {
 		return a.GetGoogleAccountStatus(), fmt.Errorf("firebase sign-in failed: %w", fbErr)
 	}
@@ -242,9 +233,8 @@ func (a *App) SignInWithGoogle() (GoogleAccountStatus, error) {
 	return a.GetGoogleAccountStatus(), nil
 }
 
-// SignOutGoogle clears Google and Firebase credentials from DPAPI storage and disconnects Google Calendar.
+// SignOutGoogle clears Google and Firebase Cloud Sync credentials from DPAPI storage.
 func (a *App) SignOutGoogle() error {
-	_ = a.DisconnectGoogleCalendar()
 	return updateCredentialVault(func(v *credentialVault) {
 		v.Google = googleCredentialRecord{}
 	})
