@@ -216,8 +216,15 @@ jobs:
               throw "DevTest assets leaked into production bundle: $names"
           }
 
-          # 2. Generate syso resource
-          wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
+          # 2. Generate syso resource with version stamped from RELEASE_VERSION
+          $cleanSemver = ($version -replace '^v', '') -replace '-.*$', ''
+          $productVer = ($version -replace '^v', '')
+          $infoJson = Get-Content "build/windows/info.json" -Raw | ConvertFrom-Json
+          $infoJson.fixed.file_version = $cleanSemver
+          $infoJson.info.'0000'.ProductVersion = $productVer
+          $tmpInfoPath = Join-Path $env:RUNNER_TEMP "vinta-info.json"
+          $infoJson | ConvertTo-Json -Depth 10 | Set-Content -Path $tmpInfoPath -Encoding utf8
+          wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info $tmpInfoPath -out wails_windows_amd64.syso
           if ($LASTEXITCODE -ne 0) { throw "syso generation failed." }
 
           # 3. Build production binary

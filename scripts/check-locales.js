@@ -155,15 +155,21 @@ function run() {
     console.log('')
   }
 
-  // Verify every locale JSON file on disk is imported in frontend/src/services/i18n.ts
+  // Verify every locale JSON file on disk is registered in frontend/src/services/i18n.ts
   let i18nSource = ''
   if (fs.existsSync(I18N_SERVICE_PATH)) {
     i18nSource = fs.readFileSync(I18N_SERVICE_PATH, 'utf8')
   }
   if (i18nSource) {
-    const unregistered = [BASE_LOCALE, ...files].filter(
-      (f) => !i18nSource.includes(`locales/${f}`)
-    )
+    const usesGlobLoader = i18nSource.includes('import.meta.glob')
+    const unregistered = [BASE_LOCALE, ...files].filter((f) => {
+      if (f === BASE_LOCALE || !usesGlobLoader) {
+        return !i18nSource.includes(`locales/${f}`)
+      }
+      const localeId = f.replace(/\.json$/i, '')
+      const idPattern = new RegExp(`id:\\s*['"]${localeId.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}['"]`)
+      return !idPattern.test(i18nSource)
+    })
     if (unregistered.length > 0) {
       hasErrors = true
       console.log(`✖ Unregistered locale file(s) missing from frontend/src/services/i18n.ts:`)
