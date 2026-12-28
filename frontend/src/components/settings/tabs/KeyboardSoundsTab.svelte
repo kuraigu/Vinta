@@ -5,7 +5,9 @@
   key-up release sounds, Game Mode auto-pause, and custom pack management.
 -->
 <script lang="ts">
+  import { getContext } from 'svelte'
   import {
+    ExternalLink,
     Keyboard,
     Volume2,
     Sliders,
@@ -33,11 +35,19 @@
     previewKeyboardSound,
     type KeyboardSoundpackInfo
   } from '../../../services/keyboardSoundService'
+  import KeyboardSoundsPage, {
+    config as keyboardSoundsConfig
+  } from '../../../pages/KeyboardSoundsPage.svelte'
   import {
     defaultKeyboardSoundConfig,
     keyboardSoundConfigStore,
-    tStore
+    tStore,
+    type IslandConfig
   } from '../../../store'
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
 
   let soundpacks = $state<KeyboardSoundpackInfo[]>(BUILTIN_KEYBOARD_SOUNDPACKS)
   let importPackStatus = $state<SettingButtonStatus>('idle')
@@ -108,6 +118,22 @@
 </script>
 
 <div class="setting-group">
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.keyboardsounds_open_page')}
+      description={$tStore('settings.keyboardsounds_open_page_desc')}
+      icon={Keyboard}
+    >
+      <SettingActionButton
+        onclick={() =>
+          navigate(KeyboardSoundsPage, keyboardSoundsConfig, true)}
+      >
+        <ExternalLink size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.open')}</span>
+      </SettingActionButton>
+    </SettingItem>
+  </BentoCard>
+
   <BentoCard variant="group">
     <SettingItem
       label={$tStore('settings.kbd_sound_enable_label')}

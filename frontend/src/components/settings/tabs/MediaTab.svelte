@@ -3,19 +3,29 @@
   @description Media player auto-hide and synchronized lyrics preferences.
 -->
 <script lang="ts">
-  import { AlignLeft, Music, Timer } from 'lucide-svelte'
+  import { getContext } from 'svelte'
+  import { AlignLeft, ExternalLink, Music, Timer } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingSlider from '../SettingSlider.svelte'
+  import SettingActionButton from '../SettingActionButton.svelte'
+  import MediaPage, {
+    config as mediaConfig
+  } from '../../../pages/MediaPage.svelte'
   import {
     globalMediaStore,
     mediaAutoHideStore,
     lyricsEnabledStore,
     lyricsOffsetMsStore,
     lyricsTrackOffsetsStore,
-    tStore
+    tStore,
+    type IslandConfig
   } from '../../../store'
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
   import { getLyricsCacheKey } from '../../../services/lyricsService'
 
   const activeTitle = $derived($globalMediaStore.title?.trim() || '')
@@ -63,6 +73,21 @@
 </script>
 
 <div class="setting-group">
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.media_open_page')}
+      description={$tStore('settings.media_open_page_desc')}
+      icon={Music}
+    >
+      <SettingActionButton
+        onclick={() => navigate(MediaPage, mediaConfig, true)}
+      >
+        <ExternalLink size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.open')}</span>
+      </SettingActionButton>
+    </SettingItem>
+  </BentoCard>
+
   <BentoCard variant="group">
     <SettingItem
       label={$tStore('settings.autohide_media_label')}

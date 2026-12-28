@@ -4,20 +4,35 @@
   searches, toggles Celsius vs. Fahrenheit, and provides offline testing mock data.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { getContext, onMount } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import { MapPin, Thermometer, Wind } from 'lucide-svelte'
+  import {
+    CloudSun,
+    ExternalLink,
+    MapPin,
+    Thermometer,
+    Wind
+  } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
+  import SettingActionButton from '../SettingActionButton.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
+  import WeatherPage, {
+    config as weatherConfig
+  } from '../../../pages/WeatherPage.svelte'
   import {
     weatherLocationStore,
     weatherUnitStore,
     weatherAnimationsStore,
-    tStore
+    tStore,
+    type IslandConfig
   } from '../../../store'
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
   import {
     searchCities,
     formatLocationName
@@ -175,6 +190,21 @@
 </script>
 
 <div class="setting-group">
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.weather_open_page')}
+      description={$tStore('settings.weather_open_page_desc')}
+      icon={CloudSun}
+    >
+      <SettingActionButton
+        onclick={() => navigate(WeatherPage, weatherConfig, true)}
+      >
+        <ExternalLink size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.open')}</span>
+      </SettingActionButton>
+    </SettingItem>
+  </BentoCard>
+
   <BentoCard variant="group">
     <SettingItem
       label={$tStore('settings.weather_location_label')}

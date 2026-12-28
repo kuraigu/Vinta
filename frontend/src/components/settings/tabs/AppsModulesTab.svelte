@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import { ChevronDown, RotateCcw, Trash2 } from 'lucide-svelte'
+  import { ChevronDown, RotateCcw } from 'lucide-svelte'
   import FileText from '~icons/fluent/document-text-16-filled'
   import Music from '~icons/fluent/music-note-2-16-filled'
   import Bell from '~icons/fluent/alert-16-filled'
@@ -31,12 +31,6 @@
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
-  import {
-    clipboardStackStore,
-    clipboardAutoCaptureStore,
-    setClipboardAutoCapture,
-    clearClipboardSnippets
-  } from '../../../stores/clipboardStackStore'
   import {
     pageVisibilityStore,
     defaultPageVisibility,
@@ -430,43 +424,6 @@
         </div>
       </div>
     </div>
-  </BentoCard>
-
-  <SettingSectionHeader title={$tStore('settings.modules_clipboard')} />
-
-  <BentoCard variant="group">
-    <SettingItem
-      label={$tStore('settings.modules_clipboard_auto_label')}
-      description={$tStore('settings.modules_clipboard_auto_desc')}
-      icon={Clipboard}
-      disabled={$pageVisibilityStore.clipboard === false}
-    >
-      <ToggleSwitch
-        checked={$clipboardAutoCaptureStore}
-        disabled={$pageVisibilityStore.clipboard === false}
-        onchange={(checked) => setClipboardAutoCapture(checked)}
-        ariaLabel={$tStore('settings.modules_clipboard_auto_label')}
-      />
-    </SettingItem>
-
-    <SettingItem
-      label={$tStore('settings.modules_clipboard_clear_label')}
-      description={$tStore('settings.modules_clipboard_clear_desc', {
-        count: $clipboardStackStore.length
-      })}
-      icon={Trash2}
-      disabled={$clipboardStackStore.length === 0}
-    >
-      <button
-        type="button"
-        class="reset-all-btn"
-        disabled={$clipboardStackStore.length === 0}
-        onclick={clearClipboardSnippets}
-      >
-        <Trash2 size={12} strokeWidth={2.2} />
-        <span>{$tStore('common.clear')}</span>
-      </button>
-    </SettingItem>
   </BentoCard>
 </div>
 

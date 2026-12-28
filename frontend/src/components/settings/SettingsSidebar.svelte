@@ -16,6 +16,7 @@
   import Music from '~icons/fluent/music-note-1-20-filled'
   import Gamepad2 from '~icons/fluent/games-16-filled'
   import Camera from '~icons/fluent/camera-16-filled'
+  import Clipboard from '~icons/fluent/clipboard-16-filled'
   import Languages from '~icons/fluent/translate-16-filled'
   import Cpu from '~icons/fluent/developer-board-16-filled'
   import Cloud from '~icons/fluent/cloud-16-filled'
@@ -65,6 +66,7 @@
         { id: 'media', icon: Music, badge: 'rose' },
         { id: 'gaming', icon: Gamepad2, badge: 'emerald' },
         { id: 'capture', icon: Camera, badge: 'blue' },
+        { id: 'clipboard', icon: Clipboard, badge: 'cyan' },
         { id: 'keyboardsounds', icon: Keyboard, badge: 'purple' }
       ]
     },
