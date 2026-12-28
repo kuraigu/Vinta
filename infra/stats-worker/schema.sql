@@ -23,11 +23,14 @@ CREATE TABLE IF NOT EXISTS feedback (
   diagnostics_json TEXT NOT NULL DEFAULT '',
   screenshot_key TEXT NOT NULL DEFAULT '',
   app_version TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'new',
+  github_issue_number INTEGER,
   created_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_feedback_created_at ON feedback (created_at);
 CREATE INDEX IF NOT EXISTS idx_feedback_kind ON feedback (kind);
+CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback (status);
 
 CREATE TABLE IF NOT EXISTS feedback_rate_limits (
   bucket_key TEXT PRIMARY KEY,
