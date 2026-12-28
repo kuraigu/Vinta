@@ -5,7 +5,9 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { Check, ChevronDown, ChevronUp } from 'lucide-svelte'
+  import Check from '~icons/fluent/checkmark-16-filled'
+  import ChevronDown from '~icons/fluent/chevron-down-16-filled'
+  import ChevronUp from '~icons/fluent/chevron-up-16-filled'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import { tStore } from '../../store'
@@ -159,7 +161,7 @@
               aria-label={`${$tStore('common.increase')} ${$tStore('picker.hours')}`}
               onclick={() => stepHours(1)}
             >
-              <ChevronUp size={14} />
+              <ChevronUp width={16} height={16} aria-hidden="true" />
             </button>
             <input
               id="custom-timer-hours"
@@ -194,7 +196,7 @@
               aria-label={`${$tStore('common.decrease')} ${$tStore('picker.hours')}`}
               onclick={() => stepHours(-1)}
             >
-              <ChevronDown size={14} />
+              <ChevronDown width={16} height={16} aria-hidden="true" />
             </button>
             <span class="inline-unit-caption">{$tStore('timer.unit_hr')}</span>
           </div>
@@ -214,7 +216,7 @@
               aria-label={`${$tStore('common.increase')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinutes(1)}
             >
-              <ChevronUp size={14} />
+              <ChevronUp width={16} height={16} aria-hidden="true" />
             </button>
             <input
               id="custom-timer-minutes"
@@ -249,7 +251,7 @@
               aria-label={`${$tStore('common.decrease')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinutes(-1)}
             >
-              <ChevronDown size={14} />
+              <ChevronDown width={16} height={16} aria-hidden="true" />
             </button>
             <span class="inline-unit-caption">{$tStore('timer.unit_min')}</span>
           </div>
@@ -269,7 +271,7 @@
               aria-label={`${$tStore('common.increase')} ${$tStore('picker.seconds')}`}
               onclick={() => stepSeconds(1)}
             >
-              <ChevronUp size={14} />
+              <ChevronUp width={16} height={16} aria-hidden="true" />
             </button>
             <input
               id="custom-timer-seconds"
@@ -304,7 +306,7 @@
               aria-label={`${$tStore('common.decrease')} ${$tStore('picker.seconds')}`}
               onclick={() => stepSeconds(-1)}
             >
-              <ChevronDown size={14} />
+              <ChevronDown width={16} height={16} aria-hidden="true" />
             </button>
             <span class="inline-unit-caption">{$tStore('timer.unit_sec')}</span>
           </div>
@@ -324,7 +326,7 @@
         </div>
 
         <button type="submit" class="drawer-confirm-btn">
-          <Check size={16} />
+          <Check width={16} height={16} aria-hidden="true" />
           <span>{$tStore('timer.set_duration')}</span>
         </button>
       </form>

@@ -4,7 +4,10 @@
   circular progress ring, play/pause controls, and an audible chime on completion.
 -->
 <script lang="ts">
-  import { Play, Pause, RotateCcw, Plus } from 'lucide-svelte'
+  import Play from '~icons/fluent/play-20-filled'
+  import Pause from '~icons/fluent/pause-20-filled'
+  import RotateCcw from '~icons/fluent/arrow-counterclockwise-20-filled'
+  import Plus from '~icons/fluent/add-20-filled'
   import { islandTooltip } from '../../services/islandTooltip'
   import {
     timerAppStore,
@@ -123,7 +126,7 @@
         onclick={resetCountdown}
         use:islandTooltip={$tStore('common.reset')}
       >
-        <RotateCcw size={16} />
+        <RotateCcw width={20} height={20} aria-hidden="true" />
       </button>
 
       <button
@@ -134,10 +137,10 @@
           : $tStore('timer.start')}
       >
         {#if $timerAppStore.timer.isRunning}
-          <Pause size={16} />
+          <Pause width={20} height={20} aria-hidden="true" />
           <span>{$tStore('common.pause')}</span>
         {:else}
-          <Play size={16} />
+          <Play width={20} height={20} aria-hidden="true" />
           <span>{$tStore('timer.start')}</span>
         {/if}
       </button>
@@ -147,7 +150,7 @@
         onclick={handleAddMinute}
         use:islandTooltip={$tStore('timer.add_minute')}
       >
-        <Plus size={16} />
+        <Plus width={20} height={20} aria-hidden="true" />
       </button>
     </div>
   </div>

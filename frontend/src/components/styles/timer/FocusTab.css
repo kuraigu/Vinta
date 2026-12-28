@@ -150,11 +150,7 @@
       transparent
     );
     color: var(--vinta-accent-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--vinta-accent-primary) 30%,
-      transparent
-    );
+    border-color: var(--vinta-border);
   }
 
   .phase-pill-toggle.active.phase-shortBreak {

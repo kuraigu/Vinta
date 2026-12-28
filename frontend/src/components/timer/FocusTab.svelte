@@ -4,15 +4,13 @@
   cycle counts, and integrates with the procedural soundscape generator for background white noise.
 -->
 <script lang="ts">
-  import {
-    Play,
-    Pause,
-    RotateCcw,
-    SkipForward,
-    Waves,
-    CloudRain,
-    Radio
-  } from 'lucide-svelte'
+  import Play from '~icons/fluent/play-20-filled'
+  import Pause from '~icons/fluent/pause-20-filled'
+  import RotateCcw from '~icons/fluent/arrow-counterclockwise-20-filled'
+  import SkipForward from '~icons/fluent/next-20-filled'
+  import Waves from '~icons/fluent/sound-wave-circle-16-filled'
+  import CloudRain from '~icons/fluent/weather-rain-20-filled'
+  import Radio from '~icons/fluent/radio-button-16-filled'
   import { islandTooltip } from '../../services/islandTooltip'
   import {
     timerAppStore,
@@ -118,11 +116,11 @@
         aria-label={$tStore('timer.focus_soundscape_aria')}
       >
         {#if soundscape.preset === 'rain'}
-          <CloudRain size={12} />
+          <CloudRain width={14} height={14} aria-hidden="true" />
         {:else if soundscape.preset === 'static'}
-          <Radio size={12} />
+          <Radio width={14} height={14} aria-hidden="true" />
         {:else}
-          <Waves size={12} />
+          <Waves width={14} height={14} aria-hidden="true" />
         {/if}
         <span>{activeSoundscapeLabel}</span>
       </button>
@@ -195,7 +193,7 @@
         onclick={resetFocus}
         use:islandTooltip={$tStore('timer.reset_session')}
       >
-        <RotateCcw size={16} />
+        <RotateCcw width={20} height={20} aria-hidden="true" />
       </button>
 
       <button
@@ -205,10 +203,10 @@
         onclick={toggleFocus}
       >
         {#if $timerAppStore.focus.isRunning}
-          <Pause size={16} />
+          <Pause width={20} height={20} aria-hidden="true" />
           <span>{$tStore('common.pause')}</span>
         {:else}
-          <Play size={16} />
+          <Play width={20} height={20} aria-hidden="true" />
           <span>{$tStore('timer.start')}</span>
         {/if}
       </button>
@@ -218,7 +216,7 @@
         onclick={skipFocusSession}
         use:islandTooltip={$tStore('timer.next_cycle')}
       >
-        <SkipForward size={16} />
+        <SkipForward width={20} height={20} aria-hidden="true" />
       </button>
     </div>
   </div>

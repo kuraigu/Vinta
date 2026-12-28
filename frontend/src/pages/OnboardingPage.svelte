@@ -36,18 +36,15 @@
 
 <script lang="ts">
   import { flushSync, getContext, onMount } from 'svelte'
-  import {
-    Hand,
-    Move,
-    Minimize2,
-    Keyboard,
-    Palette,
-    SlidersHorizontal,
-    Cloud,
-    CheckCircle2,
-    ChevronLeft,
-    ChevronRight
-  } from 'lucide-svelte'
+  import { ChevronLeft, ChevronRight } from 'lucide-svelte'
+  import Hand from '~icons/fluent/hand-wave-16-filled'
+  import Move from '~icons/fluent/cursor-hover-16-filled'
+  import Minimize2 from '~icons/fluent/arrow-minimize-16-filled'
+  import Keyboard from '~icons/fluent/keyboard-16-filled'
+  import Palette from '~icons/fluent/color-16-filled'
+  import SlidersHorizontal from '~icons/fluent/options-16-filled'
+  import Cloud from '~icons/fluent/cloud-16-filled'
+  import CheckCircle2 from '~icons/fluent/checkmark-circle-16-filled'
   import { Events } from '$lib/events'
   import {
     hasCompletedOnboardingStore,

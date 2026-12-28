@@ -4,7 +4,9 @@
   repeat day indicators, and buttons to create or edit alarms.
 -->
 <script lang="ts">
-  import { Bell, Pencil, Trash2 } from 'lucide-svelte'
+  import Bell from '~icons/fluent/alert-24-filled'
+  import Pencil from '~icons/fluent/edit-16-filled'
+  import Trash2 from '~icons/fluent/delete-16-filled'
   import ScrollView from '../ScrollView.svelte'
   import EmptyState from '../EmptyState.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
@@ -156,7 +158,7 @@
                 use:islandTooltip={$tStore('timer.edit_alarm')}
                 aria-label={$tStore('timer.edit_alarm')}
               >
-                <Pencil size={14} />
+                <Pencil width={16} height={16} aria-hidden="true" />
               </button>
 
               <ToggleSwitch
@@ -172,7 +174,7 @@
                 use:islandTooltip={$tStore('common.delete')}
                 aria-label={$tStore('common.delete')}
               >
-                <Trash2 size={14} />
+                <Trash2 width={16} height={16} aria-hidden="true" />
               </button>
             </div>
           </div>
