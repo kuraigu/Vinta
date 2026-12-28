@@ -21,6 +21,8 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { tabId: 'accessibility', labelKey: 'appearance.scale_label', keywords: 'scale zoom size dpi monitor' },
   { tabId: 'accessibility', labelKey: 'appearance.anim_scale_label', keywords: 'animation speed motion reduce' },
   { tabId: 'accessibility', labelKey: 'settings.a11y_colorblind_label', keywords: 'colorblind contrast accessibility' },
+  { tabId: 'accessibility', labelKey: 'settings.a11y_reduce_transparency_label', keywords: 'reduce transparency blur solid opaque readability accessibility' },
+  { tabId: 'accessibility', labelKey: 'settings.a11y_strong_focus_label', keywords: 'focus ring outline keyboard highlight contrast accessibility' },
 
   // Apps & Modules
   { tabId: 'modules', labelKey: 'settings.modules_home_widgets', keywords: 'widgets home dashboard cards' },

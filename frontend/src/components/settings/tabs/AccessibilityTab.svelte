@@ -3,7 +3,7 @@
   @description Display scaling, motion sensitivity, and accessibility presets.
 -->
 <script lang="ts">
-  import { Scale, Gauge, Eye } from 'lucide-svelte'
+  import { Scale, Gauge, Eye, Layers, ScanEye } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
   import SegmentedControl from '../../SegmentedControl.svelte'
@@ -12,6 +12,8 @@
   import {
     uiScaleStore,
     animScaleStore,
+    reduceTransparencyStore,
+    strongFocusRingsStore,
     monitorUiScalesStore,
     getMonitorScaleKey,
     getMaxScaleForMonitor,
@@ -194,6 +196,32 @@
         checked={isColorblindSafe}
         ariaLabel={$tStore('settings.a11y_colorblind_label')}
         onchange={(checked) => toggleColorblindTheme(checked)}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.a11y_reduce_transparency_label')}
+      description={$tStore('settings.a11y_reduce_transparency_desc')}
+      icon={Layers}
+      isDefault={$reduceTransparencyStore === reduceTransparencyStore.defaultValue}
+      onReset={() => reduceTransparencyStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$reduceTransparencyStore}
+        ariaLabel={$tStore('settings.a11y_reduce_transparency_label')}
+      />
+    </SettingItem>
+
+    <SettingItem
+      label={$tStore('settings.a11y_strong_focus_label')}
+      description={$tStore('settings.a11y_strong_focus_desc')}
+      icon={ScanEye}
+      isDefault={$strongFocusRingsStore === strongFocusRingsStore.defaultValue}
+      onReset={() => strongFocusRingsStore.reset()}
+    >
+      <ToggleSwitch
+        bind:checked={$strongFocusRingsStore}
+        ariaLabel={$tStore('settings.a11y_strong_focus_label')}
       />
     </SettingItem>
   </BentoCard>

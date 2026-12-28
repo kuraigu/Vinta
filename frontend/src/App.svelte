@@ -117,6 +117,8 @@
     isIslandHiddenStore,
     isWebAppViewportOpenStore,
     glowIntensityStore,
+    reduceTransparencyStore,
+    strongFocusRingsStore,
     globalMediaStore,
     ISLAND_WIDTH_TIERS,
     WEBAPP_SIZE_PRESETS,
@@ -245,6 +247,24 @@
     }
   }
   $effect(syncLowSpecRootAttr)
+
+  function syncReduceTransparencyAttr() {
+    if ($reduceTransparencyStore) {
+      document.documentElement.dataset.reduceTransparency = 'true'
+    } else {
+      delete document.documentElement.dataset.reduceTransparency
+    }
+  }
+  $effect(syncReduceTransparencyAttr)
+
+  function syncStrongFocusAttr() {
+    if ($strongFocusRingsStore) {
+      document.documentElement.dataset.strongFocus = 'true'
+    } else {
+      delete document.documentElement.dataset.strongFocus
+    }
+  }
+  $effect(syncStrongFocusAttr)
 
   let islandAnim = $state('0.65s cubic-bezier(0.18, 0.9, 0.32, 1)')
 
@@ -653,15 +673,17 @@
       ? 0
       : $glowIntensityStore === 'vibrant'
         ? 1.0
-        : 0.6
+        : 0.38
   )
 
   let activeOpacity = $derived(
-    isHidden
-      ? ($opacityHiddenStore ?? 1.0)
-      : expanded
-        ? ($opacityExpandedStore ?? 1.0)
-        : ($opacityMinimalStore ?? 1.0)
+    $reduceTransparencyStore
+      ? 1.0
+      : isHidden
+        ? ($opacityHiddenStore ?? 1.0)
+        : expanded
+          ? ($opacityExpandedStore ?? 1.0)
+          : ($opacityMinimalStore ?? 1.0)
   )
 
   function isGestureBusy(): boolean {
@@ -2704,6 +2726,7 @@
         {hiddenBounds}
         {activeOpacity}
         {glowOpacity}
+        glowIntensity={$glowIntensityStore}
         {islandAnim}
         activeMonitorWidth={activeMonitor.width}
         {gestures}

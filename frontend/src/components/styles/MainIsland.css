@@ -78,6 +78,52 @@
     inset 0 14px 20px -10px var(--vinta-accent-primary);
 }
 
+.island[data-glow-intensity='disabled'] {
+  --island-hover-border:
+    inset 1px 0 0 0 var(--vinta-border),
+    inset -1px 0 0 0 var(--vinta-border),
+    inset 0 -1px 0 0 var(--vinta-border);
+  --island-hover-glow: 0 0 0 transparent;
+}
+
+.island[data-glow-intensity='subtle'] {
+  --island-hover-border:
+    inset 1px 0 0 0
+      color-mix(
+        in srgb,
+        var(--island-glow-color, var(--vinta-island-glow-idle)) 55%,
+        transparent
+      ),
+    inset -1px 0 0 0
+      color-mix(
+        in srgb,
+        var(--island-glow-color, var(--vinta-island-glow-idle)) 55%,
+        transparent
+      ),
+    inset 0 -1px 0 0
+      color-mix(
+        in srgb,
+        var(--island-glow-color, var(--vinta-island-glow-idle)) 55%,
+        transparent
+      );
+  --island-hover-glow: 0 0 6px
+    color-mix(
+      in srgb,
+      var(--island-glow-color, var(--vinta-island-glow-idle)) 40%,
+      transparent
+    );
+}
+
+.island[data-glow-intensity='vibrant'] {
+  --island-hover-border:
+    inset 1.75px 0 0 0 var(--island-glow-color, var(--vinta-island-glow-idle)),
+    inset -1.75px 0 0 0 var(--island-glow-color, var(--vinta-island-glow-idle)),
+    inset 0 -1.75px 0 0 var(--island-glow-color, var(--vinta-island-glow-idle));
+  --island-hover-glow:
+    0 0 14px var(--island-glow-color, var(--vinta-island-glow-idle)),
+    0 0 4px var(--island-glow-color, var(--vinta-island-glow-idle));
+}
+
 .island.is-undocked {
   border-top: 1px solid transparent;
   border-top-left-radius: var(--island-r) !important;
@@ -86,6 +132,24 @@
     inset 0 0 0 var(--island-glow-width) var(--island-glow-color),
     inset 0 0 0 calc(var(--island-glow-width) * 1.5) var(--island-glow-color);
   --island-hover-border: inset 0 0 0 var(--island-border-width)
+    var(--island-glow-color, var(--vinta-island-glow-idle));
+}
+
+.island.is-undocked[data-glow-intensity='disabled'] {
+  --island-hover-border: inset 0 0 0 1px var(--vinta-border);
+}
+
+.island.is-undocked[data-glow-intensity='subtle'] {
+  --island-hover-border: inset 0 0 0 1px
+    color-mix(
+      in srgb,
+      var(--island-glow-color, var(--vinta-island-glow-idle)) 55%,
+      transparent
+    );
+}
+
+.island.is-undocked[data-glow-intensity='vibrant'] {
+  --island-hover-border: inset 0 0 0 1.75px
     var(--island-glow-color, var(--vinta-island-glow-idle));
 }
 
