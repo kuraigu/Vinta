@@ -489,13 +489,16 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 	var (
 		gamingActive       bool
 		gamingSig          string
+		gamingCfgVersion   uint64
 		activeGames        = make(map[uintptr]activeGameInfo)
 		activeGameOrder    []uintptr
 		lastListedProcScan time.Time
 		cachedListedGames  []InstalledGame
 	)
 	syncGamingState := func() {
-		if time.Since(lastListedProcScan) >= 2*time.Second {
+		curCfgVersion := gameModeConfigVersion.Load()
+		if curCfgVersion != gamingCfgVersion || time.Since(lastListedProcScan) >= 2*time.Second {
+			gamingCfgVersion = curCfgVersion
 			lastListedProcScan = time.Now()
 			cachedListedGames = findRunningListedGames()
 		}
@@ -543,21 +546,23 @@ func (a *App) setupForegroundEventHook(vintaHwnd uintptr) {
 
 		active := len(games) > 0
 		sig := sigBuilder.String()
+		a.gamingActive.Store(active)
+		app := application.Get()
+		if app == nil || !services.IsFrontendReady() {
+			return
+		}
 		if active == gamingActive && sig == gamingSig {
 			return
 		}
 		gamingActive = active
 		gamingSig = sig
-		a.gamingActive.Store(active)
-		if app := application.Get(); app != nil && services.IsFrontendReady() {
-			app.Event.Emit("vinta:gaming-state", map[string]interface{}{
-				"active":  active,
-				"appName": primaryAppName,
-				"exeName": primaryExeName,
-				"reason":  primaryReason,
-				"games":   games,
-			})
-		}
+		app.Event.Emit("vinta:gaming-state", map[string]interface{}{
+			"active":  active,
+			"appName": primaryAppName,
+			"exeName": primaryExeName,
+			"reason":  primaryReason,
+			"games":   games,
+		})
 	}
 
 	evaluateForegroundState := func() {

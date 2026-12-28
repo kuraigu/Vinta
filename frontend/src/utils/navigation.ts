@@ -172,7 +172,8 @@ export const AppControls = {
     if (
       currentPage === GameModePage &&
       get(gameModeEnabledStore) &&
-      get(gamingStateStore).active
+      get(gamingStateStore).active &&
+      get(gameModeAutoSwitchPageStore)
     ) {
       navigate(GameModePage, gameModeConfig, false)
       return
