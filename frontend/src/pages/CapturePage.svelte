@@ -73,6 +73,9 @@
   import {
     captureAutoCopyStore,
     captureAutoSaveStore,
+    captureFullHotkeyStore,
+    captureRegionHotkeyStore,
+    captureRecordHotkeyStore,
     capturePreviewSecondsStore,
     captureRecordingMuteDefaultStore,
     captureRecordingShowPillStore,
@@ -163,8 +166,13 @@
           onclick={() => void triggerFullScreenshot()}
           use:islandTooltip={$tStore('capture.full_snip_desc')}
         >
-          <Camera size={16} />
-          <span>{$tStore('capture.full_snip')}</span>
+          <span class="capture-tool-main">
+            <Camera size={16} />
+            <span>{$tStore('capture.full_snip')}</span>
+          </span>
+          {#if $captureFullHotkeyStore}
+            <kbd class="capture-tool-shortcut">{$captureFullHotkeyStore}</kbd>
+          {/if}
         </button>
 
         <button
@@ -173,8 +181,13 @@
           onclick={() => void triggerRegionScreenshot()}
           use:islandTooltip={$tStore('capture.region_snip_desc')}
         >
-          <Crop size={16} />
-          <span>{$tStore('capture.region_snip')}</span>
+          <span class="capture-tool-main">
+            <Crop size={16} />
+            <span>{$tStore('capture.region_snip')}</span>
+          </span>
+          {#if $captureRegionHotkeyStore}
+            <kbd class="capture-tool-shortcut">{$captureRegionHotkeyStore}</kbd>
+          {/if}
         </button>
 
         <button
@@ -184,12 +197,17 @@
           aria-pressed={recording.active}
           onclick={() => void toggleScreenRecording()}
         >
-          <Video size={16} />
-          <span>
-            {recording.active
-              ? formatElapsed(recording.elapsedSeconds)
-              : $tStore('capture.record')}
+          <span class="capture-tool-main">
+            <Video size={16} />
+            <span>
+              {recording.active
+                ? formatElapsed(recording.elapsedSeconds)
+                : $tStore('capture.record')}
+            </span>
           </span>
+          {#if $captureRecordHotkeyStore}
+            <kbd class="capture-tool-shortcut">{$captureRecordHotkeyStore}</kbd>
+          {/if}
         </button>
       </div>
     </BentoCard>

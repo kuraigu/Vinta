@@ -778,6 +778,8 @@
     "shortcut_capture_full_desc": "Captures the active monitor and opens the floating preview shelf",
     "shortcut_capture_region_label": "Region Screenshot",
     "shortcut_capture_region_desc": "Opens the area snip overlay to capture a selected region",
+    "shortcut_capture_record_label": "Screen Recording",
+    "shortcut_capture_record_desc": "Starts or stops screen recording from anywhere",
     "shortcut_nav_launcher_tab": "Switch Launcher Tab",
     "shortcut_nav_launcher_tab_desc": "Toggles between Island and Desktop Apps while the Apps overlay is open",
     "shortcut_err_modifier": "Shortcut must include Ctrl, Alt, or Shift",

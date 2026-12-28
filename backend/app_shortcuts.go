@@ -56,6 +56,8 @@ func (a *App) RegisterNamedGlobalShortcut(name string, accelerator string) (bool
 		eventName = "hotkey-capture-full"
 	case "capture_region":
 		eventName = "hotkey-capture-region"
+	case "capture_record":
+		eventName = "hotkey-capture-record"
 	default:
 		eventName = "hotkey-toggle-island"
 	}
