@@ -1511,6 +1511,42 @@ export class KeyboardSoundpackInfo {
 }
 
 /**
+ * LegalDocs bundles the embedded privacy policy, terms of service, and license markdown.
+ */
+export class LegalDocs {
+    "privacy": string;
+    "terms": string;
+    "license": string;
+    "repoUrl": string;
+
+    /** Creates a new LegalDocs instance. */
+    constructor($$source: Partial<LegalDocs> = {}) {
+        if (!("privacy" in $$source)) {
+            this["privacy"] = "";
+        }
+        if (!("terms" in $$source)) {
+            this["terms"] = "";
+        }
+        if (!("license" in $$source)) {
+            this["license"] = "";
+        }
+        if (!("repoUrl" in $$source)) {
+            this["repoUrl"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LegalDocs instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LegalDocs {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LegalDocs($$parsedSource as Partial<LegalDocs>);
+    }
+}
+
+/**
  * MonitorInfo holds physical display bounds, work area bounds, orientation flags, and Windows DPI scale.
  */
 export class MonitorInfo {
