@@ -809,6 +809,21 @@
   >
     {#if !isPageDormant}
       <div
+        class="dock-overlay-wrapper"
+        class:is-visible={expanded && isDockVisible && activeOverlay === null}
+        aria-hidden={!(expanded && isDockVisible && activeOverlay === null)}
+        inert={!(expanded && isDockVisible && activeOverlay === null)}
+      >
+        <Dock
+          {activePage}
+          {islandConfig}
+          {canGoBack}
+          {backTargetId}
+          {onGoBack}
+        />
+      </div>
+
+      <div
         class="view"
         class:has-minimal-mode={!expanded &&
           !isHidden &&
@@ -952,23 +967,6 @@
             {/if}
           </button>
         {/if}
-      </div>
-    {/if}
-
-    {#if !isPageDormant}
-      <div
-        class="dock-overlay-wrapper"
-        class:is-visible={expanded && isDockVisible && activeOverlay === null}
-        aria-hidden={!(expanded && isDockVisible && activeOverlay === null)}
-        inert={expanded && activeOverlay !== null}
-      >
-        <Dock
-          {activePage}
-          {islandConfig}
-          {canGoBack}
-          {backTargetId}
-          {onGoBack}
-        />
       </div>
     {/if}
   </div>

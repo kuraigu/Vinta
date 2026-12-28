@@ -440,6 +440,11 @@
   min-inline-size: 0;
 }
 
+.mixer-range:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 3px;
+}
+
 .mixer-range {
   flex: 1;
   min-inline-size: 0;
@@ -555,6 +560,11 @@
 /* ============================================================================
    QuickScratchpad Widget
    ============================================================================ */
+
+.scratchpad-textarea:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
+}
 
 .scratchpad-textarea {
   width: 100%;

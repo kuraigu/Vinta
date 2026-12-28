@@ -29,7 +29,7 @@ const stack: DialogStackEntry[] = []
 let keydownBound = false
 
 function isElementVisible(el: HTMLElement): boolean {
-  if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false
+  if (el.hidden || el.closest('[inert], [aria-hidden="true"]')) return false
   const style = window.getComputedStyle(el)
   return style.display !== 'none' && style.visibility !== 'hidden'
 }

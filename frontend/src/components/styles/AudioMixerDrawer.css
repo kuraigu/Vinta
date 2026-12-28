@@ -372,6 +372,11 @@
   box-sizing: border-box;
 }
 
+.endpoint-item:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
 .endpoint-item:hover {
   background: var(--vinta-hover);
   border-color: var(--vinta-border-light);

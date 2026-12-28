@@ -132,6 +132,12 @@
 }
 
 /* Weather details ... button in top right */
+.weather-more-btn:focus-visible,
+.see-forecast-btn:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 2px;
+}
+
 .weather-more-btn {
   position: absolute;
   top: -4px;
