@@ -27,6 +27,11 @@
   box-sizing: border-box;
 }
 
+.snippet-draft-input:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
+}
+
 .snippet-draft-input:focus {
   border-color: var(--vinta-accent-primary);
 }

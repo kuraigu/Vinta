@@ -21,6 +21,7 @@ import {
   type OverlayPageId
 } from '../store'
 import { getFallbackPage } from '../utils/navigation'
+import { getFocusableElements, getTopDialogEntry } from '../utils/dialogStack'
 import { PAGE_ID_BY_COMPONENT } from './pageRegistry'
 
 export interface IslandHotkeyContext {
@@ -160,6 +161,26 @@ export function createWindowKeydownHandler(ctx: WindowKeydownContext) {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.key >= '1' && e.key <= '9') {
       e.preventDefault()
       Events.Emit('vinta:dock-jump', { index: Number(e.key) - 1 })
+      return
+    }
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (getTopDialogEntry() || !ctx.getExpanded() || ctx.getIsHidden()) {
+        return
+      }
+      const focusables = getFocusableElements(document.body)
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement as HTMLElement | null
+      if (e.shiftKey) {
+        if (!active || active === document.body || active === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (!active || active === document.body || active === last) {
+        e.preventDefault()
+        first.focus()
+      }
       return
     }
     if (e.key === 'Escape') {

@@ -35,6 +35,12 @@
   width: 100%;
 }
 
+.dragging-banner-btn:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 .cancel-banner-icon {
   display: inline-flex;
   align-items: center;

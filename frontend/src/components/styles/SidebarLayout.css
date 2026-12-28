@@ -107,6 +107,11 @@
       var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
+.sidebar-nav-btn:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: -2px;
+}
+
 .sidebar-nav-btn::before {
   content: '';
   position: absolute;
