@@ -116,16 +116,9 @@
 
 .toggle-icon-wrap :global(svg) {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  stroke-width: 2px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.quick-toggle-btn.active .toggle-icon-wrap :global(svg) {
-  stroke-width: 2.25px;
 }
 
 .toggle-label {
