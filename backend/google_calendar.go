@@ -147,6 +147,9 @@ func resolveGoogleClientID(override string) string {
 	if trimmed := strings.TrimSpace(override); trimmed != "" {
 		return trimmed
 	}
+	if env := GetEnvConfig("VINTA_GOOGLE_CALENDAR_CLIENT_ID"); env != "" {
+		return env
+	}
 	if env := GetEnvConfig("VINTA_GOOGLE_CLIENT_ID"); env != "" {
 		return env
 	}

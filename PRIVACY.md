@@ -41,8 +41,8 @@ When a user voluntarily submits a bug report or feature request through the in-a
 
 Connecting a Google account is optional. Vinta currently supports two RFC 8252 loopback OAuth 2.0 PKCE flows in the system browser:
 
-- **Google Sign-In & Cloud Sync:** requests `openid`, `email`, `profile`, and `https://www.googleapis.com/auth/calendar.readonly` to identify the account (name, email, and avatar), read upcoming Calendar agenda items, and exchange the ID token with Firebase Authentication for optional Cloud Sync.
-- **Google Calendar Connect:** requests `https://www.googleapis.com/auth/calendar.events`, `https://www.googleapis.com/auth/calendar.readonly`, and `email` so users can view calendars and, when granted, create, update, or delete Google Calendar events directly from Vinta.
+- **Google Sign-In & Cloud Sync:** requests only `openid`, `email`, and `profile` (non-sensitive scopes) to identify the account (name, email, and avatar) and exchange the ID token with Firebase Authentication for optional Cloud Sync. It does not request Calendar access.
+- **Google Calendar Connect:** separately requests `https://www.googleapis.com/auth/calendar.events`, `https://www.googleapis.com/auth/calendar.readonly`, and `email` only when the user explicitly connects Google Calendar, allowing Vinta to view calendars and create, update, or delete events.
 
 Google OAuth tokens are stored locally using Windows DPAPI encryption.
 
