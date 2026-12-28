@@ -93,6 +93,12 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   // Capture
   { tabId: 'capture', labelKey: 'settings.tabs.capture', keywords: 'capture screenshot screen recording region video' },
 
+  // Clipboard
+  { tabId: 'clipboard', labelKey: 'settings.tabs.clipboard', keywords: 'clipboard history snippets paste copy auto capture' },
+  { tabId: 'clipboard', labelKey: 'settings.modules_clipboard_auto_label', keywords: 'clipboard auto capture history' },
+  { tabId: 'clipboard', labelKey: 'settings.modules_capture_autocopy_label', keywords: 'clipboard screenshot auto copy capture' },
+  { tabId: 'clipboard', labelKey: 'settings.modules_clipboard_clear_label', keywords: 'clipboard clear history delete' },
+
   // Keyboard Sounds
   {
     tabId: 'keyboardsounds',

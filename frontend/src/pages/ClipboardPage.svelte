@@ -15,7 +15,7 @@
    * and copying saved clipboard text entries.
    */
 
-  import { onDestroy } from 'svelte'
+  import { getContext, onDestroy } from 'svelte'
   import { get } from 'svelte/store'
   import { SvelteSet } from 'svelte/reactivity'
   import {
@@ -37,16 +37,28 @@
     ChevronDown,
     Trash2,
     X,
-    Radio
+    Radio,
+    Settings
   } from 'lucide-svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import BentoCard from '../components/BentoCard.svelte'
+  import DrawerPanel from '../components/DrawerPanel.svelte'
+  import SettingItem from '../components/settings/SettingItem.svelte'
+  import SettingActionButton from '../components/settings/SettingActionButton.svelte'
+  import ToggleSwitch from '../components/ToggleSwitch.svelte'
   import SearchInput from '../components/SearchInput.svelte'
   import EmptyState from '../components/EmptyState.svelte'
   import ScrollView from '../components/ScrollView.svelte'
   import { islandTooltip } from '../services/islandTooltip'
-  import { activeOverlayStore, t, tStore } from '../store'
+  import {
+    activeOverlayStore,
+    activeSettingsTabStore,
+    captureAutoCopyStore,
+    t,
+    tStore
+  } from '../store'
+  import SettingsPage, { config as settingsConfig } from './SettingsPage.svelte'
   import { showUndoToast } from '../stores/undoToastStore'
   import {
     clipboardStackStore,
@@ -60,6 +72,17 @@
   } from '../stores/clipboardStackStore'
 
   let { expanded = false }: { expanded?: boolean } = $props()
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
+
+  let settingsOpen = $state(false)
+
+  function openClipboardSettings() {
+    activeSettingsTabStore.set('clipboard')
+    navigate(SettingsPage, settingsConfig, true)
+  }
 
   let query = $state('')
   let selectedIndex = $state(-1)
@@ -545,6 +568,15 @@
         <ClipboardPaste size={14} />
       </HeaderActionButton>
 
+      <HeaderActionButton
+        variant="ghost"
+        tooltip={$tStore('settings.tabs.clipboard')}
+        onclick={() => (settingsOpen = !settingsOpen)}
+        ariaLabel={$tStore('settings.tabs.clipboard')}
+      >
+        <Settings size={14} />
+      </HeaderActionButton>
+
       {#if $clipboardStackStore.length > 0}
         <HeaderActionButton
           variant="ghost"
@@ -558,6 +590,53 @@
       {/if}
     {/snippet}
   </PageHeader>
+
+  {#if settingsOpen}
+    <DrawerPanel
+      title={$tStore('settings.tabs.clipboard')}
+      variant="overlay"
+      onClose={() => (settingsOpen = false)}
+    >
+      <ScrollView class="drawer-content" enableSwipe={false}>
+        <div class="setting-group">
+          <BentoCard variant="group">
+            <SettingItem
+              label={$tStore('settings.modules_clipboard_auto_label')}
+              description={$tStore('settings.modules_clipboard_auto_desc')}
+              icon={Clipboard}
+            >
+              <ToggleSwitch
+                checked={$clipboardAutoCaptureStore}
+                onchange={(checked) => setClipboardAutoCapture(checked)}
+                ariaLabel={$tStore('settings.modules_clipboard_auto_label')}
+              />
+            </SettingItem>
+
+            <SettingItem
+              label={$tStore('settings.modules_capture_autocopy_label')}
+              description={$tStore('settings.modules_capture_autocopy_desc')}
+              icon={Copy}
+            >
+              <ToggleSwitch
+                bind:checked={$captureAutoCopyStore}
+                ariaLabel={$tStore('settings.modules_capture_autocopy_label')}
+              />
+            </SettingItem>
+
+            <SettingItem
+              label={$tStore('settings.tabs.clipboard')}
+              description={$tStore('settings.clipboard_open_page_desc')}
+              icon={Settings}
+            >
+              <SettingActionButton onclick={openClipboardSettings}>
+                <span>{$tStore('common.open')}</span>
+              </SettingActionButton>
+            </SettingItem>
+          </BentoCard>
+        </div>
+      </ScrollView>
+    </DrawerPanel>
+  {/if}
 </div>
 
 <style src="./styles/ClipboardPage.css"></style>

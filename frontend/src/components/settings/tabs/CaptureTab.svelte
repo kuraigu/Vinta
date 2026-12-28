@@ -4,9 +4,12 @@
   preview shelf duration, and recording defaults.
 -->
 <script lang="ts">
+  import { getContext } from 'svelte'
   import {
+    Camera,
     Clock,
     Copy,
+    ExternalLink,
     FolderOpen,
     MicOff,
     Save,
@@ -18,6 +21,9 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
+  import CapturePage, {
+    config as captureConfig
+  } from '../../../pages/CapturePage.svelte'
   import { chooseCaptureSaveFolder } from '../../../stores/captureStore'
   import {
     captureAutoCopyStore,
@@ -26,11 +32,31 @@
     captureRecordingMuteDefaultStore,
     captureRecordingShowPillStore,
     captureSaveDirStore,
-    tStore
+    tStore,
+    type IslandConfig
   } from '../../../store'
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
 </script>
 
 <div class="setting-group">
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.capture_open_page')}
+      description={$tStore('settings.capture_open_page_desc')}
+      icon={Camera}
+    >
+      <SettingActionButton
+        onclick={() => navigate(CapturePage, captureConfig, true)}
+      >
+        <ExternalLink size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.open')}</span>
+      </SettingActionButton>
+    </SettingItem>
+  </BentoCard>
+
   <SettingSectionHeader title={$tStore('settings.capture_section_screenshots')} />
 
   <BentoCard variant="group">

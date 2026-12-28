@@ -4,9 +4,11 @@
   and fullscreen display behavior settings.
 -->
 <script lang="ts">
+  import { getContext } from 'svelte'
   import {
     AlarmClockOff,
     BellOff,
+    ExternalLink,
     EyeOff,
     Gamepad2,
     Gauge,
@@ -31,6 +33,9 @@
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import { gameModeFpsStore } from '../../../stores/gameModeFps'
   import { EnableGameModeFpsPermission } from '../../../../bindings/Vinta/backend/app'
+  import GameModePage, {
+    config as gameModeConfig
+  } from '../../../pages/GameModePage.svelte'
   import {
     lowSpecModeStore,
     gameModeEnabledStore,
@@ -44,8 +49,13 @@
     fullscreenBehaviorStore,
     returnOnFullscreenExitStore,
     displayLayoutStore,
-    tStore
+    tStore,
+    type IslandConfig
   } from '../../../store'
+
+  const navigate = getContext<
+    (page: unknown, pageConfig: IslandConfig, expand?: boolean) => void
+  >('navigate')
 
   let fullscreenBehaviorOptions = $derived([
     { label: $tStore('settings.fullscreen_move_display'), value: 'relocate' },
@@ -70,6 +80,21 @@
 </script>
 
 <div class="setting-group">
+  <BentoCard variant="group">
+    <SettingItem
+      label={$tStore('settings.gaming_open_page')}
+      description={$tStore('settings.gaming_open_page_desc')}
+      icon={Gamepad2}
+    >
+      <SettingActionButton
+        onclick={() => navigate(GameModePage, gameModeConfig, true)}
+      >
+        <ExternalLink size={12} strokeWidth={2.2} />
+        <span>{$tStore('common.open')}</span>
+      </SettingActionButton>
+    </SettingItem>
+  </BentoCard>
+
   <BentoCard variant="group">
     <SettingItem
       label={$tStore('gamemode.low_spec_label')}
