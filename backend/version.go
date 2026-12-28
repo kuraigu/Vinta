@@ -50,14 +50,67 @@ type Contributor struct {
 	URL    string `json:"url"`
 }
 
+// LegalDocs bundles the embedded privacy policy, terms of service, and license markdown.
+type LegalDocs struct {
+	Privacy string `json:"privacy"`
+	Terms   string `json:"terms"`
+	License string `json:"license"`
+	RepoURL string `json:"repoUrl"`
+}
+
 var (
 	cachedBuildTime        string
 	embeddedContributorsMD string
+	embeddedPrivacyMD      string
+	embeddedTermsMD        string
+	embeddedLicenseText    string
 )
 
 // SetEmbeddedContributors sets the fallback embedded contributors markdown data.
 func SetEmbeddedContributors(data string) {
 	embeddedContributorsMD = data
+}
+
+// SetEmbeddedLegalDocs sets the embedded privacy policy, terms of service, and license content.
+func SetEmbeddedLegalDocs(privacy, terms, license string) {
+	embeddedPrivacyMD = privacy
+	embeddedTermsMD = terms
+	embeddedLicenseText = license
+}
+
+const defaultRepoURL = "https://github.com/kuraigu/Vinta"
+
+func readLegalDoc(embedded string, relativePath string) string {
+	content := strings.TrimSpace(embedded)
+	if content == "" {
+		if data, err := os.ReadFile(relativePath); err == nil {
+			content = strings.TrimSpace(string(data))
+		}
+	}
+	return content
+}
+
+func resolveLegalMarkdownLinks(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	replacements := []string{
+		"](SECURITY.md)", "](" + defaultRepoURL + "/blob/main/SECURITY.md)",
+		"](LICENSE)", "](" + defaultRepoURL + "/blob/main/LICENSE)",
+		"](PRIVACY.md)", "](" + defaultRepoURL + "/blob/main/PRIVACY.md)",
+		"](TERMS.md)", "](" + defaultRepoURL + "/blob/main/TERMS.md)",
+	}
+	return strings.NewReplacer(replacements...).Replace(raw)
+}
+
+// GetLegalDocs returns the embedded PRIVACY.md, TERMS.md, and LICENSE documents for display in Settings.
+func (a *App) GetLegalDocs() LegalDocs {
+	return LegalDocs{
+		Privacy: resolveLegalMarkdownLinks(readLegalDoc(embeddedPrivacyMD, "PRIVACY.md")),
+		Terms:   resolveLegalMarkdownLinks(readLegalDoc(embeddedTermsMD, "TERMS.md")),
+		License: readLegalDoc(embeddedLicenseText, "LICENSE"),
+		RepoURL: defaultRepoURL,
+	}
 }
 
 func initBuildMetadata() {
@@ -103,7 +156,7 @@ func (a *App) GetAppInfo() AppInfo {
 		Arch:            runtime.GOARCH,
 		OS:              runtime.GOOS,
 		WailsVersion:    "v2.13.0",
-		RepoURL:         "https://github.com/kuraigu/Vinta",
+		RepoURL:         defaultRepoURL,
 	}
 }
 

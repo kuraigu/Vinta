@@ -353,8 +353,8 @@ export function DeleteGoogleCalendarEvent(calendarID: string, eventID: string): 
 /**
  * DeleteKeyboardSoundpack removes a user-installed custom soundpack from disk.
  */
-export function DeleteKeyboardSoundpack(packId: string): $CancellablePromise<void> {
-    return $Call.ByID(3239305513, packId);
+export function DeleteKeyboardSoundpack(packID: string): $CancellablePromise<void> {
+    return $Call.ByID(3239305513, packID);
 }
 
 /**
@@ -800,11 +800,20 @@ export function GetIntegrationCapabilities(): $CancellablePromise<$models.Integr
 }
 
 /**
+ * GetLegalDocs returns the embedded PRIVACY.md, TERMS.md, and LICENSE documents for display in Settings.
+ */
+export function GetLegalDocs(): $CancellablePromise<$models.LegalDocs> {
+    return $Call.ByID(3598752929).then(($result: any) => {
+        return $$createType40($result);
+    });
+}
+
+/**
  * GetMasterAudioState returns the system master output volume (0-100) and mute state.
  */
 export function GetMasterAudioState(): $CancellablePromise<services$0.MasterVolumeState> {
     return $Call.ByID(1626460924).then(($result: any) => {
-        return $$createType40($result);
+        return $$createType41($result);
     });
 }
 
@@ -813,7 +822,7 @@ export function GetMasterAudioState(): $CancellablePromise<services$0.MasterVolu
  */
 export function GetMasterMicState(): $CancellablePromise<services$0.MicState> {
     return $Call.ByID(1535886047).then(($result: any) => {
-        return $$createType41($result);
+        return $$createType42($result);
     });
 }
 
@@ -837,7 +846,7 @@ export function GetNotifications(): $CancellablePromise<string> {
  */
 export function GetPublicHolidays(year: number, countryCode: string): $CancellablePromise<$models.PublicHoliday[]> {
     return $Call.ByID(1953954609, year, countryCode).then(($result: any) => {
-        return $$createType43($result);
+        return $$createType44($result);
     });
 }
 
@@ -847,7 +856,7 @@ export function GetPublicHolidays(year: number, countryCode: string): $Cancellab
  */
 export function GetRecentReleases(limit: number): $CancellablePromise<$models.ReleaseNoteEntry[]> {
     return $Call.ByID(1935686592, limit).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType46($result);
     });
 }
 
@@ -871,7 +880,7 @@ export function GetSettings(): $CancellablePromise<string> {
  */
 export function GetSettingsBackups(): $CancellablePromise<$models.SettingsBackupInfo[]> {
     return $Call.ByID(28732699).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType48($result);
     });
 }
 
@@ -880,7 +889,7 @@ export function GetSettingsBackups(): $CancellablePromise<$models.SettingsBackup
  */
 export function GetStagedUpdate(): $CancellablePromise<$models.StagedUpdateInfo | null> {
     return $Call.ByID(3216775582).then(($result: any) => {
-        return $$createType49($result);
+        return $$createType50($result);
     });
 }
 
@@ -889,7 +898,7 @@ export function GetStagedUpdate(): $CancellablePromise<$models.StagedUpdateInfo 
  */
 export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagnostics> {
     return $Call.ByID(306280716).then(($result: any) => {
-        return $$createType50($result);
+        return $$createType51($result);
     });
 }
 
@@ -898,7 +907,7 @@ export function GetSystemDiagnostics(): $CancellablePromise<$models.SystemDiagno
  */
 export function GetSystemTelemetry(): $CancellablePromise<services$0.SystemTelemetry> {
     return $Call.ByID(3760642775).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType52($result);
     });
 }
 
@@ -949,7 +958,7 @@ export function GetWidgetCache(key: string): $CancellablePromise<string> {
  */
 export function GetWirelessStatus(): $CancellablePromise<services$0.WirelessStatus> {
     return $Call.ByID(794979391).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType53($result);
     });
 }
 
@@ -979,7 +988,7 @@ export function ImportSettingsFileDialog(): $CancellablePromise<string> {
  */
 export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | null> {
     return $Call.ByID(1943468227).then(($result: any) => {
-        return $$createType54($result);
+        return $$createType55($result);
     });
 }
 
@@ -988,7 +997,7 @@ export function ImportThemeDialog(): $CancellablePromise<$models.ThemeInfo | nul
  */
 export function InspectShelfFiles(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4271776190, paths).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType56($result);
     });
 }
 
@@ -1047,7 +1056,7 @@ export function LaunchWindowsApp(target: string): $CancellablePromise<void> {
  */
 export function ListKeyboardSoundpacks(): $CancellablePromise<$models.KeyboardSoundpackInfo[]> {
     return $Call.ByID(3465471801).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType58($result);
     });
 }
 
@@ -1056,7 +1065,7 @@ export function ListKeyboardSoundpacks(): $CancellablePromise<$models.KeyboardSo
  */
 export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
     return $Call.ByID(2184398716).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType60($result);
     });
 }
 
@@ -1065,7 +1074,7 @@ export function ListNotes(): $CancellablePromise<$models.NoteFileInfo[]> {
  */
 export function ListRunningWindowApps(): $CancellablePromise<$models.InstalledGame[]> {
     return $Call.ByID(87791758).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType62($result);
     });
 }
 
@@ -1074,7 +1083,7 @@ export function ListRunningWindowApps(): $CancellablePromise<$models.InstalledGa
  */
 export function ListThemes(): $CancellablePromise<$models.ThemeInfo[]> {
     return $Call.ByID(44849841).then(($result: any) => {
-        return $$createType62($result);
+        return $$createType63($result);
     });
 }
 
@@ -1196,7 +1205,7 @@ export function PauseUpdateDownload(): $CancellablePromise<void> {
  */
 export function PickCustomGameExecutable(): $CancellablePromise<$models.InstalledGame | null> {
     return $Call.ByID(4223077891).then(($result: any) => {
-        return $$createType63($result);
+        return $$createType64($result);
     });
 }
 
@@ -1234,8 +1243,8 @@ export function PollGitHubDeviceFlow(deviceCode: string, interval: number): $Can
 /**
  * PreviewKeyboardSound plays a short 4-key cadence for the specified soundpack.
  */
-export function PreviewKeyboardSound(packId: string): $CancellablePromise<void> {
-    return $Call.ByID(4058301951, packId);
+export function PreviewKeyboardSound(packID: string): $CancellablePromise<void> {
+    return $Call.ByID(4058301951, packID);
 }
 
 /**
@@ -1251,7 +1260,7 @@ export function PrewarmDesktopAppsCache(): $CancellablePromise<void> {
  */
 export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(2406650291).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType56($result);
     });
 }
 
@@ -1260,7 +1269,7 @@ export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileI
  */
 export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(2144646638).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType65($result);
     });
 }
 
@@ -1269,7 +1278,7 @@ export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
  */
 export function PushCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(780770091).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType65($result);
     });
 }
 
@@ -1292,7 +1301,7 @@ export function Quit(): $CancellablePromise<void> {
  */
 export function ReadClipboardEntry(): $CancellablePromise<$models.ClipboardCapturePayload | null> {
     return $Call.ByID(3952899077).then(($result: any) => {
-        return $$createType66($result);
+        return $$createType67($result);
     });
 }
 
@@ -1449,7 +1458,7 @@ export function SaveClipboardHistory(clipboardJSON: string): $CancellablePromise
  */
 export function SaveClipboardImageFile(dataURL: string): $CancellablePromise<$models.ClipboardImageSaveResult | null> {
     return $Call.ByID(3523167335, dataURL).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType69($result);
     });
 }
 
@@ -1514,7 +1523,7 @@ export function SaveWidgetCache(key: string, content: string): $CancellablePromi
  */
 export function ScanInstalledGames(): $CancellablePromise<$models.InstalledGame[]> {
     return $Call.ByID(2103836887).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType62($result);
     });
 }
 
@@ -1927,7 +1936,7 @@ export function StartBackgroundUsagePing(): $CancellablePromise<void> {
  */
 export function StartGitHubDeviceFlow(includeNotifications: boolean, includePrivateRepos: boolean): $CancellablePromise<$models.GitHubDeviceCodeInfo> {
     return $Call.ByID(3202903180, includeNotifications, includePrivateRepos).then(($result: any) => {
-        return $$createType69($result);
+        return $$createType70($result);
     });
 }
 
@@ -1954,7 +1963,7 @@ export function StartNativeFileDrag(paths: string[]): $CancellablePromise<void> 
  */
 export function StartScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(3545437912).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType71($result);
     });
 }
 
@@ -1984,7 +1993,7 @@ export function StopInertiaGlide(): $CancellablePromise<number> {
  */
 export function StopScreenRecording(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(2045269670).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType71($result);
     });
 }
 
@@ -2000,7 +2009,7 @@ export function StopSystemTelemetry(): $CancellablePromise<boolean> {
  */
 export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$models.ShelfFileItem[]> {
     return $Call.ByID(4085277947, paths).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType56($result);
     });
 }
 
@@ -2009,7 +2018,7 @@ export function StripShelfImageMetadata(paths: string[]): $CancellablePromise<$m
  */
 export function SubmitFeedbackDirect(kind: string, title: string, describe: string, extra: string): $CancellablePromise<$models.FeedbackSubmitResult | null> {
     return $Call.ByID(2862878421, kind, title, describe, extra).then(($result: any) => {
-        return $$createType72($result);
+        return $$createType73($result);
     });
 }
 
@@ -2048,7 +2057,7 @@ export function ToggleMasterMicMute(): $CancellablePromise<boolean> {
  */
 export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(497909096).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType71($result);
     });
 }
 
@@ -2057,16 +2066,16 @@ export function ToggleRecordingMicMute(): $CancellablePromise<$models.RecordingS
  */
 export function ToggleRecordingPause(): $CancellablePromise<$models.RecordingState> {
     return $Call.ByID(509658600).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType71($result);
     });
 }
 
 /**
- * TriggerKeyboardTestKey plays a single keydown or keyup sound for the given scancode
+ * TriggerKeyboardTestKey plays a single keydown sound for the given scancode
  * so interactive test keycaps play exactly one sound per press instead of a multi-key cadence.
  */
-export function TriggerKeyboardTestKey(packId: string, makeCode: number, isKeyUp: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1165467435, packId, makeCode, isKeyUp);
+export function TriggerKeyboardTestKey(packID: string, makeCode: number, isKeyUp: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1165467435, packID, makeCode, isKeyUp);
 }
 
 /**
@@ -2179,36 +2188,37 @@ const $$createType36 = $Create.Array($$createType35);
 const $$createType37 = $models.WindowsAppItem.createFrom;
 const $$createType38 = $Create.Array($$createType37);
 const $$createType39 = $models.IntegrationCapabilities.createFrom;
-const $$createType40 = services$0.MasterVolumeState.createFrom;
-const $$createType41 = services$0.MicState.createFrom;
-const $$createType42 = $models.PublicHoliday.createFrom;
-const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = $models.ReleaseNoteEntry.createFrom;
-const $$createType45 = $Create.Array($$createType44);
-const $$createType46 = $models.SettingsBackupInfo.createFrom;
-const $$createType47 = $Create.Array($$createType46);
-const $$createType48 = $models.StagedUpdateInfo.createFrom;
-const $$createType49 = $Create.Nullable($$createType48);
-const $$createType50 = $models.SystemDiagnostics.createFrom;
-const $$createType51 = services$0.SystemTelemetry.createFrom;
-const $$createType52 = services$0.WirelessStatus.createFrom;
-const $$createType53 = $models.ThemeInfo.createFrom;
-const $$createType54 = $Create.Nullable($$createType53);
-const $$createType55 = $Create.Array($$createType0);
-const $$createType56 = $models.KeyboardSoundpackInfo.createFrom;
-const $$createType57 = $Create.Array($$createType56);
-const $$createType58 = $models.NoteFileInfo.createFrom;
-const $$createType59 = $Create.Array($$createType58);
-const $$createType60 = $models.InstalledGame.createFrom;
-const $$createType61 = $Create.Array($$createType60);
-const $$createType62 = $Create.Array($$createType53);
-const $$createType63 = $Create.Nullable($$createType60);
-const $$createType64 = $models.CloudSyncResult.createFrom;
-const $$createType65 = $models.ClipboardCapturePayload.createFrom;
-const $$createType66 = $Create.Nullable($$createType65);
-const $$createType67 = $models.ClipboardImageSaveResult.createFrom;
-const $$createType68 = $Create.Nullable($$createType67);
-const $$createType69 = $models.GitHubDeviceCodeInfo.createFrom;
-const $$createType70 = $models.RecordingState.createFrom;
-const $$createType71 = $models.FeedbackSubmitResult.createFrom;
-const $$createType72 = $Create.Nullable($$createType71);
+const $$createType40 = $models.LegalDocs.createFrom;
+const $$createType41 = services$0.MasterVolumeState.createFrom;
+const $$createType42 = services$0.MicState.createFrom;
+const $$createType43 = $models.PublicHoliday.createFrom;
+const $$createType44 = $Create.Array($$createType43);
+const $$createType45 = $models.ReleaseNoteEntry.createFrom;
+const $$createType46 = $Create.Array($$createType45);
+const $$createType47 = $models.SettingsBackupInfo.createFrom;
+const $$createType48 = $Create.Array($$createType47);
+const $$createType49 = $models.StagedUpdateInfo.createFrom;
+const $$createType50 = $Create.Nullable($$createType49);
+const $$createType51 = $models.SystemDiagnostics.createFrom;
+const $$createType52 = services$0.SystemTelemetry.createFrom;
+const $$createType53 = services$0.WirelessStatus.createFrom;
+const $$createType54 = $models.ThemeInfo.createFrom;
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = $Create.Array($$createType0);
+const $$createType57 = $models.KeyboardSoundpackInfo.createFrom;
+const $$createType58 = $Create.Array($$createType57);
+const $$createType59 = $models.NoteFileInfo.createFrom;
+const $$createType60 = $Create.Array($$createType59);
+const $$createType61 = $models.InstalledGame.createFrom;
+const $$createType62 = $Create.Array($$createType61);
+const $$createType63 = $Create.Array($$createType54);
+const $$createType64 = $Create.Nullable($$createType61);
+const $$createType65 = $models.CloudSyncResult.createFrom;
+const $$createType66 = $models.ClipboardCapturePayload.createFrom;
+const $$createType67 = $Create.Nullable($$createType66);
+const $$createType68 = $models.ClipboardImageSaveResult.createFrom;
+const $$createType69 = $Create.Nullable($$createType68);
+const $$createType70 = $models.GitHubDeviceCodeInfo.createFrom;
+const $$createType71 = $models.RecordingState.createFrom;
+const $$createType72 = $models.FeedbackSubmitResult.createFrom;
+const $$createType73 = $Create.Nullable($$createType72);

@@ -8,7 +8,6 @@
   import {
     ArrowUpRight,
     ChevronDown,
-    Scale,
     ShieldCheck,
     GitBranch,
     Bug,
@@ -269,22 +268,6 @@
           <span>{$tStore('about.request_feature')}</span>
         </SettingActionButton>
       </div>
-    </div>
-  </BentoCard>
-
-  <!-- Legal & Privacy -->
-  <SettingSectionHeader title={$tStore('about.legal_privacy')} />
-  <BentoCard variant="bento" class="about-links-card">
-    <div class="about-links-stack">
-      <SettingActionButton
-        href={`${appInfo.repoUrl}/blob/main/LICENSE`}
-        target="_blank"
-        rel="noreferrer"
-        fullWidth={true}
-      >
-        <Scale size={14} strokeWidth={2} />
-        <span>{$tStore('about.license_mit')}</span>
-      </SettingActionButton>
     </div>
   </BentoCard>
 

@@ -44,6 +44,7 @@ export {
     IntegrationCapabilities,
     KeyboardSoundConfig,
     KeyboardSoundpackInfo,
+    LegalDocs,
     MonitorInfo,
     NoteFileInfo,
     PublicHoliday,

@@ -21,6 +21,7 @@
   import Cloud from '~icons/fluent/cloud-16-filled'
   import Terminal from '~icons/fluent/code-16-filled'
   import Download from '~icons/fluent/arrow-download-16-filled'
+  import ShieldCheck from '~icons/fluent/shield-checkmark-16-filled'
   import Info from '~icons/fluent/info-16-filled'
   import IconBadge, { type IconBadgeColor } from '../IconBadge.svelte'
   import { activeSettingsTabStore, tStore } from '../../store'
@@ -74,6 +75,7 @@
         { id: 'developer', icon: Terminal, badge: 'purple' },
         { id: 'system', icon: Cpu, badge: 'emerald' },
         { id: 'updates', icon: Download, badge: 'amber' },
+        { id: 'legal', icon: ShieldCheck, badge: 'emerald' },
         { id: 'about', icon: Info, badge: 'blue' }
       ]
     }

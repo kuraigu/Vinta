@@ -466,6 +466,7 @@
       "developer": "Розробнику",
       "system": "Система",
       "about": "Про Vinta",
+      "legal": "Legal & Privacy",
       "updates": "Оновлення"
     },
     "a11y_colorblind_label": "Палітра для дальтоніків",
@@ -1378,6 +1379,14 @@
     "view_updates_btn": "Переглянути оновлення",
     "later_btn": "Пізніше",
     "release_notes_link": "Примітки до випуску на GitHub"
+  },
+  "legal": {
+    "tab_privacy": "Privacy Policy",
+    "tab_terms": "Terms of Service",
+    "tab_license": "MIT License",
+    "loading": "Loading document...",
+    "empty": "Document unavailable.",
+    "open_on_github": "View on GitHub"
   },
   "about": {
     "by_freematrix": "від FreeMatrix Studios та учасників",

@@ -511,6 +511,7 @@
       "developer": "Entwickler & KI",
       "system": "System",
       "about": "Über",
+      "legal": "Legal & Privacy",
       "updates": "Updates"
     },
     "a11y_colorblind_label": "Farbenblindenfreundliche Palette",
@@ -1423,6 +1424,14 @@
     "view_updates_btn": "Updates ansehen",
     "later_btn": "Später",
     "release_notes_link": "Versionshinweise auf GitHub"
+  },
+  "legal": {
+    "tab_privacy": "Privacy Policy",
+    "tab_terms": "Terms of Service",
+    "tab_license": "MIT License",
+    "loading": "Loading document...",
+    "empty": "Document unavailable.",
+    "open_on_github": "View on GitHub"
   },
   "about": {
     "by_freematrix": "von FreeMatrix Studios & Mitwirkenden",
