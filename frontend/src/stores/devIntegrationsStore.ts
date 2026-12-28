@@ -2,7 +2,7 @@
  * @fileoverview Reactive store for Google/Firebase Cloud Sync, GitHub Developer Hub,
  * and DPAPI-backed AI provider telemetry.
  */
-import { writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
 import { Call } from '@wailsio/runtime'
 import { Events } from '$lib/events'
 import {
@@ -45,6 +45,7 @@ import {
   refreshGoogleCalendarStatus,
   syncGoogleCalendar
 } from './calendarStore'
+import { autoCloudBackupStore, cloudSyncCategoriesStore } from './settings'
 import { beginAuthSignIn, endAuthSignIn } from './ui'
 
 export const integrationCapabilitiesStore = writable<IntegrationCapabilities>({
@@ -62,7 +63,8 @@ export const googleAccountStore = writable<GoogleAccountStatus>({
   hasGoogleClientId: false,
   firebaseEnabled: false,
   cloudSyncReady: false,
-  lastCloudSyncAt: 0
+  lastCloudSyncAt: 0,
+  firebaseUid: ''
 })
 
 export const githubStatusStore = writable<GitHubStatus>({
@@ -186,16 +188,18 @@ export async function signOutGoogleAccount(): Promise<void> {
   await refreshGoogleCalendarStatus()
 }
 
-export async function pushCloudBackup(): Promise<{
+export async function pushCloudBackup(selectedKeys?: string[]): Promise<{
   ok: boolean
   result?: CloudSyncResult
   error?: string
 }> {
-  if (typeof PushCloudSync !== 'function') {
-    return { ok: false, error: 'Cloud sync unavailable' }
-  }
   try {
-    const result = await PushCloudSync()
+    const result = selectedKeys
+      ? ((await Call.ByName(
+          'Vinta/backend.App.PushCloudSyncSelected',
+          selectedKeys
+        )) as CloudSyncResult)
+      : await PushCloudSync()
     const status = await GetGoogleAccountStatus()
     if (status) googleAccountStore.set(status)
     return { ok: true, result }
@@ -204,21 +208,90 @@ export async function pushCloudBackup(): Promise<{
   }
 }
 
-export async function pullCloudBackup(): Promise<{
+let autoBackupInFlight = false
+
+function isUtcDayBeforeToday(unixSec: number): boolean {
+  if (!unixSec) return true
+  const last = new Date(unixSec * 1000)
+  const now = new Date()
+  return (
+    last.getUTCFullYear() < now.getUTCFullYear() ||
+    (last.getUTCFullYear() === now.getUTCFullYear() &&
+      (last.getUTCMonth() < now.getUTCMonth() ||
+        (last.getUTCMonth() === now.getUTCMonth() &&
+          last.getUTCDate() < now.getUTCDate())))
+  )
+}
+
+/**
+ * Runs an upload-only cloud backup when Daily Auto Backup is enabled and either
+ * the account has never been backed up or the last backup was on an earlier UTC day.
+ */
+export async function maybeRunAutoCloudBackup(
+  forceFirstCheck = false
+): Promise<void> {
+  if (autoBackupInFlight) return
+  if (!get(autoCloudBackupStore)) return
+  const status = get(googleAccountStore)
+  if (!status?.connected || !status?.cloudSyncReady) return
+  const selected = get(cloudSyncCategoriesStore)
+  if (!Array.isArray(selected) || selected.length === 0) return
+
+  const lastSync = status.lastCloudSyncAt || 0
+  if (!forceFirstCheck && !isUtcDayBeforeToday(lastSync)) return
+  if (forceFirstCheck && lastSync > 0 && !isUtcDayBeforeToday(lastSync)) return
+
+  autoBackupInFlight = true
+  try {
+    await pushCloudBackup(selected)
+  } finally {
+    autoBackupInFlight = false
+  }
+}
+
+export async function pullCloudBackup(
+  selectedKeys?: string[],
+  force = false
+): Promise<{
   ok: boolean
   result?: CloudSyncResult
   error?: string
+  versionMismatch?: { cloudVersion: string; localVersion: string }
 }> {
-  if (typeof PullCloudSync !== 'function') {
-    return { ok: false, error: 'Cloud sync unavailable' }
-  }
   try {
-    const result = await PullCloudSync()
+    const method = force
+      ? 'Vinta/backend.App.PullCloudSyncSelectedForce'
+      : 'Vinta/backend.App.PullCloudSyncSelected'
+    const result = selectedKeys
+      ? ((await Call.ByName(method, selectedKeys)) as CloudSyncResult)
+      : await PullCloudSync()
     const status = await GetGoogleAccountStatus()
     if (status) googleAccountStore.set(status)
     return { ok: true, result }
   } catch (err) {
-    return { ok: false, error: formatError(err, 'Cloud restore failed') }
+    const msg = formatError(err, 'Cloud restore failed')
+    const match = msg.match(/VERSION_MISMATCH:([^:]+):([^\s]+)/)
+    if (match) {
+      return {
+        ok: false,
+        versionMismatch: { cloudVersion: match[1], localVersion: match[2] }
+      }
+    }
+    return { ok: false, error: msg }
+  }
+}
+
+export async function deleteCloudBackup(): Promise<{
+  ok: boolean
+  error?: string
+}> {
+  try {
+    await Call.ByName('Vinta/backend.App.DeleteCloudSync')
+    const status = await GetGoogleAccountStatus()
+    if (status) googleAccountStore.set(status)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: formatError(err, 'Cloud backup delete failed') }
   }
 }
 

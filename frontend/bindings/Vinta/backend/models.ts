@@ -997,6 +997,7 @@ export class GoogleAccountStatus {
     "firebaseEnabled": boolean;
     "cloudSyncReady": boolean;
     "lastCloudSyncAt": number;
+    "firebaseUid": string;
 
     /** Creates a new GoogleAccountStatus instance. */
     constructor($$source: Partial<GoogleAccountStatus> = {}) {
@@ -1023,6 +1024,9 @@ export class GoogleAccountStatus {
         }
         if (!("lastCloudSyncAt" in $$source)) {
             this["lastCloudSyncAt"] = 0;
+        }
+        if (!("firebaseUid" in $$source)) {
+            this["firebaseUid"] = "";
         }
 
         Object.assign(this, $$source);

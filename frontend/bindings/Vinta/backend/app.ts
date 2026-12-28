@@ -337,6 +337,13 @@ export function DeleteClipboardImageFile(filePath: string): $CancellablePromise<
 }
 
 /**
+ * DeleteCloudSync deletes the user's Firestore backup document and resets the local last-synced timestamp.
+ */
+export function DeleteCloudSync(): $CancellablePromise<void> {
+    return $Call.ByID(2742417882);
+}
+
+/**
  * DeleteFlashcardImage removes a stored flashcard image by sanitized filename.
  */
 export function DeleteFlashcardImage(filename: string): $CancellablePromise<void> {
@@ -1265,7 +1272,7 @@ export function PromptChooseShelfFiles(): $CancellablePromise<$models.ShelfFileI
 }
 
 /**
- * PullCloudSync restores settings and companion data from Firestore after taking a local safety backup.
+ * PullCloudSync restores all default settings and saved data from Firestore after taking a local safety backup.
  */
 export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(2144646638).then(($result: any) => {
@@ -1274,10 +1281,37 @@ export function PullCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
 }
 
 /**
- * PushCloudSync uploads local settings and companion data to the user's Firestore backup document.
+ * PullCloudSyncSelected restores only the chosen data categories from Firestore after taking a local safety backup.
+ */
+export function PullCloudSyncSelected(selectedKeys: string[]): $CancellablePromise<$models.CloudSyncResult> {
+    return $Call.ByID(4275696727, selectedKeys).then(($result: any) => {
+        return $$createType65($result);
+    });
+}
+
+/**
+ * PullCloudSyncSelectedForce restores selected categories even when the cloud backup comes from a newer Vinta version.
+ */
+export function PullCloudSyncSelectedForce(selectedKeys: string[]): $CancellablePromise<$models.CloudSyncResult> {
+    return $Call.ByID(153144162, selectedKeys).then(($result: any) => {
+        return $$createType65($result);
+    });
+}
+
+/**
+ * PushCloudSync uploads all default local settings and saved data to the user's Firestore backup document.
  */
 export function PushCloudSync(): $CancellablePromise<$models.CloudSyncResult> {
     return $Call.ByID(780770091).then(($result: any) => {
+        return $$createType65($result);
+    });
+}
+
+/**
+ * PushCloudSyncSelected uploads only the chosen data categories to Firestore using updateMask so unselected fields stay intact.
+ */
+export function PushCloudSyncSelected(selectedKeys: string[]): $CancellablePromise<$models.CloudSyncResult> {
+    return $Call.ByID(2088503946, selectedKeys).then(($result: any) => {
         return $$createType65($result);
     });
 }
@@ -1894,7 +1928,7 @@ export function SignInWithGoogle(): $CancellablePromise<$models.GoogleAccountSta
 }
 
 /**
- * SignOutGoogle clears Google and Firebase credentials from DPAPI storage and disconnects Google Calendar.
+ * SignOutGoogle clears Google and Firebase Cloud Sync credentials from DPAPI storage.
  */
 export function SignOutGoogle(): $CancellablePromise<void> {
     return $Call.ByID(1814741845);

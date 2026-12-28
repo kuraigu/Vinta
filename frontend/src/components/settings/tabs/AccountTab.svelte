@@ -7,22 +7,38 @@
   import { onMount } from 'svelte'
   import {
     AlertTriangle,
+    Check,
     CloudDownload,
     CloudUpload,
-    LogOut
+    Copy,
+    LogOut,
+    Trash2
   } from 'lucide-svelte'
+  import FluentSettings from '~icons/fluent/settings-16-filled'
+  import FluentCalendar from '~icons/fluent/calendar-16-filled'
+  import FluentFlashcards from '~icons/fluent/hat-graduation-16-filled'
+  import FluentRoutines from '~icons/fluent/task-list-square-ltr-16-filled'
+  import FluentTimer from '~icons/fluent/timer-16-filled'
+  import FluentNotes from '~icons/fluent/document-text-16-filled'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingItem from '../SettingItem.svelte'
   import BentoCard from '../../BentoCard.svelte'
+  import ToggleSwitch from '../../ToggleSwitch.svelte'
   import BrandLogo from '../../icons/BrandLogo.svelte'
-  import { tStore } from '../../../store'
+  import {
+    autoCloudBackupStore,
+    cloudSyncCategoriesStore,
+    tStore
+  } from '../../../store'
   import {
     googleAccountStore,
     initDevIntegrations,
     signInGoogleAccount,
     signOutGoogleAccount,
     pushCloudBackup,
-    pullCloudBackup
+    pullCloudBackup,
+    deleteCloudBackup,
+    maybeRunAutoCloudBackup
   } from '../../../stores/devIntegrationsStore'
   import {
     googleCalendarStatusStore,
@@ -37,9 +53,31 @@
   let googleFeedback = $state('')
   let googleError = $state('')
   let gcalError = $state('')
+  let uidCopied = $state(false)
+  let uidCopyTimer: ReturnType<typeof setTimeout> | null = null
+
+  let firebaseUid = $derived(
+    (($googleAccountStore as { firebaseUid?: string }).firebaseUid ?? '').trim()
+  )
+
+  async function copyFirebaseUid() {
+    if (!firebaseUid) return
+    try {
+      await navigator.clipboard.writeText(firebaseUid)
+      uidCopied = true
+      if (uidCopyTimer) clearTimeout(uidCopyTimer)
+      uidCopyTimer = setTimeout(() => {
+        uidCopied = false
+      }, 1800)
+    } catch {
+      // Clipboard API unavailable
+    }
+  }
 
   onMount(() => {
-    void initDevIntegrations()
+    void initDevIntegrations().then(() => {
+      void maybeRunAutoCloudBackup()
+    })
     void refreshGoogleCalendarStatus()
   })
 
@@ -78,32 +116,138 @@
     googleFeedback = ''
     const res = await signInGoogleAccount()
     isGoogleBusy = false
-    if (!res.ok && res.error) {
-      googleError = res.error
-    }
-  }
-
-  async function handlePushSync() {
-    isSyncBusy = true
-    googleError = ''
-    googleFeedback = ''
-    const res = await pushCloudBackup()
-    isSyncBusy = false
     if (res.ok) {
-      googleFeedback = $tStore('account.sync_pushed')
+      void maybeRunAutoCloudBackup(true)
     } else if (res.error) {
       googleError = res.error
     }
   }
 
-  async function handlePullSync() {
+  function handleAutoBackupToggle(checked: boolean) {
+    autoCloudBackupStore.set(checked)
+    if (checked) {
+      void maybeRunAutoCloudBackup(true)
+    }
+  }
+
+  const SYNC_CATEGORIES = [
+    {
+      id: 'settings',
+      labelKey: 'account.sync_cat_settings',
+      icon: FluentSettings
+    },
+    {
+      id: 'calendar',
+      labelKey: 'account.sync_cat_calendar',
+      icon: FluentCalendar
+    },
+    {
+      id: 'flashcards',
+      labelKey: 'account.sync_cat_flashcards',
+      icon: FluentFlashcards
+    },
+    {
+      id: 'habits',
+      labelKey: 'account.sync_cat_habits',
+      icon: FluentRoutines
+    },
+    { id: 'timer', labelKey: 'account.sync_cat_timer', icon: FluentTimer },
+    { id: 'notes', labelKey: 'account.sync_cat_notes', icon: FluentNotes }
+  ] as const
+
+  const SYNC_COOLDOWN_SEC = 5
+  const RESTORE_COOLDOWN_SEC = 15
+
+  let selectedSyncKeys = $derived($cloudSyncCategoriesStore ?? [])
+  let syncCooldownSec = $state(0)
+  let restoreCooldownSec = $state(0)
+  let cooldownInterval: ReturnType<typeof setInterval> | null = null
+  let versionMismatch = $state<{
+    cloudVersion: string
+    localVersion: string
+  } | null>(null)
+  let confirmDeleteBackup = $state(false)
+  let isDeletingBackup = $state(false)
+
+  function ensureCooldownTicker() {
+    if (cooldownInterval) return
+    cooldownInterval = setInterval(() => {
+      if (syncCooldownSec > 0) syncCooldownSec -= 1
+      if (restoreCooldownSec > 0) restoreCooldownSec -= 1
+      if (syncCooldownSec <= 0 && restoreCooldownSec <= 0 && cooldownInterval) {
+        clearInterval(cooldownInterval)
+        cooldownInterval = null
+      }
+    }, 1000)
+  }
+
+  function startSyncCooldown(seconds = SYNC_COOLDOWN_SEC) {
+    syncCooldownSec = Math.max(syncCooldownSec, seconds)
+    ensureCooldownTicker()
+  }
+
+  function startRestoreCooldown(seconds = RESTORE_COOLDOWN_SEC) {
+    restoreCooldownSec = Math.max(restoreCooldownSec, seconds)
+    ensureCooldownTicker()
+  }
+
+  function toggleSyncCategory(id: string) {
+    cloudSyncCategoriesStore.update((prev) => {
+      const list = Array.isArray(prev) ? prev : []
+      return list.includes(id)
+        ? list.filter((k) => k !== id)
+        : [...list, id]
+    })
+  }
+
+  async function handlePushSync() {
+    if (isSyncBusy || syncCooldownSec > 0 || selectedSyncKeys.length === 0) return
     isSyncBusy = true
     googleError = ''
     googleFeedback = ''
-    const res = await pullCloudBackup()
+    versionMismatch = null
+    const res = await pushCloudBackup(selectedSyncKeys)
+    isSyncBusy = false
+    if (res.ok) {
+      googleFeedback =
+        res.result?.message === 'ALREADY_UP_TO_DATE'
+          ? $tStore('account.sync_up_to_date')
+          : $tStore('account.sync_pushed')
+      startSyncCooldown(SYNC_COOLDOWN_SEC)
+    } else if (res.error) {
+      googleError = res.error
+    }
+  }
+
+  async function handlePullSync(force = false) {
+    if (isSyncBusy || restoreCooldownSec > 0 || selectedSyncKeys.length === 0)
+      return
+    isSyncBusy = true
+    googleError = ''
+    googleFeedback = ''
+    versionMismatch = null
+    const res = await pullCloudBackup(selectedSyncKeys, force)
     isSyncBusy = false
     if (res.ok) {
       googleFeedback = $tStore('account.sync_pulled')
+      startRestoreCooldown(RESTORE_COOLDOWN_SEC)
+    } else if (res.versionMismatch) {
+      versionMismatch = res.versionMismatch
+    } else if (res.error) {
+      googleError = res.error
+    }
+  }
+
+  async function handleDeleteBackup() {
+    if (isDeletingBackup) return
+    isDeletingBackup = true
+    googleError = ''
+    googleFeedback = ''
+    const res = await deleteCloudBackup()
+    isDeletingBackup = false
+    confirmDeleteBackup = false
+    if (res.ok) {
+      googleFeedback = $tStore('account.delete_backup_done')
     } else if (res.error) {
       googleError = res.error
     }
@@ -140,24 +284,164 @@
           description={$tStore('account.cloud_backup_desc')}
           flexCol={true}
         >
-          <div class="account-actions-row">
+          <div class="sync-stack">
+            <div class="sync-categories-row" role="group" aria-label={$tStore('account.cloud_backup_label')}>
+              {#each SYNC_CATEGORIES as cat (cat.id)}
+                {@const isChecked = selectedSyncKeys.includes(cat.id)}
+                {@const CatIcon = cat.icon}
+                <button
+                  type="button"
+                  class="sync-category-pill"
+                  class:is-active={isChecked}
+                  aria-pressed={isChecked}
+                  onclick={() => toggleSyncCategory(cat.id)}
+                >
+                  <CatIcon width={16} height={16} aria-hidden="true" />
+                  <span class="sync-category-label">{$tStore(cat.labelKey)}</span>
+                </button>
+              {/each}
+            </div>
+            <div class="account-actions-row">
+              <button
+                type="button"
+                class="account-action-btn primary"
+                disabled={isSyncBusy ||
+                  syncCooldownSec > 0 ||
+                  selectedSyncKeys.length === 0}
+                onclick={handlePushSync}
+              >
+                <CloudUpload size={14} />
+                <span>
+                  {$tStore('account.sync_now')}{syncCooldownSec > 0
+                    ? ` (${syncCooldownSec}s)`
+                    : ''}
+                </span>
+              </button>
+              <button
+                type="button"
+                class="account-action-btn"
+                disabled={isSyncBusy ||
+                  restoreCooldownSec > 0 ||
+                  selectedSyncKeys.length === 0}
+                onclick={() => void handlePullSync(false)}
+              >
+                <CloudDownload size={14} />
+                <span>
+                  {$tStore('account.restore_cloud')}{restoreCooldownSec > 0
+                    ? ` (${restoreCooldownSec}s)`
+                    : ''}
+                </span>
+              </button>
+            </div>
+            {#if versionMismatch}
+              <div class="account-warning inline" role="alert">
+                <AlertTriangle size={14} class="account-warning-icon" />
+                <div class="account-warning-body">
+                  <span>
+                    {$tStore('account.sync_version_warning', {
+                      cloudVersion: versionMismatch.cloudVersion,
+                      localVersion: versionMismatch.localVersion
+                    })}
+                  </span>
+                  <div class="account-warning-actions">
+                    <button
+                      type="button"
+                      class="account-ghost-btn account-uid-copy"
+                      disabled={isSyncBusy}
+                      onclick={() => void handlePullSync(true)}
+                    >
+                      {$tStore('account.sync_restore_anyway')}
+                    </button>
+                    <button
+                      type="button"
+                      class="account-ghost-btn account-uid-copy"
+                      onclick={() => (versionMismatch = null)}
+                    >
+                      {$tStore('common.cancel')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            {/if}
+            {#if googleFeedback}
+              <p class="account-feedback inline">{googleFeedback}</p>
+            {/if}
+            {#if googleError}
+              <p class="account-error inline" role="alert">{googleError}</p>
+            {/if}
+          </div>
+        </SettingItem>
+
+        <SettingItem
+          label={$tStore('account.auto_backup_label')}
+          description={$tStore('account.auto_backup_desc')}
+        >
+          <ToggleSwitch
+            checked={$autoCloudBackupStore}
+            ariaLabel={$tStore('account.auto_backup_label')}
+            onchange={handleAutoBackupToggle}
+          />
+        </SettingItem>
+
+        <SettingItem
+          label={$tStore('account.delete_backup_label')}
+          description={confirmDeleteBackup
+            ? $tStore('account.delete_backup_confirm')
+            : $tStore('account.delete_backup_desc')}
+        >
+          {#if confirmDeleteBackup}
+            <div class="account-warning-actions">
+              <button
+                type="button"
+                class="account-ghost-btn danger account-uid-copy"
+                disabled={isDeletingBackup}
+                onclick={handleDeleteBackup}
+              >
+                <Trash2 size={14} />
+                <span>{$tStore('account.delete_backup_btn')}</span>
+              </button>
+              <button
+                type="button"
+                class="account-ghost-btn account-uid-copy"
+                disabled={isDeletingBackup}
+                onclick={() => (confirmDeleteBackup = false)}
+              >
+                <span>{$tStore('common.cancel')}</span>
+              </button>
+            </div>
+          {:else}
             <button
               type="button"
-              class="account-action-btn primary"
-              disabled={isSyncBusy}
-              onclick={handlePushSync}
+              class="account-ghost-btn danger account-uid-copy"
+              onclick={() => (confirmDeleteBackup = true)}
             >
-              <CloudUpload size={14} />
-              <span>{$tStore('account.sync_now')}</span>
+              <Trash2 size={14} />
+              <span>{$tStore('account.delete_backup_btn')}</span>
             </button>
+          {/if}
+        </SettingItem>
+      {/if}
+
+      {#if firebaseUid}
+        <SettingItem
+          label={$tStore('account.support_id_label')}
+          description={$tStore('account.support_id_desc')}
+          flexCol={true}
+        >
+          <div class="account-uid-row">
+            <code class="account-uid-value">{firebaseUid}</code>
             <button
               type="button"
-              class="account-action-btn"
-              disabled={isSyncBusy}
-              onclick={handlePullSync}
+              class="account-ghost-btn account-uid-copy"
+              onclick={copyFirebaseUid}
             >
-              <CloudDownload size={14} />
-              <span>{$tStore('account.restore_cloud')}</span>
+              {#if uidCopied}
+                <Check size={14} />
+                <span>{$tStore('common.copied')}</span>
+              {:else}
+                <Copy size={14} />
+                <span>{$tStore('common.copy')}</span>
+              {/if}
             </button>
           </div>
         </SettingItem>
@@ -177,7 +461,6 @@
           disabled={isGoogleBusy}
           onclick={handleGoogleSignIn}
         >
-          <BrandLogo name="google" size={16} />
           <span>
             {isGoogleBusy
               ? $tStore('account.signing_in')
@@ -187,10 +470,7 @@
       </SettingItem>
     {/if}
 
-    {#if googleFeedback}
-      <p class="account-feedback">{googleFeedback}</p>
-    {/if}
-    {#if googleError}
+    {#if !$googleAccountStore.cloudSyncReady && googleError}
       <p class="account-error" role="alert">{googleError}</p>
     {/if}
   </BentoCard>
@@ -232,7 +512,6 @@
           disabled={isGcalBusy}
           onclick={handleGcalConnect}
         >
-          <BrandLogo name="google-calendar" size={16} />
           <span>
             {isGcalBusy
               ? $tStore('account.gcal_connecting')

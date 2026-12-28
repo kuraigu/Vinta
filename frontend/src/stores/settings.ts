@@ -683,6 +683,14 @@ export const calendarDefaultViewStore = persistentWritable<CalendarDefaultView>(
 export const calendarDefaultReminderStore = persistentWritable<number | null>('vinta_calendar_default_reminder', 10)
 export const hiddenGoogleCalendarIdsStore = persistentWritable<string[]>('vinta_hidden_google_calendars', [])
 export const minimalPillNavStore = persistentWritable<boolean>('vinta_minimal_pill_nav', true)
+export const cloudSyncCategoriesStore = persistentWritable<string[]>(
+  'vinta_cloud_sync_categories',
+  ['settings', 'calendar', 'flashcards', 'habits', 'timer', 'notes']
+)
+export const autoCloudBackupStore = persistentWritable<boolean>(
+  'vinta_auto_cloud_backup',
+  true
+)
 export const reduceTransparencyStore = persistentWritable<boolean>('vinta_reduce_transparency', false)
 export const strongFocusRingsStore = persistentWritable<boolean>('vinta_strong_focus_rings', false)
 export const weatherLocationStore = persistentWritable<WeatherLocation>('vinta_weather_location', { name: 'Manila, Philippines', lat: 14.5995, lon: 120.9842 })
