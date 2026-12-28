@@ -1470,7 +1470,6 @@
       }
       openOverlay('notifications', {
         tab: 'notifications',
-        collapseOnClose: !expanded && activePage === Notification,
         skipAnimation: !expanded && activePage === Notification
       })
       return
@@ -2032,7 +2031,6 @@
     if (activePage === Notification) {
       openOverlay('notifications', {
         tab: 'notifications',
-        collapseOnClose: true,
         skipAnimation: true
       })
       return
