@@ -5,31 +5,27 @@
 -->
 <script lang="ts">
   import { getContext } from 'svelte'
-  import {
-    FileText,
-    Music,
-    Bell,
-    ToggleRight,
-    Calculator,
-    Timer,
-    Calendar,
-    CloudSun,
-    FolderDown,
-    Home,
-    RotateCcw,
-    GraduationCap,
-    ListChecks,
-    Pin,
-    Terminal,
-    Globe,
-    Gamepad2,
-    Keyboard,
-    SlidersHorizontal,
-    ChevronDown,
-    Clipboard,
-    Trash2,
-    Camera
-  } from 'lucide-svelte'
+  import { ChevronDown, RotateCcw, Trash2 } from 'lucide-svelte'
+  import FileText from '~icons/fluent/document-text-16-filled'
+  import Music from '~icons/fluent/music-note-2-16-filled'
+  import Bell from '~icons/fluent/alert-16-filled'
+  import ToggleRight from '~icons/fluent/toggle-right-16-filled'
+  import Calculator from '~icons/fluent/calculator-16-filled'
+  import Timer from '~icons/fluent/timer-16-filled'
+  import Calendar from '~icons/fluent/calendar-16-filled'
+  import CloudSun from '~icons/fluent/weather-partly-cloudy-day-16-filled'
+  import FolderDown from '~icons/fluent/folder-16-filled'
+  import Home from '~icons/fluent/home-16-filled'
+  import GraduationCap from '~icons/fluent/hat-graduation-16-filled'
+  import ListChecks from '~icons/fluent/task-list-square-ltr-16-filled'
+  import Pin from '~icons/fluent/pin-16-filled'
+  import Terminal from '~icons/fluent/code-16-filled'
+  import Globe from '~icons/fluent/globe-16-filled'
+  import Gamepad2 from '~icons/fluent/games-16-filled'
+  import Keyboard from '~icons/fluent/keyboard-16-filled'
+  import SlidersHorizontal from '~icons/fluent/options-16-filled'
+  import Clipboard from '~icons/fluent/clipboard-16-filled'
+  import Camera from '~icons/fluent/camera-16-filled'
   import type { IslandConfig } from '../../../store'
   import BentoCard from '../../BentoCard.svelte'
   import ToggleSwitch from '../../ToggleSwitch.svelte'
@@ -204,7 +200,7 @@
         class="reset-all-btn"
         onclick={(e) => void handleOpenHome(e)}
       >
-        <Home size={12} strokeWidth={2.2} />
+        <Home width={16} height={16} aria-hidden="true" />
         <span>{$tStore('settings.modules_open_home')}</span>
       </button>
     </SettingItem>
@@ -397,7 +393,7 @@
       onclick={() => (dockPinnedExpanded = !dockPinnedExpanded)}
     >
       <span class="dock-pins-collapse-label">
-        <Pin size={14} aria-hidden="true" />
+        <Pin width={16} height={16} aria-hidden="true" />
         <span>
           {$tStore('settings.modules_dock_pinned_desc', {
             count: pinnedDockCount
@@ -427,7 +423,7 @@
               aria-pressed={isChecked}
               onclick={() => toggleDockPinned(pinKey)}
             >
-              <IconComp size={14} aria-hidden="true" />
+              <IconComp width={16} height={16} aria-hidden="true" />
               <span class="dock-pin-chip-label">{$tStore(def.labelKey)}</span>
             </button>
           {/each}

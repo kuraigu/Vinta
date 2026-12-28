@@ -5,7 +5,10 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { Check, Minus, Plus, TriangleAlert } from 'lucide-svelte'
+  import Check from '~icons/fluent/checkmark-16-filled'
+  import Minus from '~icons/fluent/subtract-16-filled'
+  import Plus from '~icons/fluent/add-16-filled'
+  import TriangleAlert from '~icons/fluent/warning-16-filled'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
@@ -252,7 +255,7 @@
               aria-label={`${$tStore('common.decrease')} ${$tStore('picker.hours')}`}
               onclick={() => stepHour(-1)}
             >
-              <Minus size={14} />
+              <Minus width={16} height={16} aria-hidden="true" />
             </button>
             <input
               type="text"
@@ -286,7 +289,7 @@
               aria-label={`${$tStore('common.increase')} ${$tStore('picker.hours')}`}
               onclick={() => stepHour(1)}
             >
-              <Plus size={14} />
+              <Plus width={16} height={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -299,7 +302,7 @@
               aria-label={`${$tStore('common.decrease')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinute(-1)}
             >
-              <Minus size={14} />
+              <Minus width={16} height={16} aria-hidden="true" />
             </button>
             <input
               type="text"
@@ -333,7 +336,7 @@
               aria-label={`${$tStore('common.increase')} ${$tStore('picker.minutes')}`}
               onclick={() => stepMinute(1)}
             >
-              <Plus size={14} />
+              <Plus width={16} height={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -361,7 +364,7 @@
 
         {#if hasCloseAlarm}
           <p class="alarm-overlap-warning" role="status">
-            <TriangleAlert size={14} />
+            <TriangleAlert width={16} height={16} aria-hidden="true" />
             <span>{$tStore('timer.alarm_too_close_warning')}</span>
           </p>
         {/if}
@@ -446,7 +449,7 @@
         {/if}
 
         <button type="submit" class="drawer-confirm-btn">
-          <Check size={16} />
+          <Check width={16} height={16} aria-hidden="true" />
           <span>
             {$tStore(isEditing ? 'timer.save_changes' : 'timer.create_alarm')}
           </span>

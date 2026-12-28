@@ -4,7 +4,8 @@
   (focus duration, short break duration, long break duration, and target cycles).
 -->
 <script lang="ts">
-  import { Minus, Plus } from 'lucide-svelte'
+  import Minus from '~icons/fluent/subtract-16-filled'
+  import Plus from '~icons/fluent/add-16-filled'
   import DrawerPanel from '../DrawerPanel.svelte'
   import ScrollView from '../ScrollView.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
@@ -95,7 +96,7 @@
                 )
               })}
           >
-            <Minus size={14} />
+            <Minus width={16} height={16} aria-hidden="true" />
           </button>
           <span class="stepper-value">
             {$timerAppStore.focus.settings.focusDuration}m
@@ -112,7 +113,7 @@
                 )
               })}
           >
-            <Plus size={14} />
+            <Plus width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -132,7 +133,7 @@
                 )
               })}
           >
-            <Minus size={14} />
+            <Minus width={16} height={16} aria-hidden="true" />
           </button>
           <span class="stepper-value">
             {$timerAppStore.focus.settings.shortBreakDuration}m
@@ -149,7 +150,7 @@
                 )
               })}
           >
-            <Plus size={14} />
+            <Plus width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -169,7 +170,7 @@
                 )
               })}
           >
-            <Minus size={14} />
+            <Minus width={16} height={16} aria-hidden="true" />
           </button>
           <span class="stepper-value">
             {$timerAppStore.focus.settings.longBreakDuration}m
@@ -186,7 +187,7 @@
                 )
               })}
           >
-            <Plus size={14} />
+            <Plus width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -208,7 +209,7 @@
                 )
               })}
           >
-            <Minus size={14} />
+            <Minus width={16} height={16} aria-hidden="true" />
           </button>
           <span class="stepper-value">
             {$timerAppStore.focus.settings.longBreakInterval}
@@ -225,7 +226,7 @@
                 )
               })}
           >
-            <Plus size={14} />
+            <Plus width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>

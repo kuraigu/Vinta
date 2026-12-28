@@ -63,8 +63,7 @@
 
   .alarm-label-input:focus {
     background: var(--vinta-contrast-hover);
-    border-color: var(--vinta-accent-primary);
-    box-shadow: 0 0 0 2px var(--vinta-accent-muted);
+    border-color: var(--vinta-border);
   }
 
   .alarm-repeat-selector {

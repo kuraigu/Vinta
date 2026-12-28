@@ -444,11 +444,7 @@
       transparent
     );
     color: var(--vinta-accent-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--vinta-accent-primary) 35%,
-      transparent
-    );
+    border-color: var(--vinta-border);
   }
 
   .preset-chip.custom-trigger {
@@ -671,11 +667,7 @@
       transparent
     );
     color: var(--vinta-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--vinta-accent-primary) 35%,
-      transparent
-    );
+    border-color: var(--vinta-border);
     font-weight: 700;
   }
 

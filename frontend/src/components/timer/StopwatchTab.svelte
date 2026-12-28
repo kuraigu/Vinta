@@ -4,7 +4,10 @@
   and a scrollable split lap table.
 -->
 <script lang="ts">
-  import { Play, Pause, RotateCcw, Flag } from 'lucide-svelte'
+  import Play from '~icons/fluent/play-20-filled'
+  import Pause from '~icons/fluent/pause-20-filled'
+  import RotateCcw from '~icons/fluent/arrow-counterclockwise-20-filled'
+  import Flag from '~icons/fluent/flag-20-filled'
   import ScrollView from '../ScrollView.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
   import {
@@ -73,7 +76,7 @@
       use:islandTooltip={$tStore('timer.reset_stopwatch')}
       aria-label={$tStore('timer.reset_stopwatch')}
     >
-      <RotateCcw size={16} />
+      <RotateCcw width={20} height={20} aria-hidden="true" />
     </button>
 
     <button
@@ -82,10 +85,10 @@
       onclick={toggleStopwatch}
     >
       {#if $timerAppStore.stopwatch.isRunning}
-        <Pause size={16} />
+        <Pause width={20} height={20} aria-hidden="true" />
         <span>{$tStore('common.pause')}</span>
       {:else}
-        <Play size={16} />
+        <Play width={20} height={20} aria-hidden="true" />
         <span>{$tStore('timer.start')}</span>
       {/if}
     </button>
@@ -98,7 +101,7 @@
       use:islandTooltip={$tStore('timer.record_lap')}
       aria-label={$tStore('timer.record_lap')}
     >
-      <Flag size={16} />
+      <Flag width={20} height={20} aria-hidden="true" />
     </button>
   </div>
 </div>

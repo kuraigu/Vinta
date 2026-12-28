@@ -4,7 +4,13 @@
   title label, and description subtitle alongside a right-aligned control slot.
 -->
 <script lang="ts">
-  import { getContext, tick, type Snippet, type ComponentType } from 'svelte'
+  import {
+    getContext,
+    tick,
+    type Component,
+    type Snippet,
+    type ComponentType
+  } from 'svelte'
   import { RotateCcw } from 'lucide-svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge, { type IconBadgeColor } from '../IconBadge.svelte'
@@ -15,7 +21,7 @@
     label: string
     description?: string
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    icon?: ComponentType<any>
+    icon?: ComponentType<any> | Component<any>
     iconSlot?: Snippet
     badgeColor?: IconBadgeColor
     flexCol?: boolean

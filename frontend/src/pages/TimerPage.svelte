@@ -19,14 +19,12 @@
 
 <script lang="ts">
   import { Events } from '$lib/events'
-  import {
-    Hourglass,
-    Clock,
-    Flame,
-    Bell,
-    SlidersHorizontal,
-    Plus
-  } from 'lucide-svelte'
+  import Hourglass from '~icons/fluent/hourglass-16-filled'
+  import Clock from '~icons/fluent/clock-16-filled'
+  import Flame from '~icons/fluent/fire-16-filled'
+  import Bell from '~icons/fluent/alert-16-filled'
+  import SlidersHorizontal from '~icons/fluent/options-16-filled'
+  import Plus from '~icons/fluent/add-16-filled'
   import IslandPage from '../components/IslandPage.svelte'
   import TimerMinimalView from './timer/TimerMinimalView.svelte'
   import PageHeader from '../components/PageHeader.svelte'
@@ -357,7 +355,7 @@
                 use:islandTooltip={$tStore('timer.pomodoro_settings')}
                 aria-label={$tStore('timer.pomodoro_settings')}
               >
-                <SlidersHorizontal size={14} />
+                <SlidersHorizontal width={16} height={16} aria-hidden="true" />
               </button>
             {:else if $timerAppStore.activeTab === 'alarms'}
               <button
@@ -374,7 +372,7 @@
                 use:islandTooltip={$tStore('timer.new_alarm')}
                 aria-label={$tStore('timer.new_alarm')}
               >
-                <Plus size={16} />
+                <Plus width={16} height={16} aria-hidden="true" />
               </button>
             {:else}
               <div class="header-spacer" aria-hidden="true"></div>

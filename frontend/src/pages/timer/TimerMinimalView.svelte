@@ -1,16 +1,14 @@
 <script lang="ts">
   import { getContext, type Component } from 'svelte'
-  import {
-    Bell,
-    BookOpen,
-    Clock,
-    Pause,
-    Play,
-    RotateCcw,
-    Volume2,
-    VolumeX,
-    X
-  } from 'lucide-svelte'
+  import Bell from '~icons/fluent/alert-16-filled'
+  import BookOpen from '~icons/fluent/book-open-16-filled'
+  import Clock from '~icons/fluent/clock-16-filled'
+  import Pause from '~icons/fluent/pause-16-filled'
+  import Play from '~icons/fluent/play-16-filled'
+  import RotateCcw from '~icons/fluent/arrow-counterclockwise-16-filled'
+  import Volume2 from '~icons/fluent/speaker-2-16-filled'
+  import VolumeX from '~icons/fluent/speaker-off-16-filled'
+  import X from '~icons/fluent/dismiss-16-filled'
   import { islandTooltip } from '../../services/islandTooltip'
   import { tStore, type IslandConfig } from '../../store'
   import {
@@ -81,7 +79,7 @@
 
     <div class="minimal-ringing-info">
       <div class="ringing-bell-badge">
-        <Bell size={14} class="bell-shake" />
+        <Bell width={16} height={16} class="bell-shake" aria-hidden="true" />
       </div>
       <div class="ringing-text-col">
         <span class="ringing-alarm-name">
@@ -103,7 +101,7 @@
         use:islandTooltip={$tStore('timer.snooze_alarm')}
         aria-label={$tStore('timer.snooze_alarm')}
       >
-        <Clock size={14} />
+        <Clock width={16} height={16} aria-hidden="true" />
       </button>
       <button
         class="mini-btn primary ringing-dismiss-btn"
@@ -114,7 +112,7 @@
         use:islandTooltip={$tStore('timer.dismiss_alarm')}
         aria-label={$tStore('timer.dismiss_alarm')}
       >
-        <X size={14} />
+        <X width={16} height={16} aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -162,7 +160,7 @@
             navigate?.(FlashcardsPage, flashcardsConfig, true)
           }}
         >
-          <BookOpen size={12} />
+          <BookOpen width={14} height={14} aria-hidden="true" />
           <span>{focusDeckDueCount}</span>
         </button>
       {/if}
@@ -180,9 +178,9 @@
           }}
         >
           {#if $soundscapeStore.isPlaying}
-            <Volume2 size={14} />
+            <Volume2 width={16} height={16} aria-hidden="true" />
           {:else}
-            <VolumeX size={14} />
+            <VolumeX width={16} height={16} aria-hidden="true" />
           {/if}
         </button>
       {/if}
@@ -200,9 +198,9 @@
         }}
       >
         {#if isMinimalActiveRunning}
-          <Pause size={14} />
+          <Pause width={16} height={16} aria-hidden="true" />
         {:else}
-          <Play size={14} />
+          <Play width={16} height={16} aria-hidden="true" />
         {/if}
       </button>
 
@@ -213,7 +211,7 @@
           onMinimalReset()
         }}
       >
-        <RotateCcw size={14} />
+        <RotateCcw width={16} height={16} aria-hidden="true" />
       </button>
     </div>
   </div>
