@@ -6,6 +6,7 @@
 <script lang="ts">
   export type BrandLogoName =
     | 'google'
+    | 'google-calendar'
     | 'github'
     | 'claude'
     | 'openai'
@@ -49,6 +50,33 @@
       fill="#EA4335"
       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
     />
+  </svg>
+{:else if name === 'google-calendar'}
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    class={className}
+    aria-hidden="true"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="3" fill="#fff" />
+    <path fill="#4285F4" d="M6 3h12a3 3 0 0 1 3 3v12H18V6H6V3z" />
+    <path fill="#1967D2" d="M18 3h3v3h-3z" />
+    <path fill="#34A853" d="M3 18h15v3H6a3 3 0 0 1-3-3z" />
+    <path fill="#FBBC04" d="M3 6h3v12H3z" />
+    <path fill="#EA4335" d="M21 18l-3 3v-3h3z" />
+    <text
+      x="12"
+      y="15.2"
+      text-anchor="middle"
+      font-family="Arial, sans-serif"
+      font-size="9.5"
+      font-weight="700"
+      fill="#1A73E8"
+    >
+      31
+    </text>
   </svg>
 {:else if name === 'claude'}
   <svg

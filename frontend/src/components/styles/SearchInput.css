@@ -98,11 +98,6 @@
   outline: none;
 }
 
-.vinta-search-input:has(input:focus-visible) {
-  outline: 2px solid var(--vinta-accent-primary);
-  outline-offset: 2px;
-}
-
 .vinta-search-input input {
   background: transparent;
   border: none;

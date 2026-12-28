@@ -24,15 +24,48 @@
     pushCloudBackup,
     pullCloudBackup
   } from '../../../stores/devIntegrationsStore'
+  import {
+    googleCalendarStatusStore,
+    refreshGoogleCalendarStatus,
+    connectGoogleCalendar,
+    disconnectGoogleCalendar
+  } from '../../../stores/calendarStore'
 
   let isGoogleBusy = $state(false)
   let isSyncBusy = $state(false)
+  let isGcalBusy = $state(false)
   let googleFeedback = $state('')
   let googleError = $state('')
+  let gcalError = $state('')
 
   onMount(() => {
     void initDevIntegrations()
+    void refreshGoogleCalendarStatus()
   })
+
+  async function handleGcalConnect() {
+    isGcalBusy = true
+    gcalError = ''
+    try {
+      await connectGoogleCalendar()
+    } catch (err) {
+      gcalError = err instanceof Error ? err.message : String(err)
+    } finally {
+      isGcalBusy = false
+    }
+  }
+
+  async function handleGcalDisconnect() {
+    isGcalBusy = true
+    gcalError = ''
+    try {
+      await disconnectGoogleCalendar()
+    } catch (err) {
+      gcalError = err instanceof Error ? err.message : String(err)
+    } finally {
+      isGcalBusy = false
+    }
+  }
 
   function formatSyncTime(unixSec: number): string {
     if (!unixSec) return $tStore('account.never_synced')
@@ -152,10 +185,6 @@
           </span>
         </button>
       </SettingItem>
-      <p class="account-warning" role="note">
-        <AlertTriangle size={14} class="account-warning-icon" />
-        <span>{$tStore('account.google_testing_warning')}</span>
-      </p>
     {/if}
 
     {#if googleFeedback}
@@ -163,6 +192,62 @@
     {/if}
     {#if googleError}
       <p class="account-error" role="alert">{googleError}</p>
+    {/if}
+  </BentoCard>
+
+  <SettingSectionHeader title={$tStore('account.gcal_section')} />
+
+  <BentoCard variant="group">
+    {#if $googleCalendarStatusStore.connected}
+      <SettingItem
+        label={$tStore('account.gcal_title')}
+        description={$googleCalendarStatusStore.email ||
+          $tStore('account.gcal_desc')}
+      >
+        {#snippet iconSlot()}
+          <BrandLogo name="google-calendar" size={16} />
+        {/snippet}
+        <button
+          type="button"
+          class="account-ghost-btn danger"
+          disabled={isGcalBusy}
+          onclick={handleGcalDisconnect}
+        >
+          <LogOut size={14} />
+          <span>{$tStore('account.gcal_disconnect')}</span>
+        </button>
+      </SettingItem>
+    {:else}
+      <SettingItem
+        label={$tStore('account.gcal_title')}
+        description={$tStore('account.gcal_desc')}
+        flexCol={true}
+      >
+        {#snippet iconSlot()}
+          <BrandLogo name="google-calendar" size={16} />
+        {/snippet}
+        <button
+          type="button"
+          class="oauth-brand-btn google"
+          disabled={isGcalBusy}
+          onclick={handleGcalConnect}
+        >
+          <BrandLogo name="google-calendar" size={16} />
+          <span>
+            {isGcalBusy
+              ? $tStore('account.gcal_connecting')
+              : $tStore('account.gcal_connect')}
+          </span>
+        </button>
+      </SettingItem>
+      <p class="account-warning" role="note">
+        <AlertTriangle size={14} class="account-warning-icon" />
+        <span>{$tStore('account.google_testing_warning')}</span>
+      </p>
+    {/if}
+
+    {#if gcalError}
+      <p class="account-error" role="alert">{gcalError}</p>
     {/if}
   </BentoCard>
 </div>
