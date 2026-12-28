@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { AlertTriangle, Cpu, LogOut } from 'lucide-svelte'
   import { tStore } from '../../store'
   import {
@@ -13,6 +14,12 @@
     signOutGoogleAccount,
     startGitHubDeviceAuth
   } from '../../stores/devIntegrationsStore'
+  import {
+    googleCalendarStatusStore,
+    refreshGoogleCalendarStatus,
+    connectGoogleCalendar,
+    disconnectGoogleCalendar
+  } from '../../stores/calendarStore'
   import BentoCard from '../../components/BentoCard.svelte'
   import BrandLogo, {
     type BrandLogoName
@@ -21,7 +28,37 @@
 
   let isGoogleBusy = $state(false)
   let googleError = $state('')
+  let isGcalBusy = $state(false)
+  let gcalError = $state('')
   let isGitHubBusy = $state(false)
+
+  onMount(() => {
+    void refreshGoogleCalendarStatus()
+  })
+
+  async function handleGcalConnect() {
+    isGcalBusy = true
+    gcalError = ''
+    try {
+      await connectGoogleCalendar()
+    } catch (err) {
+      gcalError = err instanceof Error ? err.message : String(err)
+    } finally {
+      isGcalBusy = false
+    }
+  }
+
+  async function handleGcalDisconnect() {
+    isGcalBusy = true
+    gcalError = ''
+    try {
+      await disconnectGoogleCalendar()
+    } catch (err) {
+      gcalError = err instanceof Error ? err.message : String(err)
+    } finally {
+      isGcalBusy = false
+    }
+  }
   let githubUserCode = $state('')
   let githubCodeCopied = $state(false)
   let githubError = $state('')
@@ -134,14 +171,67 @@
         </span>
       </button>
     </SettingItem>
+  {/if}
+  {#if googleError}
+    <p class="onboarding-account-error" role="alert">
+      {googleError}
+    </p>
+  {/if}
+</BentoCard>
+
+<BentoCard variant="group">
+  {#if $googleCalendarStatusStore.connected}
+    <SettingItem
+      badgeColor="surface"
+      label={$tStore('account.gcal_title')}
+      description={$googleCalendarStatusStore.email ||
+        $tStore('account.gcal_desc')}
+    >
+      {#snippet iconSlot()}
+        <BrandLogo name="google-calendar" size={16} />
+      {/snippet}
+      <button
+        type="button"
+        class="onboarding-account-ghost-btn danger"
+        disabled={isGcalBusy}
+        onclick={handleGcalDisconnect}
+      >
+        <LogOut size={14} />
+        <span>{$tStore('account.gcal_disconnect')}</span>
+      </button>
+    </SettingItem>
+  {:else}
+    <SettingItem
+      badgeColor="surface"
+      label={$tStore('account.gcal_title')}
+      description={$tStore('account.gcal_desc')}
+      flexCol={true}
+    >
+      {#snippet iconSlot()}
+        <BrandLogo name="google-calendar" size={16} />
+      {/snippet}
+      <button
+        type="button"
+        class="onboarding-oauth-btn google"
+        disabled={isGcalBusy}
+        onclick={handleGcalConnect}
+      >
+        <BrandLogo name="google-calendar" size={16} />
+        <span>
+          {isGcalBusy
+            ? $tStore('account.gcal_connecting')
+            : $tStore('account.gcal_connect')}
+        </span>
+      </button>
+    </SettingItem>
     <p class="onboarding-account-warning" role="note">
       <AlertTriangle size={14} class="onboarding-account-warning-icon" />
       <span>{$tStore('account.google_testing_warning')}</span>
     </p>
   {/if}
-  {#if googleError}
+  {#if gcalError}
     <p class="onboarding-account-error" role="alert">
-      {googleError}
+      {gcalError}
     </p>
   {/if}
 </BentoCard>

@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 96px;
+  width: 118px;
   height: 32px;
   padding: 0 12px;
   border-radius: var(--vinta-radius-button, 10px);
