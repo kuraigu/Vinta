@@ -92,9 +92,12 @@
     >('navigate')
 
   const openOverlay =
-    getContext<(overlay: 'notifications' | 'apps' | null) => void>(
-      'openOverlay'
-    )
+    getContext<
+      (
+        overlay: 'notifications' | 'apps' | null,
+        options?: { appsTab?: 'island' | 'desktop' }
+      ) => void
+    >('openOverlay')
   const closeOverlay = getContext<() => void>('closeOverlay')
 
   let {
@@ -553,7 +556,7 @@
         () =>
           $activeOverlayStore === 'apps'
             ? closeOverlay?.()
-            : openOverlay?.('apps'),
+            : openOverlay?.('apps', { appsTab: 'island' }),
         () => AppControls.goHome(navigate),
         ...middleItems.map(
           (item) => () => item.onclick(new MouseEvent('click'))
@@ -604,7 +607,7 @@
             () =>
               $activeOverlayStore === 'apps'
                 ? closeOverlay?.()
-                : openOverlay?.('apps'),
+                : openOverlay?.('apps', { appsTab: 'island' }),
             e
           )}
       >
