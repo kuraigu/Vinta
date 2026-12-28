@@ -7,7 +7,7 @@
   block-size: 32px;
   padding: 0 12px;
   max-inline-size: 100%;
-  min-inline-size: 0;
+  min-inline-size: 118px;
   border-radius: 9px;
   background: var(--vinta-item-bg);
   border: 1px solid var(--vinta-border);
@@ -25,17 +25,20 @@
   text-decoration: none;
   box-sizing: border-box;
   transition:
-    transform 0.15s ease,
-    opacity 0.15s ease;
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-.setting-btn:hover {
+.setting-btn:hover:not(:disabled) {
   background: var(--vinta-contrast-hover);
   border-color: var(--vinta-border);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
 }
 
-.setting-btn:active {
-  transform: scale(0.99);
+.setting-btn:active:not(:disabled) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .setting-btn:disabled {
@@ -99,5 +102,17 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+:global(html[data-low-spec='true']) .setting-btn {
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setting-btn {
+    transition: none !important;
+    transform: none !important;
   }
 }
