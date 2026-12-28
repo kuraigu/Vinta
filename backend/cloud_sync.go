@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,6 +16,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -28,6 +32,7 @@ type GoogleAccountStatus struct {
 	FirebaseEnabled   bool   `json:"firebaseEnabled"`
 	CloudSyncReady    bool   `json:"cloudSyncReady"`
 	LastCloudSyncAt   int64  `json:"lastCloudSyncAt"`
+	FirebaseUID       string `json:"firebaseUid"`
 }
 
 // CloudSyncResult reports the outcome of a Firestore push or pull operation.
@@ -42,6 +47,28 @@ var cloudSyncFileNames = []string{
 	"calendar.json",
 	"flashcards.json",
 	"habits.json",
+	"timer.json",
+}
+
+func resolveCloudSyncFiles(selectedKeys []string) []string {
+	if len(selectedKeys) == 0 {
+		return nil
+	}
+	allowed := make(map[string]string, len(cloudSyncFileNames))
+	for _, name := range cloudSyncFileNames {
+		allowed[strings.TrimSuffix(name, ".json")] = name
+	}
+	seen := make(map[string]bool, len(selectedKeys))
+	files := make([]string, 0, len(selectedKeys))
+	for _, rawKey := range selectedKeys {
+		key := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(rawKey)), ".json")
+		name, ok := allowed[key]
+		if ok && !seen[name] {
+			seen[name] = true
+			files = append(files, name)
+		}
+	}
+	return files
 }
 
 // GetGoogleAccountStatus returns the current Google account and Firebase Cloud Sync readiness.
@@ -62,6 +89,7 @@ func (a *App) GetGoogleAccountStatus() GoogleAccountStatus {
 		FirebaseEnabled:   hasFirebase,
 		CloudSyncReady:    cloudReady,
 		LastCloudSyncAt:   vault.Google.LastCloudSyncAt,
+		FirebaseUID:       vault.Google.FirebaseUID,
 	}
 }
 
@@ -361,8 +389,104 @@ func ensureFreshFirebaseToken() (idToken string, uid string, err error) {
 	return refreshed.IDToken, vault.Google.FirebaseUID, nil
 }
 
-// PushCloudSync uploads local settings and companion data to the user's Firestore backup document.
+func hasCloudSyncKey(selectedKeys []string, want string) bool {
+	for _, rawKey := range selectedKeys {
+		key := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(rawKey)), ".json")
+		if key == want {
+			return true
+		}
+	}
+	return false
+}
+
+func readNotesBundle() (string, int, error) {
+	dir, err := getNotesDir()
+	if err != nil {
+		return "", 0, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", 0, err
+	}
+	bundle := make(map[string]string)
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".vnote") {
+			continue
+		}
+		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name()))
+		if readErr != nil || len(data) == 0 {
+			continue
+		}
+		bundle[entry.Name()] = string(data)
+	}
+	if len(bundle) == 0 {
+		return "", 0, nil
+	}
+	raw, err := json.Marshal(bundle)
+	if err != nil {
+		return "", 0, err
+	}
+	return string(raw), len(bundle), nil
+}
+
+func writeNotesBundle(rawJSON string) (int, error) {
+	var bundle map[string]string
+	if err := json.Unmarshal([]byte(rawJSON), &bundle); err != nil {
+		return 0, err
+	}
+	if len(bundle) == 0 {
+		return 0, nil
+	}
+	dir, err := getNotesDir()
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for name, content := range bundle {
+		clean := filepath.Base(name)
+		if clean == "." || clean == ".." || !strings.HasSuffix(strings.ToLower(clean), ".vnote") {
+			continue
+		}
+		if writeErr := os.WriteFile(filepath.Join(dir, clean), []byte(content), 0644); writeErr == nil {
+			count++
+		}
+	}
+	return count, nil
+}
+
+func hashCloudSyncFields(fields map[string]any) string {
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		if k == "updatedAt" {
+			continue
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	h := sha256.New()
+	for _, k := range keys {
+		if m, ok := fields[k].(map[string]string); ok {
+			_, _ = h.Write([]byte(k))
+			_, _ = h.Write([]byte{0})
+			_, _ = h.Write([]byte(m["stringValue"]))
+			_, _ = h.Write([]byte{0})
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// PushCloudSync uploads all default local settings and saved data to the user's Firestore backup document.
 func (a *App) PushCloudSync() (CloudSyncResult, error) {
+	return a.PushCloudSyncSelected([]string{"settings", "calendar", "flashcards", "habits", "timer", "notes"})
+}
+
+// PushCloudSyncSelected uploads only the chosen data categories to Firestore using updateMask so unselected fields stay intact.
+func (a *App) PushCloudSyncSelected(selectedKeys []string) (CloudSyncResult, error) {
+	targetFiles := resolveCloudSyncFiles(selectedKeys)
+	includeNotes := hasCloudSyncKey(selectedKeys, "notes")
+	if len(targetFiles) == 0 && !includeNotes {
+		return CloudSyncResult{}, fmt.Errorf("select at least one category to sync")
+	}
 	projectID := GetEnvConfig("VINTA_FIREBASE_PROJECT_ID")
 	if projectID == "" {
 		return CloudSyncResult{}, fmt.Errorf("VINTA_FIREBASE_PROJECT_ID is not configured")
@@ -374,20 +498,60 @@ func (a *App) PushCloudSync() (CloudSyncResult, error) {
 
 	dir := GetAppDataDir()
 	fields := make(map[string]any)
-	syncedFiles := make([]string, 0, len(cloudSyncFileNames))
-	for _, name := range cloudSyncFileNames {
+	syncedFiles := make([]string, 0, len(targetFiles)+1)
+	maskParams := url.Values{}
+	for _, name := range targetFiles {
 		data, readErr := os.ReadFile(filepath.Join(dir, name))
 		if readErr != nil || len(data) == 0 {
 			continue
 		}
-		fields[strings.TrimSuffix(name, ".json")] = map[string]string{"stringValue": string(data)}
+		key := strings.TrimSuffix(name, ".json")
+		fields[key] = map[string]string{"stringValue": string(data)}
+		maskParams.Add("updateMask.fieldPaths", key)
 		syncedFiles = append(syncedFiles, name)
 	}
+	if includeNotes {
+		if rawNotes, noteCount, nErr := readNotesBundle(); nErr == nil && noteCount > 0 {
+			fields["notes"] = map[string]string{"stringValue": rawNotes}
+			maskParams.Add("updateMask.fieldPaths", "notes")
+			syncedFiles = append(syncedFiles, "notes")
+		}
+	}
 	now := time.Now().Unix()
+	fields["appVersion"] = map[string]string{"stringValue": AppVersion}
+	maskParams.Add("updateMask.fieldPaths", "appVersion")
+
+	payloadHash := hashCloudSyncFields(fields)
+	if vault, vErr := readCredentialVault(); vErr == nil && vault.Google.LastCloudSyncHash != "" && vault.Google.LastCloudSyncHash == payloadHash {
+		return CloudSyncResult{
+			SyncedAt: vault.Google.LastCloudSyncAt,
+			Files:    syncedFiles,
+			Message:  "ALREADY_UP_TO_DATE",
+		}, nil
+	}
+
 	fields["updatedAt"] = map[string]string{"integerValue": fmt.Sprintf("%d", now)}
+	maskParams.Add("updateMask.fieldPaths", "updatedAt")
 
 	payload, _ := json.Marshal(map[string]any{"fields": fields})
-	docURL := fmt.Sprintf("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/users/%s/vinta/backup", url.PathEscape(projectID), url.PathEscape(uid))
+	const maxFirestoreDocBytes = 1000 * 1024
+	if len(payload) > maxFirestoreDocBytes {
+		largestKey := ""
+		largestSize := 0
+		for k, v := range fields {
+			if m, ok := v.(map[string]string); ok {
+				if sv := m["stringValue"]; len(sv) > largestSize {
+					largestSize = len(sv)
+					largestKey = k
+				}
+			}
+		}
+		if largestKey != "" {
+			return CloudSyncResult{}, fmt.Errorf("cloud backup exceeds 1 MB limit (largest: %s at %d KB); uncheck it and try again", largestKey, largestSize/1024)
+		}
+		return CloudSyncResult{}, fmt.Errorf("cloud backup exceeds 1 MB limit; uncheck one or more categories and try again")
+	}
+	docURL := fmt.Sprintf("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/users/%s/vinta/backup?%s", url.PathEscape(projectID), url.PathEscape(uid), maskParams.Encode())
 
 	req, err := http.NewRequest(http.MethodPatch, docURL, bytes.NewReader(payload))
 	if err != nil {
@@ -407,6 +571,7 @@ func (a *App) PushCloudSync() (CloudSyncResult, error) {
 
 	_ = updateCredentialVault(func(v *credentialVault) {
 		v.Google.LastCloudSyncAt = now
+		v.Google.LastCloudSyncHash = payloadHash
 	})
 	return CloudSyncResult{
 		SyncedAt: now,
@@ -415,8 +580,56 @@ func (a *App) PushCloudSync() (CloudSyncResult, error) {
 	}, nil
 }
 
-// PullCloudSync restores settings and companion data from Firestore after taking a local safety backup.
+func parseCoreVersion(v string) [3]int {
+	clean := strings.TrimPrefix(strings.TrimSpace(v), "v")
+	if idx := strings.IndexAny(clean, "-+"); idx != -1 {
+		clean = clean[:idx]
+	}
+	parts := strings.Split(clean, ".")
+	var out [3]int
+	for i := 0; i < 3 && i < len(parts); i++ {
+		if n, err := strconv.Atoi(parts[i]); err == nil {
+			out[i] = n
+		}
+	}
+	return out
+}
+
+func isCloudBackupNewer(cloudVer, localVer string) bool {
+	if strings.TrimSpace(cloudVer) == "" || strings.TrimSpace(localVer) == "" {
+		return false
+	}
+	c := parseCoreVersion(cloudVer)
+	l := parseCoreVersion(localVer)
+	for i := 0; i < 3; i++ {
+		if c[i] != l[i] {
+			return c[i] > l[i]
+		}
+	}
+	return false
+}
+
+// PullCloudSync restores all default settings and saved data from Firestore after taking a local safety backup.
 func (a *App) PullCloudSync() (CloudSyncResult, error) {
+	return a.PullCloudSyncSelected([]string{"settings", "calendar", "flashcards", "habits", "timer", "notes"})
+}
+
+// PullCloudSyncSelected restores only the chosen data categories from Firestore after taking a local safety backup.
+func (a *App) PullCloudSyncSelected(selectedKeys []string) (CloudSyncResult, error) {
+	return a.pullCloudSyncWithOptions(selectedKeys, false)
+}
+
+// PullCloudSyncSelectedForce restores selected categories even when the cloud backup comes from a newer Vinta version.
+func (a *App) PullCloudSyncSelectedForce(selectedKeys []string) (CloudSyncResult, error) {
+	return a.pullCloudSyncWithOptions(selectedKeys, true)
+}
+
+func (a *App) pullCloudSyncWithOptions(selectedKeys []string, force bool) (CloudSyncResult, error) {
+	targetFiles := resolveCloudSyncFiles(selectedKeys)
+	includeNotes := hasCloudSyncKey(selectedKeys, "notes")
+	if len(targetFiles) == 0 && !includeNotes {
+		return CloudSyncResult{}, fmt.Errorf("select at least one category to restore")
+	}
 	projectID := GetEnvConfig("VINTA_FIREBASE_PROJECT_ID")
 	if projectID == "" {
 		return CloudSyncResult{}, fmt.Errorf("VINTA_FIREBASE_PROJECT_ID is not configured")
@@ -454,13 +667,19 @@ func (a *App) PullCloudSync() (CloudSyncResult, error) {
 		return CloudSyncResult{}, err
 	}
 
+	if !force {
+		if verField, ok := doc.Fields["appVersion"]; ok && isCloudBackupNewer(verField.StringValue, AppVersion) {
+			return CloudSyncResult{}, fmt.Errorf("VERSION_MISMATCH:%s:%s", strings.TrimSpace(verField.StringValue), AppVersion)
+		}
+	}
+
 	// Snapshot local settings before overwriting from cloud.
 	_, _ = a.CreateSettingsBackup()
 
 	dir := GetAppDataDir()
 	_ = os.MkdirAll(dir, 0755)
-	restored := make([]string, 0, len(cloudSyncFileNames))
-	for _, name := range cloudSyncFileNames {
+	restored := make([]string, 0, len(targetFiles)+1)
+	for _, name := range targetFiles {
 		key := strings.TrimSuffix(name, ".json")
 		field, ok := doc.Fields[key]
 		if !ok || strings.TrimSpace(field.StringValue) == "" {
@@ -468,6 +687,13 @@ func (a *App) PullCloudSync() (CloudSyncResult, error) {
 		}
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(field.StringValue), 0600); err == nil {
 			restored = append(restored, name)
+		}
+	}
+	if includeNotes {
+		if field, ok := doc.Fields["notes"]; ok && strings.TrimSpace(field.StringValue) != "" {
+			if count, wErr := writeNotesBundle(field.StringValue); wErr == nil && count > 0 {
+				restored = append(restored, "notes")
+			}
 		}
 	}
 
@@ -480,4 +706,38 @@ func (a *App) PullCloudSync() (CloudSyncResult, error) {
 		Files:    restored,
 		Message:  "Cloud backup restored",
 	}, nil
+}
+
+// DeleteCloudSync deletes the user's Firestore backup document and resets the local last-synced timestamp.
+func (a *App) DeleteCloudSync() error {
+	projectID := GetEnvConfig("VINTA_FIREBASE_PROJECT_ID")
+	if projectID == "" {
+		return fmt.Errorf("VINTA_FIREBASE_PROJECT_ID is not configured")
+	}
+	idToken, uid, err := ensureFreshFirebaseToken()
+	if err != nil {
+		return err
+	}
+
+	docURL := fmt.Sprintf("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/users/%s/vinta/backup", url.PathEscape(projectID), url.PathEscape(uid))
+	req, err := http.NewRequest(http.MethodDelete, docURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+idToken)
+
+	resp, err := sharedAPIClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("cloud backup delete failed: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("firestore returned status %d", resp.StatusCode)
+	}
+
+	_ = updateCredentialVault(func(v *credentialVault) {
+		v.Google.LastCloudSyncAt = 0
+		v.Google.LastCloudSyncHash = ""
+	})
+	return nil
 }

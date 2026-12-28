@@ -29,6 +29,7 @@ type googleCredentialRecord struct {
 	FirebaseUID          string `json:"firebaseUid"`
 	FirebaseExpiresAt    int64  `json:"firebaseExpiresAt"`
 	LastCloudSyncAt      int64  `json:"lastCloudSyncAt"`
+	LastCloudSyncHash    string `json:"lastCloudSyncHash"`
 }
 
 type githubCredentialRecord struct {

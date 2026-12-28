@@ -52,7 +52,12 @@ When Firebase Cloud Sync is enabled and triggered by the user, Vinta stores a pe
 - `calendar.json`
 - `flashcards.json`
 - `habits.json`
+- `timer.json`
+- `notes/*.vnote` (plain-text sticky notes)
+- `appVersion` (app version used to warn before restoring from a newer build)
 - `updatedAt` (Unix timestamp)
+
+Users choose which categories are included in Cloud Sync from **Settings -> Account & Sync**.
 
 ### Google API Services User Data Policy (Limited Use)
 
@@ -81,7 +86,7 @@ When enabled by the user, Vinta connects directly from the device to the configu
 
 - **Local data:** delete `%APPDATA%/FreeMatrix Studios/Vinta` (or uninstall Vinta and remove local app data) to erase all local settings, cached calendars, and encrypted tokens.
 - **Google Sign-In and Cloud Sync:** use **Sign Out** or **Disconnect** in Vinta's account/calendar settings to delete local Google and Firebase tokens immediately. Access can also be revoked at any time at https://myaccount.google.com/permissions.
-- **Cloud Sync backup deletion:** users who want their Firestore backup document (`users/{uid}/vinta/backup`) or a submitted feedback entry deleted can open a private request via [SECURITY.md](SECURITY.md) contact channels or [GitHub Discussions](https://github.com/kuraigu/Vinta/discussions) with the account email or feedback reference.
+- **Cloud Sync backup deletion:** users can delete their Firestore backup document (`users/{uid}/vinta/backup`) directly at any time using **Delete Cloud Backup** in **Settings -> Account & Sync** (local files are untouched). For manual deletion requests or feedback entry removal, open a private request via [SECURITY.md](SECURITY.md) contact channels or [GitHub Discussions](https://github.com/kuraigu/Vinta/discussions) with the account email, Support ID, or feedback reference.
 
 ## 7. Security
 
