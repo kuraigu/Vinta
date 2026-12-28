@@ -10,6 +10,12 @@
   outline: none;
 }
 
+.release-notes-glance-wrap:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 2px;
+  border-radius: var(--vinta-radius-card, 14px);
+}
+
 :global(.release-notes-glance-card) {
   display: flex !important;
   flex-direction: column !important;

@@ -673,7 +673,7 @@
       ? 0
       : $glowIntensityStore === 'vibrant'
         ? 1.0
-        : 0.6
+        : 0.38
   )
 
   let activeOpacity = $derived(
@@ -2728,6 +2728,7 @@
         {hiddenBounds}
         {activeOpacity}
         {glowOpacity}
+        glowIntensity={$glowIntensityStore}
         {islandAnim}
         activeMonitorWidth={activeMonitor.width}
         {gestures}

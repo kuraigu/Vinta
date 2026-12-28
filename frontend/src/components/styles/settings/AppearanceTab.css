@@ -15,6 +15,11 @@
   box-sizing: border-box;
 }
 
+.text-input:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
+}
+
 .text-input:focus {
   border-color: var(--vinta-accent-primary);
   background: var(--vinta-contrast-hover);
