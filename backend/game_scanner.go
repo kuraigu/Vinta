@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 
@@ -30,6 +31,7 @@ var (
 	gameModeCfgMu              sync.RWMutex
 	gameModeEnabledExes        = make(map[string]struct{})
 	gameModeFullscreenFallback = true
+	gameModeConfigVersion      atomic.Uint64
 
 	steamQuotedPairRe = regexp.MustCompile(`"([^"]+)"\s+"([^"]+)"`)
 	launcherSuffixRe  = regexp.MustCompile(`(?i)\s*[-|]\s*(steam|epic games|gog galaxy|xbox)$`)
@@ -55,6 +57,7 @@ func (a *App) SetGameModeConfig(enabledExes []string, fullscreenFallback bool) {
 	gameModeCfgMu.Lock()
 	gameModeEnabledExes = next
 	gameModeFullscreenFallback = fullscreenFallback
+	gameModeConfigVersion.Add(1)
 	gameModeCfgMu.Unlock()
 }
 
