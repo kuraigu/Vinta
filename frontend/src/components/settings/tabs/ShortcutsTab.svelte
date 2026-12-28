@@ -18,7 +18,8 @@
     Search,
     AppWindow,
     Camera,
-    Crop
+    Crop,
+    Video
   } from 'lucide-svelte'
   import BentoCard from '../../BentoCard.svelte'
   import SettingItem from '../SettingItem.svelte'
@@ -43,6 +44,7 @@
     omniSearchHotkeyStore,
     captureFullHotkeyStore,
     captureRegionHotkeyStore,
+    captureRecordHotkeyStore,
     tStore
   } from '../../../store'
 
@@ -56,6 +58,7 @@
       | 'omni_search'
       | 'capture_full'
       | 'capture_region'
+      | 'capture_record'
     label: string
     description: string
     defaultKey: string
@@ -128,6 +131,14 @@
       defaultKey: 'Alt+Shift+X',
       isGlobal: true,
       icon: Crop
+    },
+    {
+      id: 'capture_record',
+      label: $tStore('settings.shortcut_capture_record_label'),
+      description: $tStore('settings.shortcut_capture_record_desc'),
+      defaultKey: 'Alt+Shift+R',
+      isGlobal: true,
+      icon: Video
     }
   ])
 
@@ -191,6 +202,7 @@
     if (id === 'omni_search') return $omniSearchHotkeyStore
     if (id === 'capture_full') return $captureFullHotkeyStore
     if (id === 'capture_region') return $captureRegionHotkeyStore
+    if (id === 'capture_record') return $captureRecordHotkeyStore
     return ''
   }
 
@@ -209,6 +221,7 @@
     else if (id === 'omni_search') $omniSearchHotkeyStore = val
     else if (id === 'capture_full') $captureFullHotkeyStore = val
     else if (id === 'capture_region') $captureRegionHotkeyStore = val
+    else if (id === 'capture_record') $captureRecordHotkeyStore = val
   }
 
   /**

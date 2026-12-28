@@ -84,7 +84,8 @@ import {
 import { getDeveloperAnnouncements } from './announcementsService'
 import {
   triggerFullScreenshot,
-  triggerRegionScreenshot
+  triggerRegionScreenshot,
+  toggleScreenRecording
 } from '../stores/captureStore'
 
 /**
@@ -210,6 +211,10 @@ export function initIslandEvents(callbacks: IslandEventCallbacks): () => void {
 
   onEvent('hotkey-capture-region', () => {
     void triggerRegionScreenshot()
+  })
+
+  onEvent('hotkey-capture-record', () => {
+    void toggleScreenRecording()
   })
 
   registerFullscreenEvents(onEvent, callbacks)

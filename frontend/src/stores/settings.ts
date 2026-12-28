@@ -800,6 +800,7 @@ export const desktopAppsHotkeyStore = persistentWritable<string>('vinta_hotkey_d
 export const omniSearchHotkeyStore = persistentWritable<string>('vinta_hotkey_omni_search', 'Alt+Shift+P')
 export const captureFullHotkeyStore = persistentWritable<string>('vinta_hotkey_capture_full', 'Alt+Shift+S')
 export const captureRegionHotkeyStore = persistentWritable<string>('vinta_hotkey_capture_region', 'Alt+Shift+X')
+export const captureRecordHotkeyStore = persistentWritable<string>('vinta_hotkey_capture_record', 'Alt+Shift+R')
 export const captureAutoCopyStore = persistentWritable<boolean>('vinta_capture_auto_copy', false)
 export const captureAutoSaveStore = persistentWritable<boolean>('vinta_capture_auto_save', false)
 export const capturePreviewSecondsStore = persistentWritable<number>('vinta_capture_preview_seconds', 8)
