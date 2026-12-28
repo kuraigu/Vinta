@@ -32,6 +32,9 @@
     VolumeX
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
+  import SettingsPage, {
+    config as settingsConfig
+  } from './SettingsPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import ScrollView from '../components/ScrollView.svelte'
@@ -210,10 +213,9 @@
     }
   }
 
-  async function openKeyboardSoundSettings() {
+  function openKeyboardSoundSettings() {
     $activeSettingsTabStore = 'keyboardsounds'
-    const mod = await import('./SettingsPage.svelte')
-    navigate?.(mod.default, mod.config, true)
+    navigate?.(SettingsPage, settingsConfig, true)
   }
 </script>
 

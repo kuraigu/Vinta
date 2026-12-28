@@ -34,6 +34,9 @@
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
   } from './notification/VintaNotifIconBadge.svelte'
+  import SettingsPage, {
+    config as settingsConfig
+  } from '../pages/SettingsPage.svelte'
   import {
     Archive,
     Bell,
@@ -115,10 +118,9 @@
     | undefined
   >('navigate')
 
-  async function openNotificationSettings() {
+  function openNotificationSettings() {
     $activeSettingsTabStore = 'notifications'
-    const mod = await import('../pages/SettingsPage.svelte')
-    navigate?.(mod.default, mod.config, true)
+    navigate?.(SettingsPage, settingsConfig, true)
   }
 
   function muteNotifApp(

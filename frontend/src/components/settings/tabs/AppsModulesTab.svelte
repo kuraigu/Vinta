@@ -31,6 +31,9 @@
   import ToggleSwitch from '../../ToggleSwitch.svelte'
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
+  import HomePage, {
+    config as homeConfig
+  } from '../../../pages/HomePage.svelte'
   import {
     clipboardStackStore,
     clipboardAutoCaptureStore,
@@ -167,8 +170,7 @@
   async function handleOpenHome(e: MouseEvent) {
     e.stopPropagation()
     if (!navigate) return
-    const mod = await import('../../../pages/HomePage.svelte')
-    navigate(mod.default, mod.config, true)
+    navigate(HomePage, homeConfig, true)
   }
 </script>
 
