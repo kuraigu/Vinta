@@ -36,15 +36,22 @@
   color: var(--vinta-text-primary);
   cursor: pointer;
   transition:
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-sizing: border-box;
   user-select: none;
 }
 
-.keybind-binder-btn:hover {
+.keybind-binder-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--vinta-text-primary) 9%, transparent);
   border-color: color-mix(in srgb, var(--vinta-text-primary) 20%, transparent);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.keybind-binder-btn:active:not(:disabled) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
 }
 
 .keybind-binder-btn.is-listening {
@@ -130,14 +137,35 @@
   color: var(--vinta-text-secondary);
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    opacity 0.15s ease;
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
 }
 
-.keybind-action-btn:hover {
+.keybind-action-btn:hover:not(:disabled) {
   background: var(--vinta-contrast-hover);
   color: var(--vinta-text-primary);
+  transform: var(--vinta-btn-hover-transform, translateY(-1px) scale(1.015));
+}
+
+.keybind-action-btn:active:not(:disabled) {
+  transform: var(--vinta-btn-active-transform, translateY(0) scale(0.96));
+}
+
+:global(html[data-low-spec='true'])
+  :is(.keybind-binder-btn, .keybind-action-btn) {
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keybind-binder-btn,
+  .keybind-action-btn {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 .keybind-action-btn.danger:hover {
