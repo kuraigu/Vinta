@@ -33,6 +33,9 @@
     X
   } from 'lucide-svelte'
   import IslandPage from '../components/IslandPage.svelte'
+  import SettingsPage, {
+    config as settingsConfig
+  } from './SettingsPage.svelte'
   import PageHeader from '../components/PageHeader.svelte'
   import HeaderActionButton from '../components/HeaderActionButton.svelte'
   import BentoGrid from '../components/BentoGrid.svelte'
@@ -320,8 +323,7 @@
   async function openAccountSettings() {
     $activeSettingsTabStore = 'developer'
     if (navigate) {
-      const mod = await import('./SettingsPage.svelte')
-      navigate(mod.default, mod.config, true)
+      navigate(SettingsPage, settingsConfig, true)
     }
   }
 

@@ -41,6 +41,9 @@
   import { OpenURL } from '../../bindings/Vinta/backend/app'
   import BentoCard from '../components/BentoCard.svelte'
   import HomeMinimalView from './home/HomeMinimalView.svelte'
+  import SettingsPage, {
+    config as settingsConfig
+  } from './SettingsPage.svelte'
   import MessageBoxOverlay from '../components/MessageBoxOverlay.svelte'
   import SpotlightWidget from '../components/widgets/SpotlightWidget.svelte'
   import WeatherWidget from '../components/widgets/WeatherWidget.svelte'
@@ -223,8 +226,7 @@
   async function openUpdatesTab() {
     if (navigate) {
       $activeSettingsTabStore = 'updates'
-      const mod = await import('./SettingsPage.svelte')
-      navigate(mod.default, mod.config, true)
+      navigate(SettingsPage, settingsConfig, true)
     }
   }
 
@@ -234,8 +236,7 @@
   async function openModulesTab() {
     if (navigate) {
       $activeSettingsTabStore = 'modules'
-      const mod = await import('./SettingsPage.svelte')
-      navigate(mod.default, mod.config, true)
+      navigate(SettingsPage, settingsConfig, true)
     }
   }
 

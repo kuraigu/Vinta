@@ -29,6 +29,9 @@
   import MemoryIcon from '~icons/fluent/memory-16-filled'
   import MinimalIcon from '~icons/fluent/options-16-filled'
   import GameLibraryCard from '../components/gaming/GameLibraryCard.svelte'
+  import SettingsPage, {
+    config as settingsConfig
+  } from './SettingsPage.svelte'
   import GameModeMinimalCard from '../components/gaming/GameModeMinimalCard.svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import LowSpecInfoPopover from '../components/LowSpecInfoPopover.svelte'
@@ -348,10 +351,9 @@
     $lowSpecModeStore = !$lowSpecModeStore
   }
 
-  async function openGamingSettings() {
+  function openGamingSettings() {
     $activeSettingsTabStore = 'gaming'
-    const mod = await import('./SettingsPage.svelte')
-    navigate?.(mod.default, mod.config, true)
+    navigate?.(SettingsPage, settingsConfig, true)
   }
 </script>
 
