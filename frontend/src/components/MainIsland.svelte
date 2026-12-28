@@ -101,6 +101,7 @@
     hiddenBounds: { w: number; h: number; r: number }
     activeOpacity?: number
     glowOpacity?: number
+    glowIntensity?: 'disabled' | 'subtle' | 'vibrant'
     islandAnim?: string
     activeMonitorWidth?: number
     gestures: IslandGestureController
@@ -169,7 +170,8 @@
     onCloseOverlay = () => {},
     hiddenBounds,
     activeOpacity = 1,
-    glowOpacity = 0.6,
+    glowOpacity = 0.38,
+    glowIntensity = 'subtle',
     islandAnim = '0.32s cubic-bezier(0.22, 1, 0.36, 1)',
     activeMonitorWidth = 1920,
     gestures,
@@ -723,6 +725,7 @@
   bind:this={islandNode}
   data-vinta="main-island"
   data-file-drop-target
+  data-glow-intensity={glowIntensity}
   class="island {expanded ? 'expanded' : ''} {isUndocked
     ? 'is-undocked'
     : ''} {isDockSettling ? 'is-dock-settling' : ''} {isTransitionGlow
@@ -1017,7 +1020,7 @@
     </div>
   {/if}
 
-  {#if isTransitionGlow}
+  {#if isTransitionGlow && glowIntensity !== 'disabled'}
     <div class="transition-glow-ring" aria-hidden="true"></div>
   {/if}
 
