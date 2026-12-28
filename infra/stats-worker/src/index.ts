@@ -4,6 +4,7 @@ export interface Env {
   STATS_TOKEN: string
   GITHUB_TOKEN?: string
   GITHUB_REPO?: string
+  DISCORD_FEEDBACK_WEBHOOK_URL?: string
 }
 
 interface PingPayload {
@@ -47,6 +48,12 @@ const CATEGORY_RE = /^[a-z0-9_-]{1,32}$/i
 const ALLOWED_ARCHES = new Set(['amd64', 'arm64', '386'])
 const ALLOWED_CHANNELS = new Set(['stable', 'prerelease', 'testing'])
 const ALLOWED_FEEDBACK_KINDS = new Set(['bug', 'feature', 'contact'])
+const ALLOWED_FEEDBACK_STATUSES = new Set([
+  'new',
+  'triaged',
+  'issue_opened',
+  'closed'
+])
 
 const MAX_TITLE_LEN = 160
 const MAX_BODY_LEN = 4000
@@ -478,6 +485,170 @@ async function checkAndIncrementRateLimit(
   return true
 }
 
+function formatIssueTitlePrefix(kind: ParsedFeedback['kind']): string {
+  if (kind === 'bug') return '[Bug] [Reported via Feedback]'
+  if (kind === 'feature') return '[Enhancement] [Reported via Feedback]'
+  return '[Reported via Feedback]'
+}
+
+function formatDiagnosticsMarkdown(rawJson: string): string {
+  const trimmed = (rawJson || '').trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = JSON.parse(trimmed) as Record<string, unknown>
+    const lines: string[] = []
+    for (const [key, val] of Object.entries(parsed)) {
+      if (val !== null && val !== undefined && String(val).trim() !== '') {
+        lines.push(`- **${key}:** ${String(val).trim()}`)
+      }
+    }
+    return lines.join('\n')
+  } catch {
+    return trimmed
+  }
+}
+
+function buildFeedbackIssueDraftUrl(
+  repo: string,
+  feedbackId: number,
+  parsed: ParsedFeedback
+): string {
+  const prefix = formatIssueTitlePrefix(parsed.kind)
+  const rawTitle = parsed.title.trim()
+  const title = `${prefix} ${rawTitle}`.slice(0, 200)
+  const labels =
+    parsed.kind === 'bug'
+      ? 'bug,feedback'
+      : parsed.kind === 'feature'
+        ? 'enhancement,feedback'
+        : 'feedback'
+
+  const desc = parsed.description.trim()
+  const extra = parsed.extra.trim()
+  const sections: string[] = []
+
+  if (parsed.kind === 'bug') {
+    sections.push(`### Describe the bug\n\n${desc}`)
+    if (extra) {
+      sections.push(`### To Reproduce\n\n${extra}`)
+    }
+    const diag = formatDiagnosticsMarkdown(parsed.diagnosticsJson)
+    if (diag) {
+      sections.push(`### Desktop (optional)\n\n${diag}`)
+    }
+  } else if (parsed.kind === 'feature') {
+    sections.push(`### Describe the feature\n\n${desc}`)
+    if (extra) {
+      sections.push(`### Why it would be useful\n\n${extra}`)
+    }
+  } else {
+    sections.push(`### Message\n\n${desc}`)
+    if (extra) {
+      sections.push(`### Extra\n\n${extra}`)
+    }
+  }
+
+  const meta = [`Feedback ID: #${feedbackId}`]
+  if (parsed.appVersion) {
+    meta.push(`App Version: ${parsed.appVersion}`)
+  }
+  sections.push(meta.join('\n'))
+
+  // Keep markdown link comfortably within Discord's 1024-char field value limit.
+  const base = `https://github.com/${repo}/issues/new?`
+  let body = sections.join('\n\n')
+  let candidate = `${base}${new URLSearchParams({ labels, title, body }).toString()}`
+  if (candidate.length > 980) {
+    const allowed = Math.max(80, body.length - (candidate.length - 940))
+    body = `${body.slice(0, allowed)}...\n\n(Truncated. Check D1 #${feedbackId} for full text.)`
+    candidate = `${base}${new URLSearchParams({ labels, title, body }).toString()}`
+  }
+  return candidate
+}
+
+async function notifyDiscordFeedback(
+  env: Env,
+  feedbackId: number,
+  parsed: ParsedFeedback,
+  hasScreenshot: boolean
+): Promise<void> {
+  const webhookUrl = (env.DISCORD_FEEDBACK_WEBHOOK_URL || '').trim()
+  if (
+    !webhookUrl ||
+    (!webhookUrl.startsWith('https://discord.com/api/webhooks/') &&
+      !webhookUrl.startsWith('https://discordapp.com/api/webhooks/'))
+  ) {
+    return
+  }
+
+  const issueUrl = buildFeedbackIssueDraftUrl(getRepo(env), feedbackId, parsed)
+  const prefix = formatIssueTitlePrefix(parsed.kind)
+  const safeTitle = `${prefix} ${parsed.title.trim()}`.slice(0, 200)
+  const safeDesc = parsed.description.trim().slice(0, 1500)
+  const safeExtra = parsed.extra.trim().slice(0, 950)
+  const embedColor =
+    parsed.kind === 'bug'
+      ? 0xe05d44
+      : parsed.kind === 'feature'
+        ? 0x3b82f6
+        : 0x9ca3af
+
+  const fields: Array<{ name: string; value: string; inline?: boolean }> = []
+  if (safeExtra) {
+    fields.push({
+      name:
+        parsed.kind === 'bug'
+          ? 'To Reproduce'
+          : parsed.kind === 'feature'
+            ? 'Why it would be useful'
+            : 'Extra',
+      value: safeExtra,
+      inline: false
+    })
+  }
+  fields.push(
+    { name: 'Kind', value: parsed.kind, inline: true },
+    { name: 'Category', value: parsed.category, inline: true },
+    {
+      name: 'Version',
+      value: parsed.appVersion || 'unknown',
+      inline: true
+    },
+    {
+      name: 'Screenshot',
+      value: hasScreenshot ? 'Yes (stored privately in R2)' : 'No',
+      inline: true
+    },
+    {
+      name: 'GitHub Issue',
+      value: `[Draft Issue](${issueUrl})`,
+      inline: false
+    }
+  )
+
+  const payload = {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        title: `#${feedbackId} ${safeTitle}`,
+        description: safeDesc || '(No description provided)',
+        color: embedColor,
+        fields
+      }
+    ]
+  }
+
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+  } catch {
+    // Non-fatal: feedback is already persisted in D1.
+  }
+}
+
 async function handleSubmitFeedback(
   request: Request,
   env: Env,
@@ -550,9 +721,9 @@ async function handleSubmitFeedback(
   }
 
   const nowIso = new Date().toISOString()
-  await env.DB.prepare(
-    `INSERT INTO feedback (kind, category, title, description, extra, diagnostics_json, screenshot_key, app_version, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+  const insertResult = await env.DB.prepare(
+    `INSERT INTO feedback (kind, category, title, description, extra, diagnostics_json, screenshot_key, app_version, status, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'new', ?9)`
   )
     .bind(
       parsed.kind,
@@ -567,13 +738,20 @@ async function handleSubmitFeedback(
     )
     .run()
 
+  const feedbackId = Number(insertResult.meta?.last_row_id || 0)
+  if (env.DISCORD_FEEDBACK_WEBHOOK_URL) {
+    ctx.waitUntil(
+      notifyDiscordFeedback(env, feedbackId, parsed, Boolean(screenshotKey))
+    )
+  }
+
   ctx.waitUntil(
     env.DB.prepare(`DELETE FROM feedback_rate_limits WHERE day < ?1`)
       .bind(yesterday)
       .run()
   )
 
-  return jsonResponse({ ok: true }, 201)
+  return jsonResponse({ ok: true, id: feedbackId }, 201)
 }
 
 async function handleListFeedback(
@@ -589,29 +767,32 @@ async function handleListFeedback(
     ? Math.max(1, Math.min(100, Math.floor(rawLimit)))
     : 50
   const kind = (url.searchParams.get('kind') || '').trim().toLowerCase()
+  const status = (url.searchParams.get('status') || '').trim().toLowerCase()
 
+  const whereParts: string[] = []
+  const bindings: unknown[] = []
   if (kind && ALLOWED_FEEDBACK_KINDS.has(kind)) {
-    const rows = await env.DB.prepare(
-      `SELECT id, kind, category, title, description, extra, diagnostics_json AS diagnosticsJson,
-              screenshot_key AS screenshotKey, app_version AS appVersion, created_at AS createdAt
-       FROM feedback
-       WHERE kind = ?1
-       ORDER BY id DESC
-       LIMIT ?2`
-    )
-      .bind(kind, limit)
-      .all()
-    return jsonResponse({ items: rows.results ?? [] })
+    whereParts.push(`kind = ?${bindings.length + 1}`)
+    bindings.push(kind)
   }
+  if (status && ALLOWED_FEEDBACK_STATUSES.has(status)) {
+    whereParts.push(`status = ?${bindings.length + 1}`)
+    bindings.push(status)
+  }
+  const whereClause =
+    whereParts.length > 0 ? `WHERE ${whereParts.join(' AND ')}` : ''
+  bindings.push(limit)
 
   const rows = await env.DB.prepare(
     `SELECT id, kind, category, title, description, extra, diagnostics_json AS diagnosticsJson,
-            screenshot_key AS screenshotKey, app_version AS appVersion, created_at AS createdAt
+            screenshot_key AS screenshotKey, app_version AS appVersion,
+            status, github_issue_number AS githubIssueNumber, created_at AS createdAt
      FROM feedback
+     ${whereClause}
      ORDER BY id DESC
-     LIMIT ?1`
+     LIMIT ?${bindings.length}`
   )
-    .bind(limit)
+    .bind(...bindings)
     .all()
 
   return jsonResponse({ items: rows.results ?? [] })
