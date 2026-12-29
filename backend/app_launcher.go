@@ -242,19 +242,24 @@ func windowsAppCatalogEqual(a, b []WindowsAppItem) bool {
 	return true
 }
 
-func loadDesktopAppsCache(path string) ([]WindowsAppItem, error) {
+func loadDesktopAppsCacheWithMeta(path string) ([]WindowsAppItem, int64, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	var payload desktopAppsDiskCache
 	if err := json.Unmarshal(data, &payload); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if payload.Version != desktopAppsCacheVersion || len(payload.Items) == 0 {
-		return nil, fmt.Errorf("invalid or empty desktop apps cache")
+		return nil, 0, fmt.Errorf("invalid or empty desktop apps cache")
 	}
-	return payload.Items, nil
+	return payload.Items, payload.UpdatedAt, nil
+}
+
+func loadDesktopAppsCache(path string) ([]WindowsAppItem, error) {
+	items, _, err := loadDesktopAppsCacheWithMeta(path)
+	return items, err
 }
 
 func saveDesktopAppsCache(path string, items []WindowsAppItem) error {
@@ -541,12 +546,18 @@ func (a *App) prewarmDesktopAppsCacheWith(
 	emitFn func([]WindowsAppItem),
 ) {
 	go func() {
-		if diskItems, err := loadDesktopAppsCache(cachePath); err == nil && len(diskItems) > 0 {
+		const freshCacheTTL = 30 * time.Minute
+		var updatedAt int64
+		if diskItems, ts, err := loadDesktopAppsCacheWithMeta(cachePath); err == nil && len(diskItems) > 0 {
+			updatedAt = ts
 			launcherCacheMu.Lock()
 			if len(launcherCache) == 0 {
 				launcherCache = cloneWindowsAppItems(diskItems)
 			}
 			launcherCacheMu.Unlock()
+		}
+		if updatedAt > 0 && time.Since(time.Unix(updatedAt, 0)) < freshCacheTTL {
+			return
 		}
 		a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
 	}()

@@ -4,6 +4,10 @@
   rectangle of child elements with a ResizeObserver and sends hit rects to the Go backend
   so Windows treats the floating pills as clickable without making the empty space between them intercept clicks.
 -->
+<script module lang="ts">
+  let hoveredSatelliteCount = 0
+</script>
+
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte'
   import { Events } from '$lib/events'
@@ -323,24 +327,36 @@
     })
   }
 
-  function handleMouseEnter(e: MouseEvent) {
-    if (typeof SetForceInteractive === 'function') {
-      SetForceInteractive(true).catch(() => {})
+  let isHovered = false
+
+  function setInstanceHovered(next: boolean) {
+    if (next === isHovered) return
+    isHovered = next
+    if (next) {
+      hoveredSatelliteCount++
+      if (hoveredSatelliteCount === 1 && typeof SetForceInteractive === 'function') {
+        SetForceInteractive(true).catch(() => {})
+      }
+    } else {
+      hoveredSatelliteCount = Math.max(0, hoveredSatelliteCount - 1)
+      if (hoveredSatelliteCount === 0 && typeof SetForceInteractive === 'function') {
+        SetForceInteractive(false).catch(() => {})
+      }
     }
+  }
+
+  function handleMouseEnter(e: MouseEvent) {
+    setInstanceHovered(true)
     onmouseenter?.(e)
   }
 
   function handleMouseLeave(e: MouseEvent) {
-    if (typeof SetForceInteractive === 'function') {
-      SetForceInteractive(false).catch(() => {})
-    }
+    setInstanceHovered(false)
     onmouseleave?.(e)
   }
 
   onDestroy(() => {
-    if (typeof SetForceInteractive === 'function') {
-      SetForceInteractive(false).catch(() => {})
-    }
+    setInstanceHovered(false)
   })
 
   $effect(() => {

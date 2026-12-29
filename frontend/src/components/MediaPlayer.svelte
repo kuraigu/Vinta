@@ -643,26 +643,49 @@
   }
 
   // Smooth local timeline progression between backend SMTC updates.
-  // Smooth monotonic rAF interpolation while playing so short lyric words
-  // and chunks never get skipped by coarse 1s interval steps.
+  // Use a throttled rAF (~18fps) only when synced lyrics are active and visible;
+  // fall back to a lightweight 500ms timer otherwise to avoid 60Hz Svelte churn.
   function handleTimelineProgressEffect() {
     if (!active || !isPlayingState || isDraggingSeek || $isIslandHiddenStore)
       return
 
-    let rafId = 0
-    let lastTick = performance.now()
-    const step = (now: number) => {
-      const elapsed = Math.max(0, now - lastTick)
-      lastTick = now
+    const hasActiveSyncedLyrics =
+      Boolean(expanded) && $lyricsEnabledStore && syncedLyricLines.length > 0
+
+    const advance = (elapsedMs: number) => {
       const totalDur = untrack(() => durationMsState)
       const rate = untrack(() => playbackRateState)
       const current = untrack(() => localPosMs)
       const pendingDrift = untrack(() => driftError)
-      const rawNext = Math.max(0, current + elapsed * rate + pendingDrift)
+      const rawNext = Math.max(0, current + elapsedMs * rate + pendingDrift)
       const nextPos = totalDur > 0 ? Math.min(totalDur, rawNext) : rawNext
       driftError = 0
       localPosMs = nextPos
       seekVal = nextPos
+    }
+
+    if (!hasActiveSyncedLyrics) {
+      let lastTick = performance.now()
+      const timer = window.setInterval(() => {
+        const now = performance.now()
+        const elapsed = Math.max(0, now - lastTick)
+        lastTick = now
+        advance(elapsed)
+      }, 500)
+      return () => {
+        window.clearInterval(timer)
+      }
+    }
+
+    const minFrameMs = 55
+    let rafId = 0
+    let lastTick = performance.now()
+    const step = (now: number) => {
+      const elapsed = Math.max(0, now - lastTick)
+      if (elapsed >= minFrameMs) {
+        lastTick = now
+        advance(elapsed)
+      }
       rafId = requestAnimationFrame(step)
     }
     rafId = requestAnimationFrame(step)

@@ -158,7 +158,17 @@ function persistentWritable<T>(key: string, initialValue: T) {
     initialValue
   })
 
+  let skipInitialSubscribe = true
   store.subscribe((value) => {
+    if (skipInitialSubscribe) {
+      skipInitialSubscribe = false
+      if (!isDeepEqual(value, initialValue)) {
+        userOverridesCache[key] = value
+      }
+      userOverridesCache['_sparse_migrated'] = true
+      userOverridesCache['_schema_version'] = CURRENT_SETTINGS_SCHEMA_VERSION
+      return
+    }
     if (!get(devTestingStore)) {
       try {
         localStorage.setItem(key, JSON.stringify(value))
@@ -183,6 +193,19 @@ function persistentWritable<T>(key: string, initialValue: T) {
     ...store,
     defaultValue: initialValue,
     reset: () => store.set(initialValue)
+  }
+}
+
+/**
+ * Removes every registered settings key from localStorage so factory reset leaves no stale values.
+ */
+export function clearAllSettingsLocalStorage(): void {
+  for (const item of registeredStores) {
+    try {
+      localStorage.removeItem(item.key)
+    } catch {
+      // Ignore storage removal error
+    }
   }
 }
 
@@ -223,11 +246,15 @@ if (typeof window !== 'undefined') {
               if (item.key === 'vinta_theme' && (diskVal === 'dark' || diskVal === 'oled-dark')) {
                 diskVal = 'dark-gold'
               }
-              localStorage.setItem(item.key, JSON.stringify(diskVal))
-              item.store.set(diskVal)
+              if (!isDeepEqual(get(item.store as unknown as { subscribe: (fn: (v: unknown) => void) => () => void }), diskVal)) {
+                localStorage.setItem(item.key, JSON.stringify(diskVal))
+                item.store.set(diskVal)
+              }
             } else {
               localStorage.removeItem(item.key)
-              item.store.set(item.initialValue)
+              if (!isDeepEqual(get(item.store as unknown as { subscribe: (fn: (v: unknown) => void) => () => void }), item.initialValue)) {
+                item.store.set(item.initialValue)
+              }
             }
           }
         }

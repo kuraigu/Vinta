@@ -6,7 +6,15 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
+)
+
+var (
+	brightnessMu      sync.Mutex
+	brightnessRunning bool
+	brightnessPending = -1
+	brightnessLastOK  bool
 )
 
 // DisplayBrightnessStatus reports whether internal display brightness control is available and its level.
@@ -46,13 +54,7 @@ func GetDisplayBrightness() DisplayBrightnessStatus {
 	return DisplayBrightnessStatus{Supported: true, Level: level}
 }
 
-// SetDisplayBrightness sets the monitor brightness percentage (0-100) via Windows WMI.
-func SetDisplayBrightness(level int) bool {
-	if level < 0 {
-		level = 0
-	} else if level > 100 {
-		level = 100
-	}
+func applyDisplayBrightness(level int) bool {
 	script := fmt.Sprintf(
 		"$m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($null -eq $m) { exit 1 }; Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = %d } | Out-Null",
 		level,
@@ -60,4 +62,38 @@ func SetDisplayBrightness(level int) bool {
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Run() == nil
+}
+
+// SetDisplayBrightness sets the monitor brightness percentage (0-100) via Windows WMI,
+// coalescing overlapping slider drags so only the latest requested value runs next.
+func SetDisplayBrightness(level int) bool {
+	if level < 0 {
+		level = 0
+	} else if level > 100 {
+		level = 100
+	}
+	brightnessMu.Lock()
+	if brightnessRunning {
+		brightnessPending = level
+		brightnessMu.Unlock()
+		return brightnessLastOK
+	}
+	brightnessRunning = true
+	brightnessPending = level
+	brightnessMu.Unlock()
+
+	ok := false
+	for {
+		brightnessMu.Lock()
+		next := brightnessPending
+		brightnessPending = -1
+		if next < 0 {
+			brightnessRunning = false
+			brightnessLastOK = ok
+			brightnessMu.Unlock()
+			return ok
+		}
+		brightnessMu.Unlock()
+		ok = applyDisplayBrightness(next)
+	}
 }

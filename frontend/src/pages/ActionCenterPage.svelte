@@ -228,7 +228,7 @@
       void Call.ByName('Vinta/backend.App.SetDisplayBrightness', next).catch(
         () => {}
       )
-    }, 80)
+    }, 200)
   }
 
   function handleVolumeInput(e: Event) {

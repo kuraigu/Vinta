@@ -7,11 +7,6 @@
 
 import { writable, get } from 'svelte/store'
 import { Events } from '$lib/events'
-import {
-  SetSatelliteBounds,
-  RemoveSatellite
-} from '../../bindings/Vinta/backend/app.js'
-import { SatelliteBounds } from '../../bindings/Vinta/backend/models.js'
 
 export type SatelliteAnchor = 'left' | 'right' | 'bottom' | 'top'
 export type TooltipSide = 'bottom' | 'right' | 'left' | 'top'
@@ -136,9 +131,6 @@ export function unregisterSatellite(id: string) {
   if (!wasPresent) {
     return
   }
-  if (typeof RemoveSatellite === 'function') {
-    RemoveSatellite(id).catch(() => {})
-  }
   Events.Emit('vinta:resync-bounds')
 }
 
@@ -171,48 +163,12 @@ export function getActiveSatelliteFootprint(
 }
 
 /**
- * Forcibly resynchronizes all active satellites with the native Win32 backend.
- * Clears desynchronizations or missed IPC calls after drag or lag events.
+ * Triggers a bounds resync for active satellites.
  */
 export function resyncAllSatellites() {
-  const store = get(satellitesStore)
-  for (const id of Object.keys(store)) {
-    const config = store[id]
-    if (config && config.active) {
-      syncSatelliteWithBackend(config)
-    }
-  }
+  Events.Emit('vinta:resync-bounds')
 }
 
-function syncSatelliteWithBackend(config: SatelliteConfig) {
-  if (typeof SetSatelliteBounds === 'function') {
-    const singleRadius = typeof config.radius === 'number' ? config.radius : 0
-    const radiiArray = Array.isArray(config.radius)
-      ? config.radius
-      : [config.radius, config.radius, config.radius, config.radius]
-
-    const singleGap = typeof config.gap === 'number' ? config.gap : 0
-    const gapsArray = Array.isArray(config.gap)
-      ? config.gap
-      : [config.gap, config.gap, config.gap, config.gap]
-
-    const model = new SatelliteBounds({
-      id: config.id,
-      anchor: config.anchor,
-      x: config.x !== undefined ? Math.round(config.x) : 0,
-      y: config.y !== undefined ? Math.round(config.y) : 0,
-      width: config.width,
-      height: config.height,
-      radius: singleRadius,
-      radii: radiiArray,
-      gap: singleGap,
-      gaps: gapsArray,
-      offsetX: config.offsetX || 0,
-      offsetY: config.offsetY || 0,
-      tooltipPad: config.tooltipPad || 0,
-      tooltipSide: config.tooltipSide || '',
-      active: config.active
-    } as unknown as Partial<SatelliteBounds>)
-    SetSatelliteBounds(model).catch(() => {})
-  }
+function syncSatelliteWithBackend(_config: SatelliteConfig) {
+  // Real hit-testing is handled exclusively via SetHitRects; satellite bounds stay client-side.
 }
