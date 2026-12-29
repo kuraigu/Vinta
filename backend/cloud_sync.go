@@ -399,6 +399,8 @@ func hasCloudSyncKey(selectedKeys []string, want string) bool {
 	return false
 }
 
+const maxFirestoreDocBytes = 1000 * 1024
+
 func readNotesBundle() (string, int, error) {
 	dir, err := getNotesDir()
 	if err != nil {
@@ -409,13 +411,23 @@ func readNotesBundle() (string, int, error) {
 		return "", 0, err
 	}
 	bundle := make(map[string]string)
+	totalBytes := 0
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".vnote") {
 			continue
 		}
+		if info, iErr := entry.Info(); iErr == nil {
+			if totalBytes+int(info.Size()) > maxFirestoreDocBytes {
+				return "", 0, fmt.Errorf("cloud backup exceeds 1 MB limit (largest: notes); uncheck Notes and try again")
+			}
+		}
 		data, readErr := os.ReadFile(filepath.Join(dir, entry.Name()))
 		if readErr != nil || len(data) == 0 {
 			continue
+		}
+		totalBytes += len(data)
+		if totalBytes > maxFirestoreDocBytes {
+			return "", 0, fmt.Errorf("cloud backup exceeds 1 MB limit (largest: notes); uncheck Notes and try again")
 		}
 		bundle[entry.Name()] = string(data)
 	}
@@ -511,11 +523,26 @@ func (a *App) PushCloudSyncSelected(selectedKeys []string) (CloudSyncResult, err
 		syncedFiles = append(syncedFiles, name)
 	}
 	if includeNotes {
-		if rawNotes, noteCount, nErr := readNotesBundle(); nErr == nil && noteCount > 0 {
+		rawNotes, noteCount, nErr := readNotesBundle()
+		if nErr != nil {
+			return CloudSyncResult{}, nErr
+		}
+		if noteCount > 0 {
 			fields["notes"] = map[string]string{"stringValue": rawNotes}
 			maskParams.Add("updateMask.fieldPaths", "notes")
 			syncedFiles = append(syncedFiles, "notes")
+		} else {
+			fields["notes"] = map[string]string{"stringValue": ""}
+			maskParams.Add("updateMask.fieldPaths", "notes")
 		}
+	}
+	if len(syncedFiles) == 0 && !includeNotes {
+		vault, _ := readCredentialVault()
+		return CloudSyncResult{
+			SyncedAt: vault.Google.LastCloudSyncAt,
+			Files:    syncedFiles,
+			Message:  "ALREADY_UP_TO_DATE",
+		}, nil
 	}
 	now := time.Now().Unix()
 	fields["appVersion"] = map[string]string{"stringValue": AppVersion}
@@ -534,7 +561,6 @@ func (a *App) PushCloudSyncSelected(selectedKeys []string) (CloudSyncResult, err
 	maskParams.Add("updateMask.fieldPaths", "updatedAt")
 
 	payload, _ := json.Marshal(map[string]any{"fields": fields})
-	const maxFirestoreDocBytes = 1000 * 1024
 	if len(payload) > maxFirestoreDocBytes {
 		largestKey := ""
 		largestSize := 0
@@ -700,6 +726,7 @@ func (a *App) pullCloudSyncWithOptions(selectedKeys []string, force bool) (Cloud
 	now := time.Now().Unix()
 	_ = updateCredentialVault(func(v *credentialVault) {
 		v.Google.LastCloudSyncAt = now
+		v.Google.LastCloudSyncHash = ""
 	})
 	return CloudSyncResult{
 		SyncedAt: now,
