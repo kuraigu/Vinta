@@ -273,8 +273,17 @@ export async function maybeRunAutoCloudBackup(
  * Runs Daily Auto Cloud Backup after startup and re-checks on wake/focus across UTC day rollovers.
  */
 export function initAutoCloudBackupScheduler(): () => void {
-  const startupTimer = window.setTimeout(() => {
-    void initDevIntegrations().then(() => maybeRunAutoCloudBackup())
+  const startupTimer = window.setTimeout(async () => {
+    if (!get(autoCloudBackupStore)) return
+    try {
+      if (typeof GetGoogleAccountStatus === 'function') {
+        const google = await GetGoogleAccountStatus()
+        if (google) googleAccountStore.set(google)
+      }
+      await maybeRunAutoCloudBackup()
+    } catch {
+      // Non-fatal in preview or offline mode
+    }
   }, 10000)
 
   const handleWakeCheck = () => {

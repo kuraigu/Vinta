@@ -61,7 +61,7 @@ func writeFileAtomic(filePath string, data []byte, perm os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	if err := windows.MoveFileEx(fromPtr, toPtr, windows.MOVEFILE_REPLACE_EXISTING|windows.MOVEFILE_WRITE_THROUGH); err != nil {
+	if err := windows.MoveFileEx(fromPtr, toPtr, windows.MOVEFILE_REPLACE_EXISTING); err != nil {
 		return err
 	}
 	cleanup = false

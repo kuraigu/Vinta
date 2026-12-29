@@ -11,9 +11,9 @@ import (
 )
 
 func (a *App) effectiveScale() float64 {
-	a.pillHitMu.Lock()
+	a.pillHitMu.RLock()
 	s := a.scale
-	a.pillHitMu.Unlock()
+	a.pillHitMu.RUnlock()
 	if s > 0 {
 		return s
 	}

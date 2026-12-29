@@ -677,21 +677,16 @@
       }
     }
 
-    const minFrameMs = 55
-    let rafId = 0
     let lastTick = performance.now()
-    const step = (now: number) => {
+    const lyricTimer = window.setInterval(() => {
+      const now = performance.now()
       const elapsed = Math.max(0, now - lastTick)
-      if (elapsed >= minFrameMs) {
-        lastTick = now
-        advance(elapsed)
-      }
-      rafId = requestAnimationFrame(step)
-    }
-    rafId = requestAnimationFrame(step)
+      lastTick = now
+      advance(elapsed)
+    }, 55)
 
     return () => {
-      cancelAnimationFrame(rafId)
+      window.clearInterval(lyricTimer)
     }
   }
   $effect(handleTimelineProgressEffect)
