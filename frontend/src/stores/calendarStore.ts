@@ -30,8 +30,10 @@ import {
   collectDueHabitReminders,
   habitsStore,
   initHabitsStore,
-  isHabitScheduledOnDate
+  isHabitScheduledOnDate,
+  isRoutineCompleteOnDate
 } from './habitsStore'
+import { currentDateKeyStore } from './clockStore'
 import {
   autoDiscardPastEventsStore,
   holidaySourceStore,
@@ -76,7 +78,9 @@ export function toggleGoogleCalendarVisibility(calendarId: string): void {
   )
 }
 
-const fetchedGoogleRanges = new Set<string>()
+const GOOGLE_RANGE_TTL_MS = 15 * 60 * 1000
+const MAX_GOOGLE_RANGES = 24
+const fetchedGoogleRanges = new Map<string, number>()
 
 export const holidayCountriesStore = writable<HolidayCountry[]>([])
 
@@ -989,6 +993,7 @@ export async function syncGoogleCalendar(daysAhead = 90): Promise<void> {
   if (typeof FetchGoogleCalendarEvents !== 'function') return
   if (get(calendarStore).isSyncing) return
   lastGoogleSyncAttemptMs = Date.now()
+  fetchedGoogleRanges.clear()
   calendarStore.update((s) => ({ ...s, isSyncing: true, lastSyncError: '' }))
   try {
     const raw = (await FetchGoogleCalendarEvents(daysAhead)) as ExtendedGoogleEventDTO[]
@@ -1044,8 +1049,13 @@ export async function ensureGoogleRangeLoaded(
   if (typeof fn !== 'function') return
 
   const key = `${rangeStart}|${rangeEnd}`
-  if (fetchedGoogleRanges.has(key)) return
-  fetchedGoogleRanges.add(key)
+  const cachedAt = fetchedGoogleRanges.get(key)
+  if (cachedAt && Date.now() - cachedAt < GOOGLE_RANGE_TTL_MS) return
+  if (fetchedGoogleRanges.size >= MAX_GOOGLE_RANGES) {
+    const oldestKey = fetchedGoogleRanges.keys().next().value
+    if (oldestKey) fetchedGoogleRanges.delete(oldestKey)
+  }
+  fetchedGoogleRanges.set(key, Date.now())
 
   try {
     const timeMin = new Date(`${rangeStart}T00:00:00`).toISOString()
@@ -1168,9 +1178,9 @@ let reminderWatcherTimeout: ReturnType<typeof setTimeout> | null = null
  */
 let lastHabitReminderCheckAt = 0
 
-export function checkCalendarEventReminders(): void {
+export function checkCalendarEventReminders(fromWatcher = false): void {
   const nowMs = Date.now()
-  if (nowMs - lastHabitReminderCheckAt >= 60000) {
+  if (fromWatcher || nowMs - lastHabitReminderCheckAt >= 60000) {
     lastHabitReminderCheckAt = nowMs
     for (const habit of collectDueHabitReminders(nowMs)) {
       sendVintaNotification({
@@ -1334,9 +1344,11 @@ function nextCalendarReminderTimestamp(nowMs: number): number {
   const todayKey = formatDateKey(now)
   const tomorrowKey = addDaysToKey(todayKey, 1)
 
-  for (const habit of get(habitsStore).habits) {
-    if (!isHabitScheduledOnDate(habit, now)) continue
-    if (habit.lastCompletedDate === todayKey) continue
+  const habitsState = get(habitsStore)
+  if (habitsState.initialized && habitsState.enabled) {
+    for (const habit of habitsState.habits) {
+      if (!isHabitScheduledOnDate(habit, now)) continue
+      if (isRoutineCompleteOnDate(habit, todayKey)) continue
 
     if (habit.snoozedUntil && habit.snoozedUntil > nowMs) {
       consider(habit.snoozedUntil + 250)
@@ -1359,14 +1371,15 @@ function nextCalendarReminderTimestamp(nowMs: number): number {
         0,
         250
       ).getTime()
-      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+      consider(candidate <= nowMs ? nowMs + 60_000 : candidate)
       continue
     }
 
-    if (habit.reminderMinutes > 0) {
-      const candidate =
-        (habit.lastRemindedAt || 0) + habit.reminderMinutes * 60 * 1000
-      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+      if (habit.reminderMinutes > 0) {
+        const candidate =
+          (habit.lastRemindedAt || 0) + habit.reminderMinutes * 60 * 1000
+        consider(candidate <= nowMs ? nowMs + 60_000 : candidate)
+      }
     }
   }
 
@@ -1392,7 +1405,7 @@ function nextCalendarReminderTimestamp(nowMs: number): number {
           0,
           250
         ).getTime()
-        consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+        consider(candidate <= nowMs ? nowMs + 60_000 : candidate)
         continue
       }
       if (isAllDay || !evt.startTime) continue
@@ -1411,7 +1424,7 @@ function nextCalendarReminderTimestamp(nowMs: number): number {
       const leadMin =
         typeof master.reminderMinutes === 'number' ? master.reminderMinutes : 0
       const candidate = startTs - leadMin * 60 * 1000
-      consider(candidate <= nowMs ? nowMs + 1000 : candidate)
+      consider(candidate <= nowMs ? nowMs + 60_000 : candidate)
     }
   }
 
@@ -1437,7 +1450,7 @@ function syncReminderWatcherState(): void {
   const delay = Math.min(Math.max(1000, rawDelay), MAX_REMINDER_TIMEOUT_MS)
   reminderWatcherTimeout = setTimeout(() => {
     reminderWatcherTimeout = null
-    checkCalendarEventReminders()
+    checkCalendarEventReminders(true)
     syncReminderWatcherState()
   }, delay)
 }
@@ -1508,8 +1521,28 @@ export function acquireGoogleCalendarSync(): () => void {
   }
 }
 
+let lastHolidayYear = new Date().getFullYear()
+
 if (typeof window !== 'undefined') {
   calendarStore.subscribe(syncReminderWatcherState)
   habitsStore.subscribe(syncReminderWatcherState)
+  currentDateKeyStore.subscribe((key) => {
+    const year = Number(key.slice(0, 4))
+    if (Number.isFinite(year) && year !== lastHolidayYear) {
+      lastHolidayYear = year
+      void syncPublicHolidays(year)
+    }
+  })
+  let lastReminderWakeAt = 0
+  const handleReminderWake = () => {
+    if (document.visibilityState === 'hidden') return
+    const now = Date.now()
+    if (now - lastReminderWakeAt < 30_000) return
+    lastReminderWakeAt = now
+    checkCalendarEventReminders(true)
+    syncReminderWatcherState()
+  }
+  window.addEventListener('focus', handleReminderWake)
+  document.addEventListener('visibilitychange', handleReminderWake)
   startCalendarReminderWatcher()
 }

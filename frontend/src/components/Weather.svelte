@@ -202,11 +202,28 @@
       }
     })
 
+    const WEATHER_REFRESH_MS = 20 * 60 * 1000
+    let lastRefreshAt = Date.now()
+    const maybeRefresh = () => {
+      if (document.visibilityState === 'hidden') return
+      if (Date.now() - lastRefreshAt < WEATHER_REFRESH_MS) return
+      lastRefreshAt = Date.now()
+      lastFetchKey = ''
+      checkAndFetch()
+    }
+    const refreshInterval = setInterval(maybeRefresh, WEATHER_REFRESH_MS)
+    const handleWake = () => maybeRefresh()
+    window.addEventListener('focus', handleWake)
+    document.addEventListener('visibilitychange', handleWake)
+
     return () => {
       unsubLoc()
       unsubOff()
       unsubMock()
       unsubCache()
+      clearInterval(refreshInterval)
+      window.removeEventListener('focus', handleWake)
+      document.removeEventListener('visibilitychange', handleWake)
     }
   })
 

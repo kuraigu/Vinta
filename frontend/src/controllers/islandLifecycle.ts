@@ -176,7 +176,6 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
 
   const handleResyncBounds = () => {
     ctx.bounds.syncPillBounds(ctx.getIslandNode(), ctx.getIsHidden())
-    resyncAllSatellites()
   }
 
   const handleApplyAlignment = (ev: unknown) => {

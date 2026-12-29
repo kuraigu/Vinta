@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { currentDateKeyStore } from '../stores/clockStore'
   /**
    * @fileoverview Interactive calendar grid and agenda scheduling component.
    *
@@ -290,14 +291,17 @@
     ).getTime()
     midnightTimeout = setTimeout(
       () => {
-        if (!document.hidden) {
-          realToday = new Date()
-        }
+        realToday = new Date()
         scheduleMidnightRollover()
       },
       Math.max(1000, nextMidnight - Date.now())
     )
   }
+
+  $effect(() => {
+    const _key = $currentDateKeyStore
+    realToday = new Date()
+  })
 
   let releaseGoogleSync: (() => void) | null = null
 
@@ -1135,7 +1139,7 @@
       <div class="minimal-calendar-pill">
         <div class="pill-date-badge">
           <CalendarIcon size={14} />
-          <span>{formatUserDate(new Date(), $dateFormatStore)}</span>
+          <span>{formatUserDate(realToday, $dateFormatStore)}</span>
         </div>
 
         <div class="pill-event-marquee">

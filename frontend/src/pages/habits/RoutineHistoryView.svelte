@@ -3,6 +3,7 @@
   @description Month-grid history view for all routines with prev/next navigation and clickable day cells.
 -->
 <script lang="ts">
+  import { currentDateKeyStore } from '../../stores/clockStore'
   import { ChevronLeft, ChevronRight } from 'lucide-svelte'
   import BentoCard from '../../components/BentoCard.svelte'
   import { islandTooltip } from '../../services/islandTooltip'
@@ -21,6 +22,21 @@
 
   let viewYear = $state(new Date().getFullYear())
   let viewMonth = $state(new Date().getMonth())
+  let lastAutoMonth = `${new Date().getFullYear()}-${new Date().getMonth()}`
+
+  $effect(() => {
+    const key = $currentDateKeyStore
+    const y = Number(key.slice(0, 4))
+    const m = Number(key.slice(5, 7)) - 1
+    const tag = `${y}-${m}`
+    if (Number.isFinite(y) && Number.isFinite(m) && tag !== lastAutoMonth) {
+      if (`${viewYear}-${viewMonth}` === lastAutoMonth) {
+        viewYear = y
+        viewMonth = m
+      }
+      lastAutoMonth = tag
+    }
+  })
 
   const monthLabel = $derived(
     new Intl.DateTimeFormat(undefined, {

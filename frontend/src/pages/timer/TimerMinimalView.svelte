@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { currentMinuteStore } from '../../stores/clockStore'
   import { getContext, type Component } from 'svelte'
   import Bell from '~icons/fluent/alert-16-filled'
   import BookOpen from '~icons/fluent/book-open-16-filled'
@@ -61,7 +62,7 @@
     if (!selectedId) return $dueFlashcardsCount
     const deck = $flashcardsStore.decks.find((d) => d.id === selectedId)
     if (!deck) return $dueFlashcardsCount
-    const now = Date.now()
+    const now = $currentMinuteStore
     return deck.cards.filter((c) => c.dueAt <= now).length
   })
 </script>

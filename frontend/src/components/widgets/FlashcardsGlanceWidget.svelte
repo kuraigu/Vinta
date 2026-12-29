@@ -3,6 +3,7 @@
   @description Compact Home Bento card displaying due flashcard count and inline quick review.
 -->
 <script lang="ts">
+  import { currentMinuteStore } from '../../stores/clockStore'
   import { getContext, onMount } from 'svelte'
   import { ChevronRight } from 'lucide-svelte'
   import GraduationCap from '~icons/fluent/hat-graduation-20-filled'
@@ -62,7 +63,7 @@
   )
 
   const nextDue = $derived.by(() => {
-    const now = Date.now()
+    const now = $currentMinuteStore
     for (const deck of $flashcardsStore.decks) {
       const card = deck.cards.find((c) => c.dueAt <= now)
       if (card) return { deck, card }

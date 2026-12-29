@@ -163,10 +163,11 @@ export function getActiveSatelliteFootprint(
 }
 
 /**
- * Triggers a bounds resync for active satellites.
+ * Kept as a no-op because satellite hit-testing is driven exclusively by SetHitRects
+ * and emitting `vinta:resync-bounds` here re-entered `handleResyncBounds` infinitely.
  */
 export function resyncAllSatellites() {
-  Events.Emit('vinta:resync-bounds')
+  // No-op: real bounds are measured via syncPillBounds / SetHitRects.
 }
 
 function syncSatelliteWithBackend(_config: SatelliteConfig) {

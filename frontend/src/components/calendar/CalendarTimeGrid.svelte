@@ -4,6 +4,7 @@
   and Week (7-day) views inside the 600x495 island viewport.
 -->
 <script lang="ts">
+  import { currentMinuteStore } from '../../stores/clockStore'
   import { onMount } from 'svelte'
   import { Repeat } from 'lucide-svelte'
   import { timeFormatStore, tStore } from '../../store'
@@ -45,7 +46,10 @@
   const HOUR_HEIGHT = 40 // 960px total height, crisp inside 495px viewport
 
   let todayKey = $derived(formatDateKeyLocal(realToday))
-  let nowMinutes = $derived(realToday.getHours() * 60 + realToday.getMinutes())
+  let nowMinutes = $derived.by(() => {
+    const now = new Date($currentMinuteStore)
+    return now.getHours() * 60 + now.getMinutes()
+  })
   let nowTopPct = $derived((nowMinutes / 1440) * 100)
 
   let scrollHost = $state<HTMLDivElement | null>(null)
