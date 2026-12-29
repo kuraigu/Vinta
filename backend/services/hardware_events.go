@@ -9,7 +9,7 @@ import (
 var (
 	hardwareWatchMu     sync.Mutex
 	hardwareWatchCancel chan struct{}
-	hardwareWatchWG     sync.WaitGroup
+	hardwareWatchDone   chan struct{}
 )
 
 func startHardwareWatch() {
@@ -19,10 +19,11 @@ func startHardwareWatch() {
 		return
 	}
 	cancel := make(chan struct{})
+	done := make(chan struct{})
 	hardwareWatchCancel = cancel
-	hardwareWatchWG.Add(1)
+	hardwareWatchDone = done
 	go func() {
-		defer hardwareWatchWG.Done()
+		defer close(done)
 		runHardwareWatch(cancel)
 	}()
 }
@@ -30,11 +31,15 @@ func startHardwareWatch() {
 func stopHardwareWatch() {
 	hardwareWatchMu.Lock()
 	cancel := hardwareWatchCancel
+	done := hardwareWatchDone
 	hardwareWatchCancel = nil
+	hardwareWatchDone = nil
 	hardwareWatchMu.Unlock()
 	if cancel != nil {
 		close(cancel)
-		hardwareWatchWG.Wait()
+		if done != nil {
+			<-done
+		}
 	}
 }
 

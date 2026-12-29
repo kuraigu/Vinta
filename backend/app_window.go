@@ -736,11 +736,15 @@ func (a *App) SetReturnOnFullscreenExit(enabled bool) {
 
 // SetWidgetBounds updates the pill dimensions, scale, and horizontal offset from the frontend.
 func (a *App) SetWidgetBounds(width, height, radius int, scale float64, offsetX int) {
+	a.pillHitMu.Lock()
+	isHidden := a.isHidden
+	a.pillHitMu.Unlock()
+
 	if radius < 0 {
 		switch {
 		case radius != -999:
 			radius = -radius
-		case a.isHidden || height <= 24:
+		case isHidden || height <= 24:
 			radius = 6
 		case height > 52:
 			radius = 30
@@ -751,11 +755,14 @@ func (a *App) SetWidgetBounds(width, height, radius int, scale float64, offsetX 
 		}
 	}
 	a.pillW, a.pillH, a.pillR = width, height, radius
-	if (width >= 130 || height >= 24) && a.isHidden {
+	if (width >= 130 || height >= 24) && isHidden {
+		a.pillHitMu.Lock()
 		a.isHidden = false
+		a.pillHitMu.Unlock()
+		isHidden = false
 		services.SetAppHidden(false)
 	}
-	if !a.isHidden && (width >= 130 || height >= 24) && height <= 52 {
+	if !isHidden && (width >= 130 || height >= 24) && height <= 52 {
 		a.restingW, a.restingH, a.restingR = width, height, radius
 	}
 
@@ -770,7 +777,9 @@ func (a *App) SetWidgetBounds(width, height, radius int, scale float64, offsetX 
 	a.fullscreenRelocatedMu.Unlock()
 
 	if scale > 0 {
+		a.pillHitMu.Lock()
 		a.scale = scale
+		a.pillHitMu.Unlock()
 	}
 	a.updateWindowRegion()
 }
@@ -779,7 +788,9 @@ func (a *App) SetWidgetBounds(width, height, radius int, scale float64, offsetX 
 func (a *App) SetDevPillBounds(width, height, extraH int, scale float64) {
 	a.devW, a.devH, a.devExtra = width, height, extraH
 	if scale > 0 {
+		a.pillHitMu.Lock()
 		a.scale = scale
+		a.pillHitMu.Unlock()
 	}
 	a.updateWindowRegion()
 }

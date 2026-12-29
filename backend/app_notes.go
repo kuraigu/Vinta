@@ -62,8 +62,12 @@ func migrateLegacyNotes(dir string, entries []os.DirEntry) {
 				"modTime":   info.ModTime().UnixMilli(),
 				"createdAt": info.ModTime().UnixMilli(),
 			}
-			if data, err := json.MarshalIndent(payload, "", "  "); err == nil {
-				_ = os.WriteFile(newPath, data, 0644)
+			data, err := json.MarshalIndent(payload, "", "  ")
+			if err != nil {
+				continue
+			}
+			if err := writeFileAtomic(newPath, data, 0644); err != nil {
+				continue
 			}
 		}
 
@@ -150,7 +154,7 @@ func (a *App) SaveNote(fileName string, content string) error {
 		cleanName = strings.TrimSuffix(cleanName, filepath.Ext(cleanName)) + ".vnote"
 	}
 	filePath := filepath.Join(dir, cleanName)
-	return os.WriteFile(filePath, []byte(content), 0644)
+	return writeFileAtomic(filePath, []byte(content), 0644)
 }
 
 // RenameNote renames an existing note file using the sanitized title as the new filename.

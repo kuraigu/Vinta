@@ -241,13 +241,43 @@ func (s *ThemeService) ImportThemeDialog() (*ThemeInfo, error) {
 		return nil, fmt.Errorf("invalid theme font manifest: %w", err)
 	}
 
-	destDir := filepath.Join(s.themesDir, manifest.ID)
-	if err := os.MkdirAll(destDir, 0755); err != nil {
-		return nil, fmt.Errorf("failed to create destination directory: %w", err)
+	if err := os.MkdirAll(s.themesDir, 0755); err != nil {
+		return nil, fmt.Errorf("failed to create themes directory: %w", err)
+	}
+	tmpDir, err := os.MkdirTemp(s.themesDir, ".tmp-theme-*")
+	if err != nil {
+		return nil, fmt.Errorf("failed to stage theme extraction: %w", err)
+	}
+	cleanupTmp := true
+	defer func() {
+		if cleanupTmp {
+			_ = os.RemoveAll(tmpDir)
+		}
+	}()
+
+	if err := extractZipArchive(selectedPath, tmpDir); err != nil {
+		return nil, fmt.Errorf("failed to unpack theme archive: %w", err)
 	}
 
-	if err := extractZipArchive(selectedPath, destDir); err != nil {
-		return nil, fmt.Errorf("failed to unpack theme archive: %w", err)
+	destDir := filepath.Join(s.themesDir, manifest.ID)
+	backupDir := destDir + ".bak"
+	_ = os.RemoveAll(backupDir)
+	hadExisting := false
+	if _, statErr := os.Stat(destDir); statErr == nil {
+		if rErr := os.Rename(destDir, backupDir); rErr != nil {
+			return nil, fmt.Errorf("failed to back up existing theme: %w", rErr)
+		}
+		hadExisting = true
+	}
+	if err := os.Rename(tmpDir, destDir); err != nil {
+		if hadExisting {
+			_ = os.Rename(backupDir, destDir)
+		}
+		return nil, fmt.Errorf("failed to activate theme: %w", err)
+	}
+	cleanupTmp = false
+	if hadExisting {
+		_ = os.RemoveAll(backupDir)
 	}
 
 	return &ThemeInfo{
