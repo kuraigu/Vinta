@@ -220,7 +220,11 @@ export function playPreset(preset: SoundscapePreset): void {
     preset,
     isPlaying: true
   }))
-  localStorage.setItem(STORAGE_KEY_PRESET, preset)
+  try {
+    localStorage.setItem(STORAGE_KEY_PRESET, preset)
+  } catch {
+    // Quota exceeded or storage unavailable
+  }
 
   updateGainTarget(true)
 }
@@ -277,7 +281,11 @@ export function stopSoundscape(
   }))
 
   if (clearPreset) {
-    localStorage.setItem(STORAGE_KEY_PRESET, 'none')
+    try {
+      localStorage.setItem(STORAGE_KEY_PRESET, 'none')
+    } catch {
+      // Quota exceeded or storage unavailable
+    }
   }
 }
 
@@ -290,7 +298,11 @@ export function setSoundscapeVolume(volume: number): void {
     ...s,
     volume: clamped
   }))
-  localStorage.setItem(STORAGE_KEY_VOL, String(clamped))
+  try {
+    localStorage.setItem(STORAGE_KEY_VOL, String(clamped))
+  } catch {
+    // Quota exceeded or storage unavailable
+  }
   updateGainTarget(false)
 }
 

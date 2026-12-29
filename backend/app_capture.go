@@ -637,7 +637,15 @@ func (a *App) OpenCapturedScreenshot(dataURL, existingPath, customDir string) er
 		}
 		targetPath = saved
 	}
-	return exec.Command("cmd", "/c", "start", "", targetPath).Start()
+	clean := filepath.Clean(targetPath)
+	if !strings.EqualFold(filepath.Ext(clean), ".png") {
+		return fmt.Errorf("only PNG screenshots can be opened")
+	}
+	info, err := os.Stat(clean)
+	if err != nil || info.IsDir() {
+		return fmt.Errorf("screenshot file not found")
+	}
+	return shellExecuteOpen(clean)
 }
 
 // OpenScreenshotsFolder ensures the save folder exists and opens it in Explorer.

@@ -22,6 +22,7 @@ const maxSettingsBackups = 3
 var (
 	bootHardwareAccel     = true
 	bootHardwareAccelOnce sync.Once
+	settingsFileMu        sync.Mutex
 )
 
 // SettingsBackupInfo describes a rotating local settings snapshot on disk.
@@ -33,17 +34,23 @@ type SettingsBackupInfo struct {
 
 // GetSettings reads settings.json from %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) GetSettings() (string, error) {
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
 	return readAppDataJSON("settings.json")
 }
 
 // SaveSettings writes settings.json to %APPDATA%/FreeMatrix Studios/Vinta.
 func (a *App) SaveSettings(settingsJSON string) error {
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
 	return writeAppDataJSON("settings.json", settingsJSON)
 }
 
 // ResetSettings creates a safety backup and deletes settings.json to restore factory configuration defaults.
 func (a *App) ResetSettings() error {
 	_, _ = a.CreateSettingsBackup()
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
 	filePath := filepath.Join(GetAppDataDir(), "settings.json")
 	_ = os.Remove(filePath)
 	return nil
@@ -163,19 +170,10 @@ func (a *App) ApplyImportedSettings(sanitizedJSON string) error {
 		return err
 	}
 
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
 	filePath := filepath.Join(dir, "settings.json")
-	tmpPath := filepath.Join(dir, "settings.json.tmp")
-
-	if err := os.WriteFile(tmpPath, []byte(sanitizedJSON), 0644); err != nil {
-		return err
-	}
-
-	_ = os.Remove(filePath)
-	if err := os.Rename(tmpPath, filePath); err != nil {
-		return os.WriteFile(filePath, []byte(sanitizedJSON), 0644)
-	}
-
-	return nil
+	return writeFileAtomic(filePath, []byte(sanitizedJSON), 0644)
 }
 
 func readSettingsMap(dir string) (map[string]any, bool) {
@@ -280,7 +278,15 @@ func (a *App) SetHardwareAcceleration(enabled bool) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	settingsMap, _ := readSettingsMap(dir)
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
+	filePath := filepath.Join(dir, "settings.json")
+	settingsMap, ok := readSettingsMap(dir)
+	if !ok {
+		if _, statErr := os.Stat(filePath); statErr == nil {
+			return fmt.Errorf("failed to parse existing settings.json")
+		}
+	}
 	if enabled {
 		delete(settingsMap, "vinta_hardware_accel")
 	} else {
@@ -291,7 +297,7 @@ func (a *App) SetHardwareAcceleration(enabled bool) error {
 		return err
 	}
 	_ = os.Remove(filepath.Join(dir, "hw_accel.txt"))
-	return os.WriteFile(filepath.Join(dir, "settings.json"), out, 0644)
+	return writeFileAtomic(filePath, out, 0644)
 }
 
 // WaitForParentExitIfRestarting blocks startup briefly when relaunched via RestartApp

@@ -183,7 +183,11 @@ export async function initFlashcardsStore(): Promise<void> {
   let reviewLog: ReviewLogEntry[] = []
   let focusDeckId: string | null = null
 
+  let parsedOk = false
+  let hadNonEmptyDisk = false
+
   if (raw && raw !== '{}') {
+    hadNonEmptyDisk = true
     try {
       const parsed = JSON.parse(raw) as {
         decks?: FlashcardDeck[]
@@ -207,8 +211,33 @@ export async function initFlashcardsStore(): Promise<void> {
       if (typeof parsed.focusDeckId === 'string') {
         focusDeckId = parsed.focusDeckId
       }
+      parsedOk = true
     } catch {
-      // ignore malformed json
+      // Fall back to localStorage before giving up
+      try {
+        const fb = localStorage.getItem(STORAGE_FALLBACK_KEY) || ''
+        if (fb && fb !== '{}') {
+          const parsed = JSON.parse(fb) as {
+            decks?: FlashcardDeck[]
+            activeDeckId?: string | null
+            dailyGoal?: number
+            reviewLog?: ReviewLogEntry[]
+            focusDeckId?: string | null
+          }
+          if (Array.isArray(parsed.decks)) decks = parsed.decks
+          if (typeof parsed.activeDeckId === 'string') activeDeckId = parsed.activeDeckId
+          if (typeof parsed.dailyGoal === 'number' && parsed.dailyGoal >= 1) {
+            dailyGoal = Math.min(500, Math.round(parsed.dailyGoal))
+          }
+          if (Array.isArray(parsed.reviewLog)) {
+            reviewLog = parsed.reviewLog.slice(-MAX_REVIEW_LOG_ENTRIES)
+          }
+          if (typeof parsed.focusDeckId === 'string') focusDeckId = parsed.focusDeckId
+          parsedOk = true
+        }
+      } catch {
+        // Leave parsedOk false so corrupt disk file is not clobbered
+      }
     }
   }
 
@@ -233,7 +262,9 @@ export async function initFlashcardsStore(): Promise<void> {
     initialized: true
   }
   flashcardsStore.set(nextState)
-  persistFlashcards(nextState)
+  if (!hadNonEmptyDisk || parsedOk) {
+    persistFlashcards(nextState)
+  }
 }
 
 function updateAndPersist(

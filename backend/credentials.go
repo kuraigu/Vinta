@@ -96,7 +96,7 @@ func updateCredentialVault(mutate func(*credentialVault)) error {
 	defer credVaultMu.Unlock()
 	vault, err := loadCredentialVaultLocked()
 	if err != nil {
-		vault = &credentialVault{}
+		return err
 	}
 	mutate(vault)
 	return saveCredentialVaultLocked(vault)

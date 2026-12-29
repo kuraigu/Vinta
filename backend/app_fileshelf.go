@@ -473,21 +473,21 @@ func setLastDialogFolder(path string) {
 	if err := os.MkdirAll(appDir, 0755); err != nil {
 		return
 	}
-	settingsMap, _ := readSettingsMap(appDir)
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
+	filePath := filepath.Join(appDir, "settings.json")
+	settingsMap, ok := readSettingsMap(appDir)
+	if !ok {
+		if _, statErr := os.Stat(filePath); statErr == nil {
+			return
+		}
+	}
 	settingsMap[lastDialogDirSettingsKey] = dir
 	out, err := json.Marshal(settingsMap)
 	if err != nil {
 		return
 	}
-	filePath := filepath.Join(appDir, "settings.json")
-	tmpPath := filepath.Join(appDir, "settings.json.tmp")
-	if err := os.WriteFile(tmpPath, out, 0644); err != nil {
-		return
-	}
-	_ = os.Remove(filePath)
-	if err := os.Rename(tmpPath, filePath); err != nil {
-		_ = os.WriteFile(filePath, out, 0644)
-	}
+	_ = writeFileAtomic(filePath, out, 0644)
 }
 
 // PromptChooseShelfFiles opens a native multi-file selection dialog and returns the inspected shelf items.

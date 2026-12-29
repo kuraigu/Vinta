@@ -313,7 +313,11 @@
   function toggleAgendaViewMode() {
     agendaViewMode = agendaViewMode === 'grid' ? 'list' : 'grid'
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('vinta.calendarAgendaViewMode', agendaViewMode)
+      try {
+        localStorage.setItem('vinta.calendarAgendaViewMode', agendaViewMode)
+      } catch {
+        // Quota exceeded or storage unavailable
+      }
     }
   }
 

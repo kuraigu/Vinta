@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -83,11 +84,75 @@ func getStagedUpdateMetaPath() string {
 	return filepath.Join(getStagedUpdatesDir(), "staged_update.json")
 }
 
+var allowedUpdaterHosts = map[string]bool{
+	"github.com":                           true,
+	"api.github.com":                       true,
+	"objects.githubusercontent.com":        true,
+	"release-assets.githubusercontent.com": true,
+	"raw.githubusercontent.com":            true,
+}
+
+func validateUpdaterURL(rawURL string) (*url.URL, error) {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return nil, fmt.Errorf("invalid update URL")
+	}
+	if !strings.EqualFold(parsed.Scheme, "https") {
+		return nil, fmt.Errorf("update URL must use https")
+	}
+	host := strings.ToLower(strings.TrimSpace(parsed.Hostname()))
+	if host == "" {
+		return nil, fmt.Errorf("update URL is missing host")
+	}
+	if allowedUpdaterHosts[host] {
+		return parsed, nil
+	}
+	if BuildType != "Official" && BuildType != "Release" {
+		if custom := strings.TrimSpace(os.Getenv("VINTA_UPDATE_URL")); custom != "" {
+			if cu, cErr := url.Parse(custom); cErr == nil && strings.EqualFold(cu.Hostname(), host) {
+				return parsed, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("untrusted update host: %s", host)
+}
+
+func isInsideStagedUpdatesDir(targetPath string) bool {
+	base := filepath.Clean(getStagedUpdatesDir()) + string(filepath.Separator)
+	clean := filepath.Clean(strings.TrimSpace(targetPath))
+	return strings.HasPrefix(strings.ToLower(clean), strings.ToLower(base))
+}
+
+func readLatestCachedUpdateVersion() string {
+	cacheDir := filepath.Join(GetAppDataDir(), "cache")
+	entries, err := os.ReadDir(cacheDir)
+	if err != nil {
+		return ""
+	}
+	var bestVer string
+	var bestTs int64
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), "update_check_") || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		data, readErr := os.ReadFile(filepath.Join(cacheDir, entry.Name()))
+		if readErr != nil {
+			continue
+		}
+		var c cachedUpdateData
+		if json.Unmarshal(data, &c) == nil && c.Result.LatestVersion != "" && c.Timestamp >= bestTs {
+			bestTs = c.Timestamp
+			bestVer = c.Result.LatestVersion
+		}
+	}
+	return bestVer
+}
+
 func clearStagedUpdateFiles() {
 	metaPath := getStagedUpdateMetaPath()
 	if data, err := os.ReadFile(metaPath); err == nil {
 		var info StagedUpdateInfo
-		if json.Unmarshal(data, &info) == nil && info.AssetPath != "" {
+		if json.Unmarshal(data, &info) == nil && info.AssetPath != "" && isInsideStagedUpdatesDir(info.AssetPath) {
 			_ = os.Remove(info.AssetPath)
 		}
 	}
@@ -122,7 +187,7 @@ func (a *App) GetStagedUpdate() *StagedUpdateInfo {
 		return nil
 	}
 	var info StagedUpdateInfo
-	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" {
+	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" || info.SHA256 == "" || !isInsideStagedUpdatesDir(info.AssetPath) {
 		clearStagedUpdateFiles()
 		return nil
 	}
@@ -178,8 +243,20 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 	}
 
 	downloadURL = resolveAssetURL(downloadURL)
-	if checksumsURL != "" {
-		checksumsURL = resolveAssetURL(checksumsURL)
+	parsedDownloadURL, err := validateUpdaterURL(downloadURL)
+	if err != nil {
+		a.emitDownloadProgress("error", 0, 0, 0, 0, err.Error())
+		return err
+	}
+	if strings.TrimSpace(checksumsURL) == "" {
+		err := fmt.Errorf("missing release checksums URL")
+		a.emitDownloadProgress("error", 0, 0, 0, 0, err.Error())
+		return err
+	}
+	checksumsURL = resolveAssetURL(checksumsURL)
+	if _, err := validateUpdaterURL(checksumsURL); err != nil {
+		a.emitDownloadProgress("error", 0, 0, 0, 0, err.Error())
+		return err
 	}
 
 	a.updaterMu.Lock()
@@ -202,11 +279,17 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 		assetName = "Vinta-Portable-Update.zip"
 	}
 	partPath := filepath.Join(updatesDir, assetName+".part")
+	partURLPath := partPath + ".url"
 	finalPath := filepath.Join(updatesDir, assetName)
 
 	var existingBytes int64
-	if stat, err := os.Stat(partPath); err == nil {
-		existingBytes = stat.Size()
+	if prevURLBytes, uErr := os.ReadFile(partURLPath); uErr == nil && strings.TrimSpace(string(prevURLBytes)) == downloadURL {
+		if stat, err := os.Stat(partPath); err == nil {
+			existingBytes = stat.Size()
+		}
+	} else {
+		_ = os.Remove(partPath)
+		_ = os.WriteFile(partURLPath, []byte(downloadURL), 0600)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "GET", downloadURL, nil)
@@ -214,11 +297,11 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 		return fmt.Errorf("failed to create download request: %w", err)
 	}
 	req.Header.Set("User-Agent", "Vinta-Updater/1.0")
-	if strings.Contains(downloadURL, "api.github.com") {
+	if strings.EqualFold(parsedDownloadURL.Hostname(), "api.github.com") {
 		req.Header.Set("Accept", "application/octet-stream")
-	}
-	if token := resolveUpdaterToken(); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		if token := resolveUpdaterToken(); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 	}
 	if existingBytes > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", existingBytes))
@@ -336,18 +419,18 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 		return err
 	}
 
-	if checksumsURL != "" {
-		expectedHash, err := a.fetchExpectedChecksum(checksumsURL, filepath.Base(downloadURL))
-		if err != nil || expectedHash == "" {
-			_ = os.Remove(partPath)
-			a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to retrieve release checksum manifest.")
-			return fmt.Errorf("failed to retrieve checksum manifest: %w", err)
-		}
-		if !strings.EqualFold(computedHash, expectedHash) {
-			_ = os.Remove(partPath)
-			a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Checksum verification failed: download corrupted.")
-			return fmt.Errorf("checksum mismatch: expected %s, got %s", expectedHash, computedHash)
-		}
+	expectedHash, err := a.fetchExpectedChecksum(checksumsURL, filepath.Base(parsedDownloadURL.Path))
+	if err != nil || expectedHash == "" {
+		_ = os.Remove(partPath)
+		_ = os.Remove(partURLPath)
+		a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to retrieve release checksum manifest.")
+		return fmt.Errorf("failed to retrieve checksum manifest: %w", err)
+	}
+	if !strings.EqualFold(computedHash, expectedHash) {
+		_ = os.Remove(partPath)
+		_ = os.Remove(partURLPath)
+		a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Checksum verification failed: download corrupted.")
+		return fmt.Errorf("checksum mismatch: expected %s, got %s", expectedHash, computedHash)
 	}
 
 	// Rename .part file to final staged package
@@ -356,14 +439,9 @@ func (a *App) DownloadUpdate(downloadURL, checksumsURL string) error {
 		a.emitDownloadProgress("error", downloaded, totalBytes, 0, 0, "Failed to finalize download: "+err.Error())
 		return err
 	}
+	_ = os.Remove(partURLPath)
 
-	stagedVersion := ""
-	if cached, readErr := os.ReadFile(filepath.Join(GetAppDataDir(), "update_cache.json")); readErr == nil {
-		var c cachedUpdateData
-		if json.Unmarshal(cached, &c) == nil && c.Result.LatestVersion != "" {
-			stagedVersion = c.Result.LatestVersion
-		}
-	}
+	stagedVersion := readLatestCachedUpdateVersion()
 
 	stagedMeta := &StagedUpdateInfo{
 		Version:    stagedVersion,
@@ -426,20 +504,33 @@ func (a *App) CancelUpdateDownload() error {
 
 	updatesDir := getStagedUpdatesDir()
 	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Setup-Update.exe.part"))
+	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Setup-Update.exe.part.url"))
 	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Portable-Update.zip.part"))
+	_ = os.Remove(filepath.Join(updatesDir, "Vinta-Portable-Update.zip.part.url"))
 	clearStagedUpdateFiles()
 
 	a.emitDownloadProgress("idle", 0, 0, 0, 0, "")
 	return nil
 }
 
-func (a *App) launchUpdatePackage(assetPath string, isPortable bool) error {
+func (a *App) launchUpdatePackage(assetPath string, isPortable bool, expectedSHA256 string) error {
+	if !isInsideStagedUpdatesDir(assetPath) {
+		return fmt.Errorf("refusing to launch update outside staged updates directory")
+	}
+	if strings.TrimSpace(expectedSHA256) == "" {
+		return fmt.Errorf("missing expected checksum for staged update")
+	}
 	stat, err := os.Stat(assetPath)
 	if err != nil {
 		return fmt.Errorf("update package not found: %w", err)
 	}
 	if stat.Size() == 0 {
 		return fmt.Errorf("update package is empty")
+	}
+	actualHash, err := computeFileSHA256(assetPath)
+	if err != nil || !strings.EqualFold(actualHash, expectedSHA256) {
+		clearStagedUpdateFiles()
+		return fmt.Errorf("staged update failed integrity verification")
 	}
 
 	_, _ = a.CreateSettingsBackup()
@@ -451,26 +542,46 @@ func (a *App) launchUpdatePackage(assetPath string, isPortable bool) error {
 	exeDir := filepath.Dir(exePath)
 
 	if isPortable || strings.HasSuffix(strings.ToLower(assetPath), ".zip") {
-		scriptPath := filepath.Join(os.TempDir(), fmt.Sprintf("vinta-portable-update-%d.ps1", os.Getpid()))
+		updatesDir := getStagedUpdatesDir()
+		_ = os.MkdirAll(updatesDir, 0755)
+		stageDir := filepath.Join(updatesDir, "portable-stage")
+		scriptFile, sErr := os.CreateTemp(updatesDir, "vinta-portable-update-*.ps1")
+		if sErr != nil {
+			return fmt.Errorf("failed to stage portable updater script: %w", sErr)
+		}
+		scriptPath := scriptFile.Name()
 		script := fmt.Sprintf(
-			"$pidToWait = %d\n"+
+			"$ErrorActionPreference = 'Stop'\n"+
+				"$pidToWait = %d\n"+
 				"while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\n"+
+				"if (Test-Path -LiteralPath '%s') { Remove-Item -LiteralPath '%s' -Recurse -Force }\n"+
 				"Expand-Archive -LiteralPath '%s' -DestinationPath '%s' -Force\n"+
+				"Copy-Item -Path (Join-Path '%s' '*') -Destination '%s' -Recurse -Force\n"+
+				"Remove-Item -LiteralPath '%s' -Recurse -Force -ErrorAction SilentlyContinue\n"+
 				"Remove-Item -LiteralPath '%s' -Force -ErrorAction SilentlyContinue\n"+
 				"Remove-Item -LiteralPath '%s' -Force -ErrorAction SilentlyContinue\n"+
 				"Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue\n",
 			os.Getpid(),
+			strings.ReplaceAll(stageDir, "'", "''"),
+			strings.ReplaceAll(stageDir, "'", "''"),
 			strings.ReplaceAll(assetPath, "'", "''"),
+			strings.ReplaceAll(stageDir, "'", "''"),
+			strings.ReplaceAll(stageDir, "'", "''"),
 			strings.ReplaceAll(exeDir, "'", "''"),
+			strings.ReplaceAll(stageDir, "'", "''"),
 			strings.ReplaceAll(assetPath, "'", "''"),
 			strings.ReplaceAll(getStagedUpdateMetaPath(), "'", "''"),
 		)
-		if writeErr := os.WriteFile(scriptPath, []byte(script), 0600); writeErr != nil {
-			return fmt.Errorf("failed to stage portable updater script: %w", writeErr)
+		if _, writeErr := scriptFile.WriteString(script); writeErr != nil {
+			_ = scriptFile.Close()
+			_ = os.Remove(scriptPath)
+			return fmt.Errorf("failed to write portable updater script: %w", writeErr)
 		}
+		_ = scriptFile.Close()
 		cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath)
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		if startErr := cmd.Start(); startErr != nil {
+			_ = os.Remove(scriptPath)
 			return fmt.Errorf("failed to launch portable updater: %w", startErr)
 		}
 		return nil
@@ -506,7 +617,7 @@ func (a *App) ApplyStagedUpdateOnExit() {
 	a.pendingInstallPath = ""
 	a.updaterMu.Unlock()
 
-	if err := a.launchUpdatePackage(staged.AssetPath, staged.IsPortable); err != nil {
+	if err := a.launchUpdatePackage(staged.AssetPath, staged.IsPortable, staged.SHA256); err != nil {
 		return
 	}
 	if !staged.IsPortable {
@@ -520,7 +631,7 @@ func (a *App) getStagedUpdateLocked() *StagedUpdateInfo {
 		return nil
 	}
 	var info StagedUpdateInfo
-	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" {
+	if err := json.Unmarshal(data, &info); err != nil || info.AssetPath == "" || info.SHA256 == "" || !isInsideStagedUpdatesDir(info.AssetPath) {
 		return nil
 	}
 	if info.Version != "" && !isNewerVersion(AppVersion, info.Version) {
@@ -536,21 +647,19 @@ func (a *App) getStagedUpdateLocked() *StagedUpdateInfo {
 // ApplyUpdate launches the downloaded installer or portable updater and gracefully exits Vinta.
 func (a *App) ApplyUpdate() error {
 	a.updaterMu.Lock()
-	installerPath := a.pendingInstallPath
 	staged := a.getStagedUpdateLocked()
-	if installerPath == "" && staged != nil {
-		installerPath = staged.AssetPath
-	}
-	isPortable := a.IsPortableMode() || (staged != nil && staged.IsPortable)
-	if installerPath == "" {
+	if staged == nil {
 		a.updaterMu.Unlock()
 		return fmt.Errorf("no verified update package is ready to install")
 	}
+	installerPath := staged.AssetPath
+	isPortable := a.IsPortableMode() || staged.IsPortable
+	expectedSHA := staged.SHA256
 	a.stagedUpdateApplied = true
 	a.pendingInstallPath = ""
 	a.updaterMu.Unlock()
 
-	if err := a.launchUpdatePackage(installerPath, isPortable); err != nil {
+	if err := a.launchUpdatePackage(installerPath, isPortable, expectedSHA); err != nil {
 		a.updaterMu.Lock()
 		a.stagedUpdateApplied = false
 		a.pendingInstallPath = installerPath
@@ -596,16 +705,20 @@ func (a *App) emitDownloadProgress(status string, downloaded, total int64, perce
 
 func (a *App) fetchExpectedChecksum(checksumsURL, assetFilename string) (string, error) {
 	checksumsURL = resolveAssetURL(checksumsURL)
+	parsedChecksumsURL, err := validateUpdaterURL(checksumsURL)
+	if err != nil {
+		return "", err
+	}
 	req, err := http.NewRequest("GET", checksumsURL, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", "Vinta-Updater/1.0")
-	if strings.Contains(checksumsURL, "api.github.com") {
+	if strings.EqualFold(parsedChecksumsURL.Hostname(), "api.github.com") {
 		req.Header.Set("Accept", "application/octet-stream")
-	}
-	if token := resolveUpdaterToken(); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		if token := resolveUpdaterToken(); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}
@@ -662,10 +775,19 @@ func calcPercent(downloaded, total int64) float64 {
 
 // cleanVersion trims any leading 'v' or 'V' and whitespace.
 
-// OpenURL opens targetURL in the user's default browser.
+// OpenURL opens targetURL in the user's default browser if it uses http or https.
 func (a *App) OpenURL(targetURL string) error {
-	if targetURL == "" {
+	trimmed := strings.TrimSpace(targetURL)
+	if trimmed == "" {
 		return nil
 	}
-	return browser.OpenURL(targetURL)
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return fmt.Errorf("invalid URL")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || strings.TrimSpace(parsed.Host) == "" {
+		return fmt.Errorf("only http and https URLs are supported")
+	}
+	return browser.OpenURL(parsed.String())
 }

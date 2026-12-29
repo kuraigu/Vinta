@@ -20,6 +20,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
+
+	"golang.org/x/sys/windows"
 )
 
 // WindowsAppItem describes a discovered Start Menu shortcut or UWP application.
@@ -576,15 +578,37 @@ func (a *App) GetInstalledWindowsApps(forceRefresh bool) ([]WindowsAppItem, erro
 	)
 }
 
+func shellExecuteOpen(target string) error {
+	verb, err := windows.UTF16PtrFromString("open")
+	if err != nil {
+		return err
+	}
+	targetPtr, err := windows.UTF16PtrFromString(target)
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, verb, targetPtr, nil, nil, windows.SW_SHOWNORMAL)
+}
+
 // LaunchWindowsApp starts a discovered Start Menu shortcut or shell:AppsFolder target.
 func (a *App) LaunchWindowsApp(target string) error {
 	trimmed := strings.TrimSpace(target)
 	if trimmed == "" {
 		return fmt.Errorf("empty launch target")
 	}
-	cmd := exec.Command("cmd", "/c", "start", "", trimmed)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	return cmd.Start()
+	lower := strings.ToLower(trimmed)
+	if strings.HasPrefix(lower, `shell:appsfolder\`) {
+		return shellExecuteOpen(trimmed)
+	}
+	clean := filepath.Clean(trimmed)
+	if !strings.EqualFold(filepath.Ext(clean), ".lnk") {
+		return fmt.Errorf("unsupported application target")
+	}
+	info, err := os.Stat(clean)
+	if err != nil || info.IsDir() {
+		return fmt.Errorf("application shortcut not found")
+	}
+	return shellExecuteOpen(clean)
 }
 
 func normalizeWebAppURL(raw string) (*url.URL, error) {
@@ -956,9 +980,7 @@ func (a *App) OpenWebAppInExternalBrowser(rawURL string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command("cmd", "/c", "start", "", parsed.String())
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	return cmd.Start()
+	return shellExecuteOpen(parsed.String())
 }
 
 // FetchWebAppFavicon retrieves a PNG favicon for a user-added website as a base64 data URI.

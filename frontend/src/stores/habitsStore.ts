@@ -98,7 +98,11 @@ export async function initHabitsStore(): Promise<void> {
 
   let enabled = false
   let habits: HabitItem[] = []
+  let parsedOk = false
+  let hadNonEmptyDisk = false
+
   if (raw && raw !== '{}') {
+    hadNonEmptyDisk = true
     try {
       const parsed = JSON.parse(raw) as {
         enabled?: unknown
@@ -112,8 +116,27 @@ export async function initHabitsStore(): Promise<void> {
           .map(normalizeHabit)
           .filter((h) => h.title.trim().length > 0)
       }
+      parsedOk = true
     } catch {
-      // ignore
+      // Fall back to localStorage before giving up
+      try {
+        const fb = localStorage.getItem(STORAGE_FALLBACK_KEY) || ''
+        if (fb && fb !== '{}') {
+          const parsed = JSON.parse(fb) as {
+            enabled?: unknown
+            habits?: Partial<HabitItem>[]
+          }
+          if (parsed.enabled === true) enabled = true
+          if (Array.isArray(parsed.habits)) {
+            habits = parsed.habits
+              .map(normalizeHabit)
+              .filter((h) => h.title.trim().length > 0)
+          }
+          parsedOk = true
+        }
+      } catch {
+        // Leave parsedOk false so corrupt disk file is not clobbered
+      }
     }
   }
 
@@ -123,7 +146,9 @@ export async function initHabitsStore(): Promise<void> {
 
   const nextState: HabitsState = { enabled, habits, initialized: true }
   habitsStore.set(nextState)
-  persistHabits(nextState)
+  if (!hadNonEmptyDisk || parsedOk) {
+    persistHabits(nextState)
+  }
 }
 
 /**
