@@ -66,7 +66,8 @@
     aiAgentHooksStore,
     devHubActiveTabStore,
     githubStatusStore,
-    initAIAgentHooksListener
+    initAIAgentHooksListener,
+    initAutoCloudBackupScheduler
   } from './stores/devIntegrationsStore'
   import {
     satellitesStore,
@@ -2531,12 +2532,13 @@
 
   onMount(() => {
     initAIAgentHooksListener()
+    const stopAutoBackupScheduler = initAutoCloudBackupScheduler()
     IsTestMode()
       .then((enabled) => {
         isTestMode = Boolean(enabled)
       })
       .catch(() => {})
-    return mountIslandLifecycle({
+    const unmountLifecycle = mountIslandLifecycle({
       bounds,
       gestures,
       getIslandNode: () => islandNode,
@@ -2634,6 +2636,10 @@
         clearClickOutsideBlur()
       }
     })
+    return () => {
+      stopAutoBackupScheduler()
+      unmountLifecycle()
+    }
   })
 </script>
 

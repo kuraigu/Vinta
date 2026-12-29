@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -101,7 +102,10 @@ func isGoogleCalendarEditable(accessRole string, isHoliday bool) bool {
 	return accessRole == "owner" || accessRole == "writer"
 }
 
-var dpapiGCalHeader = []byte("VNGC")
+var (
+	dpapiGCalHeader    = []byte("VNGC")
+	googleTokenVaultMu sync.Mutex
+)
 
 func getGoogleTokenPath() string {
 	return filepath.Join(GetAppDataDir(), "gcal_tokens.bin")
@@ -126,7 +130,7 @@ func loadGoogleTokenVault() (*googleTokenVault, error) {
 	return &vault, nil
 }
 
-func saveGoogleTokenVault(vault *googleTokenVault) error {
+func writeGoogleTokenVaultLocked(vault *googleTokenVault) error {
 	dir := GetAppDataDir()
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
@@ -140,15 +144,27 @@ func saveGoogleTokenVault(vault *googleTokenVault) error {
 		return err
 	}
 	out := append(append([]byte{}, dpapiGCalHeader...), encrypted...)
-	return os.WriteFile(getGoogleTokenPath(), out, 0600)
+	target := getGoogleTokenPath()
+	tmp := target + ".tmp"
+	if err := os.WriteFile(tmp, out, 0600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, target); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
+func saveGoogleTokenVault(vault *googleTokenVault) error {
+	googleTokenVaultMu.Lock()
+	defer googleTokenVaultMu.Unlock()
+	return writeGoogleTokenVaultLocked(vault)
 }
 
 func resolveGoogleClientID(override string) string {
 	if trimmed := strings.TrimSpace(override); trimmed != "" {
 		return trimmed
-	}
-	if env := GetEnvConfig("VINTA_GOOGLE_CALENDAR_CLIENT_ID"); env != "" {
-		return env
 	}
 	if env := GetEnvConfig("VINTA_GOOGLE_CLIENT_ID"); env != "" {
 		return env
@@ -367,6 +383,9 @@ func fetchGoogleUserEmail(client *http.Client, accessToken string) string {
 }
 
 func ensureValidGoogleAccessToken(client *http.Client) (*googleTokenVault, error) {
+	googleTokenVaultMu.Lock()
+	defer googleTokenVaultMu.Unlock()
+
 	vault, err := loadGoogleTokenVault()
 	if err != nil {
 		return nil, err
@@ -406,7 +425,7 @@ func ensureValidGoogleAccessToken(client *http.Client) (*googleTokenVault, error
 	}
 	vault.AccessToken = refreshed.AccessToken
 	vault.ExpiresAt = time.Now().Unix() + refreshed.ExpiresIn - 60
-	_ = saveGoogleTokenVault(vault)
+	_ = writeGoogleTokenVaultLocked(vault)
 	return vault, nil
 }
 

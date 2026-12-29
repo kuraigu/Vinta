@@ -42,6 +42,7 @@ import type {
   AIAgentIntegrationInfo
 } from '../../bindings/Vinta/backend/models.js'
 import {
+  googleCalendarStatusStore,
   refreshGoogleCalendarStatus,
   syncGoogleCalendar
 } from './calendarStore'
@@ -165,7 +166,7 @@ export async function signInGoogleAccount(): Promise<{
     const status = await SignInWithGoogle()
     if (status) googleAccountStore.set(status)
     await refreshGoogleCalendarStatus()
-    if (status?.connected) {
+    if (status?.connected && get(googleCalendarStatusStore).connected) {
       void syncGoogleCalendar()
     }
     return { ok: true }
@@ -209,6 +210,14 @@ export async function pushCloudBackup(selectedKeys?: string[]): Promise<{
 }
 
 let autoBackupInFlight = false
+let autoBackupLastAttemptAt = 0
+let autoBackupCheckedUtcDay = ''
+const AUTO_BACKUP_RETRY_COOLDOWN_MS = 30 * 60 * 1000
+
+function getUtcDayKey(unixMs: number): string {
+  const d = new Date(unixMs)
+  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`
+}
 
 function isUtcDayBeforeToday(unixSec: number): boolean {
   if (!unixSec) return true
@@ -237,15 +246,48 @@ export async function maybeRunAutoCloudBackup(
   const selected = get(cloudSyncCategoriesStore)
   if (!Array.isArray(selected) || selected.length === 0) return
 
+  const nowMs = Date.now()
+  const todayUtcKey = getUtcDayKey(nowMs)
   const lastSync = status.lastCloudSyncAt || 0
-  if (!forceFirstCheck && !isUtcDayBeforeToday(lastSync)) return
-  if (forceFirstCheck && lastSync > 0 && !isUtcDayBeforeToday(lastSync)) return
+  if (!forceFirstCheck) {
+    if (!isUtcDayBeforeToday(lastSync)) return
+    if (autoBackupCheckedUtcDay === todayUtcKey) return
+    if (nowMs - autoBackupLastAttemptAt < AUTO_BACKUP_RETRY_COOLDOWN_MS) return
+  } else if (lastSync > 0 && !isUtcDayBeforeToday(lastSync)) {
+    return
+  }
 
   autoBackupInFlight = true
+  autoBackupLastAttemptAt = nowMs
   try {
-    await pushCloudBackup(selected)
+    const res = await pushCloudBackup(selected)
+    if (res.ok && res.result?.message === 'ALREADY_UP_TO_DATE') {
+      autoBackupCheckedUtcDay = todayUtcKey
+    }
   } finally {
     autoBackupInFlight = false
+  }
+}
+
+/**
+ * Runs Daily Auto Cloud Backup after startup and re-checks on wake/focus across UTC day rollovers.
+ */
+export function initAutoCloudBackupScheduler(): () => void {
+  const startupTimer = window.setTimeout(() => {
+    void initDevIntegrations().then(() => maybeRunAutoCloudBackup())
+  }, 10000)
+
+  const handleWakeCheck = () => {
+    if (document.visibilityState === 'hidden') return
+    void maybeRunAutoCloudBackup()
+  }
+  window.addEventListener('focus', handleWakeCheck)
+  document.addEventListener('visibilitychange', handleWakeCheck)
+
+  return () => {
+    window.clearTimeout(startupTimer)
+    window.removeEventListener('focus', handleWakeCheck)
+    document.removeEventListener('visibilitychange', handleWakeCheck)
   }
 }
 

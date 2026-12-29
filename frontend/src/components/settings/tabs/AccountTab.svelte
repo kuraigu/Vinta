@@ -79,6 +79,16 @@
       void maybeRunAutoCloudBackup()
     })
     void refreshGoogleCalendarStatus()
+    return () => {
+      if (cooldownInterval) {
+        clearInterval(cooldownInterval)
+        cooldownInterval = null
+      }
+      if (uidCopyTimer) {
+        clearTimeout(uidCopyTimer)
+        uidCopyTimer = null
+      }
+    }
   })
 
   async function handleGcalConnect() {
