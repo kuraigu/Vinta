@@ -1172,7 +1172,7 @@ export function OpenThemesFolder(): $CancellablePromise<void> {
 }
 
 /**
- * OpenURL opens targetURL in the user's default browser.
+ * OpenURL opens targetURL in the user's default browser if it uses http or https.
  */
 export function OpenURL(targetURL: string): $CancellablePromise<void> {
     return $Call.ByID(3792089764, targetURL);

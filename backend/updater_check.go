@@ -262,8 +262,11 @@ func (a *App) CheckForUpdates(force bool) (*UpdateCheckResult, error) {
 	if data, err := os.ReadFile(settingsPath); err == nil {
 		var settings map[string]interface{}
 		if err := json.Unmarshal(data, &settings); err == nil {
-			if ch, ok := settings["vinta_update_channel"].(string); ok && ch != "" {
-				channel = ch
+			if ch, ok := settings["vinta_update_channel"].(string); ok {
+				switch strings.ToLower(strings.TrimSpace(ch)) {
+				case "stable", "prerelease", "testing":
+					channel = strings.ToLower(strings.TrimSpace(ch))
+				}
 			}
 		}
 	}

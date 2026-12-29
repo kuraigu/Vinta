@@ -17,7 +17,25 @@ import (
 
 var themeIDRegex = regexp.MustCompile(`^[a-z0-9-_]+$`)
 
-const maxThemeFontBytes = 5 * 1024 * 1024
+const (
+	maxThemeFontBytes     = 5 * 1024 * 1024
+	maxThemeArchiveFiles  = 64
+	maxThemeArchiveBytes  = 25 * 1024 * 1024
+	maxThemeManifestBytes = 2 * 1024 * 1024
+)
+
+var allowedThemeAssetExts = map[string]bool{
+	".json":  true,
+	".css":   true,
+	".woff2": true,
+	".ttf":   true,
+	".otf":   true,
+	".png":   true,
+	".jpg":   true,
+	".jpeg":  true,
+	".webp":  true,
+	".svg":   true,
+}
 
 var allowedThemeFontExts = map[string]bool{
 	".woff2": true,
@@ -116,6 +134,9 @@ func (s *ThemeService) ListThemes() ([]ThemeInfo, error) {
 func (s *ThemeService) GetThemeCSS(id string) (string, error) {
 	if id == "" {
 		return "", fmt.Errorf("theme id cannot be empty")
+	}
+	if !themeIDRegex.MatchString(id) {
+		return "", fmt.Errorf("invalid theme id")
 	}
 
 	themeDir := filepath.Join(s.themesDir, id)
@@ -296,10 +317,13 @@ func readZipFileContent(archivePath, relativePath string) (string, error) {
 			if openErr != nil {
 				return "", openErr
 			}
-			bytes, readErr := io.ReadAll(rc)
+			bytes, readErr := io.ReadAll(io.LimitReader(rc, maxThemeManifestBytes+1))
 			_ = rc.Close()
 			if readErr != nil {
 				return "", readErr
+			}
+			if len(bytes) > maxThemeManifestBytes {
+				return "", fmt.Errorf("archive entry %q exceeds size limit", relativePath)
 			}
 			return string(bytes), nil
 		}
@@ -315,6 +339,10 @@ func extractZipArchive(archivePath, destDir string) error {
 	defer func() { _ = r.Close() }()
 
 	cleanDest := filepath.Clean(destDir)
+	if len(r.File) > maxThemeArchiveFiles {
+		return fmt.Errorf("theme archive exceeds maximum file count (%d)", maxThemeArchiveFiles)
+	}
+	var totalBytes int64
 
 	for _, f := range r.File {
 		cleanName := filepath.Clean(f.Name)
@@ -334,11 +362,20 @@ func extractZipArchive(archivePath, destDir string) error {
 			continue
 		}
 
+		ext := strings.ToLower(filepath.Ext(cleanName))
+		if !allowedThemeAssetExts[ext] {
+			return fmt.Errorf("disallowed file type in theme archive: %s", ext)
+		}
+		remaining := maxThemeArchiveBytes - totalBytes
+		if remaining <= 0 {
+			return fmt.Errorf("theme archive exceeds maximum unpacked size")
+		}
+
 		if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
 			return err
 		}
 
-		outFile, err := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, f.Mode())
+		outFile, err := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 		if err != nil {
 			return err
 		}
@@ -349,11 +386,15 @@ func extractZipArchive(archivePath, destDir string) error {
 			return err
 		}
 
-		_, copyErr := io.Copy(outFile, rc)
+		written, copyErr := io.Copy(outFile, io.LimitReader(rc, remaining+1))
 		_ = rc.Close()
 		_ = outFile.Close()
 		if copyErr != nil {
 			return copyErr
+		}
+		totalBytes += written
+		if totalBytes > maxThemeArchiveBytes {
+			return fmt.Errorf("theme archive exceeds maximum unpacked size")
 		}
 	}
 

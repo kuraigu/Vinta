@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -662,10 +663,19 @@ func calcPercent(downloaded, total int64) float64 {
 
 // cleanVersion trims any leading 'v' or 'V' and whitespace.
 
-// OpenURL opens targetURL in the user's default browser.
+// OpenURL opens targetURL in the user's default browser if it uses http or https.
 func (a *App) OpenURL(targetURL string) error {
-	if targetURL == "" {
+	trimmed := strings.TrimSpace(targetURL)
+	if trimmed == "" {
 		return nil
 	}
-	return browser.OpenURL(targetURL)
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return fmt.Errorf("invalid URL")
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || strings.TrimSpace(parsed.Host) == "" {
+		return fmt.Errorf("only http and https URLs are supported")
+	}
+	return browser.OpenURL(parsed.String())
 }

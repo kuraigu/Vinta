@@ -279,6 +279,35 @@ export async function loadThemeFonts(fonts?: ThemeFontFace[]): Promise<void> {
   }
 }
 
+function sanitizeThemeCss(rawCss: string): string {
+  // Strip @import rules and external http(s) url() references, and clamp brace depth
+  // so custom CSS cannot break out of `@layer vinta.theme { ... }`.
+  const css = rawCss
+    .replace(/@import\b[^;]*;?/gi, '')
+    .replace(/url\(\s*['"]?https?:\/\/[^)]*\)/gi, 'none')
+  let depth = 0
+  let out = ''
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i]
+    if (ch === '{') {
+      depth++
+      out += ch
+    } else if (ch === '}') {
+      if (depth > 0) {
+        depth--
+        out += ch
+      }
+    } else {
+      out += ch
+    }
+  }
+  while (depth > 0) {
+    out += '}'
+    depth--
+  }
+  return out
+}
+
 /**
  * Applies a theme to the current DOM document by injecting CSS into the vinta.theme cascade layer.
  */
@@ -310,7 +339,7 @@ export async function applyThemeToDOM(themeId: string): Promise<void> {
     const rawCss = await getThemeCss(normalizedId)
     if (rawCss) {
       auditThemeTokensInDev(normalizedId, rawCss)
-      styleTag.textContent = `@layer vinta.theme {\n${rawCss}\n}`
+      styleTag.textContent = `@layer vinta.theme {\n${sanitizeThemeCss(rawCss)}\n}`
     } else {
       styleTag.textContent = `@layer vinta.theme {\n${darkGoldCss}\n}`
       document.documentElement.dataset.theme = 'dark-gold'

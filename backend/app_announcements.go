@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -60,6 +61,8 @@ type ReleaseNoteEntry struct {
 	URL         string `json:"url,omitempty"`
 }
 
+var releaseVersionRegex = regexp.MustCompile(`^[0-9A-Za-z._+-]{1,64}$`)
+
 // GetReleaseNotes retrieves release changelog markdown, prioritizing fresh local disk cache
 // and falling back to stale cache when offline.
 func (a *App) GetReleaseNotes(version string) (string, error) {
@@ -68,8 +71,8 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 		cleanVersion = EffectiveAppVersion()
 	}
 	cleanVersion = strings.TrimLeft(cleanVersion, "vV")
-	if cleanVersion == "" {
-		cleanVersion = "0.1.0"
+	if cleanVersion == "" || !releaseVersionRegex.MatchString(cleanVersion) {
+		return "", fmt.Errorf("invalid release version")
 	}
 
 	var staleBody string
@@ -97,10 +100,11 @@ func (a *App) GetReleaseNotes(version string) (string, error) {
 	}
 
 	var apiURLs []string
+	escapedTag := url.PathEscape(tag)
 	if relayURL := strings.TrimRight(GetEnvConfig("VINTA_STATS_URL"), "/"); relayURL != "" {
-		apiURLs = append(apiURLs, fmt.Sprintf("%s/v1/releases/%s", relayURL, tag))
+		apiURLs = append(apiURLs, fmt.Sprintf("%s/v1/releases/%s", relayURL, escapedTag))
 	}
-	apiURLs = append(apiURLs, fmt.Sprintf("https://api.github.com/repos/kuraigu/Vinta/releases/tags/%s", tag))
+	apiURLs = append(apiURLs, fmt.Sprintf("https://api.github.com/repos/kuraigu/Vinta/releases/tags/%s", escapedTag))
 
 	var bodyBytes []byte
 	for _, apiURL := range apiURLs {
