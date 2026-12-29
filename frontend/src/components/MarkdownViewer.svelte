@@ -11,6 +11,27 @@
     content?: string
   } = $props()
 
+  function escapeAttr(val: string): string {
+    return val
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
+  function safeHttpUrl(raw: string): string | null {
+    try {
+      const parsed = new URL(raw.trim())
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return escapeAttr(parsed.href)
+      }
+    } catch {
+      // Invalid URL
+    }
+    return null
+  }
+
   /**
    * Sanitizes and parses markdown text into safe HTML with image and link support.
    */
@@ -21,10 +42,7 @@
     let text = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 
     // 2. Escape basic HTML entities while preserving markdown
-    text = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
+    text = escapeAttr(text)
 
     // 3. Restore and sanitize safe HTML elements (details, summary, b, i, img, br)
     text = text
@@ -37,10 +55,19 @@
       .replace(/&lt;i&gt;/gi, '<em>')
       .replace(/&lt;\/i&gt;/gi, '</em>')
       .replace(/&lt;br\s*\/?&gt;/gi, '<br/>')
-      .replace(
-        /&lt;img\s+([^&]*?src=["'](https?:\/\/[^"']+)["'][^&]*?)&gt;/gi,
-        '<img class="md-image" $1 loading="lazy" />'
-      )
+      .replace(/&lt;img\s+([^&]*?)&gt;/gi, (_, attrs: string) => {
+        const srcMatch = attrs.match(
+          /src=(?:&quot;|&#39;)(https?:\/\/[^&#]+?)(?:&quot;|&#39;)/i
+        )
+        if (!srcMatch) return ''
+        const safeSrc = safeHttpUrl(srcMatch[1])
+        if (!safeSrc) return ''
+        const altMatch = attrs.match(
+          /alt=(?:&quot;|&#39;)([^&#]*?)(?:&quot;|&#39;)/i
+        )
+        const safeAlt = altMatch ? altMatch[1] : ''
+        return `<img class="md-image" src="${safeSrc}" alt="${safeAlt}" loading="lazy" />`
+      })
 
     // 4. Code Blocks (```code```)
     text = text.replace(
@@ -56,16 +83,18 @@
 
     // 6. Markdown Images & Badges: ![alt](url)
     text = text.replace(
-      /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)(?:\s+["'][^"']*["'])?\)/g,
+      /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)(?:\s+(?:&quot;|&#39;)[^&#]*(?:&quot;|&#39;))?\)/g,
       (_, alt, url) => {
+        const safeSrc = safeHttpUrl(url)
+        if (!safeSrc) return ''
         const isBadge =
           url.includes('img.shields.io') ||
           url.includes('badge') ||
           url.includes('shields')
         if (isBadge) {
-          return `<img src="${url}" alt="${alt}" class="md-badge" loading="lazy" />`
+          return `<img src="${safeSrc}" alt="${alt}" class="md-badge" loading="lazy" />`
         }
-        return `<img src="${url}" alt="${alt}" class="md-image" loading="lazy" />`
+        return `<img src="${safeSrc}" alt="${alt}" class="md-image" loading="lazy" />`
       }
     )
 
@@ -90,13 +119,21 @@
     // 9. Markdown Links: [text](url)
     text = text.replace(
       /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noreferrer" class="md-link">$1</a>'
+      (_, label, url) => {
+        const safeHref = safeHttpUrl(url)
+        if (!safeHref) return label
+        return `<a href="${safeHref}" target="_blank" rel="noreferrer" class="md-link">${label}</a>`
+      }
     )
 
     // 10. Bare HTTP/HTTPS URLs (not preceded by href=" or src=" or >)
     text = text.replace(
       /(?<!href=")(?<!src=")(?<!">)(https?:\/\/[^\s<)"']+)/g,
-      '<a href="$1" target="_blank" rel="noreferrer" class="md-link">$1</a>'
+      (url) => {
+        const safeHref = safeHttpUrl(url)
+        if (!safeHref) return url
+        return `<a href="${safeHref}" target="_blank" rel="noreferrer" class="md-link">${safeHref}</a>`
+      }
     )
 
     // 11. Unordered Lists: * item or - item (MUST run before italic to avoid stealing leading asterisks)
@@ -147,12 +184,21 @@
 
   let htmlContent = $derived(renderMarkdown(content))
 
+  function isSafeExternalUrl(raw: string): boolean {
+    try {
+      const parsed = new URL(raw)
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    } catch {
+      return false
+    }
+  }
+
   function handleContainerClick(e: MouseEvent) {
     const linkTarget = (e.target as HTMLElement).closest('a.md-link')
     if (linkTarget) {
       e.preventDefault()
       const href = linkTarget.getAttribute('href')
-      if (href) {
+      if (href && isSafeExternalUrl(href)) {
         Browser.OpenURL(href).catch(() => window.open(href, '_blank'))
       }
       return
@@ -161,7 +207,7 @@
     const imgTarget = (e.target as HTMLElement).closest('img.md-image')
     if (imgTarget) {
       const src = imgTarget.getAttribute('src')
-      if (src && !src.startsWith('data:')) {
+      if (src && isSafeExternalUrl(src)) {
         Browser.OpenURL(src).catch(() => window.open(src, '_blank'))
       }
     }

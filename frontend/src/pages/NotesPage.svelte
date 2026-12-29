@@ -173,13 +173,113 @@
     notes = []
   }
 
+  const ALLOWED_NOTE_TAGS = new Set([
+    'P',
+    'BR',
+    'DIV',
+    'SPAN',
+    'B',
+    'STRONG',
+    'I',
+    'EM',
+    'U',
+    'S',
+    'STRIKE',
+    'UL',
+    'OL',
+    'LI',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'H5',
+    'H6',
+    'BLOCKQUOTE',
+    'PRE',
+    'CODE',
+    'HR',
+    'IMG',
+    'A',
+    'INPUT',
+    'LABEL'
+  ])
+
+  function sanitizeNoteHtml(raw: string): string {
+    if (!raw) return ''
+    const doc = new DOMParser().parseFromString(raw, 'text/html')
+    const walk = (node: Node): void => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === Node.COMMENT_NODE) {
+          child.remove()
+          continue
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) continue
+        const el = child as HTMLElement
+        const tag = el.tagName.toUpperCase()
+        if (!ALLOWED_NOTE_TAGS.has(tag)) {
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED') {
+            el.remove()
+          } else {
+            walk(el)
+            while (el.firstChild) {
+              el.parentNode?.insertBefore(el.firstChild, el)
+            }
+            el.remove()
+          }
+          continue
+        }
+        for (const attr of Array.from(el.attributes)) {
+          const name = attr.name.toLowerCase()
+          const value = attr.value.trim()
+          if (name.startsWith('on')) {
+            el.removeAttribute(attr.name)
+            continue
+          }
+          if (name === 'class' || name === 'alt' || name === 'checked' || name === 'disabled') {
+            continue
+          }
+          if (tag === 'INPUT' && name === 'type' && value.toLowerCase() === 'checkbox') {
+            continue
+          }
+          if (tag === 'A' && name === 'href') {
+            try {
+              const u = new URL(value)
+              if (u.protocol === 'http:' || u.protocol === 'https:') continue
+            } catch {
+              // Invalid URL
+            }
+            el.removeAttribute(attr.name)
+            continue
+          }
+          if (tag === 'IMG' && name === 'src') {
+            const isDataImage = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,/i.test(value)
+            let isHttp = false
+            try {
+              const u = new URL(value)
+              isHttp = u.protocol === 'http:' || u.protocol === 'https:'
+            } catch {
+              isHttp = false
+            }
+            if (isDataImage || isHttp) continue
+            el.removeAttribute(attr.name)
+            continue
+          }
+          el.removeAttribute(attr.name)
+        }
+        walk(el)
+      }
+    }
+    walk(doc.body)
+    return doc.body.innerHTML
+  }
+
   /**
-   * Populates the contenteditable node with the current active note's HTML.
+   * Populates the contenteditable node with the current active note's sanitized HTML.
    */
   function syncEditorContent() {
     void tick().then(() => {
       if (editorRef && activeNote) {
-        editorRef.innerHTML = activeNote.content || ''
+        editorRef.innerHTML = sanitizeNoteHtml(activeNote.content || '')
       }
     })
   }
@@ -421,11 +521,29 @@
    */
   function insertInlineImage(dataUrl: string, name?: string) {
     if (!editorRef) return
+    if (!/^data:image\/(png|jpe?g|gif|webp|bmp);base64,/i.test(dataUrl)) return
     editorRef.focus()
-    const imgHtml = `<p><img src="${dataUrl}" class="note-attached-image" alt="${name || 'attachment'}" /></p><p><br></p>`
-    const success = document.execCommand('insertHTML', false, imgHtml)
-    if (!success) {
-      editorRef.innerHTML += imgHtml
+    const wrapper = document.createElement('p')
+    const img = document.createElement('img')
+    img.src = dataUrl
+    img.className = 'note-attached-image'
+    img.alt = name || 'attachment'
+    wrapper.appendChild(img)
+    const spacer = document.createElement('p')
+    spacer.appendChild(document.createElement('br'))
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0 && editorRef.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0)
+      range.deleteContents()
+      range.insertNode(spacer)
+      range.insertNode(wrapper)
+      range.setStartAfter(spacer)
+      range.collapse(true)
+      sel.removeAllRanges()
+      sel.addRange(range)
+    } else {
+      editorRef.appendChild(wrapper)
+      editorRef.appendChild(spacer)
     }
     triggerAutoSave()
   }
@@ -840,9 +958,8 @@
   async function copyNoteContentByIndex(idx: number) {
     const target = notes[idx]
     if (!target) return
-    const tmp = document.createElement('div')
-    tmp.innerHTML = target.content || ''
-    const plain = (tmp.innerText || tmp.textContent || '').trim()
+    const doc = new DOMParser().parseFromString(target.content || '', 'text/html')
+    const plain = (doc.body.textContent || '').trim()
     if (!plain && !target.title) return
     try {
       await navigator.clipboard.writeText(plain || target.title)

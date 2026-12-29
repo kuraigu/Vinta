@@ -753,7 +753,7 @@
                           </div>
                         {/if}
 
-                        {#if item.url}
+                        {#if item.url && /^https?:\/\//i.test(item.url)}
                           <a
                             href={item.url}
                             target="_blank"

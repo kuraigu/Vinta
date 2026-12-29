@@ -456,6 +456,11 @@ func (m *aiHooksManager) handler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		// Reject browser-originated cross-origin requests (CSRF mitigation).
+		if strings.TrimSpace(r.Header.Get("Origin")) != "" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
 		defer func() { _ = r.Body.Close() }()
 		body, err := io.ReadAll(io.LimitReader(r.Body, 256*1024))
 		if err != nil {
@@ -464,6 +469,11 @@ func (m *aiHooksManager) handler() http.Handler {
 		}
 		var ev AIAgentHookEvent
 		if len(strings.TrimSpace(string(body))) > 0 {
+			ct := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type")))
+			if !strings.HasPrefix(ct, "application/json") {
+				http.Error(w, "unsupported media type", http.StatusUnsupportedMediaType)
+				return
+			}
 			if err := json.Unmarshal(body, &ev); err != nil {
 				http.Error(w, "invalid json", http.StatusBadRequest)
 				return
@@ -486,6 +496,10 @@ func (m *aiHooksManager) handler() http.Handler {
 	mux.HandleFunc("/hooks", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if strings.TrimSpace(r.Header.Get("Origin")) != "" {
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
