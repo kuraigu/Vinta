@@ -699,21 +699,72 @@ func (a *App) pullCloudSyncWithOptions(selectedKeys []string, force bool) (Cloud
 		}
 	}
 
-	// Snapshot local settings before overwriting from cloud.
-	_, _ = a.CreateSettingsBackup()
-
-	dir := GetAppDataDir()
-	_ = os.MkdirAll(dir, 0755)
-	restored := make([]string, 0, len(targetFiles)+1)
+	// Validate downloaded JSON payloads before touching any local file.
 	for _, name := range targetFiles {
 		key := strings.TrimSuffix(name, ".json")
 		field, ok := doc.Fields[key]
 		if !ok || strings.TrimSpace(field.StringValue) == "" {
 			continue
 		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(field.StringValue), 0600); err == nil {
-			restored = append(restored, name)
+		if !json.Valid([]byte(field.StringValue)) {
+			return CloudSyncResult{}, fmt.Errorf("cloud backup contains invalid JSON for %s", name)
 		}
+	}
+
+	// Snapshot local settings and all selected target files before overwriting.
+	_, _ = a.CreateSettingsBackup()
+	dir := GetAppDataDir()
+	_ = os.MkdirAll(dir, 0755)
+	prevContents := make(map[string][]byte, len(targetFiles))
+	prevExisted := make(map[string]bool, len(targetFiles))
+	for _, name := range targetFiles {
+		key := strings.TrimSuffix(name, ".json")
+		field, ok := doc.Fields[key]
+		if !ok || strings.TrimSpace(field.StringValue) == "" {
+			continue
+		}
+		targetPath := filepath.Join(dir, name)
+		if existing, rErr := os.ReadFile(targetPath); rErr == nil {
+			prevContents[targetPath] = existing
+			prevExisted[targetPath] = true
+		} else {
+			prevExisted[targetPath] = false
+		}
+	}
+
+	restored := make([]string, 0, len(targetFiles)+1)
+	writtenPaths := make([]string, 0, len(targetFiles))
+	rollback := func() {
+		for _, p := range writtenPaths {
+			if prevExisted[p] {
+				_ = writeFileAtomic(p, prevContents[p], 0600)
+			} else {
+				_ = os.Remove(p)
+			}
+		}
+	}
+
+	for _, name := range targetFiles {
+		key := strings.TrimSuffix(name, ".json")
+		field, ok := doc.Fields[key]
+		if !ok || strings.TrimSpace(field.StringValue) == "" {
+			continue
+		}
+		targetPath := filepath.Join(dir, name)
+		var writeErr error
+		if name == "settings.json" {
+			settingsFileMu.Lock()
+			writeErr = writeFileAtomic(targetPath, []byte(field.StringValue), 0600)
+			settingsFileMu.Unlock()
+		} else {
+			writeErr = writeFileAtomic(targetPath, []byte(field.StringValue), 0600)
+		}
+		if writeErr != nil {
+			rollback()
+			return CloudSyncResult{}, fmt.Errorf("failed to restore %s: %w", name, writeErr)
+		}
+		writtenPaths = append(writtenPaths, targetPath)
+		restored = append(restored, name)
 	}
 	if includeNotes {
 		if field, ok := doc.Fields["notes"]; ok && strings.TrimSpace(field.StringValue) != "" {

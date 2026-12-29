@@ -85,7 +85,11 @@
   function toggleViewMode() {
     viewMode = viewMode === 'grid' ? 'list' : 'grid'
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('vinta.notesViewMode', viewMode)
+      try {
+        localStorage.setItem('vinta.notesViewMode', viewMode)
+      } catch {
+        // Quota exceeded or storage unavailable
+      }
     }
   }
 

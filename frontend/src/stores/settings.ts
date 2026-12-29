@@ -223,10 +223,18 @@ if (typeof window !== 'undefined') {
               if (item.key === 'vinta_theme' && (diskVal === 'dark' || diskVal === 'oled-dark')) {
                 diskVal = 'dark-gold'
               }
-              localStorage.setItem(item.key, JSON.stringify(diskVal))
+              try {
+                localStorage.setItem(item.key, JSON.stringify(diskVal))
+              } catch {
+                // Quota exceeded or storage unavailable
+              }
               item.store.set(diskVal)
             } else {
-              localStorage.removeItem(item.key)
+              try {
+                localStorage.removeItem(item.key)
+              } catch {
+                // Storage unavailable
+              }
               item.store.set(item.initialValue)
             }
           }

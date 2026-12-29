@@ -128,14 +128,11 @@ func backupConfigIfNeeded(cfgPath string) {
 }
 
 func writeJSONObject(cfgPath string, root map[string]any) error {
-	if err := os.MkdirAll(filepath.Dir(cfgPath), 0755); err != nil {
-		return err
-	}
 	encoded, err := json.MarshalIndent(root, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(cfgPath, append(encoded, '\n'), 0600)
+	return writeFileAtomic(cfgPath, append(encoded, '\n'), 0600)
 }
 
 func agentHookCommand(endpoint, agentLabel, eventName string) string {

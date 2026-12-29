@@ -24,13 +24,53 @@ func readAppDataJSON(filename string) (string, error) {
 	return string(data), nil
 }
 
-func writeAppDataJSON(filename string, content string) error {
-	dir := GetAppDataDir()
+func writeFileAtomic(filePath string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	filePath := filepath.Join(dir, filename)
-	return os.WriteFile(filePath, []byte(content), 0644)
+	tmp, err := os.CreateTemp(dir, filepath.Base(filePath)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	_ = os.Chmod(tmpPath, perm)
+
+	fromPtr, err := windows.UTF16PtrFromString(tmpPath)
+	if err != nil {
+		return err
+	}
+	toPtr, err := windows.UTF16PtrFromString(filePath)
+	if err != nil {
+		return err
+	}
+	if err := windows.MoveFileEx(fromPtr, toPtr, windows.MOVEFILE_REPLACE_EXISTING|windows.MOVEFILE_WRITE_THROUGH); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
+}
+
+func writeAppDataJSON(filename string, content string) error {
+	filePath := filepath.Join(GetAppDataDir(), filename)
+	return writeFileAtomic(filePath, []byte(content), 0644)
 }
 
 // GetCalendarData reads calendar.json from %APPDATA%/FreeMatrix Studios/Vinta.
@@ -138,9 +178,6 @@ func readDPAPIFile(filePath string, header []byte) ([]byte, error) {
 }
 
 func writeDPAPIFile(filePath string, header []byte, plaintext []byte) error {
-	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
-		return err
-	}
 	encrypted, err := encryptDPAPI(plaintext)
 	if err != nil {
 		return err
@@ -148,7 +185,7 @@ func writeDPAPIFile(filePath string, header []byte, plaintext []byte) error {
 	payload := make([]byte, 0, len(header)+len(encrypted))
 	payload = append(payload, header...)
 	payload = append(payload, encrypted...)
-	return os.WriteFile(filePath, payload, 0600)
+	return writeFileAtomic(filePath, payload, 0600)
 }
 
 // GetNotifications reads notifications.json from %APPDATA%/FreeMatrix Studios/Vinta, decrypting DPAPI ciphertext if encrypted.

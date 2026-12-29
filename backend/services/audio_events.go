@@ -10,8 +10,8 @@ import (
 var (
 	audioWatchMu      sync.Mutex
 	audioWatchCancel  chan struct{}
+	audioWatchDone    chan struct{}
 	audioWatchRefresh chan struct{}
-	audioWatchWG      sync.WaitGroup
 )
 
 // emitFrontendEvent sends a Wails event to the frontend when it is ready.
@@ -30,12 +30,13 @@ func SetAudioMixerWatch(active bool) {
 	if active {
 		if audioWatchCancel == nil {
 			cancel := make(chan struct{})
+			done := make(chan struct{})
 			refresh := make(chan struct{}, 1)
 			audioWatchCancel = cancel
+			audioWatchDone = done
 			audioWatchRefresh = refresh
-			audioWatchWG.Add(1)
 			go func() {
-				defer audioWatchWG.Done()
+				defer close(done)
 				runAudioMixerWatch(cancel, refresh)
 			}()
 		}
@@ -43,12 +44,16 @@ func SetAudioMixerWatch(active bool) {
 		return
 	}
 	cancel := audioWatchCancel
+	done := audioWatchDone
 	audioWatchCancel = nil
+	audioWatchDone = nil
 	audioWatchRefresh = nil
 	audioWatchMu.Unlock()
 	if cancel != nil {
 		close(cancel)
-		audioWatchWG.Wait()
+		if done != nil {
+			<-done
+		}
 	}
 }
 

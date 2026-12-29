@@ -1139,11 +1139,25 @@ func extractSoundpackZip(archivePath, soundpacksRoot string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	_ = os.RemoveAll(destDir)
+	backupDir := destDir + ".bak"
+	_ = os.RemoveAll(backupDir)
+	hadExisting := false
+	if _, statErr := os.Stat(destDir); statErr == nil {
+		if rErr := os.Rename(destDir, backupDir); rErr != nil {
+			return "", rErr
+		}
+		hadExisting = true
+	}
 	if err := os.Rename(tmpDir, destDir); err != nil {
+		if hadExisting {
+			_ = os.Rename(backupDir, destDir)
+		}
 		return "", err
 	}
 	cleanupTmp = false
+	if hadExisting {
+		_ = os.RemoveAll(backupDir)
+	}
 	return packID, nil
 }
 
