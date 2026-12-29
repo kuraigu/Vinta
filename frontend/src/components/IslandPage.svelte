@@ -55,12 +55,20 @@
   })
 </script>
 
-<div style:display={expanded ? 'none' : 'contents'}>
+<div
+  style:display={expanded ? 'none' : 'contents'}
+  inert={expanded}
+  aria-hidden={expanded}
+>
   {@render minimal()}
 </div>
 
 {#if expandedMounted}
-  <div style:display={expanded ? 'contents' : 'none'}>
+  <div
+    style:display={expanded ? 'contents' : 'none'}
+    inert={!expanded}
+    aria-hidden={!expanded}
+  >
     {@render expandedContent()}
   </div>
 {/if}

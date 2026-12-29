@@ -1644,7 +1644,7 @@
         return
       }
     }
-    openOverlay('apps')
+    openOverlay('apps', { appsTab: 'island' })
   }
 
   function goForward(): void {

@@ -190,7 +190,10 @@
     }, 850)
   }
 
+  let micRequestSeq = 0
+
   function stopMicTest() {
+    micRequestSeq++
     isMicTesting = false
     isMicMonitorOn = false
     liveMicLevel = 0
@@ -244,6 +247,7 @@
       micErrorKey = 'mixer.mic_unavailable'
       return
     }
+    const reqId = ++micRequestSeq
     try {
       const audioConstraints = {
         echoCancellation: false,
@@ -258,6 +262,10 @@
       } catch {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       }
+      if (reqId !== micRequestSeq) {
+        for (const track of stream.getTracks()) track.stop()
+        return
+      }
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -270,6 +278,11 @@
       const ctx = new AudioCtx()
       if (ctx.state === 'suspended') {
         await ctx.resume()
+      }
+      if (reqId !== micRequestSeq) {
+        for (const track of stream.getTracks()) track.stop()
+        void ctx.close()
+        return
       }
       const source = ctx.createMediaStreamSource(stream)
       const analyser = ctx.createAnalyser()
