@@ -32,7 +32,8 @@
     syncSettingsToDisk,
     exportSettingsToFile,
     importSettingsFromFile,
-    restoreLatestSettingsBackup
+    restoreLatestSettingsBackup,
+    clearAllSettingsLocalStorage
   } from '../../../store'
   import type {
     CacheBreakdown,
@@ -584,6 +585,9 @@
     try {
       if (typeof ResetSettings === 'function') {
         await ResetSettings().catch(() => {})
+      }
+      if (typeof clearAllSettingsLocalStorage === 'function') {
+        clearAllSettingsLocalStorage()
       }
       for (const key of SETTINGS_KEYS) {
         localStorage.removeItem(key)

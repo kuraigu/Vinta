@@ -15,7 +15,10 @@ import {
 import { Events } from '$lib/events'
 import { t } from './i18n'
 import { notifyMemoryCleaned } from './vintaNotification'
-import { systemTelemetryStore } from '../stores/systemTelemetry'
+import {
+  subscribeToTelemetry,
+  systemTelemetryStore
+} from '../stores/systemTelemetry'
 import {
   gameLibraryStore,
   gameModeAutoPowerPlanStore,
@@ -183,6 +186,7 @@ export function startGameModeSync(opts?: {
 
   let intervalHandle: ReturnType<typeof setInterval> | null = null
   let lastIntervalHours = 0
+  let unsubTelemetryFeed: (() => void) | null = null
 
   const syncAutoCleanSchedule = () => {
     const cfg = get(memoryCleanerConfigStore)
@@ -190,17 +194,27 @@ export function startGameModeSync(opts?: {
       cfg.autoCleanEnabled && cfg.autoCleanIntervalHours > 0
         ? cfg.autoCleanIntervalHours
         : 0
-    if (nextHours === lastIntervalHours) return
-    lastIntervalHours = nextHours
-    if (intervalHandle) {
-      clearInterval(intervalHandle)
-      intervalHandle = null
+    if (nextHours !== lastIntervalHours) {
+      lastIntervalHours = nextHours
+      if (intervalHandle) {
+        clearInterval(intervalHandle)
+        intervalHandle = null
+      }
+      if (nextHours > 0) {
+        intervalHandle = setInterval(
+          () => runAutoClean({ scheduled: true }),
+          nextHours * 60 * 60 * 1000
+        )
+      }
     }
-    if (nextHours > 0) {
-      intervalHandle = setInterval(
-        () => runAutoClean({ scheduled: true }),
-        nextHours * 60 * 60 * 1000
-      )
+
+    const needTelemetry =
+      cfg.autoCleanEnabled && cfg.autoCleanThresholdPct > 0
+    if (needTelemetry && !unsubTelemetryFeed) {
+      unsubTelemetryFeed = subscribeToTelemetry()
+    } else if (!needTelemetry && unsubTelemetryFeed) {
+      unsubTelemetryFeed()
+      unsubTelemetryFeed = null
     }
   }
 
@@ -233,6 +247,10 @@ export function startGameModeSync(opts?: {
     unsubEnabled()
     unsubMemCfg()
     unsubTelemetry()
+    if (unsubTelemetryFeed) {
+      unsubTelemetryFeed()
+      unsubTelemetryFeed = null
+    }
     unsubMemCleaned()
     if (intervalHandle) clearInterval(intervalHandle)
     if (wasActive && typeof SetGameModeStabilizerActive === 'function') {
