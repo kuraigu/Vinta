@@ -999,11 +999,25 @@ function checkAlarmsClock(): void {
   let changed = false
 
   const updatedAlarms = state.alarms.map((alarm) => {
-    if (
-      !alarm.enabled ||
-      alarm.time !== currentTime ||
-      alarm.lastTriggeredDate === todayStr
-    ) {
+    if (!alarm.enabled || alarm.lastTriggeredDate === todayStr) {
+      return alarm
+    }
+    const [ah, am] = alarm.time.split(':').map(Number)
+    if (!Number.isFinite(ah) || !Number.isFinite(am)) return alarm
+    const alarmTodayMs = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      ah,
+      am,
+      0,
+      0
+    ).getTime()
+    // Fire on exact minute or catch up within a 15-minute grace window after sleep/DST.
+    const deltaMs = nowTimestamp - alarmTodayMs
+    const isDue =
+      alarm.time === currentTime || (deltaMs >= 0 && deltaMs <= 15 * 60 * 1000)
+    if (!isDue) {
       return alarm
     }
 
@@ -1109,7 +1123,6 @@ function nextAlarmTimestamp(state: TimerAppState, now: Date): number | null {
         0
       ).getTime()
       if (candidate + 60000 <= now.getTime()) {
-        if (alarm.repeat === 'once') break
         continue
       }
       const dateStr = `${day.getFullYear()}-${(day.getMonth() + 1).toString().padStart(2, '0')}-${day.getDate().toString().padStart(2, '0')}`
@@ -1127,6 +1140,8 @@ function nextAlarmTimestamp(state: TimerAppState, now: Date): number | null {
 let alarmClockTimeout: ReturnType<typeof setTimeout> | null = null
 let alarmScheduleKey = ''
 
+const MAX_ALARM_TIMEOUT_MS = 15 * 60 * 1000
+
 function scheduleAlarmCheck(state: TimerAppState): void {
   if (alarmClockTimeout) {
     clearTimeout(alarmClockTimeout)
@@ -1137,11 +1152,26 @@ function scheduleAlarmCheck(state: TimerAppState): void {
   const next = nextAlarmTimestamp(state, now)
   if (next === null) return
 
+  const delay = Math.min(Math.max(0, next - now.getTime()), MAX_ALARM_TIMEOUT_MS)
   alarmClockTimeout = setTimeout(() => {
     alarmClockTimeout = null
     checkAlarmsClock()
     scheduleAlarmCheck(get(timerAppStore))
-  }, Math.max(0, next - now.getTime()))
+  }, delay)
+}
+
+if (typeof window !== 'undefined') {
+  let lastAlarmWakeMinute = -1
+  const handleAlarmWake = () => {
+    if (document.visibilityState === 'hidden') return
+    const minuteBucket = Math.floor(Date.now() / 60_000)
+    if (minuteBucket === lastAlarmWakeMinute) return
+    lastAlarmWakeMinute = minuteBucket
+    checkAlarmsClock()
+    scheduleAlarmCheck(get(timerAppStore))
+  }
+  window.addEventListener('focus', handleAlarmWake)
+  document.addEventListener('visibilitychange', handleAlarmWake)
 }
 
 if (typeof setTimeout !== 'undefined') {

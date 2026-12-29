@@ -16,7 +16,6 @@
   import {
     habitsStore,
     habitsProgress,
-    getTodayDateKey,
     getHabitTodayCount,
     getRoutineEntry,
     isRoutineCompleteOnDate,
@@ -26,6 +25,7 @@
     stepCounterRoutine,
     type HabitItem
   } from '../../stores/habitsStore'
+  import { currentDateKeyStore } from '../../stores/clockStore'
   import {
     pageVisibilityStore,
     tStore,
@@ -57,7 +57,7 @@
   })
 
   const canOpen = $derived($pageVisibilityStore.habits !== false)
-  const today = $derived(getTodayDateKey())
+  const today = $derived($currentDateKeyStore)
   const orderedHabits = $derived([
     ...$habitsStore.habits.filter((h) => !isRoutineCompleteOnDate(h, today)),
     ...$habitsStore.habits.filter((h) => isRoutineCompleteOnDate(h, today))

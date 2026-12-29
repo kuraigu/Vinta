@@ -2,6 +2,7 @@
  * @fileoverview Routines store persisted in %APPDATA%/FreeMatrix Studios/Vinta/habits.json for backwards compatibility.
  */
 
+import { currentDateKeyStore } from './clockStore'
 import { writable, derived, get } from 'svelte/store'
 import {
   GetHabitsData,
@@ -43,14 +44,17 @@ export const habitsStore = writable<HabitsState>({
   initialized: false
 })
 
-export const habitsProgress = derived(habitsStore, ($state) => {
-  const now = new Date()
-  const today = getTodayDateKey(now)
-  const scheduled = $state.habits.filter((h) => isHabitScheduledOnDate(h, now))
-  const total = scheduled.length
-  const done = scheduled.filter((h) => isRoutineCompleteOnDate(h, today)).length
-  return { done, total }
-})
+export const habitsProgress = derived(
+  [habitsStore, currentDateKeyStore],
+  ([$state]) => {
+    const now = new Date()
+    const today = getTodayDateKey(now)
+    const scheduled = $state.habits.filter((h) => isHabitScheduledOnDate(h, now))
+    const total = scheduled.length
+    const done = scheduled.filter((h) => isRoutineCompleteOnDate(h, today)).length
+    return { done, total }
+  }
+)
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 

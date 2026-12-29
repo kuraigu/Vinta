@@ -3,6 +3,7 @@
   @description Opt-in Home widget for live countdown control, quick presets, and next alarm badge.
 -->
 <script lang="ts">
+  import { currentMinuteStore } from '../../stores/clockStore'
   import { getContext } from 'svelte'
   import {
     Bell,
@@ -77,10 +78,10 @@
         timerState.remainingSeconds === timerState.totalDurationSeconds)
   )
 
-  function computeNextEnabledAlarm(alarms: AlarmItem[]): AlarmItem | null {
+  function computeNextEnabledAlarm(alarms: AlarmItem[], nowMs: number): AlarmItem | null {
     const enabled = alarms.filter((a) => a.enabled && a.time)
     if (enabled.length === 0) return null
-    const now = new Date()
+    const now = new Date(nowMs)
     const nowMins = now.getHours() * 60 + now.getMinutes()
     let best: AlarmItem | null = null
     let bestDelta = Infinity
@@ -101,7 +102,7 @@
     return best
   }
 
-  let nextAlarm = $derived(computeNextEnabledAlarm($timerAppStore.alarms))
+  let nextAlarm = $derived(computeNextEnabledAlarm($timerAppStore.alarms, $currentMinuteStore))
   let nextAlarmFormatted = $derived(
     nextAlarm ? formatTimeBySetting(nextAlarm.time, is24H) : ''
   )

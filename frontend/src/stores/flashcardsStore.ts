@@ -2,6 +2,7 @@
  * @fileoverview Spaced-repetition flashcards store persisted in %APPDATA%/FreeMatrix Studios/Vinta/flashcards.json.
  */
 
+import { currentMinuteStore } from './clockStore'
 import { writable, derived, get } from 'svelte/store'
 import {
   GetFlashcardsData,
@@ -119,16 +120,19 @@ export const flashcardsStore = writable<FlashcardsState>({
   initialized: false
 })
 
-export const dueFlashcardsCount = derived(flashcardsStore, ($state) => {
-  const now = Date.now()
-  let count = 0
-  for (const deck of $state.decks) {
-    for (const card of deck.cards) {
-      if (card.dueAt <= now) count++
+export const dueFlashcardsCount = derived(
+  [flashcardsStore, currentMinuteStore],
+  ([$state]) => {
+    const now = Date.now()
+    let count = 0
+    for (const deck of $state.decks) {
+      for (const card of deck.cards) {
+        if (card.dueAt <= now) count++
+      }
     }
+    return count
   }
-  return count
-})
+)
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 

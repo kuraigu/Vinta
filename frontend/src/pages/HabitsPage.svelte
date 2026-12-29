@@ -15,6 +15,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { currentDateKeyStore } from '../stores/clockStore'
   import {
     Check,
     CheckCircle2,
@@ -97,7 +98,7 @@
     void initHabitsStore()
   })
 
-  const today = $derived(getTodayDateKey())
+  const today = $derived($currentDateKeyStore)
   const isViewingToday = $derived(selectedDate === today)
   const selectedDateObj = $derived(parseDateKey(selectedDate))
   const last7Days = $derived(getLast7DayKeys(selectedDateObj))

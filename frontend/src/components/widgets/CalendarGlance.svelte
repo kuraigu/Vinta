@@ -3,6 +3,7 @@
   @description Minimized calendar card displaying the upcoming agenda event and its countdown.
 -->
 <script lang="ts">
+  import { currentDateKeyStore } from '../../stores/clockStore'
   import { getContext } from 'svelte'
   import { Plus, ChevronRight } from 'lucide-svelte'
   import CalendarDays from '~icons/fluent/calendar-20-filled'
@@ -39,7 +40,10 @@
     | undefined
   >('navigate')
 
-  let realToday = $state(new Date())
+  let realToday = $derived.by(() => {
+    const [y, m, d] = $currentDateKeyStore.split('-').map(Number)
+    return new Date(y, (m || 1) - 1, d || 1)
+  })
 
   function computeTodayEvents(): CalendarEvent[] {
     const todayStr = formatDateKey(realToday)

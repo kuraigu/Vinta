@@ -3,6 +3,7 @@
   @description Spaced-repetition flashcards page with Study/Browse/Stats tabs, daily goals, typing mode, cloze, tags, images, and bulk import.
 -->
 <script module lang="ts">
+  import { currentDateKeyStore, currentMinuteStore } from '../stores/clockStore'
   import { ISLAND_WIDTH_TIERS, type IslandConfig } from '../store'
 
   export const config: IslandConfig = {
@@ -141,9 +142,10 @@
       null
   )
 
-  const reviewedToday = $derived(
-    computeFlashcardStats($flashcardsStore).reviewedToday
-  )
+  const reviewedToday = $derived.by(() => {
+    void $currentDateKeyStore
+    return computeFlashcardStats($flashcardsStore).reviewedToday
+  })
 
   const pageTabs = $derived<TabItem<'study' | 'browse' | 'stats'>[]>([
     { id: 'study', label: $tStore('flashcards.study_mode'), icon: BookOpen },
@@ -153,7 +155,7 @@
 
   const dueCards = $derived.by(() => {
     if (!activeDeck) return []
-    const now = Date.now()
+    const now = $currentMinuteStore
     return activeDeck.cards.filter((c) => c.dueAt <= now)
   })
 
