@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: 118px;
+  min-inline-size: 118px;
   height: 32px;
   padding: 0 12px;
   border-radius: var(--vinta-radius-button, 10px);
@@ -60,6 +60,8 @@
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-sizing: border-box;
   cursor: pointer;
   transition:

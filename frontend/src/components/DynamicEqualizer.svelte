@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte'
-  import { isIslandHiddenStore } from '../store'
+  import { effectiveLowSpecStore, isIslandHiddenStore } from '../store'
   import { observeElementVisibility } from '../utils/visibility'
 
   interface Props {
@@ -27,8 +27,23 @@
 
   let canvasRef = $state<HTMLCanvasElement | null>(null)
   let isVisibleInViewport = $state(true)
+  let prefersReducedMotion = $state(false)
+  let motionMediaQuery: MediaQueryList | null = null
   let animFrame: number = 0
   let resizeObserver: ResizeObserver | null = null
+
+  function canAnimate(): boolean {
+    return (
+      isPlaying &&
+      !$isIslandHiddenStore &&
+      !$effectiveLowSpecStore &&
+      !prefersReducedMotion &&
+      isVisibleInViewport &&
+      !document.hidden &&
+      cssWidth > 0 &&
+      cssHeight > 0
+    )
+  }
 
   // Cached dimension and theme metrics to avoid layout/style thrashing during rAF
   let cssWidth = 0
@@ -124,13 +139,7 @@
   $effect(syncVisibilityEffect)
 
   function handlePlayStateEffect() {
-    if (
-      isPlaying &&
-      !$isIslandHiddenStore &&
-      isVisibleInViewport &&
-      cssWidth > 0 &&
-      cssHeight > 0
-    ) {
+    if (canAnimate()) {
       if (!animFrame && !animTimer) {
         animFrame = requestAnimationFrame(renderLoop)
       }
@@ -153,31 +162,16 @@
 
   function renderLoop(time: number) {
     animFrame = 0
-    if (
-      !canvasRef ||
-      cssWidth === 0 ||
-      cssHeight === 0 ||
-      $isIslandHiddenStore ||
-      !isVisibleInViewport ||
-      document.hidden
-    ) {
+    if (!canvasRef || !canAnimate()) {
       stopLoop()
       return
     }
     drawFrame(time)
-    if (isPlaying && !$isIslandHiddenStore && isVisibleInViewport) {
+    if (canAnimate()) {
       const intervalMs = variant === 'minimal' ? 80 : FRAME_INTERVAL_MS
       animTimer = window.setTimeout(() => {
         animTimer = 0
-        if (
-          isPlaying &&
-          !$isIslandHiddenStore &&
-          isVisibleInViewport &&
-          !document.hidden &&
-          cssWidth > 0 &&
-          cssHeight > 0 &&
-          !animFrame
-        ) {
+        if (canAnimate() && !animFrame) {
           animFrame = requestAnimationFrame(renderLoop)
         }
       }, intervalMs)
@@ -312,21 +306,23 @@
     }
   }
 
+  function handleReducedMotionChange(ev: MediaQueryListEvent) {
+    prefersReducedMotion = ev.matches
+  }
+
   function handleVisibilityChange() {
-    if (
-      !document.hidden &&
-      isPlaying &&
-      !$isIslandHiddenStore &&
-      cssWidth > 0 &&
-      cssHeight > 0 &&
-      !animFrame &&
-      !animTimer
-    ) {
+    if (canAnimate() && !animFrame && !animTimer) {
       animFrame = requestAnimationFrame(renderLoop)
     }
   }
 
   onMount(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      motionMediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+      prefersReducedMotion = motionMediaQuery.matches
+      motionMediaQuery.addEventListener('change', handleReducedMotionChange)
+    }
+
     updateCanvasSize()
 
     if (canvasRef && typeof ResizeObserver !== 'undefined') {
@@ -336,7 +332,7 @@
           stopLoop()
           return
         }
-        if (isPlaying && !$isIslandHiddenStore) {
+        if (canAnimate()) {
           if (!animFrame && !animTimer) {
             animFrame = requestAnimationFrame(renderLoop)
           }
@@ -348,7 +344,7 @@
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
-    if (isPlaying && !$isIslandHiddenStore && cssWidth > 0 && cssHeight > 0) {
+    if (canAnimate()) {
       if (!animFrame && !animTimer) {
         animFrame = requestAnimationFrame(renderLoop)
       }
@@ -359,6 +355,10 @@
 
   onDestroy(() => {
     document.removeEventListener('visibilitychange', handleVisibilityChange)
+    if (motionMediaQuery) {
+      motionMediaQuery.removeEventListener('change', handleReducedMotionChange)
+      motionMediaQuery = null
+    }
     stopLoop()
     if (resizeObserver) {
       resizeObserver.disconnect()
