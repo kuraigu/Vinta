@@ -7,10 +7,10 @@ import type { MonitorInfo } from '../../../bindings/Vinta/backend/models.js'
 import {
   displayLayoutStore,
   dndStore,
-  gameModeDndStore,
   gameModeEnabledStore,
   gamingStateStore,
-  hiddenPillOffsetXStore
+  hiddenPillOffsetXStore,
+  resolveEffectiveGameMode
 } from '../../store'
 import { notifyAutoHidden, notifyDisplayRelocated } from '../vintaNotification.js'
 import type { EventRegistrar } from './hardwareSync'
@@ -150,7 +150,9 @@ export function registerFullscreenEvents(
       reason,
       games
     })
-    if (get(gameModeEnabledStore) && get(gameModeDndStore)) {
+    const gameDndEnabled =
+      get(gameModeEnabledStore) && resolveEffectiveGameMode(exeName).dnd
+    if (gameDndEnabled) {
       if (active && dndSavedBeforeGame === null) {
         dndSavedBeforeGame = get(dndStore)
         if (!dndSavedBeforeGame) {
@@ -160,7 +162,7 @@ export function registerFullscreenEvents(
         dndStore.set(dndSavedBeforeGame)
         dndSavedBeforeGame = null
       }
-    } else if (!active && dndSavedBeforeGame !== null) {
+    } else if (dndSavedBeforeGame !== null) {
       dndStore.set(dndSavedBeforeGame)
       dndSavedBeforeGame = null
     }

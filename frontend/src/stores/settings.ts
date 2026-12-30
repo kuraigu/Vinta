@@ -878,11 +878,20 @@ export interface SavedGameEntry {
   source: string
   appId?: string
   enabled: boolean
+  profile?: GameProfileOverrides
 }
 
 export const gameLibraryStore = persistentWritable<SavedGameEntry[]>(
   'vinta_game_library',
   []
+)
+export const gameModeDisableMouseAccelStore = persistentWritable<boolean>(
+  'vinta_game_mode_disable_mouse_accel',
+  false
+)
+export const gameModeLockPointerSpeedStore = persistentWritable<boolean>(
+  'vinta_game_mode_lock_pointer_speed',
+  false
 )
 export const gameModeFullscreenFallbackStore = persistentWritable<boolean>(
   'vinta_game_mode_fullscreen_fallback',
@@ -951,7 +960,7 @@ export const memoryCleanerConfigStore =
     registryCache: false,
     excludeProcesses: [],
     lastCleanedAt: 0,
-    autoCleanOnGameStart: true,
+    autoCleanOnGameStart: false,
     autoCleanEnabled: false,
     autoCleanThresholdPct: 85,
     autoCleanIntervalHours: 0
@@ -976,10 +985,107 @@ export const gamingStateStore = writable<{
   reason: '',
   games: []
 })
+export interface GameProfileFieldDef {
+  labelKey: string
+  getGlobal: () => boolean
+}
+
+/**
+ * Single source of truth for Game Mode settings that support per-game profile overrides.
+ * Adding an entry here updates the profile types, resolver, and Game Library profile UI.
+ */
+export const GAME_PROFILE_SCHEMA = {
+  disableMouseAccel: {
+    labelKey: 'gamemode.profile_disable_mouse_accel',
+    getGlobal: () => get(gameModeDisableMouseAccelStore)
+  },
+  lockPointerSpeed: {
+    labelKey: 'gamemode.profile_lock_pointer_speed',
+    getGlobal: () => get(gameModeLockPointerSpeedStore)
+  },
+  lowSpec: {
+    labelKey: 'gamemode.profile_low_spec',
+    getGlobal: () => get(gameModeLowSpecStore)
+  },
+  dnd: {
+    labelKey: 'gamemode.profile_dnd',
+    getGlobal: () => get(gameModeDndStore)
+  },
+  hideVinta: {
+    labelKey: 'gamemode.profile_hide_vinta',
+    getGlobal: () => get(gameModeHideVintaStore)
+  },
+  pauseSounds: {
+    labelKey: 'gamemode.profile_pause_sounds',
+    getGlobal: () => get(gameModePauseSoundsStore)
+  },
+  suppressTimers: {
+    labelKey: 'gamemode.profile_suppress_timers',
+    getGlobal: () => get(gameModeSuppressTimersStore)
+  },
+  ecoQoS: {
+    labelKey: 'gamemode.profile_eco_qos',
+    getGlobal: () => get(gameModeEcoQoSStore)
+  },
+  belowNormal: {
+    labelKey: 'gamemode.profile_below_normal',
+    getGlobal: () => get(gameModeBelowNormalStore)
+  },
+  autoPowerPlan: {
+    labelKey: 'gamemode.profile_auto_power_plan',
+    getGlobal: () => get(gameModeAutoPowerPlanStore)
+  },
+  autoCleanOnGameStart: {
+    labelKey: 'gamemode.profile_auto_clean',
+    getGlobal: () => get(memoryCleanerConfigStore).autoCleanOnGameStart
+  }
+} as const satisfies Record<string, GameProfileFieldDef>
+
+export type GameProfileKey = keyof typeof GAME_PROFILE_SCHEMA
+export type GameProfileOverrides = Partial<Record<GameProfileKey, boolean>>
+export type EffectiveGameModeSettings = Record<GameProfileKey, boolean>
+
+export const GAME_PROFILE_KEYS = Object.keys(
+  GAME_PROFILE_SCHEMA
+) as GameProfileKey[]
+
+/**
+ * Merges global Game Mode settings with any per-game profile overrides for `exeName`.
+ */
+export function resolveEffectiveGameMode(
+  exeName?: string
+): EffectiveGameModeSettings {
+  const norm = (exeName || '').trim().toLowerCase()
+  const match = norm
+    ? get(gameLibraryStore).find(
+        (g) => g.enabled && g.exeName.trim().toLowerCase() === norm
+      )
+    : undefined
+  const p = match?.profile
+  const result = {} as EffectiveGameModeSettings
+  for (const key of GAME_PROFILE_KEYS) {
+    result[key] = p?.[key] ?? GAME_PROFILE_SCHEMA[key].getGlobal()
+  }
+  return result
+}
+
 export const effectiveLowSpecStore = derived(
-  [lowSpecModeStore, gameModeEnabledStore, gameModeLowSpecStore, gamingStateStore],
-  ([$lowSpec, $gameMode, $gameLowSpec, $gaming]) =>
-    $lowSpec || ($gameMode && $gaming.active && $gameLowSpec)
+  [
+    lowSpecModeStore,
+    gameModeEnabledStore,
+    gameModeLowSpecStore,
+    gamingStateStore,
+    gameLibraryStore
+  ],
+  ([$lowSpec, $gameMode, $gameLowSpec, $gaming, $library]) => {
+    if ($lowSpec) return true
+    if (!$gameMode || !$gaming.active) return false
+    const norm = ($gaming.exeName || '').trim().toLowerCase()
+    const match = norm
+      ? $library.find((g) => g.enabled && g.exeName.trim().toLowerCase() === norm)
+      : undefined
+    return match?.profile?.lowSpec ?? $gameLowSpec
+  }
 )
 export const autoCheckUpdatesStore = persistentWritable<boolean>('autoCheckUpdates', true)
 export const autoDownloadUpdatesStore = persistentWritable<boolean>('vinta_auto_download_updates', true)

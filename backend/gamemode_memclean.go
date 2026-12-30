@@ -6,6 +6,9 @@ import "Vinta/pkg/winmem"
 // memory cleaning options, automatically excluding currently active game executables.
 func (a *App) CleanGameModeMemory(opts winmem.Options) (winmem.Result, error) {
 	exclude := append([]string(nil), opts.ExcludeProcesses...)
+	for exe := range criticalSystemExes {
+		exclude = append(exclude, exe)
+	}
 	stabMu.Lock()
 	for exe := range stabActiveGameExes {
 		exclude = append(exclude, exe)

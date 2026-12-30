@@ -4,6 +4,7 @@
  */
 
 import { get } from 'svelte/store'
+import { Call } from '@wailsio/runtime'
 import {
   CleanGameModeMemory,
   ConfigureGameModeStabilizer,
@@ -24,14 +25,14 @@ import {
   gameModeAutoPowerPlanStore,
   gameModeBelowNormalStore,
   gameModeBgAppsStore,
+  gameModeDisableMouseAccelStore,
   gameModeEcoQoSStore,
   gameModeEnabledStore,
   gameModeFullscreenFallbackStore,
-  gameModeHideVintaStore,
-  gameModePauseSoundsStore,
-  gameModeSuppressTimersStore,
+  gameModeLockPointerSpeedStore,
   gamingStateStore,
-  memoryCleanerConfigStore
+  memoryCleanerConfigStore,
+  resolveEffectiveGameMode
 } from '../store'
 import { setGameModeAudioGuard } from './audioService'
 
@@ -53,14 +54,30 @@ export function syncGameModeConfigToBackend(): void {
   void SetGameModeConfig(enabledExes, fallback).catch(() => {})
 }
 
-export function syncStabilizerConfigToBackend(): void {
+export function syncStabilizerConfigToBackend(exeName?: string): void {
   if (typeof ConfigureGameModeStabilizer !== 'function') return
+  const eff = resolveEffectiveGameMode(exeName)
   void ConfigureGameModeStabilizer({
     backgroundApps: get(gameModeBgAppsStore),
-    ecoQoS: get(gameModeEcoQoSStore),
-    belowNormal: get(gameModeBelowNormalStore),
-    autoPowerPlan: get(gameModeAutoPowerPlanStore)
+    ecoQoS: eff.ecoQoS,
+    belowNormal: eff.belowNormal,
+    autoPowerPlan: eff.autoPowerPlan
   }).catch(() => {})
+}
+
+function applyMouseStateForActive(active: boolean, exeName?: string): void {
+  if (!active) {
+    void Call.ByName('Vinta/backend.App.RestoreGameModeMouseState').catch(
+      () => {}
+    )
+    return
+  }
+  const eff = resolveEffectiveGameMode(exeName)
+  void Call.ByName(
+    'Vinta/backend.App.SetGameModeMouseState',
+    eff.disableMouseAccel,
+    eff.lockPointerSpeed
+  ).catch(() => {})
 }
 
 export function startGameModeSync(opts?: {
@@ -70,36 +87,55 @@ export function startGameModeSync(opts?: {
   syncGameModeConfigToBackend()
   syncStabilizerConfigToBackend()
   setGameModeAudioGuard({
-    shouldPauseSounds: () =>
-      get(gameModeEnabledStore) &&
-      get(gamingStateStore).active &&
-      get(gameModePauseSoundsStore),
-    shouldSuppressTimers: () =>
-      get(gameModeEnabledStore) &&
-      get(gamingStateStore).active &&
-      get(gameModeSuppressTimersStore)
+    shouldPauseSounds: () => {
+      const gaming = get(gamingStateStore)
+      return (
+        get(gameModeEnabledStore) &&
+        gaming.active &&
+        resolveEffectiveGameMode(gaming.exeName).pauseSounds
+      )
+    },
+    shouldSuppressTimers: () => {
+      const gaming = get(gamingStateStore)
+      return (
+        get(gameModeEnabledStore) &&
+        gaming.active &&
+        resolveEffectiveGameMode(gaming.exeName).suppressTimers
+      )
+    }
   })
 
   let wasActive = false
+  let lastActiveExe = ''
   let hidForGame = false
 
   const unsubLib = gameLibraryStore.subscribe(() => {
     syncGameModeConfigToBackend()
+    if (wasActive) {
+      syncStabilizerConfigToBackend(lastActiveExe)
+      applyMouseStateForActive(true, lastActiveExe)
+    }
   })
   const unsubFallback = gameModeFullscreenFallbackStore.subscribe(() => {
     syncGameModeConfigToBackend()
   })
   const unsubBgApps = gameModeBgAppsStore.subscribe(() => {
-    syncStabilizerConfigToBackend()
+    syncStabilizerConfigToBackend(wasActive ? lastActiveExe : undefined)
   })
   const unsubEco = gameModeEcoQoSStore.subscribe(() => {
-    syncStabilizerConfigToBackend()
+    syncStabilizerConfigToBackend(wasActive ? lastActiveExe : undefined)
   })
   const unsubBelow = gameModeBelowNormalStore.subscribe(() => {
-    syncStabilizerConfigToBackend()
+    syncStabilizerConfigToBackend(wasActive ? lastActiveExe : undefined)
   })
   const unsubPower = gameModeAutoPowerPlanStore.subscribe(() => {
-    syncStabilizerConfigToBackend()
+    syncStabilizerConfigToBackend(wasActive ? lastActiveExe : undefined)
+  })
+  const unsubMouseAccel = gameModeDisableMouseAccelStore.subscribe(() => {
+    if (wasActive) applyMouseStateForActive(true, lastActiveExe)
+  })
+  const unsubMouseSpeed = gameModeLockPointerSpeedStore.subscribe(() => {
+    if (wasActive) applyMouseStateForActive(true, lastActiveExe)
   })
 
   let lastAutoCleanAt = 0
@@ -148,32 +184,38 @@ export function startGameModeSync(opts?: {
     const gaming = get(gamingStateStore)
     const enabled = get(gameModeEnabledStore)
     const active = enabled && gaming.active
+    const currentExe = active ? gaming.exeName || '' : ''
 
-    if (active === wasActive) return
+    if (active === wasActive && currentExe === lastActiveExe) return
+    const newlyEntered = active && (!wasActive || currentExe !== lastActiveExe)
     wasActive = active
+    lastActiveExe = currentExe
+
+    syncStabilizerConfigToBackend(active ? currentExe : undefined)
+    applyMouseStateForActive(active, active ? currentExe : undefined)
 
     if (typeof SetGameModeFpsTargetExe === 'function') {
-      void SetGameModeFpsTargetExe(active ? gaming.exeName || '' : '').catch(
-        () => {}
-      )
+      void SetGameModeFpsTargetExe(currentExe).catch(() => {})
     }
 
     if (typeof SetGameModeStabilizerActive === 'function') {
-      void SetGameModeStabilizerActive(active, gaming.exeName || '').catch(
-        () => {}
-      )
+      void SetGameModeStabilizerActive(active, currentExe).catch(() => {})
     }
 
     if (active) {
-      if (get(memoryCleanerConfigStore).autoCleanOnGameStart) {
+      const eff = resolveEffectiveGameMode(currentExe)
+      if (newlyEntered && eff.autoCleanOnGameStart) {
         runAutoClean({ force: true })
       }
-      if (get(gameModeHideVintaStore)) {
+      if (eff.hideVinta) {
         hidForGame = true
         opts?.onHideVinta?.()
         if (typeof TrimMemory === 'function') {
           void TrimMemory().catch(() => {})
         }
+      } else if (hidForGame) {
+        hidForGame = false
+        opts?.onShowVinta?.()
       }
     } else if (hidForGame) {
       hidForGame = false
@@ -243,6 +285,8 @@ export function startGameModeSync(opts?: {
     unsubEco()
     unsubBelow()
     unsubPower()
+    unsubMouseAccel()
+    unsubMouseSpeed()
     unsubGaming()
     unsubEnabled()
     unsubMemCfg()
@@ -255,6 +299,9 @@ export function startGameModeSync(opts?: {
     if (intervalHandle) clearInterval(intervalHandle)
     if (wasActive && typeof SetGameModeStabilizerActive === 'function') {
       void SetGameModeStabilizerActive(false, '').catch(() => {})
+    }
+    if (wasActive) {
+      applyMouseStateForActive(false)
     }
   }
 }
