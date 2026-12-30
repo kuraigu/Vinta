@@ -3,7 +3,14 @@
   @description Shared Stutter Stabilizer card used in both GamingTab and GameModePage.
 -->
 <script lang="ts">
-  import { Gauge, RefreshCw, ShieldCheck, Zap } from 'lucide-svelte'
+  import {
+    Crosshair,
+    Gauge,
+    MousePointer2,
+    RefreshCw,
+    ShieldCheck,
+    Zap
+  } from 'lucide-svelte'
   import BentoCard from '../BentoCard.svelte'
   import CustomSelect from '../CustomSelect.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
@@ -15,8 +22,10 @@
     gameModeAutoPowerPlanStore,
     gameModeBelowNormalStore,
     gameModeBgAppsStore,
+    gameModeDisableMouseAccelStore,
     gameModeEcoQoSStore,
     gameModeEnabledStore,
+    gameModeLockPointerSpeedStore,
     tStore
   } from '../../store'
 
@@ -69,6 +78,38 @@
 </script>
 
 <BentoCard variant="group">
+  <SettingItem
+    label={$tStore('gamemode.disable_mouse_accel_label')}
+    description={$tStore('gamemode.disable_mouse_accel_desc')}
+    icon={MousePointer2}
+    disabled={!$gameModeEnabledStore}
+    isDefault={$gameModeDisableMouseAccelStore ===
+      gameModeDisableMouseAccelStore.defaultValue}
+    onReset={() => gameModeDisableMouseAccelStore.reset()}
+  >
+    <ToggleSwitch
+      bind:checked={$gameModeDisableMouseAccelStore}
+      disabled={!$gameModeEnabledStore}
+      ariaLabel={$tStore('gamemode.disable_mouse_accel_label')}
+    />
+  </SettingItem>
+
+  <SettingItem
+    label={$tStore('gamemode.lock_pointer_speed_label')}
+    description={$tStore('gamemode.lock_pointer_speed_desc')}
+    icon={Crosshair}
+    disabled={!$gameModeEnabledStore}
+    isDefault={$gameModeLockPointerSpeedStore ===
+      gameModeLockPointerSpeedStore.defaultValue}
+    onReset={() => gameModeLockPointerSpeedStore.reset()}
+  >
+    <ToggleSwitch
+      bind:checked={$gameModeLockPointerSpeedStore}
+      disabled={!$gameModeEnabledStore}
+      ariaLabel={$tStore('gamemode.lock_pointer_speed_label')}
+    />
+  </SettingItem>
+
   <SettingItem
     label={$tStore('gamemode.power_plan_label')}
     description={$tStore('gamemode.power_plan_desc')}

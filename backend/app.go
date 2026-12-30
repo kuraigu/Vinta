@@ -473,6 +473,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		})
 	}
 
+	restoreMouseSettingsIfOrphaned()
 	a.PrewarmDesktopAppsCache()
 
 	// Trim WebView2 and Go working-set pages once cold-start rendering has settled.
@@ -511,6 +512,7 @@ func (a *App) Shutdown(_ context.Context) {
 	a.stopGameModeFpsMonitor()
 	a.shutdownKeyboardSound()
 	restoreGameModeStabilizer()
+	restoreMouseSettingsIfOrphaned()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()
@@ -531,6 +533,7 @@ func (a *App) Quit() {
 	a.stopGameModeFpsMonitor()
 	a.shutdownKeyboardSound()
 	restoreGameModeStabilizer()
+	restoreMouseSettingsIfOrphaned()
 	a.cleanupCaptureResources()
 	a.CloseWebAppViewport()
 	services.StopServicesListener()

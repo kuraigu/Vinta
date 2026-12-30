@@ -46,6 +46,7 @@ export {
     KeyboardSoundpackInfo,
     LegalDocs,
     MonitorInfo,
+    MouseOptimizerStatus,
     NoteFileInfo,
     PublicHoliday,
     RecordingState,

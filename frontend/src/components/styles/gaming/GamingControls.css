@@ -32,14 +32,130 @@
   padding: 4px 12px 12px;
 }
 
+.gaming-library-entry {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: var(--vinta-item-bg);
+  overflow: hidden;
+}
+
 .gaming-library-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--vinta-item-bg);
+}
+
+.gaming-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.gaming-profile-btn:hover {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-hover);
+}
+
+.gaming-profile-btn.is-active {
+  color: var(--vinta-accent-primary);
+  background: var(--vinta-accent-muted);
+}
+
+.gaming-profile-badge {
+  line-height: 1;
+}
+
+.gaming-profile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--vinta-border);
+}
+
+.gaming-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.gaming-profile-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vinta-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gaming-profile-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vinta-text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--vinta-duration-fast, 140ms)
+      var(--vinta-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.gaming-profile-reset:hover {
+  color: var(--vinta-text-primary);
+  background: var(--vinta-hover);
+}
+
+.gaming-profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gaming-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.gaming-profile-label {
+  font-size: 11px;
+  color: var(--vinta-text-primary);
+  min-inline-size: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gaming-library-meta {

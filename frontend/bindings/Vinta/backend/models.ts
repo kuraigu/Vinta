@@ -1623,6 +1623,38 @@ export class MonitorInfo {
 }
 
 /**
+ * MouseOptimizerStatus describes current Windows pointer parameters and active Game Mode overrides.
+ */
+export class MouseOptimizerStatus {
+    "accelEnabled": boolean;
+    "pointerSpeed": number;
+    "overrideActive": boolean;
+
+    /** Creates a new MouseOptimizerStatus instance. */
+    constructor($$source: Partial<MouseOptimizerStatus> = {}) {
+        if (!("accelEnabled" in $$source)) {
+            this["accelEnabled"] = false;
+        }
+        if (!("pointerSpeed" in $$source)) {
+            this["pointerSpeed"] = 0;
+        }
+        if (!("overrideActive" in $$source)) {
+            this["overrideActive"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MouseOptimizerStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MouseOptimizerStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MouseOptimizerStatus($$parsedSource as Partial<MouseOptimizerStatus>);
+    }
+}
+
+/**
  * NoteFileInfo captures summary metadata for a saved sticky note file on disk.
  */
 export class NoteFileInfo {

@@ -40,6 +40,7 @@ const (
 	dxgiPresentStartEventID   = 42
 	dxgiPresentMultiEventID   = 43
 	dxgKrnlPresentInfoEventID = 184
+	dxgiEventsKeyword         = 0x2
 )
 
 var (
@@ -359,9 +360,12 @@ func fpsEventRecordCallback(rec *eventRecord) uintptr {
 	if rec == nil {
 		return 0
 	}
+	targetPID := fpsTargetPID.Load()
+	if targetPID != 0 && rec.EventHeader.ProcessID != targetPID {
+		return 0
+	}
 	id := rec.EventHeader.EventDescriptor.ID
 	provider := rec.EventHeader.ProviderID
-	nowNs := time.Now().UnixNano()
 
 	isDxgi := provider == dxgiProviderGUID && (id == dxgiPresentStartEventID || id == dxgiPresentMultiEventID)
 	isDxgKrnl := provider == dxgKrnlProviderGUID && id == dxgKrnlPresentInfoEventID
@@ -369,10 +373,7 @@ func fpsEventRecordCallback(rec *eventRecord) uintptr {
 		return 0
 	}
 
-	targetPID := fpsTargetPID.Load()
-	if targetPID != 0 && rec.EventHeader.ProcessID != targetPID {
-		return 0
-	}
+	nowNs := time.Now().UnixNano()
 
 	if isDxgi {
 		fpsLastDxgiNs.Store(nowNs)
@@ -499,7 +500,7 @@ func runGameModeFpsMonitor(stopCh chan struct{}) {
 		uintptr(unsafe.Pointer(&dxgiProviderGUID)),
 		eventControlCodeEnable,
 		traceLevelInformation,
-		0xFFFFFFFFFFFFFFFF,
+		dxgiEventsKeyword,
 		0,
 		0,
 		0,

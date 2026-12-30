@@ -9,10 +9,13 @@
     Gamepad2,
     Maximize2,
     RefreshCw,
+    RotateCcw,
+    SlidersHorizontal,
     Trash2
   } from 'lucide-svelte'
   import BentoCard from '../BentoCard.svelte'
   import CustomSelect from '../CustomSelect.svelte'
+  import SegmentedControl from '../SegmentedControl.svelte'
   import ToggleSwitch from '../ToggleSwitch.svelte'
   import SettingActionButton, {
     type SettingButtonStatus
@@ -25,12 +28,18 @@
     ScanInstalledGames
   } from '../../../bindings/Vinta/backend/app'
   import {
+    GAME_PROFILE_KEYS,
+    GAME_PROFILE_SCHEMA,
     gameLibraryStore,
     gameModeEnabledStore,
     gameModeFullscreenFallbackStore,
     tStore,
+    type GameProfileKey,
+    type GameProfileOverrides,
     type SavedGameEntry
   } from '../../store'
+
+  type ProfileChoice = 'global' | 'on' | 'off'
 
   let scanStatus = $state<SettingButtonStatus>('idle')
   let gameIcons = $state<Record<string, string>>({})
@@ -44,6 +53,13 @@
     }>
   >([])
   let selectedRunningExe = $state('')
+  let expandedProfileId = $state<string | null>(null)
+
+  let profileOptions = $derived([
+    { value: 'global', label: $tStore('gamemode.profile_global') },
+    { value: 'on', label: $tStore('gamemode.profile_on') },
+    { value: 'off', label: $tStore('gamemode.profile_off') }
+  ])
 
   let runningAppOptions = $derived(
     runningApps.map((app) => ({
@@ -157,7 +173,55 @@
   }
 
   function removeGame(id: string) {
+    if (expandedProfileId === id) {
+      expandedProfileId = null
+    }
     $gameLibraryStore = $gameLibraryStore.filter((entry) => entry.id !== id)
+  }
+
+  function countProfileOverrides(entry: SavedGameEntry): number {
+    if (!entry.profile) return 0
+    return Object.values(entry.profile).filter((v) => typeof v === 'boolean')
+      .length
+  }
+
+  function getProfileChoice(
+    entry: SavedGameEntry,
+    key: GameProfileKey
+  ): ProfileChoice {
+    const val = entry.profile?.[key]
+    if (val === true) return 'on'
+    if (val === false) return 'off'
+    return 'global'
+  }
+
+  function setProfileChoice(id: string, key: GameProfileKey, choice: string) {
+    $gameLibraryStore = $gameLibraryStore.map((entry) => {
+      if (entry.id !== id) return entry
+      const next: GameProfileOverrides = { ...(entry.profile || {}) }
+      if (choice === 'on') {
+        next[key] = true
+      } else if (choice === 'off') {
+        next[key] = false
+      } else {
+        delete next[key]
+      }
+      const hasAny = Object.values(next).some((v) => typeof v === 'boolean')
+      return {
+        ...entry,
+        profile: hasAny ? next : undefined
+      }
+    })
+  }
+
+  function resetGameProfile(id: string) {
+    $gameLibraryStore = $gameLibraryStore.map((entry) =>
+      entry.id === id ? { ...entry, profile: undefined } : entry
+    )
+  }
+
+  function toggleProfileDrawer(id: string) {
+    expandedProfileId = expandedProfileId === id ? null : id
   }
 
   function loadLibraryIconsEffect() {
@@ -263,37 +327,89 @@
     <div class="gaming-library-list">
       {#each $gameLibraryStore as game (game.id)}
         {@const iconUri = gameIcons[game.id]}
-        <div class="gaming-library-row">
-          <div class="gaming-library-meta">
-            {#if iconUri}
-              <img src={iconUri} alt="" class="gaming-library-icon" />
-            {:else}
-              <div class="gaming-library-icon-fallback">
-                <Gamepad2 size={14} />
+        {@const overrideCount = countProfileOverrides(game)}
+        {@const isExpanded = expandedProfileId === game.id}
+        <div class="gaming-library-entry" class:is-expanded={isExpanded}>
+          <div class="gaming-library-row">
+            <div class="gaming-library-meta">
+              {#if iconUri}
+                <img src={iconUri} alt="" class="gaming-library-icon" />
+              {:else}
+                <div class="gaming-library-icon-fallback">
+                  <Gamepad2 size={14} />
+                </div>
+              {/if}
+              <div class="gaming-library-text">
+                <span class="gaming-library-name">{game.name}</span>
+                <span class="gaming-library-sub">
+                  {game.source.toUpperCase()} · {game.exeName}
+                </span>
               </div>
-            {/if}
-            <div class="gaming-library-text">
-              <span class="gaming-library-name">{game.name}</span>
-              <span class="gaming-library-sub">
-                {game.source.toUpperCase()} · {game.exeName}
-              </span>
+            </div>
+            <div class="gaming-library-row-actions">
+              <button
+                type="button"
+                class="gaming-profile-btn"
+                class:is-active={isExpanded || overrideCount > 0}
+                aria-expanded={isExpanded}
+                aria-label={$tStore('gamemode.profile_toggle_aria')}
+                onclick={() => toggleProfileDrawer(game.id)}
+              >
+                <SlidersHorizontal size={12} />
+                {#if overrideCount > 0}
+                  <span class="gaming-profile-badge">{overrideCount}</span>
+                {/if}
+              </button>
+              <button
+                type="button"
+                class="gaming-remove-btn"
+                aria-label={$tStore('gamemode.remove_game_aria')}
+                onclick={() => removeGame(game.id)}
+              >
+                <Trash2 size={14} />
+              </button>
+              <ToggleSwitch
+                checked={game.enabled}
+                ariaLabel={game.name}
+                onchange={(val) => toggleGameEnabled(game.id, val)}
+              />
             </div>
           </div>
-          <div class="gaming-library-row-actions">
-            <button
-              type="button"
-              class="gaming-remove-btn"
-              aria-label={$tStore('gamemode.remove_game_aria')}
-              onclick={() => removeGame(game.id)}
-            >
-              <Trash2 size={14} />
-            </button>
-            <ToggleSwitch
-              checked={game.enabled}
-              ariaLabel={game.name}
-              onchange={(val) => toggleGameEnabled(game.id, val)}
-            />
-          </div>
+
+          {#if isExpanded}
+            <div class="gaming-profile-panel">
+              <div class="gaming-profile-header">
+                <span class="gaming-profile-title">
+                  {$tStore('gamemode.profile_heading')}
+                </span>
+                {#if overrideCount > 0}
+                  <button
+                    type="button"
+                    class="gaming-profile-reset"
+                    onclick={() => resetGameProfile(game.id)}
+                  >
+                    <RotateCcw size={12} />
+                    <span>{$tStore('gamemode.profile_reset')}</span>
+                  </button>
+                {/if}
+              </div>
+              <div class="gaming-profile-list">
+                {#each GAME_PROFILE_KEYS as key (key)}
+                  <div class="gaming-profile-row">
+                    <span class="gaming-profile-label">
+                      {$tStore(GAME_PROFILE_SCHEMA[key].labelKey)}
+                    </span>
+                    <SegmentedControl
+                      options={profileOptions}
+                      value={getProfileChoice(game, key)}
+                      size="sm"
+                      onchange={(val) => setProfileChoice(game.id, key, val)}
+                    />
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {/if}
         </div>
       {/each}
     </div>
