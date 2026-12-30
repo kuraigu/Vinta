@@ -483,6 +483,7 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 		}
 		a.TrimMemory()
 	})
+	a.startDiskCacheSweeper()
 }
 
 // Startup satisfies legacy startup calls if invoked.

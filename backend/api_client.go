@@ -75,15 +75,18 @@ func getAPICachePath(cacheKey string) string {
 }
 
 func readAPIDiskCache(cacheKey string) ([]byte, bool) {
-	raw, err := os.ReadFile(getAPICachePath(cacheKey))
+	p := getAPICachePath(cacheKey)
+	raw, err := os.ReadFile(p)
 	if err != nil {
 		return nil, false
 	}
 	var entry apiCacheEntry
 	if err := json.Unmarshal(raw, &entry); err != nil {
+		_ = os.Remove(p)
 		return nil, false
 	}
 	if time.Now().Unix() >= entry.ExpiresAt {
+		_ = os.Remove(p)
 		return nil, false
 	}
 	return entry.Body, true

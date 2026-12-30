@@ -8,12 +8,42 @@
 import { writable } from 'svelte/store'
 import { GetAppIcon } from '../../bindings/Vinta/backend/app.js'
 
-// In-memory client cache for native resolved icons (key -> base64 data URI)
+// In-memory client LRU cache for native resolved icons (key -> base64 data URI)
+const MAX_NATIVE_ICON_CACHE = 160
 const nativeIconCache = new Map<string, string>()
 const pendingRequests = new Set<string>()
 
 // Reactive store for extracted icons across components (key -> data URI)
 export const nativeIconsStore = writable<Record<string, string>>({})
+
+function readNativeIconCache(key: string): string | undefined {
+  const val = nativeIconCache.get(key)
+  if (val === undefined) return undefined
+  nativeIconCache.delete(key)
+  nativeIconCache.set(key, val)
+  return val
+}
+
+function writeNativeIconCache(key: string, uri: string): void {
+  if (nativeIconCache.has(key)) {
+    nativeIconCache.delete(key)
+  }
+  nativeIconCache.set(key, uri)
+  const evicted: string[] = []
+  while (nativeIconCache.size > MAX_NATIVE_ICON_CACHE) {
+    const oldest = nativeIconCache.keys().next().value
+    if (!oldest) break
+    nativeIconCache.delete(oldest)
+    evicted.push(oldest)
+  }
+  nativeIconsStore.update((store) => {
+    const next = { ...store, [key]: uri }
+    for (const k of evicted) {
+      delete next[k]
+    }
+    return next
+  })
+}
 
 /**
  * Directly fetches the native icon for a given process name or AUMID as a base64 data URI.
@@ -27,8 +57,9 @@ export async function getNativeAppIcon(
   if (!sApp && !sAumid) return ''
 
   const key = `${sApp.toLowerCase()}|${sAumid.toLowerCase()}`
-  if (nativeIconCache.has(key)) {
-    return nativeIconCache.get(key)!
+  const cached = readNativeIconCache(key)
+  if (cached !== undefined) {
+    return cached
   }
 
   try {
@@ -59,8 +90,7 @@ export async function getNativeAppIcon(
     }
     const res = uri || ''
     if (res) {
-      nativeIconCache.set(key, res)
-      nativeIconsStore.update((store) => ({ ...store, [key]: res }))
+      writeNativeIconCache(key, res)
     }
     return res
   } catch (err) {
@@ -86,8 +116,9 @@ export function requestNativeAppIcon(
   if (!sApp && !sAumid) return ''
 
   const key = `${sApp.toLowerCase()}|${sAumid.toLowerCase()}`
-  if (nativeIconCache.has(key)) {
-    return nativeIconCache.get(key)!
+  const cached = readNativeIconCache(key)
+  if (cached !== undefined) {
+    return cached
   }
 
   if (!pendingRequests.has(key)) {
