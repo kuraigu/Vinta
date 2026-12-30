@@ -240,7 +240,7 @@
         {@const isPaused = !isFront || isStackHovered}
         {@const cardY = isFanned
           ? (expandedOffsets[index] ?? 0)
-          : -index * STACK_PEEK_PX}
+          : index * STACK_PEEK_PX}
         {@const cardScale = isFanned ? 1 : Math.max(0.86, 1 - index * 0.045)}
         {@const cardOpacity = isFanned ? 1 : Math.max(0.8, 1 - index * 0.07)}
         <div

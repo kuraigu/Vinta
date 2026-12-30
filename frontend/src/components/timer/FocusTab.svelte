@@ -116,11 +116,11 @@
         aria-label={$tStore('timer.focus_soundscape_aria')}
       >
         {#if soundscape.preset === 'rain'}
-          <CloudRain width={14} height={14} aria-hidden="true" />
+          <CloudRain width={16} height={16} aria-hidden="true" />
         {:else if soundscape.preset === 'static'}
-          <Radio width={14} height={14} aria-hidden="true" />
+          <Radio width={16} height={16} aria-hidden="true" />
         {:else}
-          <Waves width={14} height={14} aria-hidden="true" />
+          <Waves width={16} height={16} aria-hidden="true" />
         {/if}
         <span>{activeSoundscapeLabel}</span>
       </button>

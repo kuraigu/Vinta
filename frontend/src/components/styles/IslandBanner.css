@@ -43,7 +43,7 @@
     inset 0 1px 0 color-mix(in srgb, var(--vinta-text-primary) 10%, transparent),
     var(--vinta-dock-popover-shadow);
   box-sizing: border-box;
-  transform-origin: top center;
+  transform-origin: bottom center;
   transition:
     transform calc(0.26s * var(--vinta-anim-scale, 1))
       cubic-bezier(0.22, 1, 0.36, 1),

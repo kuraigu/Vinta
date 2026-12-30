@@ -161,7 +161,7 @@
             navigate?.(FlashcardsPage, flashcardsConfig, true)
           }}
         >
-          <BookOpen width={14} height={14} aria-hidden="true" />
+          <BookOpen width={16} height={16} aria-hidden="true" />
           <span>{focusDeckDueCount}</span>
         </button>
       {/if}
