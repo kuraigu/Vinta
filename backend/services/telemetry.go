@@ -68,12 +68,13 @@ type telemetrySampler struct {
 	prevUser    uint64
 	hasPrevTime bool
 
-	pdhQuery   uintptr
-	pdhCounter uintptr
-	pdhReady   bool
-	gpuBuf     []byte
-	lastGPU    float64
-	lastGPUTs  time.Time
+	pdhQuery     uintptr
+	pdhCounter   uintptr
+	pdhReady     bool
+	pdhFailCount int
+	gpuBuf       []byte
+	lastGPU      float64
+	lastGPUTs    time.Time
 
 	activeListeners atomic.Int32
 	stopCh          chan struct{}
@@ -262,6 +263,14 @@ func (s *telemetrySampler) sampleGPU() float64 {
 
 	r, _, _ := procPdhCollectQueryData.Call(s.pdhQuery)
 	if r != 0 {
+		s.pdhFailCount++
+		if s.pdhFailCount >= 3 {
+			s.closePDH()
+			s.pdhFailCount = 0
+			s.lastGPU = 0
+			s.lastGPUTs = now.Add(15 * time.Second)
+			return 0
+		}
 		return s.lastGPU
 	}
 
@@ -279,6 +288,14 @@ func (s *telemetrySampler) sampleGPU() float64 {
 
 	const pdhMoreData = 0x800007D2
 	if r != pdhMoreData || bufSize == 0 || itemCount == 0 {
+		s.pdhFailCount++
+		if s.pdhFailCount >= 3 {
+			s.closePDH()
+			s.pdhFailCount = 0
+			s.lastGPU = 0
+			s.lastGPUTs = now.Add(15 * time.Second)
+			return 0
+		}
 		s.lastGPU = 0
 		s.lastGPUTs = time.Now()
 		return 0
@@ -296,8 +313,18 @@ func (s *telemetrySampler) sampleGPU() float64 {
 		uintptr(unsafe.Pointer(&s.gpuBuf[0])),
 	)
 	if r != 0 {
+		s.pdhFailCount++
+		if s.pdhFailCount >= 3 {
+			s.closePDH()
+			s.pdhFailCount = 0
+			s.lastGPU = 0
+			s.lastGPUTs = now.Add(15 * time.Second)
+			return 0
+		}
 		return s.lastGPU
 	}
+
+	s.pdhFailCount = 0
 
 	items := (*[1 << 16]pdhFmtCounterValueItem)(unsafe.Pointer(&s.gpuBuf[0]))[:itemCount:itemCount]
 	var samples []gpuEngineSample

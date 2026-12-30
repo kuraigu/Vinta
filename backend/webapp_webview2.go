@@ -198,6 +198,8 @@ type webAppHost struct {
 	onSuspended    func()
 	releaseNavCB   func()
 	releaseFocusCB func()
+	navToken       int64
+	focusToken     int64
 }
 
 func sanitizeWebAppProfileName(appID string) string {
@@ -341,6 +343,7 @@ func newWebAppHost(parentHwnd uintptr, profileName, rawURL string, x, y, w, h in
 				if fhr, _, _ := syscall.SyscallN(comSlot(ctrl, 15), ctrl, focusCB, uintptr(unsafe.Pointer(&focusToken))); fhr == 0 {
 					host.mu.Lock()
 					host.releaseFocusCB = releaseFocusCB
+					host.focusToken = focusToken
 					host.mu.Unlock()
 				} else {
 					releaseFocusCB()
@@ -372,6 +375,7 @@ func newWebAppHost(parentHwnd uintptr, profileName, rawURL string, x, y, w, h in
 					if addHR, _, _ := syscall.SyscallN(comSlot(wv, 15), wv, navCB, uintptr(unsafe.Pointer(&navToken))); addHR == 0 {
 						host.mu.Lock()
 						host.releaseNavCB = releaseNavCB
+						host.navToken = navToken
 						host.mu.Unlock()
 					} else {
 						releaseNavCB()
@@ -831,6 +835,8 @@ func (h *webAppHost) close() {
 	wv19 := h.webview19
 	releaseNavCB := h.releaseNavCB
 	releaseFocusCB := h.releaseFocusCB
+	navToken := h.navToken
+	focusToken := h.focusToken
 	h.hwnd = 0
 	h.controller = 0
 	h.webview = 0
@@ -839,14 +845,16 @@ func (h *webAppHost) close() {
 	h.webview19 = 0
 	h.releaseNavCB = nil
 	h.releaseFocusCB = nil
+	h.navToken = 0
+	h.focusToken = 0
 	h.mu.Unlock()
 
 	application.InvokeAsync(func() {
-		if releaseNavCB != nil {
-			releaseNavCB()
+		if wv != 0 && navToken != 0 {
+			_, _, _ = syscall.SyscallN(comSlot(wv, 16), wv, uintptr(navToken)) // remove_NavigationCompleted
 		}
-		if releaseFocusCB != nil {
-			releaseFocusCB()
+		if ctrl != 0 && focusToken != 0 {
+			_, _, _ = syscall.SyscallN(comSlot(ctrl, 16), ctrl, uintptr(focusToken)) // remove_GotFocus
 		}
 		comReleasePtr(wv19)
 		comReleasePtr(wv8)
@@ -855,6 +863,12 @@ func (h *webAppHost) close() {
 		if ctrl != 0 {
 			_, _, _ = syscall.SyscallN(comSlot(ctrl, 24), ctrl) // Close
 			comReleasePtr(ctrl)
+		}
+		if releaseNavCB != nil {
+			releaseNavCB()
+		}
+		if releaseFocusCB != nil {
+			releaseFocusCB()
 		}
 		if hwnd != 0 {
 			_, _, _ = procDestroyWindow.Call(hwnd)

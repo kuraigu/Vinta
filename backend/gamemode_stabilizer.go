@@ -184,8 +184,10 @@ func applyStabilizerPass(targetApps []string, useEco bool, useBelow bool) {
 		return
 	}
 
+	alivePIDs := make(map[uint32]struct{}, 128)
 	for {
 		pid := entry.ProcessID
+		alivePIDs[pid] = struct{}{}
 		exe := strings.ToLower(windows.UTF16ToString(entry.ExeFile[:]))
 		_, isTarget := targetSet[exe]
 		_, isBlocked := criticalSystemExes[exe]
@@ -199,6 +201,14 @@ func applyStabilizerPass(targetApps []string, useEco bool, useBelow bool) {
 			break
 		}
 	}
+
+	stabMu.Lock()
+	for pid := range stabSavedProcs {
+		if _, alive := alivePIDs[pid]; !alive {
+			delete(stabSavedProcs, pid)
+		}
+	}
+	stabMu.Unlock()
 }
 
 func applyStabilizerToPID(pid uint32, useEco bool, useBelow bool) {
