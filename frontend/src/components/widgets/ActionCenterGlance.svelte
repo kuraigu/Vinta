@@ -30,9 +30,7 @@
     type BatteryData,
     type IslandConfig
   } from '../../store'
-  import ActionCenterPage, {
-    config as actionCenterConfig
-  } from '../../pages/ActionCenterPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import {
     SetWifiEnabled,
     SetBluetoothEnabled,
@@ -57,7 +55,7 @@
   function handleOpenActionCenter() {
     if (!isActionCenterEnabled) return
     if (typeof navigate === 'function') {
-      navigate(ActionCenterPage, actionCenterConfig, true)
+      navigateToPageById('actioncenter', navigate, true)
     }
   }
 

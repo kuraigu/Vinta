@@ -26,9 +26,7 @@
     getWmoConditionKey,
     type WeatherData
   } from '../../services/weatherService'
-  import WeatherPage, {
-    config as weatherPageConfig
-  } from '../../pages/WeatherPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import WeatherAtmosphere from '../WeatherAtmosphere.svelte'
   import WeatherArt, {
     type WeatherConditionType
@@ -168,7 +166,7 @@
   function openWeatherPage() {
     if (!isWeatherEnabled) return
     if (navigate) {
-      navigate(WeatherPage, weatherPageConfig, true)
+      navigateToPageById('weather', navigate, true)
     }
   }
 

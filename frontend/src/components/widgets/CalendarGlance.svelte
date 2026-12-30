@@ -14,9 +14,7 @@
     type CalendarEvent
   } from '../../stores/calendarStore'
   import { expandEventOccurrences } from '../calendar/recurrenceEngine'
-  import CalendarPage, {
-    config as calendarConfig
-  } from '../../pages/CalendarPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import ScrollView from '../ScrollView.svelte'
   import BentoCard from '../BentoCard.svelte'
   import AgendaEventCard from '../AgendaEventCard.svelte'
@@ -67,7 +65,7 @@
     if (onOpenCalendar) {
       onOpenCalendar()
     } else if (navigate) {
-      navigate(CalendarPage, calendarConfig, true)
+      navigateToPageById('calendar', navigate, true)
     }
   }
 

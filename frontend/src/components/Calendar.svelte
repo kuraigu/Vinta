@@ -61,9 +61,7 @@
     type CalendarEvent,
     type RecurrenceRule
   } from '../stores/calendarStore'
-  import CalendarPage, {
-    config as calendarConfig
-  } from '../pages/CalendarPage.svelte'
+  import { navigateToPageById } from '../controllers/pageRegistry'
   import BentoCard from './BentoCard.svelte'
   import PageHeader from './PageHeader.svelte'
   import HeaderActionButton from './HeaderActionButton.svelte'
@@ -822,7 +820,7 @@
     if (onOpenCalendar) {
       onOpenCalendar()
     } else if (navigate) {
-      navigate(CalendarPage, calendarConfig, true)
+      navigateToPageById('calendar', navigate, true)
     }
   }
 

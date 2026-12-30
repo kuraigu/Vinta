@@ -15,14 +15,8 @@ import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
 import Notification, {
   config as notifConfig
 } from '../components/Notification.svelte'
-import NotesPage, { config as notesConfig } from '../pages/NotesPage.svelte'
-import CalculatorPage, {
-  config as calculatorConfig
-} from '../pages/CalculatorPage.svelte'
+import { navigateToPageById } from '../controllers/pageRegistry'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
-import CalendarPage, {
-  config as calendarConfig
-} from '../pages/CalendarPage.svelte'
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
@@ -117,12 +111,12 @@ export const AppControls = {
 
   goNotes: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
-    navigate(NotesPage, notesConfig, true)
+    navigateToPageById('notes', navigate, true)
   },
 
   goCalculator: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
-    navigate(CalculatorPage, calculatorConfig, true)
+    navigateToPageById('calculator', navigate, true)
   },
 
   goTimer: (navigate: NavFn, e?: Event) => {
@@ -137,7 +131,7 @@ export const AppControls = {
 
   goCalendar: (navigate: NavFn, e?: Event) => {
     if (e) e.stopPropagation()
-    navigate(CalendarPage, calendarConfig, true)
+    navigateToPageById('calendar', navigate, true)
   },
 
   goFileShelf: (navigate: NavFn, e?: Event) => {

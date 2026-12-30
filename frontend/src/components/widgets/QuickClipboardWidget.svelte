@@ -15,9 +15,7 @@
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
   import EmptyState from '../EmptyState.svelte'
-  import ClipboardPage, {
-    config as clipboardConfig
-  } from '../../pages/ClipboardPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import {
     clipboardStackStore,
     type ClipboardSnippet
@@ -106,7 +104,7 @@
 
   function handleOpenClipboard() {
     if (!canOpenPage || typeof navigate !== 'function') return
-    navigate(ClipboardPage, clipboardConfig, true)
+    navigateToPageById('clipboard', navigate, true)
   }
 
   function formatSnippetPreview(item: ClipboardSnippet): string {

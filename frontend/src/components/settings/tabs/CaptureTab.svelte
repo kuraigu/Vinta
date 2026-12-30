@@ -21,9 +21,7 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
-  import CapturePage, {
-    config as captureConfig
-  } from '../../../pages/CapturePage.svelte'
+  import { navigateToPageById } from '../../../controllers/pageRegistry'
   import { chooseCaptureSaveFolder } from '../../../stores/captureStore'
   import {
     captureAutoCopyStore,
@@ -49,7 +47,7 @@
       icon={Camera}
     >
       <SettingActionButton
-        onclick={() => navigate(CapturePage, captureConfig, true)}
+        onclick={() => navigateToPageById('capture', navigate, true)}
       >
         <ExternalLink size={12} strokeWidth={2.2} />
         <span>{$tStore('common.open')}</span>

@@ -35,9 +35,7 @@
     previewKeyboardSound,
     type KeyboardSoundpackInfo
   } from '../../../services/keyboardSoundService'
-  import KeyboardSoundsPage, {
-    config as keyboardSoundsConfig
-  } from '../../../pages/KeyboardSoundsPage.svelte'
+  import { navigateToPageById } from '../../../controllers/pageRegistry'
   import {
     defaultKeyboardSoundConfig,
     keyboardSoundConfigStore,
@@ -126,7 +124,7 @@
     >
       <SettingActionButton
         onclick={() =>
-          navigate(KeyboardSoundsPage, keyboardSoundsConfig, true)}
+          navigateToPageById('keyboardsounds', navigate, true)}
       >
         <ExternalLink size={12} strokeWidth={2.2} />
         <span>{$tStore('common.open')}</span>

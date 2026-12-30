@@ -39,9 +39,7 @@
     getWmoConditionKey,
     type WeatherData
   } from '../services/weatherService'
-  import WeatherPage, {
-    config as weatherPageConfig
-  } from '../pages/WeatherPage.svelte'
+  import { navigateToPageById } from '../controllers/pageRegistry'
   import BentoCard from './BentoCard.svelte'
   import RefreshButton from './RefreshButton.svelte'
   import ScrollView from './ScrollView.svelte'
@@ -322,7 +320,7 @@
   function openWeatherPage(e?: MouseEvent) {
     if (e) e.stopPropagation()
     if ($pageVisibilityStore.weather === false) return
-    navigate?.(WeatherPage, weatherPageConfig, true)
+    if (navigate) navigateToPageById('weather', navigate, true)
   }
 </script>
 

@@ -10,9 +10,7 @@
   import BentoCard from '../BentoCard.svelte'
   import EmptyState from '../EmptyState.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import HabitsPage, {
-    config as habitsConfig
-  } from '../../pages/HabitsPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import {
     habitsStore,
     habitsProgress,
@@ -91,7 +89,7 @@
   function handleQuickClick(e: MouseEvent, habit: HabitItem) {
     e.stopPropagation()
     if (habit.type === 'value') {
-      if (canOpen) navigate(HabitsPage, habitsConfig, true)
+      if (canOpen) navigateToPageById('habits', navigate, true)
       return
     }
     if (habit.type === 'checklist' && (habit.subtasks?.length ?? 0) > 0) {
@@ -118,7 +116,7 @@
     class="hb-glance-card"
     disabled={!canOpen}
     onclick={() => {
-      if (canOpen) navigate(HabitsPage, habitsConfig, true)
+      if (canOpen) navigateToPageById('habits', navigate, true)
     }}
   >
     <div class="glance-header">

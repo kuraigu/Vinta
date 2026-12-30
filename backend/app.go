@@ -489,10 +489,6 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 // Startup satisfies legacy startup calls if invoked.
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
-	go func() {
-		time.Sleep(2 * time.Second)
-		_, _ = a.GetInstalledWindowsApps(false)
-	}()
 }
 
 // Shutdown stops native background listeners.

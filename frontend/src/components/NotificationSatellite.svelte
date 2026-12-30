@@ -29,9 +29,7 @@
     requestNativeAppIcon
   } from '../services/iconService'
   import Notification, { config as notifConfig } from './Notification.svelte'
-  import ClipboardPage, {
-    config as clipboardConfig
-  } from '../pages/ClipboardPage.svelte'
+  import { navigateToPageById } from '../controllers/pageRegistry'
   import { tStore, type IslandConfig } from '../store'
   import type { FourPartGaps, FourPartRadii } from '../stores/satellites'
   import { swipe } from '../utils/useSwipe'
@@ -228,7 +226,7 @@
   function handleCircleClick() {
     if (isClipboardMode) {
       if (navigate && $pageVisibilityStore.clipboard !== false) {
-        navigate(ClipboardPage, clipboardConfig, true)
+        navigateToPageById('clipboard', navigate, true)
       }
       dismissSatelliteNotification()
       return
@@ -326,11 +324,38 @@
     {#if currentNotif}
       {#key currentNotif}
         <div class="satellite-arrival-pulse" aria-hidden="true"></div>
-        <div
+        <svg
           class="satellite-timer-ring"
-          style="animation-duration: {durationSeconds}s;"
+          viewBox="0 0 36 36"
+          width="36"
+          height="36"
           aria-hidden="true"
-        ></div>
+        >
+          <defs>
+            <linearGradient
+              id="vinta-satellite-ring-grad"
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="100%"
+            >
+              <stop offset="0%" class="ring-stop-glow" />
+              <stop offset="65%" class="ring-stop-accent" />
+              <stop offset="100%" class="ring-stop-glow" />
+            </linearGradient>
+          </defs>
+          <circle
+            class="satellite-timer-ring-track"
+            cx="18"
+            cy="18"
+            r="16.75"
+            fill="none"
+            stroke="url(#vinta-satellite-ring-grad)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            style="animation-duration: {durationSeconds}s;"
+          />
+        </svg>
       {/key}
     {/if}
 
