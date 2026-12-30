@@ -127,8 +127,21 @@ const THEMES: Record<string, WeatherTheme> = {
   }
 }
 
+const MAX_WEATHER_CACHE = 24
 const memoryCache = new Map<string, WeatherData>()
 const inflightRequests = new Map<string, Promise<WeatherData | null>>()
+
+function setWeatherMemoryCache(key: string, data: WeatherData): void {
+  if (memoryCache.has(key)) {
+    memoryCache.delete(key)
+  }
+  memoryCache.set(key, data)
+  while (memoryCache.size > MAX_WEATHER_CACHE) {
+    const oldest = memoryCache.keys().next().value
+    if (!oldest) break
+    memoryCache.delete(oldest)
+  }
+}
 
 type WeatherCacheListener = (cacheKey: string, data: WeatherData) => void
 const cacheListeners = new Set<WeatherCacheListener>()
@@ -203,7 +216,7 @@ export function getCachedWeatherData(
     const raw = localStorage.getItem(key)
     if (!raw) return null
     const parsed = hydrateWeather(JSON.parse(raw) as WeatherData)
-    memoryCache.set(key, parsed)
+    setWeatherMemoryCache(key, parsed)
 
     if (allowExpired || Date.now() - parsed.lastUpdated <= CACHE_TTL) {
       return { ...parsed, isCached: true }
@@ -308,7 +321,7 @@ async function readDiskWeatherCache(
     const raw = await GetWidgetCache(cacheKey)
     if (!raw) return null
     const parsed = hydrateWeather(JSON.parse(raw) as WeatherData)
-    memoryCache.set(cacheKey, parsed)
+    setWeatherMemoryCache(cacheKey, parsed)
     return parsed
   } catch {
     return null
@@ -430,7 +443,7 @@ export async function fetchWeatherData(
         lastUpdated: Date.now()
       }
 
-      memoryCache.set(cacheKey, freshData)
+      setWeatherMemoryCache(cacheKey, freshData)
       try {
         localStorage.setItem(cacheKey, JSON.stringify(freshData))
       } catch {

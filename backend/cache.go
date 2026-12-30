@@ -4,12 +4,15 @@ package backend
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+const maxCachedIconBytes = 2 * 1024 * 1024
 
 // Cache provides a local file caching mechanism for remote resources.
 type Cache struct {
@@ -36,14 +39,30 @@ func downloadFile(url, targetPath string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	out, err := os.Create(targetPath)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("unexpected status %d downloading %s", resp.StatusCode, url)
+	}
+
+	tmpPath := targetPath + ".tmp"
+	out, err := os.Create(tmpPath)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = out.Close() }()
-
-	_, err = io.Copy(out, resp.Body)
-	return err
+	_, copyErr := io.Copy(out, io.LimitReader(resp.Body, maxCachedIconBytes))
+	closeErr := out.Close()
+	if copyErr != nil {
+		_ = os.Remove(tmpPath)
+		return copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(tmpPath)
+		return closeErr
+	}
+	if err := os.Rename(tmpPath, targetPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	return nil
 }
 
 // CacheIcons takes a list of URLs, downloads missing ones, and returns a map of URL to a local custom URI.
