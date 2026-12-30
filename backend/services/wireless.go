@@ -2,9 +2,11 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"os/exec"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -171,7 +173,9 @@ func SetWifiEnabled(enabled bool) bool {
 	} else {
 		action = "disable"
 	}
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Wireless|Wi-Fi|802.11|WLAN' -or $_.Name -match 'Wi-Fi|Wireless' } | "+action+"-NetAdapter -Confirm:$false")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "Get-NetAdapter | Where-Object { $_.InterfaceDescription -match 'Wireless|Wi-Fi|802.11|WLAN' -or $_.Name -match 'Wi-Fi|Wireless' } | "+action+"-NetAdapter -Confirm:$false")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	_ = cmd.Run()
 	return true
