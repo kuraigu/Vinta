@@ -60,8 +60,17 @@ const MAX_BODY_LEN = 4000
 const MAX_EXTRA_LEN = 4000
 const MAX_DIAGNOSTICS_LEN = 8192
 const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024
+const DAILY_IP_FEEDBACK_LIMIT = 15
 const DAILY_INSTALL_FEEDBACK_LIMIT = 5
 const DAILY_GLOBAL_FEEDBACK_LIMIT = 100
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
 
 function utcDateDaysAgo(days: number): string {
   const d = new Date()
@@ -230,7 +239,13 @@ async function handleReleaseByTag(
   ctx: ExecutionContext,
   rawTag: string
 ): Promise<Response> {
-  const tag = decodeURIComponent(rawTag).trim()
+  let decodedTag = ''
+  try {
+    decodedTag = decodeURIComponent(rawTag).trim()
+  } catch {
+    return jsonResponse({ error: 'Invalid release tag' }, 400)
+  }
+  const tag = decodedTag
   if (!TAG_RE.test(tag)) {
     return jsonResponse({ error: 'Invalid release tag' }, 400)
   }
@@ -559,9 +574,16 @@ function buildFeedbackIssueDraftUrl(
   let body = sections.join('\n\n')
   let candidate = `${base}${new URLSearchParams({ labels, title, body }).toString()}`
   if (candidate.length > 980) {
-    const allowed = Math.max(80, body.length - (candidate.length - 940))
-    body = `${body.slice(0, allowed)}...\n\n(Truncated. Check D1 #${feedbackId} for full text.)`
-    candidate = `${base}${new URLSearchParams({ labels, title, body }).toString()}`
+    const suffix = `\n\n(Truncated. Check D1 #${feedbackId} for full text.)`
+    let limit = Math.min(body.length, 400)
+    while (limit >= 0) {
+      const nextBody = limit > 0 ? `${body.slice(0, limit)}...${suffix}` : suffix.trim()
+      candidate = `${base}${new URLSearchParams({ labels, title, body: nextBody }).toString()}`
+      if (candidate.length <= 980 || limit === 0) {
+        break
+      }
+      limit = Math.max(0, limit - Math.max(20, Math.ceil((candidate.length - 960) / 3)))
+    }
   }
   return candidate
 }
@@ -639,13 +661,19 @@ async function notifyDiscordFeedback(
   }
 
   try {
-    await fetch(webhookUrl, {
+    const res = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload)
     })
-  } catch {
-    // Non-fatal: feedback is already persisted in D1.
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      console.error(
+        `Discord feedback webhook failed: ${res.status} ${errText.slice(0, 200)}`
+      )
+    }
+  } catch (err) {
+    console.error('Discord feedback webhook error:', err)
   }
 }
 
@@ -669,17 +697,21 @@ async function handleSubmitFeedback(
   const today = utcDateDaysAgo(0)
   const yesterday = utcDateDaysAgo(1)
 
-  const globalAllowed = await checkAndIncrementRateLimit(
-    env,
-    `global:${today}`,
-    today,
-    DAILY_GLOBAL_FEEDBACK_LIMIT
-  )
-  if (!globalAllowed) {
-    return jsonResponse(
-      { error: 'Daily feedback limit reached. Please try again tomorrow.' },
-      429
+  const clientIp = (request.headers.get('CF-Connecting-IP') || '').trim()
+  if (clientIp) {
+    const ipHash = (await sha256Hex(`${clientIp}:${today}`)).slice(0, 24)
+    const ipAllowed = await checkAndIncrementRateLimit(
+      env,
+      `ip:${ipHash}:${today}`,
+      today,
+      DAILY_IP_FEEDBACK_LIMIT
     )
+    if (!ipAllowed) {
+      return jsonResponse(
+        { error: 'Too many submissions today. Please try again tomorrow.' },
+        429
+      )
+    }
   }
 
   if (parsed.installId) {
@@ -709,6 +741,19 @@ async function handleSubmitFeedback(
     return jsonResponse(
       { error: 'Duplicate feedback already received recently.' },
       409
+    )
+  }
+
+  const globalAllowed = await checkAndIncrementRateLimit(
+    env,
+    `global:${today}`,
+    today,
+    DAILY_GLOBAL_FEEDBACK_LIMIT
+  )
+  if (!globalAllowed) {
+    return jsonResponse(
+      { error: 'Daily feedback limit reached. Please try again tomorrow.' },
+      429
     )
   }
 
