@@ -46,7 +46,8 @@
   import {
     DYNAMIC_DOCK_PAGE_LIST,
     PAGE_ID_BY_COMPONENT,
-    PAGE_META_BY_ID
+    PAGE_META_BY_ID,
+    navigateToPageById
   } from '../controllers/pageRegistry'
   import {
     closeSplit,
@@ -190,14 +191,14 @@
         id: def.id,
         tooltip: $tStore(def.labelKey),
         icon: def.icon,
-        active: activePage === def.page,
+        active: activePageId === def.id,
         badge: getDynamicBadge(def.id),
         group: 'pinned',
         pinKey: def.pinKey,
         visibilityKey: def.visibilityKey,
         onclick: (e: MouseEvent) => {
           e.stopPropagation()
-          navigate(def.page, def.config, true)
+          navigateToPageById(def.id, navigate, true)
         }
       })
     }
@@ -224,7 +225,7 @@
         continue
       }
       const isVisible =
-        activePage === def.page ||
+        activePageId === def.id ||
         backTargetId === def.id ||
         hasExtraDynamicActivity(def.id)
       if (!isVisible) continue
@@ -232,14 +233,14 @@
         id: `${def.id}-dynamic`,
         tooltip: $tStore(def.labelKey),
         icon: def.icon,
-        active: activePage === def.page,
+        active: activePageId === def.id,
         badge: getDynamicBadge(def.id),
         group: 'dynamic',
         pinKey: def.pinKey,
         visibilityKey: def.visibilityKey,
         onclick: (e: MouseEvent) => {
           e.stopPropagation()
-          navigate(def.page, def.config, true)
+          navigateToPageById(def.id, navigate, true)
         }
       })
     }
@@ -334,7 +335,7 @@
     e.stopPropagation()
     if (!splitPrimaryMeta || !splitSecondaryMeta) return
     openSplit(splitSecondaryMeta.id, splitPrimaryMeta.id)
-    navigate(splitPrimaryMeta.page, splitPrimaryMeta.config, true)
+    navigateToPageById(splitPrimaryMeta.id, navigate, true)
   }
 
   const partitionedMiddle = $derived.by(() => {
@@ -769,7 +770,7 @@
                     const nextMeta = PAGE_META_BY_ID.get(splitSecondaryMeta.id)
                     if (nextMeta) {
                       openSplit(activePageId, nextMeta.id)
-                      navigate(nextMeta.page, nextMeta.config, true)
+                      navigateToPageById(nextMeta.id, navigate, true)
                     }
                   }}
                 >
@@ -811,7 +812,7 @@
                         e.stopPropagation()
                         splitMenuOpen = false
                         openSplit(rightMeta.id, leftMeta.id)
-                        navigate(leftMeta.page, leftMeta.config, true)
+                        navigateToPageById(leftMeta.id, navigate, true)
                       }}
                     >
                       <Columns2 width={14} height={14} />

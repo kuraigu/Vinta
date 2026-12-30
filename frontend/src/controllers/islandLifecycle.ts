@@ -38,7 +38,7 @@ import {
   createWindowKeydownHandler,
   disableBrowserShortcuts
 } from './islandShortcuts'
-import { PAGE_MAPPINGS } from './pageRegistry'
+import { loadPageEntry } from './pageRegistry'
 
 export interface IslandLifecycleContext {
   bounds: WindowBoundsManager
@@ -475,9 +475,12 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
       if (typeof parsed.pinned === 'boolean') {
         devPinnedStore.set(parsed.pinned)
       }
-      if (parsed.mode && PAGE_MAPPINGS[parsed.mode]) {
-        const match = PAGE_MAPPINGS[parsed.mode]
-        ctx.navigateTo(match.page, match.config, Boolean(parsed.expand))
+      if (parsed.mode) {
+        void loadPageEntry(parsed.mode).then((match) => {
+          if (match) {
+            ctx.navigateTo(match.page, match.config, Boolean(parsed.expand))
+          }
+        })
       }
     }
   } catch {}
