@@ -19,9 +19,7 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
-  import WeatherPage, {
-    config as weatherConfig
-  } from '../../../pages/WeatherPage.svelte'
+  import { navigateToPageById } from '../../../controllers/pageRegistry'
   import {
     weatherLocationStore,
     weatherUnitStore,
@@ -197,7 +195,7 @@
       icon={CloudSun}
     >
       <SettingActionButton
-        onclick={() => navigate(WeatherPage, weatherConfig, true)}
+        onclick={() => navigateToPageById('weather', navigate, true)}
       >
         <ExternalLink size={12} strokeWidth={2.2} />
         <span>{$tStore('common.open')}</span>

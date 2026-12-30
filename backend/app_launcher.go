@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -467,6 +468,7 @@ func (a *App) triggerBackgroundAppsRefresh(
 				emitFn(cloneWindowsAppItems(fresh))
 			}
 		}
+		debug.FreeOSMemory()
 	}()
 }
 
@@ -561,7 +563,13 @@ func (a *App) prewarmDesktopAppsCacheWith(
 		if updatedAt > 0 && time.Since(time.Unix(updatedAt, 0)) < freshCacheTTL {
 			return
 		}
-		a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
+		// Defer stale/missing PowerShell app scanning so it does not compete with cold-start rendering.
+		time.AfterFunc(15*time.Second, func() {
+			if a.stopCtx != nil && a.stopCtx.Err() != nil {
+				return
+			}
+			a.triggerBackgroundAppsRefresh(cachePath, scanFn, emitFn)
+		})
 	}()
 }
 

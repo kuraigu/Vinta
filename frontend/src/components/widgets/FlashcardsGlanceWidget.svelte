@@ -10,9 +10,7 @@
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import FlashcardsPage, {
-    config as flashcardsConfig
-  } from '../../pages/FlashcardsPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import {
     dueFlashcardsCount,
     flashcardsStore,
@@ -91,7 +89,7 @@
     class="fc-glance-card"
     disabled={!canOpen}
     onclick={() => {
-      if (canOpen) navigate(FlashcardsPage, flashcardsConfig, true)
+      if (canOpen) navigateToPageById('flashcards', navigate, true)
     }}
   >
     <div class="glance-header">

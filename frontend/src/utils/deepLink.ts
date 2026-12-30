@@ -9,9 +9,7 @@ import SettingsPage, {
   config as settingsConfig
 } from '../pages/SettingsPage.svelte'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
-import AudioMixerPage, {
-  config as audioMixerConfig
-} from '../pages/AudioMixerPage.svelte'
+import { loadPageEntry } from '../controllers/pageRegistry'
 import {
   audioMixerActiveTabStore,
   type AudioMixerTab
@@ -201,7 +199,9 @@ export function navigateToTarget(
       ? (rawSub as AudioMixerTab)
       : 'devices'
     audioMixerActiveTabStore.set(nextTab)
-    ctx.openWorkspace(AudioMixerPage, audioMixerConfig)
+    void loadPageEntry('audiomixer').then((entry) => {
+      if (entry) ctx.openWorkspace(entry.page, entry.config)
+    })
     return
   }
 

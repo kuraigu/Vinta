@@ -7,7 +7,7 @@ import { get } from 'svelte/store'
 import { Events } from '$lib/events'
 import { FocusWindow } from '../../bindings/Vinta/backend/app.js'
 import HomePage from '../pages/HomePage.svelte'
-import NotesPage, { config as notesConfig } from '../pages/NotesPage.svelte'
+import { navigateToPageById, PAGE_ID_BY_COMPONENT } from './pageRegistry'
 import {
   activeOverlayStore,
   activePageIdStore,
@@ -22,7 +22,6 @@ import {
 } from '../store'
 import { getFallbackPage } from '../utils/navigation'
 import { getFocusableElements, getTopDialogEntry } from '../utils/dialogStack'
-import { PAGE_ID_BY_COMPONENT } from './pageRegistry'
 
 export interface IslandHotkeyContext {
   getActivePage: () => Component
@@ -248,14 +247,14 @@ export function createIslandHotkeyHandlers(ctx: IslandHotkeyContext) {
       return
     }
     if (
-      ctx.getActivePage() === NotesPage &&
+      PAGE_ID_BY_COMPONENT.get(ctx.getActivePage()) === 'notes' &&
       ctx.getExpanded() &&
       !ctx.getIsHidden()
     ) {
       const fallback = getFallbackPage()
       ctx.navigateTo(fallback.page as Component, fallback.config, false)
     } else {
-      ctx.navigateTo(NotesPage, notesConfig, true)
+      navigateToPageById('notes', ctx.navigateTo, true)
       FocusWindow().catch(() => {})
     }
   }

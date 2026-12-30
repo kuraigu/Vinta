@@ -11,9 +11,7 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
-  import ClipboardPage, {
-    config as clipboardConfig
-  } from '../../../pages/ClipboardPage.svelte'
+  import { navigateToPageById } from '../../../controllers/pageRegistry'
   import {
     clipboardStackStore,
     clipboardAutoCaptureStore,
@@ -40,7 +38,7 @@
       icon={Clipboard}
     >
       <SettingActionButton
-        onclick={() => navigate(ClipboardPage, clipboardConfig, true)}
+        onclick={() => navigateToPageById('clipboard', navigate, true)}
       >
         <ExternalLink size={12} strokeWidth={2.2} />
         <span>{$tStore('common.open')}</span>

@@ -12,9 +12,7 @@
   import BentoCard from '../BentoCard.svelte'
   import EmptyState from '../EmptyState.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import NotesPage, {
-    config as notesConfig
-  } from '../../pages/NotesPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import { ListNotes, ReadNote } from '../../../bindings/Vinta/backend/app.js'
   import {
     pinnedHomeNoteFileStore,
@@ -153,7 +151,7 @@
     class="pn-glance-card"
     disabled={!canOpen}
     onclick={() => {
-      if (canOpen) navigate(NotesPage, notesConfig, true)
+      if (canOpen) navigateToPageById('notes', navigate, true)
     }}
   >
     <div class="glance-header">

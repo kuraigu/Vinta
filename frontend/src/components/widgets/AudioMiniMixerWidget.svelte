@@ -16,9 +16,7 @@
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import AudioMixerPage, {
-    config as audioMixerConfig
-  } from '../../pages/AudioMixerPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageRegistry'
   import {
     audioSessionsStore,
     masterMuteStore,
@@ -88,7 +86,7 @@
 
   function handleOpenMixer() {
     if (!canOpenPage || typeof navigate !== 'function') return
-    navigate(AudioMixerPage, audioMixerConfig, true)
+    navigateToPageById('audiomixer', navigate, true)
   }
 </script>
 
