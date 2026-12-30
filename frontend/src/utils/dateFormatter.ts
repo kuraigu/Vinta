@@ -156,6 +156,7 @@ export function formatUserDate(
   }
 }
 
+const MAX_DATE_FORMAT_CACHE = 48
 const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
 
 /**
@@ -171,9 +172,17 @@ export function getCachedDateTimeFormat(
 ): Intl.DateTimeFormat {
   const key = `${locale}:${options ? JSON.stringify(options) : ''}`
   let fmt = dateTimeFormatCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options)
+  if (fmt) {
+    dateTimeFormatCache.delete(key)
     dateTimeFormatCache.set(key, fmt)
+    return fmt
+  }
+  fmt = new Intl.DateTimeFormat(locale, options)
+  dateTimeFormatCache.set(key, fmt)
+  while (dateTimeFormatCache.size > MAX_DATE_FORMAT_CACHE) {
+    const oldest = dateTimeFormatCache.keys().next().value
+    if (!oldest) break
+    dateTimeFormatCache.delete(oldest)
   }
   return fmt
 }

@@ -231,6 +231,10 @@ func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatu
 		githubDeviceCancelMu.Unlock()
 	}()
 
+	pollDelay := time.Duration(interval) * time.Second
+	timer := time.NewTimer(pollDelay)
+	defer timer.Stop()
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -238,8 +242,9 @@ func (a *App) PollGitHubDeviceFlow(deviceCode string, interval int) (GitHubStatu
 				return a.GetGitHubStatus(), fmt.Errorf("github device sign-in cancelled")
 			}
 			return a.GetGitHubStatus(), fmt.Errorf("github device sign-in timed out")
-		case <-time.After(time.Duration(interval) * time.Second):
+		case <-timer.C:
 		}
+		timer.Reset(pollDelay)
 
 		form := url.Values{}
 		form.Set("client_id", clientID)
@@ -480,7 +485,7 @@ func (a *App) fetchGitHubDashboardForUser(ctx context.Context, token, username, 
 		},
 	}
 	gqlBytes, _ := json.Marshal(gqlQuery)
-	gqlCacheKey := fmt.Sprintf("gh_contrib_%s_%s", username, todayDate)
+	gqlCacheKey := fmt.Sprintf("gh_contrib_%s", username)
 	if body, gqlErr := cachedHTTPDo(ctx, gqlCacheKey, 10*time.Minute, forceRefresh, func(c context.Context) (*http.Request, error) {
 		req, reqErr := http.NewRequestWithContext(c, http.MethodPost, githubGraphQLURL, bytes.NewReader(gqlBytes))
 		if reqErr != nil {

@@ -2,13 +2,17 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
+
+const brightnessPowerShellTimeout = 5 * time.Second
 
 var (
 	brightnessMu      sync.Mutex
@@ -26,7 +30,10 @@ type DisplayBrightnessStatus struct {
 // GetDisplayBrightness reads the current monitor brightness level via Windows WMI.
 // Returns Supported: false cleanly on desktop monitors that do not expose WmiMonitorBrightness.
 func GetDisplayBrightness() DisplayBrightnessStatus {
-	cmd := exec.Command(
+	ctx, cancel := context.WithTimeout(context.Background(), brightnessPowerShellTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(
+		ctx,
 		"powershell",
 		"-NoProfile",
 		"-NonInteractive",
@@ -59,7 +66,9 @@ func applyDisplayBrightness(level int) bool {
 		"$m = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1; if ($null -eq $m) { exit 1 }; Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = %d } | Out-Null",
 		level,
 	)
-	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
+	ctx, cancel := context.WithTimeout(context.Background(), brightnessPowerShellTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Run() == nil
 }

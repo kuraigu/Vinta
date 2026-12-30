@@ -31,6 +31,7 @@ export function registerFullscreenEvents(
   callbacks: FullscreenEventCallbacks
 ): void {
   // Track last auto-hide notification timestamp per application to prevent spamming
+  const MAX_AUTOHIDE_NOTIF_APPS = 64
   const lastAutoHideNotifPerApp = new Map<string, number>()
   const AUTO_HIDE_NOTIF_COOLDOWN_MS = 5 * 60 * 1000 // 5 minutes
 
@@ -67,7 +68,20 @@ export function registerFullscreenEvents(
       !wasHiddenBeforeGameMode &&
       now - lastSent >= AUTO_HIDE_NOTIF_COOLDOWN_MS
     ) {
+      lastAutoHideNotifPerApp.delete(targetAppName)
       lastAutoHideNotifPerApp.set(targetAppName, now)
+      if (lastAutoHideNotifPerApp.size > MAX_AUTOHIDE_NOTIF_APPS) {
+        for (const [k, ts] of lastAutoHideNotifPerApp) {
+          if (now - ts >= AUTO_HIDE_NOTIF_COOLDOWN_MS) {
+            lastAutoHideNotifPerApp.delete(k)
+          }
+        }
+        while (lastAutoHideNotifPerApp.size > MAX_AUTOHIDE_NOTIF_APPS) {
+          const oldest = lastAutoHideNotifPerApp.keys().next().value
+          if (!oldest) break
+          lastAutoHideNotifPerApp.delete(oldest)
+        }
+      }
       void notifyAutoHidden({ appName, exeName, exePath, reason })
     }
   })

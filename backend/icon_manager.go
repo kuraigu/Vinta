@@ -2,6 +2,7 @@
 package backend
 
 import (
+	"container/list"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -18,8 +19,21 @@ import (
 	"Vinta/backend/services"
 )
 
+const (
+	maxIconMemoryEntries = 256
+	iconNegativeTTL      = 5 * time.Minute
+)
+
+type iconCacheEntry struct {
+	key       string
+	val       string
+	expiresAt time.Time
+}
+
 var (
-	iconMemoryCache sync.Map
+	iconCacheMu     sync.Mutex
+	iconCacheList   = list.New()
+	iconCacheMap    = make(map[string]*list.Element)
 	iconFlightGroup sync.Map
 )
 
@@ -28,12 +42,60 @@ type iconFlightCall struct {
 	val string
 }
 
+func getIconMemory(key string) (string, bool) {
+	iconCacheMu.Lock()
+	defer iconCacheMu.Unlock()
+	elem, ok := iconCacheMap[key]
+	if !ok {
+		return "", false
+	}
+	entry := elem.Value.(*iconCacheEntry)
+	if !entry.expiresAt.IsZero() && time.Now().After(entry.expiresAt) {
+		iconCacheList.Remove(elem)
+		delete(iconCacheMap, key)
+		return "", false
+	}
+	iconCacheList.MoveToFront(elem)
+	return entry.val, true
+}
+
+func setIconMemory(key, val string, ttl time.Duration) {
+	iconCacheMu.Lock()
+	defer iconCacheMu.Unlock()
+	var expiresAt time.Time
+	if ttl > 0 {
+		expiresAt = time.Now().Add(ttl)
+	}
+	if elem, ok := iconCacheMap[key]; ok {
+		entry := elem.Value.(*iconCacheEntry)
+		entry.val = val
+		entry.expiresAt = expiresAt
+		iconCacheList.MoveToFront(elem)
+		return
+	}
+	elem := iconCacheList.PushFront(&iconCacheEntry{
+		key:       key,
+		val:       val,
+		expiresAt: expiresAt,
+	})
+	iconCacheMap[key] = elem
+	for iconCacheList.Len() > maxIconMemoryEntries {
+		back := iconCacheList.Back()
+		if back == nil {
+			break
+		}
+		old := back.Value.(*iconCacheEntry)
+		iconCacheList.Remove(back)
+		delete(iconCacheMap, old.key)
+	}
+}
+
 // FlushIconMemoryCache clears the in-memory icon cache map.
 func FlushIconMemoryCache() {
-	iconMemoryCache.Range(func(key, _ any) bool {
-		iconMemoryCache.Delete(key)
-		return true
-	})
+	iconCacheMu.Lock()
+	iconCacheList.Init()
+	iconCacheMap = make(map[string]*list.Element)
+	iconCacheMu.Unlock()
 }
 
 func getIconCacheDir() string {
@@ -234,15 +296,15 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 
 	hashKey := computeIconHashKey(sApp, sAumid)
 
-	// 1. Check in-memory cache
-	if val, ok := iconMemoryCache.Load(hashKey); ok {
-		if str, ok := val.(string); ok {
-			return str
-		}
+	// 1. Check in-memory LRU cache (includes short-lived negative entries)
+	if val, ok := getIconMemory(hashKey); ok {
+		return val
 	}
 
 	// 2. Request deduplication (singleflight) to prevent concurrent extractions of the same app
-	callInterface, loaded := iconFlightGroup.LoadOrStore(hashKey, &iconFlightCall{})
+	newCall := &iconFlightCall{}
+	newCall.wg.Add(1)
+	callInterface, loaded := iconFlightGroup.LoadOrStore(hashKey, newCall)
 	call := callInterface.(*iconFlightCall)
 
 	if loaded {
@@ -250,7 +312,6 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 		return call.val
 	}
 
-	call.wg.Add(1)
 	defer func() {
 		iconFlightGroup.Delete(hashKey)
 		call.wg.Done()
@@ -263,7 +324,7 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 	if info, err := os.Stat(filePath); err == nil && info.Size() > 0 {
 		if data, err := os.ReadFile(filePath); err == nil && len(data) > 0 {
 			uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
-			iconMemoryCache.Store(hashKey, uri)
+			setIconMemory(hashKey, uri, 0)
 			call.val = uri
 			return uri
 		}
@@ -282,7 +343,7 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 			normalizeIconFile(filePath)
 			if data, err := os.ReadFile(filePath); err == nil && len(data) > 0 {
 				uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
-				iconMemoryCache.Store(hashKey, uri)
+				setIconMemory(hashKey, uri, 0)
 				call.val = uri
 				return uri
 			}
@@ -291,7 +352,8 @@ func (a *App) ResolveNativeAppIcon(sourceApp, aumid string) string {
 		// Extraction timed out; degrade gracefully
 	}
 
-	// Degrade gracefully without permanently poisoning memory cache
+	// Cache negative result briefly to avoid thrashing C++/WinRT on missing icons
+	setIconMemory(hashKey, "", iconNegativeTTL)
 	call.val = ""
 	return ""
 }

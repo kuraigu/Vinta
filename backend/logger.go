@@ -10,10 +10,26 @@ import (
 	"time"
 )
 
+const (
+	maxCrashLogBytes int64 = 2 * 1024 * 1024
+	maxDebugLogBytes int64 = 5 * 1024 * 1024
+)
+
 var (
 	appDataDirOnce sync.Once
 	baseAppDataDir string
+	loggerMu       sync.Mutex
 )
+
+func rotateLogIfNeeded(logPath string, maxBytes int64) {
+	info, err := os.Stat(logPath)
+	if err != nil || info.Size() < maxBytes {
+		return
+	}
+	backupPath := logPath + ".1"
+	_ = os.Remove(backupPath)
+	_ = os.Rename(logPath, backupPath)
+}
 
 // GetAppDataDir returns the persistent root directory for Vinta under APPDATA.
 // Uses %APPDATA%/FreeMatrix Studios/Vinta without hardcoding user paths.
@@ -51,7 +67,11 @@ func GetDebugLogPath() string {
 
 // LogCrash records any runtime error or panic stack trace to crash.log regardless of debug settings.
 func LogCrash(err interface{}, stackTrace string) {
+	loggerMu.Lock()
+	defer loggerMu.Unlock()
+
 	logPath := GetCrashLogPath()
+	rotateLogIfNeeded(logPath, maxCrashLogBytes)
 	f, fileErr := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if fileErr != nil {
 		return
@@ -74,7 +94,11 @@ func SetupPanicRecovery() {
 
 // LogDebug appends debug info to vinta_debug.log inside the debug directory.
 func LogDebug(msg string) {
+	loggerMu.Lock()
+	defer loggerMu.Unlock()
+
 	logPath := GetDebugLogPath()
+	rotateLogIfNeeded(logPath, maxDebugLogBytes)
 	f, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return
