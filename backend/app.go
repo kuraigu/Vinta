@@ -474,6 +474,14 @@ func (a *App) Setup(wailsApp *application.App, win *application.WebviewWindow) {
 	}
 
 	a.PrewarmDesktopAppsCache()
+
+	// Trim WebView2 and Go working-set pages once cold-start rendering has settled.
+	time.AfterFunc(12*time.Second, func() {
+		if a.stopCtx != nil && a.stopCtx.Err() != nil {
+			return
+		}
+		a.TrimMemory()
+	})
 }
 
 // Startup satisfies legacy startup calls if invoked.
