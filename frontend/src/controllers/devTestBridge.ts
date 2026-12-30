@@ -5,7 +5,7 @@ import {
   SaveNotifications,
   SendMediaControl
 } from '../../bindings/Vinta/backend/app.js'
-import { PAGE_MAPPINGS } from './pageRegistry'
+import { loadPageEntry } from './pageRegistry'
 import { getFallbackPage } from '../utils/navigation'
 import { refreshStylesheetsAndTheme } from '../themes/engine'
 import {
@@ -104,12 +104,13 @@ export function registerDevTestBridge(ctx: DevTestBridgeContext): void {
       return
     }
 
-    const match = PAGE_MAPPINGS[data.mode]
-    if (match) {
-      hasCompletedOnboardingStore.set(true)
-      devPinnedStore.set(true)
-      ctx.navigateTo(match.page, match.config, expand)
-    }
+    void loadPageEntry(data.mode).then((match) => {
+      if (match) {
+        hasCompletedOnboardingStore.set(true)
+        devPinnedStore.set(true)
+        ctx.navigateTo(match.page, match.config, expand)
+      }
+    })
   })
 
   Events.On('devtest-pin', (ev) => {

@@ -34,7 +34,9 @@
   import {
     PAGE_MAPPINGS,
     PAGE_ID_BY_COMPONENT,
-    PAGE_VISIBILITY_KEY_BY_COMPONENT
+    PAGE_VISIBILITY_KEY_BY_COMPONENT,
+    loadPageEntry,
+    pageRegistryRevision
   } from './controllers/pageRegistry'
   import { mountIslandLifecycle } from './controllers/islandLifecycle'
   import { createNotificationPopupController } from './controllers/notificationPopup'
@@ -491,6 +493,7 @@
   )
 
   let activeSplitSecondaryEntry = $derived.by(() => {
+    void $pageRegistryRevision
     const splitId = $splitSecondaryPageIdStore
     if (!expanded || isHidden || $activeOverlayStore !== null || !splitId) {
       return undefined
@@ -508,6 +511,17 @@
     }
     return entry
   })
+
+  function ensureSplitSecondaryLoaded() {
+    const splitId = $splitSecondaryPageIdStore
+    if (!expanded || isHidden || $activeOverlayStore !== null || !splitId) {
+      return
+    }
+    if (!PAGE_MAPPINGS[splitId]) {
+      void loadPageEntry(splitId)
+    }
+  }
+  $effect(ensureSplitSecondaryLoaded)
 
   let webAppExpandedBounds = $derived.by(() => {
     const preset =
@@ -839,6 +853,7 @@
           (hasMinimalUpdateIndicator ? MINIMAL_UPDATE_INDICATOR_W : 0)
 
     const splitSecondaryId = $splitSecondaryPageIdStore
+    void $pageRegistryRevision
     const splitSecondaryEntry =
       !isHid && isExp && $activeOverlayStore === null && splitSecondaryId
         ? PAGE_MAPPINGS[splitSecondaryId]

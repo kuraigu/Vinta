@@ -19,8 +19,8 @@
   import { Events } from '$lib/events'
   import {
     PAGE_ID_BY_COMPONENT,
-    PAGE_MAPPINGS,
-    PAGE_META_BY_ID
+    PAGE_META_BY_ID,
+    navigateToPageById
   } from '../controllers/pageRegistry'
   import {
     closeSplit,
@@ -507,11 +507,9 @@
       ? PAGE_ID_BY_COMPONENT.get(activePage)
       : undefined
     const secondaryId = $splitSecondaryPageIdStore
-    if (!currentPrimaryId || !secondaryId) return
-    const nextPrimary = PAGE_MAPPINGS[secondaryId]
-    if (!nextPrimary) return
+    if (!currentPrimaryId || !secondaryId || !navigate) return
     openSplit(currentPrimaryId, secondaryId)
-    navigate?.(nextPrimary.page, nextPrimary.config, true)
+    navigateToPageById(secondaryId, navigate, true)
   }
 
   let activePrimaryId = $derived(

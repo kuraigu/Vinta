@@ -1,8 +1,9 @@
 /**
- * @fileoverview Centralized page component mappings, IDs, and visibility keys for App.svelte.
+ * @fileoverview Centralized page component mappings, IDs, lazy loaders, and visibility keys for App.svelte.
  */
 
 import type { Component } from 'svelte'
+import { writable } from 'svelte/store'
 import Bell from '~icons/fluent/alert-24-filled'
 import Calculator from '~icons/fluent/calculator-24-filled'
 import Eyedropper from '~icons/fluent/eyedropper-24-filled'
@@ -29,100 +30,98 @@ import Notification, {
 } from '../components/Notification.svelte'
 import HomePage, { config as homeConfig } from '../pages/HomePage.svelte'
 import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
-import NotesPage, { config as notesConfig } from '../pages/NotesPage.svelte'
 import SettingsPage, {
   config as settingsConfig
 } from '../pages/SettingsPage.svelte'
-import CalculatorPage, {
-  config as calcConfig
-} from '../pages/CalculatorPage.svelte'
-import ColorPickerPage, {
-  config as colorPickerConfig
-} from '../pages/ColorPickerPage.svelte'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
-import CalendarPage, {
-  config as calendarConfig
-} from '../pages/CalendarPage.svelte'
-import WeatherPage, {
-  config as weatherConfig
-} from '../pages/WeatherPage.svelte'
 import FileShelfPage, {
   config as fileShelfConfig
 } from '../pages/FileShelfPage.svelte'
-import ClipboardPage, {
-  config as clipboardConfig
-} from '../pages/ClipboardPage.svelte'
-import CapturePage, {
-  config as captureConfig
-} from '../pages/CapturePage.svelte'
-import ActionCenterPage, {
-  config as actionCenterConfig
-} from '../pages/ActionCenterPage.svelte'
-import FlashcardsPage, {
-  config as flashcardsConfig
-} from '../pages/FlashcardsPage.svelte'
-import HabitsPage, { config as habitsConfig } from '../pages/HabitsPage.svelte'
 import WebAppPage, { config as webAppConfig } from '../pages/WebAppPage.svelte'
 import DevHubPage, { config as devHubConfig } from '../pages/DevHubPage.svelte'
 import GameModePage, {
   config as gameModeConfig
 } from '../pages/GameModePage.svelte'
-import AudioMixerPage, {
-  config as audioMixerConfig
-} from '../pages/AudioMixerPage.svelte'
-import KeyboardSoundsPage, {
-  config as keyboardSoundsConfig
-} from '../pages/KeyboardSoundsPage.svelte'
 
-export const PAGE_MAPPINGS: Record<
-  string,
-  { page: Component; config: IslandConfig }
-> = {
+export interface PageEntry {
+  page: Component
+  config: IslandConfig
+}
+
+interface LazyPageModule {
+  default: Component
+  config: IslandConfig
+}
+
+const LAZY_PAGE_LOADERS: Record<string, () => Promise<LazyPageModule>> = {
+  notes: () => import('../pages/NotesPage.svelte') as Promise<LazyPageModule>,
+  calculator: () =>
+    import('../pages/CalculatorPage.svelte') as Promise<LazyPageModule>,
+  colorpicker: () =>
+    import('../pages/ColorPickerPage.svelte') as Promise<LazyPageModule>,
+  calendar: () =>
+    import('../pages/CalendarPage.svelte') as Promise<LazyPageModule>,
+  weather: () =>
+    import('../pages/WeatherPage.svelte') as Promise<LazyPageModule>,
+  clipboard: () =>
+    import('../pages/ClipboardPage.svelte') as Promise<LazyPageModule>,
+  capture: () =>
+    import('../pages/CapturePage.svelte') as Promise<LazyPageModule>,
+  actioncenter: () =>
+    import('../pages/ActionCenterPage.svelte') as Promise<LazyPageModule>,
+  flashcards: () =>
+    import('../pages/FlashcardsPage.svelte') as Promise<LazyPageModule>,
+  habits: () =>
+    import('../pages/HabitsPage.svelte') as Promise<LazyPageModule>,
+  audiomixer: () =>
+    import('../pages/AudioMixerPage.svelte') as Promise<LazyPageModule>,
+  keyboardsounds: () =>
+    import('../pages/KeyboardSoundsPage.svelte') as Promise<LazyPageModule>
+}
+
+const VISIBILITY_KEY_BY_ID: Partial<Record<string, keyof PageVisibility>> = {
+  media: 'media',
+  notifications: 'notifications',
+  notes: 'notes',
+  calculator: 'calculator',
+  timer: 'timer',
+  calendar: 'calendar',
+  weather: 'weather',
+  fileshelf: 'fileshelf',
+  clipboard: 'clipboard',
+  capture: 'capture',
+  flashcards: 'flashcards',
+  habits: 'habits',
+  webapps: 'webapps',
+  actioncenter: 'actioncenter',
+  devhub: 'devhub',
+  gamemode: 'gamemode',
+  audiomixer: 'audiomixer',
+  keyboardsounds: 'keyboardsounds'
+}
+
+export const PAGE_MAPPINGS: Record<string, PageEntry> = {
   home: { page: HomePage, config: homeConfig },
   media: { page: MediaPage, config: mediaConfig },
   notifications: { page: Notification, config: notifConfig },
-  notes: { page: NotesPage, config: notesConfig },
   settings: { page: SettingsPage, config: settingsConfig },
-  calculator: { page: CalculatorPage, config: calcConfig },
-  colorpicker: { page: ColorPickerPage, config: colorPickerConfig },
   timer: { page: TimerPage, config: timerConfig },
-  calendar: { page: CalendarPage, config: calendarConfig },
-  weather: { page: WeatherPage, config: weatherConfig },
   fileshelf: { page: FileShelfPage, config: fileShelfConfig },
-  clipboard: { page: ClipboardPage, config: clipboardConfig },
-  capture: { page: CapturePage, config: captureConfig },
-  actioncenter: { page: ActionCenterPage, config: actionCenterConfig },
-  flashcards: { page: FlashcardsPage, config: flashcardsConfig },
-  habits: { page: HabitsPage, config: habitsConfig },
   webapps: { page: WebAppPage, config: webAppConfig },
   devhub: { page: DevHubPage, config: devHubConfig },
-  gamemode: { page: GameModePage, config: gameModeConfig },
-  audiomixer: { page: AudioMixerPage, config: audioMixerConfig },
-  keyboardsounds: { page: KeyboardSoundsPage, config: keyboardSoundsConfig }
+  gamemode: { page: GameModePage, config: gameModeConfig }
 }
 
 export const PAGE_ID_BY_COMPONENT = new Map<Component, string>([
   [HomePage, 'home'],
   [MediaPage, 'media'],
   [Notification, 'notifications'],
-  [NotesPage, 'notes'],
   [SettingsPage, 'settings'],
-  [CalculatorPage, 'calculator'],
-  [ColorPickerPage, 'colorpicker'],
   [TimerPage, 'timer'],
-  [CalendarPage, 'calendar'],
-  [WeatherPage, 'weather'],
   [FileShelfPage, 'fileshelf'],
-  [ClipboardPage, 'clipboard'],
-  [CapturePage, 'capture'],
-  [FlashcardsPage, 'flashcards'],
-  [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
-  [ActionCenterPage, 'actioncenter'],
   [DevHubPage, 'devhub'],
-  [GameModePage, 'gamemode'],
-  [AudioMixerPage, 'audiomixer'],
-  [KeyboardSoundsPage, 'keyboardsounds']
+  [GameModePage, 'gamemode']
 ])
 
 export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
@@ -131,28 +130,76 @@ export const PAGE_VISIBILITY_KEY_BY_COMPONENT = new Map<
 >([
   [MediaPage, 'media'],
   [Notification, 'notifications'],
-  [NotesPage, 'notes'],
-  [CalculatorPage, 'calculator'],
   [TimerPage, 'timer'],
-  [CalendarPage, 'calendar'],
-  [WeatherPage, 'weather'],
   [FileShelfPage, 'fileshelf'],
-  [ClipboardPage, 'clipboard'],
-  [CapturePage, 'capture'],
-  [FlashcardsPage, 'flashcards'],
-  [HabitsPage, 'habits'],
   [WebAppPage, 'webapps'],
-  [ActionCenterPage, 'actioncenter'],
   [DevHubPage, 'devhub'],
-  [GameModePage, 'gamemode'],
-  [AudioMixerPage, 'audiomixer'],
-  [KeyboardSoundsPage, 'keyboardsounds']
+  [GameModePage, 'gamemode']
 ])
+
+/** Increments whenever a lazy page resolves so derived split-view state re-evaluates. */
+export const pageRegistryRevision = writable(0)
+
+const pendingPageLoads = new Map<string, Promise<PageEntry | null>>()
+
+/**
+ * Resolves a page component and its config by ID, dynamically importing standalone pages on demand.
+ */
+export function loadPageEntry(id: string): Promise<PageEntry | null> {
+  const existing = PAGE_MAPPINGS[id]
+  if (existing) return Promise.resolve(existing)
+
+  const loader = LAZY_PAGE_LOADERS[id]
+  if (!loader) return Promise.resolve(null)
+
+  const inflight = pendingPageLoads.get(id)
+  if (inflight) return inflight
+
+  const promise = loader()
+    .then((mod) => {
+      const entry: PageEntry = { page: mod.default, config: mod.config }
+      PAGE_MAPPINGS[id] = entry
+      PAGE_ID_BY_COMPONENT.set(entry.page, id)
+      const visKey = VISIBILITY_KEY_BY_ID[id]
+      if (visKey) {
+        PAGE_VISIBILITY_KEY_BY_COMPONENT.set(entry.page, visKey)
+      }
+      pageRegistryRevision.update((n) => n + 1)
+      return entry
+    })
+    .catch(() => null)
+    .finally(() => {
+      pendingPageLoads.delete(id)
+    })
+
+  pendingPageLoads.set(id, promise)
+  return promise
+}
+
+/**
+ * Navigates to a page by ID synchronously when already loaded, or after its lazy chunk resolves.
+ */
+export function navigateToPageById(
+  id: string,
+  navigate: (page: Component, config: IslandConfig, expand?: boolean) => void,
+  expand = true
+): void {
+  const existing = PAGE_MAPPINGS[id]
+  if (existing) {
+    navigate(existing.page, existing.config, expand)
+    return
+  }
+  void loadPageEntry(id).then((entry) => {
+    if (entry) {
+      navigate(entry.page, entry.config, expand)
+    }
+  })
+}
 
 export interface PageMeta {
   id: string
-  page: Component
-  config: IslandConfig
+  page?: Component
+  config?: IslandConfig
   labelKey: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon: any
@@ -164,8 +211,6 @@ export interface PageMeta {
 export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   {
     id: 'calendar',
-    page: CalendarPage,
-    config: calendarConfig,
     labelKey: 'dock.calendar',
     icon: Calendar,
     pinKey: 'calendar',
@@ -174,8 +219,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'notes',
-    page: NotesPage,
-    config: notesConfig,
     labelKey: 'dock.notes',
     icon: FileText,
     pinKey: 'notes',
@@ -184,8 +227,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'calculator',
-    page: CalculatorPage,
-    config: calcConfig,
     labelKey: 'dock.calculator',
     icon: Calculator,
     pinKey: 'calculator',
@@ -194,8 +235,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'colorpicker',
-    page: ColorPickerPage,
-    config: colorPickerConfig,
     labelKey: 'dock.colorpicker',
     icon: Eyedropper,
     dockDynamic: true
@@ -222,8 +261,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'clipboard',
-    page: ClipboardPage,
-    config: clipboardConfig,
     labelKey: 'apps.clipboard_name',
     icon: Clipboard,
     pinKey: 'clipboard',
@@ -232,8 +269,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'capture',
-    page: CapturePage,
-    config: captureConfig,
     labelKey: 'apps.capture_name',
     icon: Camera,
     pinKey: 'capture',
@@ -252,8 +287,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'weather',
-    page: WeatherPage,
-    config: weatherConfig,
     labelKey: 'apps.weather_name',
     icon: CloudSun,
     pinKey: 'weather',
@@ -262,8 +295,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'actioncenter',
-    page: ActionCenterPage,
-    config: actionCenterConfig,
     labelKey: 'apps.actioncenter_name',
     icon: ToggleRight,
     pinKey: 'actioncenter',
@@ -272,8 +303,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'flashcards',
-    page: FlashcardsPage,
-    config: flashcardsConfig,
     labelKey: 'flashcards.title',
     icon: GraduationCap,
     pinKey: 'flashcards',
@@ -282,8 +311,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'habits',
-    page: HabitsPage,
-    config: habitsConfig,
     labelKey: 'habits.title',
     icon: ListChecks,
     pinKey: 'habits',
@@ -312,8 +339,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'audiomixer',
-    page: AudioMixerPage,
-    config: audioMixerConfig,
     labelKey: 'mixer.title',
     icon: SlidersHorizontal,
     pinKey: 'audiomixer',
@@ -322,8 +347,6 @@ export const DYNAMIC_DOCK_PAGE_LIST: PageMeta[] = [
   },
   {
     id: 'keyboardsounds',
-    page: KeyboardSoundsPage,
-    config: keyboardSoundsConfig,
     labelKey: 'apps.keyboardsounds_name',
     icon: KeyboardIcon,
     pinKey: 'keyboardsounds',
