@@ -127,17 +127,17 @@
   background: var(--vinta-contrast-hover);
 }
 
-.feedback-input:focus-visible,
-.feedback-textarea:focus-visible {
-  outline: 2px solid var(--vinta-accent-primary);
-  outline-offset: 1px;
-}
-
 .feedback-input:focus,
 .feedback-textarea:focus {
   outline: none;
   border-color: var(--vinta-accent-primary);
   background: var(--vinta-contrast-hover);
+}
+
+.feedback-input:focus-visible,
+.feedback-textarea:focus-visible {
+  outline: 2px solid var(--vinta-accent-primary);
+  outline-offset: 1px;
 }
 
 .feedback-input::placeholder,

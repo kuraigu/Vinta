@@ -80,6 +80,7 @@
   let settingsOpen = $state(false)
 
   function openClipboardSettings() {
+    settingsOpen = false
     activeSettingsTabStore.set('clipboard')
     navigate(SettingsPage, settingsConfig, true)
   }
@@ -91,7 +92,6 @@
   let copiedId = $state<string | null>(null)
   let statusMsg = $state('')
   let statusTimer: ReturnType<typeof setTimeout> | null = null
-  const pendingImageCleanupTimers = new SvelteSet<ReturnType<typeof setTimeout>>()
 
   let filteredItems = $derived.by(() => {
     const q = query.trim().toLowerCase()
@@ -118,10 +118,6 @@
       clearTimeout(statusTimer)
       statusTimer = null
     }
-    for (const timer of pendingImageCleanupTimers) {
-      clearTimeout(timer)
-    }
-    pendingImageCleanupTimers.clear()
   })
 
   function persistClipboardItems(items: ClipboardSnippet[]) {
@@ -137,8 +133,7 @@
       .filter((p): p is string => Boolean(p))
     if (imagePaths.length === 0) return
 
-    const timer = setTimeout(() => {
-      pendingImageCleanupTimers.delete(timer)
+    setTimeout(() => {
       const activePaths = new Set(
         get(clipboardStackStore)
           .map((item) => item.imagePath)
@@ -150,7 +145,6 @@
         }
       }
     }, 6200)
-    pendingImageCleanupTimers.add(timer)
   }
 
   function restoreClipboardItems(
@@ -625,7 +619,6 @@
 
             <SettingItem
               label={$tStore('settings.tabs.clipboard')}
-              description={$tStore('settings.clipboard_open_page_desc')}
               icon={Settings}
             >
               <SettingActionButton onclick={openClipboardSettings}>
