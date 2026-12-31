@@ -293,7 +293,10 @@
     "empty_desc": "Entwickler-Updates und Projektneuigkeiten erscheinen hier, sobald sie veröffentlicht werden.",
     "mark_all_read": "Alle als gelesen markieren",
     "new_badge": "Neu",
-    "view_github": "Auf GitHub ansehen"
+    "view_github": "Auf GitHub ansehen",
+    "notif_title": "Announcement: {title}",
+    "notif_body_fallback": "New announcement from the Vinta team.",
+    "view_announcement": "View announcement"
   },
   "notification": {
     "title": "Benachrichtigung",

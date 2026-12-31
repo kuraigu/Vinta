@@ -11,6 +11,7 @@ import type {
   MonitorInfo
 } from '../../bindings/Vinta/backend/models.js'
 import { playNotifChime } from '../services/audioService'
+import { getDeveloperAnnouncements } from '../services/announcementsService'
 import { startGameModeSync } from '../services/gameModeSync'
 import { initIslandEvents } from '../services/islandEvents'
 import { getMonitorForOffset } from '../services/islandGestures'
@@ -485,9 +486,19 @@ export function mountIslandLifecycle(ctx: IslandLifecycleContext): () => void {
     }
   } catch {}
 
+  const ANNOUNCEMENTS_POLL_INTERVAL_MS = 6 * 60 * 60 * 1000
+  const announcementsBootTimer = setTimeout(() => {
+    void getDeveloperAnnouncements()
+  }, 30000)
+  const announcementsInterval = setInterval(() => {
+    void getDeveloperAnnouncements()
+  }, ANNOUNCEMENTS_POLL_INTERVAL_MS)
+
   return () => {
     clearTimeout(initSyncTimer1)
     clearTimeout(initSyncTimer2)
+    clearTimeout(announcementsBootTimer)
+    clearInterval(announcementsInterval)
     stopIdleReconciler()
     stopGameModeSync()
     unsubStateTrim()
