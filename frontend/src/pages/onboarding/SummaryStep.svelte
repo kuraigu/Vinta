@@ -4,7 +4,7 @@
   and where to find Apps, Omni Search, and Settings.
 -->
 <script lang="ts">
-  import { Compass, LayoutGrid, Search, Settings } from 'lucide-svelte'
+  import { Compass, LayoutGrid, Search, Settings, ShieldCheck } from 'lucide-svelte'
   import {
     autostartStore,
     omniSearchHotkeyStore,
@@ -72,6 +72,12 @@
     badgeColor="purple"
     label={$tStore('onboarding.summary_tip_title')}
     description={$tStore('onboarding.summary_tip_desc')}
+  />
+  <SettingItem
+    icon={ShieldCheck}
+    badgeColor="cyan"
+    label={$tStore('onboarding.summary_trust_title')}
+    description={$tStore('onboarding.summary_trust_desc')}
   />
 </BentoCard>
 

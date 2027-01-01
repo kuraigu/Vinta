@@ -522,6 +522,39 @@ if "%~1"=="new-ui" (
     exit /b !ERRORLEVEL!
 )
 
+if "%~1"=="winget-update" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat winget-update ^<version^> [--submit]
+        echo Updates FreeMatrixStudios.Vinta in WinGet using wingetcreate.
+        echo Example: scripts.bat winget-update 0.14.0
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat winget-update ^<version^> [--submit]
+        echo Updates FreeMatrixStudios.Vinta in WinGet using wingetcreate.
+        echo Example: scripts.bat winget-update 0.14.0
+        exit /b 0
+    )
+    if "%~2"=="" (
+        echo Error: Version argument required. Example: scripts.bat winget-update 0.14.0
+        exit /b 1
+    )
+    where wingetcreate >nul 2>nul
+    if errorlevel 1 (
+        echo Error: wingetcreate not found. Install it with: winget install Microsoft.WingetCreate
+        exit /b 1
+    )
+    set "WG_VER=%~2"
+    if /i "!WG_VER:~0,1!"=="v" set "WG_VER=!WG_VER:~1!"
+    set "WG_SUBMIT="
+    if /i "%~3"=="--submit" set "WG_SUBMIT=--submit"
+    set "WG_URL=https://github.com/kuraigu/Vinta/releases/download/v!WG_VER!/Vinta-Setup-x64.exe"
+    echo Updating WinGet package FreeMatrixStudios.Vinta to !WG_VER!...
+    echo Installer URL: !WG_URL!
+    wingetcreate update FreeMatrixStudios.Vinta --version "!WG_VER!" --urls "!WG_URL!" !WG_SUBMIT!
+    exit /b !ERRORLEVEL!
+)
+
 if "%~1"=="contributor" (
     if "%~2"=="--help" (
         echo Usage: scripts.bat contributor ^<username^> ^<roles^> [display_name]
@@ -573,6 +606,7 @@ echo   sync-locales [--prune] [--dry-run]    Propagates new keys from en.json to
 echo   resource-profile [opts]  Monitors live unscaled CPU%% and RAM across Vinta's process tree
 echo   lint [--ci^|--native^|--all^|--strict]  Runs Go, C++, Frontend, Theme, and Locale linters
 echo   new-ui ^<type^> ^<Name^>     Scaffolds a component, widget, page, or overlay from templates/
+echo   winget-update ^<ver^> [--submit]  Updates FreeMatrixStudios.Vinta via wingetcreate
 echo   contributor ^<args^>       Adds a contributor via scripts\add_contributor.ps1
 echo.
 echo Run 'scripts.bat ^<command^> --help' for command-specific flags.

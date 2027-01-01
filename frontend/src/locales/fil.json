@@ -461,6 +461,8 @@
     "summary_settings_desc": "Click the gear icon in the Dock to tweak appearance, shortcuts, and integrations.",
     "summary_tip_title": "Palitan kahit kailan",
     "summary_tip_desc": "You can replay this setup guide later from Settings under About.",
+    "summary_trust_title": "Unsigned builds & SmartScreen",
+    "summary_trust_desc": "Releases are not yet code-signed, so SmartScreen may prompt during updates. Verify checksums against SHA256SUMS.txt on GitHub Releases.",
     "btn_get_started": "Magsimula Na"
   },
   "home": {
