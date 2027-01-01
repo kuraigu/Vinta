@@ -118,9 +118,7 @@
   cursor: pointer;
   transition:
     transform 150ms ease-out,
-    background-color 150ms ease-out,
-    color 150ms ease-out,
-    filter 150ms ease-out;
+    opacity 150ms ease-out;
   outline: none;
   padding: 0;
 }
@@ -162,7 +160,7 @@
   cursor: pointer;
   transition:
     transform 150ms ease-out,
-    background-color 150ms ease-out;
+    opacity 150ms ease-out;
 }
 
 .mini-review-pill:hover {

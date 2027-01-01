@@ -255,8 +255,7 @@
     cursor: pointer;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out;
+      opacity 150ms ease-out;
     outline: none;
   }
 
@@ -426,9 +425,8 @@
     cursor: pointer;
     outline: none;
     transition:
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      transform 150ms ease-out,
+      opacity 150ms ease-out;
   }
 
   .preset-chip:hover {
@@ -479,8 +477,7 @@
     cursor: pointer;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out;
+      opacity 150ms ease-out;
     outline: none;
   }
 
@@ -518,8 +515,7 @@
     cursor: pointer;
     transition:
       transform 150ms ease-out,
-      filter 150ms ease-out,
-      box-shadow 150ms ease-out;
+      opacity 150ms ease-out;
     outline: none;
     background: var(--vinta-primary);
     color: var(--vinta-text-on-accent);
@@ -650,9 +646,7 @@
     text-align: center;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .focus-preset-chip:hover {
@@ -720,8 +714,7 @@
     padding: 0;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .inline-step-btn:hover {
@@ -765,8 +758,8 @@
     outline: none;
     padding: 0;
     transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out;
+      transform 150ms ease-out,
+      opacity 150ms ease-out;
   }
 
   .inline-time-input.compact {
@@ -826,9 +819,7 @@
     cursor: pointer;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .inline-ampm-btn:hover {
@@ -884,8 +875,7 @@
     padding: 0;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .stepper-btn :global(svg) {
@@ -958,9 +948,7 @@
     outline: none;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .quick-sec-chip:hover {
@@ -997,8 +985,7 @@
     margin-top: auto;
     transition:
       transform 150ms ease-out,
-      filter 150ms ease-out,
-      box-shadow 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .drawer-confirm-btn:hover {
