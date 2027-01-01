@@ -132,21 +132,31 @@ func (a *App) SetHitRects(rects []HitRect) {
 			}
 		}
 
-		a.initialShowOnce.Do(func() {
-			if h := a.getHwnd(); h != 0 {
-				_, _, _ = procSetLayeredWindowAttrs.Call(h, 0, 255, 2)
-			}
-			if a.window != nil {
-				a.window.Show()
-			}
-			if h := a.getHwnd(); h != 0 {
-				a.pillHitMu.Lock()
-				a.hitRectsVersion++
-				a.pillHitMu.Unlock()
-				_, _, _ = procSetLayeredWindowAttrs.Call(h, 0, 255, 2)
-			}
-		})
+		// Allow WebView2 to commit its first transparent frame before revealing the overlay.
+		go a.revealOverlayOnce(120 * time.Millisecond)
 	}
+}
+
+// revealOverlayOnce is the single gate that makes the spanning overlay visible after first paint.
+func (a *App) revealOverlayOnce(delay time.Duration) {
+	a.initialShowOnce.Do(func() {
+		if delay > 0 {
+			time.Sleep(delay)
+		}
+		if a.stopCtx != nil && a.stopCtx.Err() != nil {
+			return
+		}
+		if a.window != nil {
+			a.window.Show()
+		}
+		if h := a.getHwnd(); h != 0 {
+			_, _, _ = procShowWindow.Call(h, 4) // SW_SHOWNOACTIVATE
+			_, _, _ = procSetLayeredWindowAttrs.Call(h, 0, 255, 2)
+			a.pillHitMu.Lock()
+			a.hitRectsVersion++
+			a.pillHitMu.Unlock()
+		}
+	})
 }
 
 // setClickThrough is the only place that mutates WS_EX_TRANSPARENT. It reads the live style

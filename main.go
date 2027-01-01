@@ -233,7 +233,6 @@ func main() {
 	app.Setup(wailsApp, win)
 
 	if app.IsTestMode() {
-		win.Show()
 		devURL := "/?window=devtest"
 		if os.Getenv("VINTA_SHOWCASE") == "1" {
 			devURL = "/?window=devtest&showcase=true"
