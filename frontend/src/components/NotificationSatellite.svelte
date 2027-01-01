@@ -29,7 +29,7 @@
     requestNativeAppIcon
   } from '../services/iconService'
   import Notification, { config as notifConfig } from './Notification.svelte'
-  import { navigateToPageById } from '../controllers/pageRegistry'
+  import { navigateToPageById } from '../controllers/pageLoader'
   import { tStore, type IslandConfig } from '../store'
   import type { FourPartGaps, FourPartRadii } from '../stores/satellites'
   import { swipe } from '../utils/useSwipe'

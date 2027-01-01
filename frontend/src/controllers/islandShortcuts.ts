@@ -7,7 +7,7 @@ import { get } from 'svelte/store'
 import { Events } from '$lib/events'
 import { FocusWindow } from '../../bindings/Vinta/backend/app.js'
 import HomePage from '../pages/HomePage.svelte'
-import { navigateToPageById, PAGE_ID_BY_COMPONENT } from './pageRegistry'
+import { navigateToPageById, PAGE_ID_BY_COMPONENT } from './pageLoader'
 import {
   activeOverlayStore,
   activePageIdStore,

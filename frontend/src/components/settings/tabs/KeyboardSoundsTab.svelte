@@ -35,7 +35,7 @@
     previewKeyboardSound,
     type KeyboardSoundpackInfo
   } from '../../../services/keyboardSoundService'
-  import { navigateToPageById } from '../../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../../controllers/pageLoader'
   import {
     defaultKeyboardSoundConfig,
     keyboardSoundConfigStore,

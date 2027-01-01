@@ -9,7 +9,7 @@ import SettingsPage, {
   config as settingsConfig
 } from '../pages/SettingsPage.svelte'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
-import { loadPageEntry } from '../controllers/pageRegistry'
+import { loadPageEntry } from '../controllers/pageLoader'
 import {
   audioMixerActiveTabStore,
   type AudioMixerTab

@@ -5,7 +5,7 @@ import {
   SaveNotifications,
   SendMediaControl
 } from '../../bindings/Vinta/backend/app.js'
-import { loadPageEntry } from './pageRegistry'
+import { loadPageEntry } from './pageLoader'
 import { getFallbackPage } from '../utils/navigation'
 import { refreshStylesheetsAndTheme } from '../themes/engine'
 import {

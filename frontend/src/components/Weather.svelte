@@ -39,7 +39,7 @@
     getWmoConditionKey,
     type WeatherData
   } from '../services/weatherService'
-  import { navigateToPageById } from '../controllers/pageRegistry'
+  import { navigateToPageById } from '../controllers/pageLoader'
   import BentoCard from './BentoCard.svelte'
   import RefreshButton from './RefreshButton.svelte'
   import ScrollView from './ScrollView.svelte'
