@@ -1091,6 +1091,7 @@ export const autoCheckUpdatesStore = persistentWritable<boolean>('autoCheckUpdat
 export const autoDownloadUpdatesStore = persistentWritable<boolean>('vinta_auto_download_updates', true)
 export const minimalUpdateIndicatorStore = persistentWritable<boolean>('vinta_minimal_update_indicator', true)
 export const lastNotifiedUpdateVersionStore = persistentWritable<string>('vinta_last_notified_update_version', '')
+export const lastNotifiedAnnouncementIdStore = persistentWritable<string>('vinta_last_notified_announcement_id', '')
 export const anonymousStatsStore = persistentWritable<boolean>('vinta_anonymous_stats', true)
 export type UpdateChannel = 'stable' | 'prerelease' | 'testing'
 export const updateChannelStore = persistentWritable<UpdateChannel>('vinta_update_channel', 'stable')

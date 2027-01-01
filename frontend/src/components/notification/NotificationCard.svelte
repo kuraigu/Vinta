@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
   import { Events } from '$lib/events'
   import {
     ArrowUpRight,
@@ -23,8 +24,17 @@
   import VintaNotifIconBadge, {
     isVintaSemanticIcon
   } from './VintaNotifIconBadge.svelte'
+  import { targetAnnouncementIdStore } from '../../services/announcementsService'
   import { islandTooltip } from '../../services/islandTooltip'
   import { swipe } from '../../utils/useSwipe'
+
+  const openOverlay = getContext<
+    | ((
+        overlay: 'notifications' | 'apps' | null,
+        opts?: { tab?: 'notifications' | 'announcements' | 'releases' }
+      ) => void)
+    | undefined
+  >('openOverlay')
 
   interface DisplayBrand {
     name: string
@@ -333,6 +343,11 @@
               class="open-app-btn"
               onclick={(e) => {
                 e.stopPropagation()
+                if (notif.announcementId) {
+                  targetAnnouncementIdStore.set(notif.announcementId)
+                  openOverlay?.('notifications', { tab: 'announcements' })
+                  return
+                }
                 if (notif.isUpdate) {
                   Events.Emit('vinta:navigate-settings', {
                     tab: 'updates'
@@ -342,17 +357,21 @@
                 FocusNotificationApp(notif.appName ?? '', notif.aumid ?? '')
                 FocusWindow()
               }}
-              use:islandTooltip={notif.isUpdate
-                ? $tStore('notification.view_update_details')
-                : $tStore('notification.open_in_app', {
-                    app: notif.appName || brandName
-                  })}
+              use:islandTooltip={notif.announcementId
+                ? $tStore('announcements.view_announcement')
+                : notif.isUpdate
+                  ? $tStore('notification.view_update_details')
+                  : $tStore('notification.open_in_app', {
+                      app: notif.appName || brandName
+                    })}
             >
               <ArrowUpRight size={12} />
               <span>
-                {notif.isUpdate
-                  ? $tStore('notification.view_update')
-                  : $tStore('common.open')}
+                {notif.announcementId
+                  ? $tStore('announcements.view_announcement')
+                  : notif.isUpdate
+                    ? $tStore('notification.view_update')
+                    : $tStore('common.open')}
               </span>
             </button>
           </div>

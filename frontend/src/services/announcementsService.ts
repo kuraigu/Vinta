@@ -14,6 +14,7 @@ import {
   MarkAnnouncementsRead
 } from '../../bindings/Vinta/backend/app'
 import { t } from './i18n'
+import { notifyNewAnnouncement } from './vintaNotification'
 
 /**
  * Announcement item representation.
@@ -268,6 +269,10 @@ export async function getDeveloperAnnouncements(
       announcementsFetchErrorStore.set(false)
       if (Array.isArray(payload.items) && payload.items.length > 0) {
         saveCachedAnnouncements(payload)
+        const newestUnread = payload.items.find((item) => item.isUnread)
+        if (newestUnread) {
+          notifyNewAnnouncement(newestUnread)
+        }
       } else {
         const unreadCount = 0
         announcementsUnreadStore.set(Boolean(payload.hasUnread))
