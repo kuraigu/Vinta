@@ -8,7 +8,7 @@ info:
   description: "Adaptive Island for Windows PC"
   copyright: "Copyright © 2026 FreeMatrix Studios"
   comments: "Adaptive Island for Windows PC"
-  version: "0.1.0"
+  version: "0.14.0"
 
 dev_mode:
   root_path: .

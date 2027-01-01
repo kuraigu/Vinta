@@ -74,7 +74,7 @@
   } from '../components/CustomContextMenu.svelte'
   import IslandPage from '../components/IslandPage.svelte'
   import ScrollView from '../components/ScrollView.svelte'
-  import CalendarPage, { config as calendarConfig } from './CalendarPage.svelte'
+  import { navigateToPageById } from '../controllers/pageLoader'
   import {
     homeWidgetsVisibilityStore,
     isIslandHiddenStore,
@@ -216,7 +216,7 @@
   function openCalendar() {
     if ($pageVisibilityStore.calendar === false) return
     if (navigate) {
-      navigate(CalendarPage, calendarConfig, true)
+      navigateToPageById('calendar', navigate, true)
     }
   }
 

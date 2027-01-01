@@ -8,7 +8,7 @@ Vinta docks at the top edge of the screen as a compact, non-focus-stealing capsu
 
 - Latest Windows 10/11 (x64) installer: https://github.com/kuraigu/Vinta/releases/latest/download/Vinta-Setup-x64.exe
 - All releases and checksums: https://github.com/kuraigu/Vinta/releases
-- WinGet (coming soon after pre-release): `winget install FreeMatrixStudios.Vinta`
+- WinGet (submission under review): `winget install FreeMatrixStudios.Vinta`
 
 ## Tech Stack
 
@@ -23,7 +23,7 @@ Vinta docks at the top edge of the screen as a compact, non-focus-stealing capsu
 - Media Player & Synced Lyrics: Windows SMTC controls, LRCLIB synced lyrics with word-level highlighting, per-app Audio Mixer, ambient soundscapes, and camera check
 - Floating Satellites: Controls Satellite, Notification Satellite (with DND/Privacy support), and Omni-Search Satellite (`Alt+Shift+P`)
 - Embedded Web Apps: native WebView2 child surface with isolated per-app storage, multi-tab switching, and background suspension (includes YouTube starter app)
-- Game Mode & Low Spec Mode: automatic game detection, Low Spec Mode toggle, and live CPU/RAM/GPU performance monitor
+- Game Mode & Low Spec Mode: automatic game detection, per-game profiles, optional Mouse Optimizer, Low Spec Mode toggle, and live CPU/RAM/GPU performance monitor
 - Productivity & Developer Hub: File Shelf, Clipboard Snippets, Quick Notes, Flashcards, Daily Habits, Calculator, Calendar (iCal + optional Google Calendar), GitHub dashboard, and local HTTP AI agent usage hooks
 
 ## Documentation
