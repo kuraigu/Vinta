@@ -41,8 +41,6 @@ Download the latest Windows 10/11 (64-bit) installer:
 
 ### Install with WinGet
 
-_WinGet package submission is currently under review:_
-
 ```powershell
 winget install FreeMatrixStudios.Vinta
 ```
