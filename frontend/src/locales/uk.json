@@ -248,7 +248,10 @@
     "empty_desc": "Оновлення від розробника та новини проєкту з'являтимуться тут.",
     "mark_all_read": "Позначити все прочитаним",
     "new_badge": "Нове",
-    "view_github": "Переглянути на GitHub"
+    "view_github": "Переглянути на GitHub",
+    "notif_title": "Announcement: {title}",
+    "notif_body_fallback": "New announcement from the Vinta team.",
+    "view_announcement": "View announcement"
   },
   "notification": {
     "title": "Сповіщення",

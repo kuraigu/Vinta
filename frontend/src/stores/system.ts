@@ -30,6 +30,7 @@ export type AppNotification = {
   timestamp: number
   canOpen?: boolean
   isUpdate?: boolean
+  announcementId?: string
 }
 
 export const MAX_NOTIFICATIONS = 300
