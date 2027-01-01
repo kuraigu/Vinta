@@ -23,6 +23,7 @@
     notifSatelliteEnabledStore,
     pageVisibilityStore
   } from '../stores/settings'
+  import { targetAnnouncementIdStore } from '../services/announcementsService'
   import {
     nativeIconsStore,
     parseAumid,
@@ -232,7 +233,13 @@
       return
     }
     if ($pageVisibilityStore.notifications !== false) {
-      if (openOverlay) {
+      if (currentNotif?.announcementId) {
+        targetAnnouncementIdStore.set(currentNotif.announcementId)
+        openOverlay?.('notifications', {
+          tab: 'announcements',
+          skipAnimation: true
+        })
+      } else if (openOverlay) {
         openOverlay('notifications', {
           tab: 'notifications',
           skipAnimation: true
