@@ -512,7 +512,10 @@
     "empty_desc": "Lilitaw dito ang mga updates at balita kapag nai-post na.",
     "mark_all_read": "Markahan lahat bilang nabasa",
     "new_badge": "Bago",
-    "view_github": "Tingnan sa GitHub"
+    "view_github": "Tingnan sa GitHub",
+    "notif_title": "Announcement: {title}",
+    "notif_body_fallback": "New announcement from the Vinta team.",
+    "view_announcement": "View announcement"
   },
   "notification": {
     "title": "Notification",
