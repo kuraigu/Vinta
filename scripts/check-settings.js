@@ -27,6 +27,10 @@ printHelpIfRequested(
 
 const ROOT_DIR = path.resolve(__dirname, '..')
 const SETTINGS_PATH = path.join(ROOT_DIR, 'frontend/src/stores/settings.ts')
+const SETTINGS_MIGRATION_PATH = path.join(
+  ROOT_DIR,
+  'frontend/src/stores/settings/migration.ts'
+)
 const SRC_DIR = path.join(ROOT_DIR, 'frontend/src')
 const SHOW_DEFAULTS =
   hasFlag('--defaults') ||
@@ -185,21 +189,28 @@ function scanPersistentStores(src) {
 
 function checkSchemaMigrations(src) {
   const issues = []
-  const versionMatch = src.match(/export\s+const\s+CURRENT_SETTINGS_SCHEMA_VERSION\s*=\s*(\d+)/)
+  let migrationSrc = src
+  if (
+    !migrationSrc.match(/export\s+const\s+CURRENT_SETTINGS_SCHEMA_VERSION\s*=\s*(\d+)/) &&
+    fs.existsSync(SETTINGS_MIGRATION_PATH)
+  ) {
+    migrationSrc = fs.readFileSync(SETTINGS_MIGRATION_PATH, 'utf8')
+  }
+  const versionMatch = migrationSrc.match(/export\s+const\s+CURRENT_SETTINGS_SCHEMA_VERSION\s*=\s*(\d+)/)
   if (!versionMatch) {
     issues.push('Missing CURRENT_SETTINGS_SCHEMA_VERSION constant')
     return issues
   }
   const currentVersion = Number(versionMatch[1])
-  const migIdx = src.indexOf('const migrations')
+  const migIdx = migrationSrc.indexOf('const migrations')
   if (migIdx === -1) {
-    issues.push('Missing migrations map in settings.ts')
+    issues.push('Missing migrations map in settings migration module')
     return issues
   }
-  const braceIdx = src.indexOf('{', migIdx)
-  const block = extractBalanced(src, braceIdx, '{', '}')
+  const braceIdx = migrationSrc.indexOf('{', migIdx)
+  const block = extractBalanced(migrationSrc, braceIdx, '{', '}')
   if (!block) {
-    issues.push('Could not parse migrations map in settings.ts')
+    issues.push('Could not parse migrations map in settings migration module')
     return issues
   }
   for (let v = 1; v <= currentVersion; v++) {
