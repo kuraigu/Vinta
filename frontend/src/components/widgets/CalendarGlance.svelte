@@ -14,7 +14,7 @@
     type CalendarEvent
   } from '../../stores/calendarStore'
   import { expandEventOccurrences } from '../calendar/recurrenceEngine'
-  import { navigateToPageById } from '../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import ScrollView from '../ScrollView.svelte'
   import BentoCard from '../BentoCard.svelte'
   import AgendaEventCard from '../AgendaEventCard.svelte'

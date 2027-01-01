@@ -11,7 +11,7 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingSectionHeader from '../SettingSectionHeader.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
-  import { navigateToPageById } from '../../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../../controllers/pageLoader'
   import {
     clipboardStackStore,
     clipboardAutoCaptureStore,

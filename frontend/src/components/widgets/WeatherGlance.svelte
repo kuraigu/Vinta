@@ -26,7 +26,7 @@
     getWmoConditionKey,
     type WeatherData
   } from '../../services/weatherService'
-  import { navigateToPageById } from '../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import WeatherAtmosphere from '../WeatherAtmosphere.svelte'
   import WeatherArt, {
     type WeatherConditionType

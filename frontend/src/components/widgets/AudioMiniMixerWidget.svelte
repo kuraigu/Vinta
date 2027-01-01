@@ -16,7 +16,7 @@
   import WidgetFrame from './WidgetFrame.svelte'
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
-  import { navigateToPageById } from '../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import {
     audioSessionsStore,
     masterMuteStore,
