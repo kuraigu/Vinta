@@ -49,9 +49,6 @@ import CalculatorPage, {
 import ColorPickerPage, {
   config as colorPickerConfig
 } from '../../ColorPickerPage.svelte'
-import CalendarPage, {
-  config as calendarConfig
-} from '../../CalendarPage.svelte'
 import WeatherPage, { config as weatherConfig } from '../../WeatherPage.svelte'
 import FileShelfPage, {
   config as fileShelfConfig
@@ -60,9 +57,6 @@ import WebAppPage, { config as webAppConfig } from '../../WebAppPage.svelte'
 import ActionCenterPage, {
   config as actionCenterConfig
 } from '../../ActionCenterPage.svelte'
-import FlashcardsPage, {
-  config as flashcardsConfig
-} from '../../FlashcardsPage.svelte'
 import HabitsPage, { config as habitsConfig } from '../../HabitsPage.svelte'
 import GameModePage, {
   config as gameModeConfig
@@ -86,6 +80,7 @@ import {
   type OverlayPageId,
   type NotificationsOverlayTab
 } from '../../../store'
+import { navigateToPageById } from '../../../controllers/pageLoader'
 import { navigateToTarget } from '../../../utils/deepLink'
 
 export interface DesktopAppItem {
@@ -213,7 +208,10 @@ export function createBuiltInApps({
       category: 'productivity',
       icon: CalendarIcon,
       visibilityKey: 'calendar',
-      action: () => openWorkspace(CalendarPage, calendarConfig)
+      action: () =>
+        navigateToPageById('calendar', (page, config) =>
+          openWorkspace(page, config)
+        )
     },
     {
       id: 'fileshelf',
@@ -391,7 +389,10 @@ export function createBuiltInApps({
       category: 'productivity',
       icon: GraduationCap,
       visibilityKey: 'flashcards',
-      action: () => openWorkspace(FlashcardsPage, flashcardsConfig)
+      action: () =>
+        navigateToPageById('flashcards', (page, config) =>
+          openWorkspace(page, config)
+        )
     },
     {
       id: 'habits',

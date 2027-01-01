@@ -25,9 +25,7 @@
     soundscapeStore,
     toggleSoundscape
   } from '../../services/soundscapeService'
-  import FlashcardsPage, {
-    config as flashcardsConfig
-  } from '../FlashcardsPage.svelte'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import DiamondPattern from '../../components/patterns/DiamondPattern.svelte'
   import { formatAlarmDisplayTime } from './timerFormatters'
 
@@ -158,7 +156,9 @@
           })}
           onclick={(e: MouseEvent) => {
             e.stopPropagation()
-            navigate?.(FlashcardsPage, flashcardsConfig, true)
+            if (navigate) {
+              navigateToPageById('flashcards', navigate, true)
+            }
           }}
         >
           <BookOpen width={16} height={16} aria-hidden="true" />

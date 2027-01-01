@@ -41,7 +41,7 @@ Download the latest Windows 10/11 (64-bit) installer:
 
 ### Install with WinGet
 
-_WinGet package coming soon after pre-release:_
+_WinGet package submission is currently under review:_
 
 ```powershell
 winget install FreeMatrixStudios.Vinta
@@ -113,7 +113,7 @@ Browse previous versions, release notes, portable builds, and SHA-256 checksums 
 
 ### Game Mode & Low Spec Mode
 
-- **Game Mode** automatically detects running games to toggle Low Spec Mode and Do Not Disturb, with live FPS, CPU, RAM, and GPU graphs.
+- **Game Mode** automatically detects running games to toggle Low Spec Mode and Do Not Disturb, with per-game profiles, an optional Mouse Optimizer, and live FPS, CPU, RAM, and GPU graphs.
 - **Low Spec Mode** reduces blur and background animation overhead for older PCs, laptops, and gaming sessions.
 
 ### Productivity, Calendar & Developer Hub

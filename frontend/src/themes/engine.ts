@@ -10,7 +10,6 @@ import type {
   ThemeFontFace,
   ThemeInfo
 } from './types.js'
-import darkGoldManifest from './presets/dark-gold/manifest.json'
 import darkGoldCss from './presets/dark-gold/style.css?raw'
 import {
   ListThemes as listThemesFromBackend,
