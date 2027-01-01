@@ -250,7 +250,10 @@
     "empty_desc": "Developer updates and project news will appear here when published.",
     "mark_all_read": "Mark all as read",
     "new_badge": "New",
-    "view_github": "View on GitHub"
+    "view_github": "View on GitHub",
+    "notif_title": "Announcement: {title}",
+    "notif_body_fallback": "New announcement from the Vinta team.",
+    "view_announcement": "View announcement"
   },
   "notification": {
     "title": "Notification",

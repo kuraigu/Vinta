@@ -20,6 +20,7 @@
     timestamp: number
     canOpen?: boolean
     isUpdate?: boolean
+    announcementId?: string
   }
 
   export const config: IslandConfig = {
@@ -637,7 +638,7 @@
    * @returns True if source application can be activated.
    */
   function canOpenApp(notif: NotificationItem): boolean {
-    if (notif.isUpdate) return true
+    if (notif.isUpdate || notif.announcementId) return true
     if (notif.canOpen === false) return false
     if (notif.canOpen === true) return true
     const name = (notif.appName || '').trim().toLowerCase()

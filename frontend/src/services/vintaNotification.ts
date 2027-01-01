@@ -12,6 +12,7 @@ import {
   commitNotifications,
   effectiveDndStore,
   gamingStateStore,
+  lastNotifiedAnnouncementIdStore,
   lastNotifiedUpdateVersionStore,
   notifSoundStore,
   notifVolumeStore,
@@ -34,6 +35,7 @@ export interface VintaNotificationOptions {
   emitNativeToast?: boolean
   canOpen?: boolean
   isUpdate?: boolean
+  announcementId?: string
   dedupeKey?: string
 }
 
@@ -51,6 +53,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     emitNativeToast = true,
     canOpen,
     isUpdate,
+    announcementId,
     dedupeKey
   } = options
   const icon = options.icon || appIcon
@@ -65,6 +68,7 @@ export function sendVintaNotification(options: VintaNotificationOptions): void {
     appLogo: appIcon,
     canOpen,
     isUpdate,
+    announcementId,
     dedupeKey,
     timestamp: Date.now()
   }
@@ -292,6 +296,50 @@ export function notifyCalendarEvent(params: {
  */
 export function notifyTimerAlert(title: string, message: string): void {
   sendVintaNotification({ title, message, icon: 'vinta-icon:timer' })
+}
+
+/**
+ * Sends a one-shot in-app alert when a new unread developer announcement is fetched.
+ * Respects DND and Game Mode, and remembers the last notified announcement ID.
+ */
+function summarizeAnnouncementBody(body?: string): string {
+  if (!body) return ''
+  const plain = body
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#>*_`~]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (plain.length <= 140) return plain
+  return `${plain.slice(0, 137).trimEnd()}...`
+}
+
+export function notifyNewAnnouncement(item: {
+  id: string
+  title: string
+  body?: string
+}): void {
+  const id = item.id.trim()
+  const title = item.title.trim()
+  if (!id || !title) return
+  if (get(lastNotifiedAnnouncementIdStore) === id) return
+  if (get(effectiveDndStore) || get(gamingStateStore)?.active) return
+
+  lastNotifiedAnnouncementIdStore.set(id)
+  const preview =
+    summarizeAnnouncementBody(item.body) ||
+    t('announcements.notif_body_fallback')
+  sendVintaNotification({
+    title: t('announcements.notif_title', { title }),
+    message: preview,
+    icon: 'vinta-icon:announcement',
+    canOpen: true,
+    announcementId: id,
+    playSound: false,
+    emitNativeToast: false,
+    dedupeKey: `vinta-announcement-${id}`
+  })
 }
 
 /**

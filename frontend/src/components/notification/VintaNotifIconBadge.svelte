@@ -16,6 +16,7 @@
     Download,
     EyeOff,
     ListChecks,
+    Megaphone,
     Monitor
   } from 'lucide-svelte'
 
@@ -53,6 +54,8 @@
     <AlarmClock {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else if kind === 'memory'}
     <Cpu {size} color="var(--vinta-text-secondary, currentColor)" />
+  {:else if kind === 'announcement'}
+    <Megaphone {size} color="var(--vinta-text-secondary, currentColor)" />
   {:else}
     <Bell {size} color="var(--vinta-text-secondary, currentColor)" />
   {/if}
