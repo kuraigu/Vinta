@@ -29,7 +29,7 @@
     "svelte-check": "^4.0.0",
     "svelte-eslint-parser": "^1.8.0",
     "tslib": "^2.4.0",
-    "typescript": "~5.8.2",
+    "typescript": "~7.1.2",
     "typescript-eslint": "^8.36.0",
     "unplugin-icons": "^24.0.1",
     "vite": "^8.1.0"
