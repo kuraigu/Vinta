@@ -4,13 +4,13 @@ go 1.26.0
 
 require (
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
-	github.com/wailsapp/wails/v3 v3.2.0-nightly.20261123
-	golang.org/x/sys v0.50.0
+	github.com/wailsapp/wails/v3 v3.3.0-nightly.20261228
+	golang.org/x/sys v0.51.0
 )
 
 require (
 	github.com/coder/websocket v1.8.14 // indirect
-	github.com/ebitengine/purego v0.11.1 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	golang.org/x/term v0.46.0 // indirect
