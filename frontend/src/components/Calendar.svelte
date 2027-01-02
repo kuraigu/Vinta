@@ -61,7 +61,7 @@
     type CalendarEvent,
     type RecurrenceRule
   } from '../stores/calendarStore'
-  import { navigateToPageById } from '../controllers/pageRegistry'
+  import { navigateToPageById } from '../controllers/pageLoader'
   import BentoCard from './BentoCard.svelte'
   import PageHeader from './PageHeader.svelte'
   import HeaderActionButton from './HeaderActionButton.svelte'

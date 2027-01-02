@@ -19,7 +19,7 @@
   import SettingItem from '../SettingItem.svelte'
   import SettingActionButton from '../SettingActionButton.svelte'
   import CustomSelect from '../../CustomSelect.svelte'
-  import { navigateToPageById } from '../../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../../controllers/pageLoader'
   import {
     weatherLocationStore,
     weatherUnitStore,

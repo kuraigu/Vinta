@@ -96,9 +96,7 @@
     outline: none;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .repeat-pill:hover {
@@ -140,9 +138,7 @@
     outline: none;
     transition:
       transform 150ms ease-out,
-      background-color 150ms ease-out,
-      color 150ms ease-out,
-      border-color 150ms ease-out;
+      opacity 150ms ease-out;
   }
 
   .day-toggle-btn:hover {

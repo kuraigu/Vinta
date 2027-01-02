@@ -244,10 +244,14 @@ if "%~1"=="run" (
     ) else (
         if "!DO_BUILD!"=="0" (
             if defined FRONTEND_DEVSERVER_URL (
+                set "FRONTEND_DEVSERVER_URL=http://127.0.0.1:9245"
                 call :wait_for_vite
+                if errorlevel 1 exit /b !ERRORLEVEL!
                 "build\bin\Vinta.exe"
             ) else if defined VINTA_DEV_SESSION (
+                set "FRONTEND_DEVSERVER_URL=http://127.0.0.1:9245"
                 call :wait_for_vite
+                if errorlevel 1 exit /b !ERRORLEVEL!
                 "build\bin\Vinta.exe"
             ) else (
                 set "VINTA_NO_DEVTEST=1"
@@ -518,6 +522,39 @@ if "%~1"=="new-ui" (
     exit /b !ERRORLEVEL!
 )
 
+if "%~1"=="winget-update" (
+    if "%~2"=="--help" (
+        echo Usage: scripts.bat winget-update ^<version^> [--submit]
+        echo Updates FreeMatrixStudios.Vinta in WinGet using wingetcreate.
+        echo Example: scripts.bat winget-update 0.14.0
+        exit /b 0
+    )
+    if "%~2"=="-h" (
+        echo Usage: scripts.bat winget-update ^<version^> [--submit]
+        echo Updates FreeMatrixStudios.Vinta in WinGet using wingetcreate.
+        echo Example: scripts.bat winget-update 0.14.0
+        exit /b 0
+    )
+    if "%~2"=="" (
+        echo Error: Version argument required. Example: scripts.bat winget-update 0.14.0
+        exit /b 1
+    )
+    where wingetcreate >nul 2>nul
+    if errorlevel 1 (
+        echo Error: wingetcreate not found. Install it with: winget install Microsoft.WingetCreate
+        exit /b 1
+    )
+    set "WG_VER=%~2"
+    if /i "!WG_VER:~0,1!"=="v" set "WG_VER=!WG_VER:~1!"
+    set "WG_SUBMIT="
+    if /i "%~3"=="--submit" set "WG_SUBMIT=--submit"
+    set "WG_URL=https://github.com/kuraigu/Vinta/releases/download/v!WG_VER!/Vinta-Setup-x64.exe"
+    echo Updating WinGet package FreeMatrixStudios.Vinta to !WG_VER!...
+    echo Installer URL: !WG_URL!
+    wingetcreate update FreeMatrixStudios.Vinta --version "!WG_VER!" --urls "!WG_URL!" !WG_SUBMIT!
+    exit /b !ERRORLEVEL!
+)
+
 if "%~1"=="contributor" (
     if "%~2"=="--help" (
         echo Usage: scripts.bat contributor ^<username^> ^<roles^> [display_name]
@@ -569,6 +606,7 @@ echo   sync-locales [--prune] [--dry-run]    Propagates new keys from en.json to
 echo   resource-profile [opts]  Monitors live unscaled CPU%% and RAM across Vinta's process tree
 echo   lint [--ci^|--native^|--all^|--strict]  Runs Go, C++, Frontend, Theme, and Locale linters
 echo   new-ui ^<type^> ^<Name^>     Scaffolds a component, widget, page, or overlay from templates/
+echo   winget-update ^<ver^> [--submit]  Updates FreeMatrixStudios.Vinta via wingetcreate
 echo   contributor ^<args^>       Adds a contributor via scripts\add_contributor.ps1
 echo.
 echo Run 'scripts.bat ^<command^> --help' for command-specific flags.
@@ -651,7 +689,8 @@ if "!DO_HMR!"=="0" (
 )
 set "VINTA_DEV_SESSION=1"
 set "VITE_ENABLE_DEVTEST=1"
-echo Dev server: http://localhost:9245
+set "FRONTEND_DEVSERVER_URL=http://127.0.0.1:9245"
+echo Dev server: http://127.0.0.1:9245
 wails3 dev -config ./build/config.yml -port 9245
 set "DEV_ERR=!ERRORLEVEL!"
 if exist "wails_windows_amd64.syso" del /f /q "wails_windows_amd64.syso"
@@ -662,8 +701,8 @@ powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort 9245 -State 
 exit /b 0
 
 :wait_for_vite
-powershell.exe -NoProfile -Command "for ($i=0; $i -lt 80; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 9245); $c.Close(); exit 0 } catch { Start-Sleep -Milliseconds 250 } }; Write-Host 'Warning: Vite dev server did not respond on 127.0.0.1:9245 within 20s.' -ForegroundColor Yellow; exit 0"
-exit /b 0
+powershell.exe -NoProfile -Command "for ($i=0; $i -lt 80; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 9245); $c.Close(); exit 0 } catch { Start-Sleep -Milliseconds 250 } }; Write-Host 'Error: Vite dev server did not respond on 127.0.0.1:9245 within 20s.' -ForegroundColor Red; exit 1"
+exit /b !ERRORLEVEL!
 
 :build_native
 echo Building native C++/WinRT bridge via CMake...

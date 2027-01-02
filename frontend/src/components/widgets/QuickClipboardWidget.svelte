@@ -15,7 +15,7 @@
   import BentoCard from '../BentoCard.svelte'
   import IconBadge from '../IconBadge.svelte'
   import EmptyState from '../EmptyState.svelte'
-  import { navigateToPageById } from '../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import {
     clipboardStackStore,
     type ClipboardSnippet

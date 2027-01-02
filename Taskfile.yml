@@ -205,6 +205,12 @@ tasks:
     cmds:
       - cmd.exe /c "scripts.bat new-ui overlay {{.CLI_ARGS}}"
 
+  winget:update:
+    desc: "Submit a WinGet package update via wingetcreate (usage: task winget:update -- <version> [--submit])"
+    aliases: [winget-update]
+    cmds:
+      - cmd.exe /c "scripts.bat winget-update {{.CLI_ARGS}}"
+
   contributor:
     desc: "Add a contributor with a custom name (usage: task contributor -- <username> <roles> <name>)"
     cmds:

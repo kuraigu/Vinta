@@ -30,7 +30,7 @@
     type BatteryData,
     type IslandConfig
   } from '../../store'
-  import { navigateToPageById } from '../../controllers/pageRegistry'
+  import { navigateToPageById } from '../../controllers/pageLoader'
   import {
     SetWifiEnabled,
     SetBluetoothEnabled,

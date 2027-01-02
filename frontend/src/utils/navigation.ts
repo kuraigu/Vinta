@@ -15,7 +15,7 @@ import MediaPage, { config as mediaConfig } from '../pages/MediaPage.svelte'
 import Notification, {
   config as notifConfig
 } from '../components/Notification.svelte'
-import { navigateToPageById } from '../controllers/pageRegistry'
+import { navigateToPageById } from '../controllers/pageLoader'
 import TimerPage, { config as timerConfig } from '../pages/TimerPage.svelte'
 import FileShelfPage, {
   config as fileShelfConfig

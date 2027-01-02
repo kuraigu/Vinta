@@ -39,7 +39,7 @@ import {
   createWindowKeydownHandler,
   disableBrowserShortcuts
 } from './islandShortcuts'
-import { loadPageEntry } from './pageRegistry'
+import { loadPageEntry } from './pageLoader'
 
 export interface IslandLifecycleContext {
   bounds: WindowBoundsManager
